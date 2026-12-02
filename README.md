@@ -2,12 +2,15 @@
 
 > Borsa İstanbul (BIST) hisseleri için gerçek veriyle çalışan, açıklanabilir ve risk odaklı alım/satım karar destek paneli.
 
-> **DURUM: PAPER-ONLY / GERÇEK PARA YOK.** Bu depo yapılandırma gereği yalnızca
-> analiz ve kurgusal (paper) işlem yapar. Kodda gerçek Binance TR emir yolları
-> mevcut olsa bile tüm yazma istekleri merkezi kapı `ui/order_gate.py` ve
-> `config.yaml → security.allow_real_orders: false` (+ `HSC_ALLOW_REAL_ORDERS=YES`
-> ortam değişkeni) ile hard-blocked'dır. **Hiçbir gerçek emir gönderilmez.**
-> Strateji için doğrulanmış bir edge yoktur; gerçek para için onay verilmemiştir.
+> **DURUM: KANITA BAĞLI OTONOM — ŞU AN GERÇEK ALIM KAPALI (NO-GO).**
+> Gerçek emir yetkisi insan onayı/tıklamasıyla açılmaz. `ui/otonom_yetki.py`
+> yalnızca sistemin kendi ölçtüğü kanıt — istatistiksel edge, maliyet sonrası
+> net expectancy, taze veri, temiz risk frenleri ve makine denetimi — geçtiğinde
+> GERÇEK ALIM'ı kendisi açar; kanıt düşünce anında kapatır. Şu an ölçülmüş kanıt
+> NO-GO olduğu için gerçek alım kapalıdır. `kill-switch` / `HALT` her zaman
+> üstünlük sağlar. Açık pozisyonların stop/kâr/rotasyon satışları bu yetkiye
+> BAĞLI DEĞİLDİR; sermaye koruması her zaman çalışır.
+> Yatırım tavsiyesi değildir; kâr garantisi verilmez.
 
 HSC Borsa Analiz; bir komut satırı sinyal botundan evrilen, tarayıcıdan kullanılan bir **Streamlit** uygulamasıdır. Canlı fiyat (WebSocket), KAP bildirimleri, teknik göstergeler, piyasa rejimi ve istatistiksel doğrulama araçlarını tek çatı altında toplar.
 
@@ -194,7 +197,7 @@ Fintech arayüz ilkeleri (güven sinyalleri, okunabilir büyük rakamlar, tutarl
 | Fiyat/sinyal gelmiyor | İnternet bağlantısını ve seans durumunu kontrol edin. Ücretsiz veri ~15 dk gecikmelidir. |
 | Bildirim gelmiyor | ntfy için konuya abone olunduğundan ve Ayarlar'da kanalın açık olduğundan emin olun. Bildirim yalnızca karar değiştiğinde gönderilir. |
 | API anahtarı şart mı? | Hayır. Tüm servisler opsiyoneldir; anahtarsız da çalışır. |
-| Gerçek emir veriliyor mu? | **Hayır — PAPER-ONLY.** Sistem yapılandırma gereği yalnızca analiz ve kurgusal işlem yapar. Kodda gerçek Binance TR **emir yolları mevcuttur**; ancak merkezi kapı `ui/order_gate.py` her yazma isteğini `config.yaml → security.allow_real_orders: false` ve `HSC_ALLOW_REAL_ORDERS=YES` ortam değişkenine göre kontrol eder. İkisi birden açılmadığı sürece (varsayılan durum) hiçbir emir ağa çıkmaz. |
+| Gerçek emir veriliyor mu? | Kanıt geçtiğinde **evet, insan onayı olmadan**; şu an kanıt NO-GO olduğu için **hayır**. `ui/otonom_yetki.py` edge + maliyet + veri + fren + makine denetimini ölçer; geçince `ui/order_gate.py` üzerinden tek emirlik izin KENDİ armar, düşünce kapatır. İnsan çift kilidi (`config.yaml` + `HSC_ALLOW_REAL_ORDERS`) hâlâ desteklenir ama **gerekli değildir**. Satış/koruma yolu bu yetkiye bağlı değildir. |
 | İlk açılışta bir bilgilendirme penceresi çıkıyor | Sistem paper-only olduğunu, verinin ~15 dk gecikmeli olduğunu, yatırım tavsiyesi vermediğini ve bekleme sürelerinin tahmin olduğunu açıklar. "Anladım" ile kabul edince bir daha çıkmaz ve denetim kaydına işlenir. |
 | BIST seans fazları neler? | Açılış açık artırma (09:55–10:00), 1. sürekli işlem (10:00–13:00), öğle arası (13:00–14:00), 2. sürekli işlem (14:00–18:00), kapanış sonrası. Öğle arasında ve açık artırmada yönlü işlem önerisi bastırılır. |
 | Fiyat verisi neden karantinaya alındı? | Bedelsiz/bedelli/temettü kaynaklı olabilecek bir fiyat sıçraması, hem oran hem hacim sinyaliyle tespit edildi. Kaynağı KAP'tan doğrulayıncaya kadar o hisse için sinyal ve backtest bastırılır. Bu, yanlış düzeltmeyle tüm istatistikleri bozmamak için alınmış temkinli bir önlemdir. |
@@ -242,7 +245,7 @@ assets/        # Logo
 - Denetim raporu: `docs/AUDIT_REPORT.md`
 - Gerçek para geçişi için gereksinimler ve eksiklik analizi: `docs/GERCEK_PARA_YOL_HARITASI.md` (uygulama **paper-only** ve gerçek para için **onaylanmamıştır**)
 - **Strateji doğrulama sonucu:** `docs/STRATEJI_ARASTIRMA_SONUCU.md` — 7 gerçek çift, 228 kombinasyon, komisyon sonrası **0 pozitif expectancy**; mevcut sinyal ailesi kârlı değildir, canlı işlem durdurulmuştur. Yatırma yapmadan önce okuyun.
-- **Gerçek emir yolu MERKEZİ OLARAK KAPALIDIR:** `ui/order_gate.py` tüm yazma/order isteklerini tek noktada kontrol eder. İki koşul birden sağlanmadığı sürece fail-closed reddedilir: `config.yaml → security.allow_real_orders: true` **ve** `HSC_ALLOW_REAL_ORDERS=YES` ortam değişkeni. Varsayılan yapılandırmada (`false` / ayarlı değil) **hiçbir gerçek emir gönderilmez**. Eski `ui/live_guard.py`, `live_trading.enabled`, `HSC_LIVE_ARMED` gibi kilitlemler yalnızca hazırlık iskeletidir; **canlı kullanım onayı değildir**.
+- **Gerçek emir yolu MERKEZİ ve KANITA BAĞLI:** `ui/order_gate.py` tüm yazma/order isteklerini tek noktada kontrol eder. İki yetki yolu vardır: (1) insan çift kilidi (`security.allow_real_orders: true` **ve** `HSC_ALLOW_REAL_ORDERS=YES`) — artık gerekli değil; (2) `ui/otonom_yetki.py` makine kararı — kanıt dosyasının SHA256'sı, tazeliği, kod sürümü ve tüm eşikler geçtiğinde yetki kendiliğinden armar. `kill-switch` / `HALT` her iki yolu da her zaman geçersiz kılar. Eski `ui/live_guard.py`, `live_trading.enabled`, `HSC_LIVE_ARMED` kilitlemleri yalnızca hazırlık iskeletidir.
 - **Borsa adaptörleri (salt okuma amaçlı):** `ui/exchange_probe.py` hangi borsa API'sinin erişilebilir olduğunu test eder; `ui/binance_tr_bot.py` Binance TR için gerçek fiyat/mum ve hesap (salt okuma) sorguları içerir. Fiyat verileri gerçek borsa verisidir, fakat **bu adaptörlerden çıkan hiçbir emir merkezi kapıyı aşamaz**. Ayrıntılar: `docs/GERCEK_PARA_YOL_HARITASI.md`. API anahtarını **sohbete değil** panelden veya `.streamlit/secrets.toml` içine yazın.
 
 ## Akıllı Üretim (2026-11-25)
@@ -259,7 +262,7 @@ Meta ile ortak, onaylı ve tek seferde düzeltme prensibiyle yapılan son iyile�
 
 ## ⚠️ Yasal uyarı
 
-Bu proje **yatırım tavsiyesi vermez** ve **aracı kuruma emir göndermez**. Tüm işlemler kurgusal (paper) simülasyondur. Ücretsiz veri kaynakları **~15 dakika gecikmelidir**; gerçek zamanlı BIST verisi lisanslı veri sağlayıcı gerektirir. Geçmiş performans gelecek getiriyi garanti etmez. Denetim sayfasındaki kontrol listesi mevcut strateji için **"GERÇEK PARA İÇİN ONAYLANMADI"** sonucunu vermektedir.
+Bu proje **yatırım tavsiyesi vermez** ve **kâr garantisi etmez**. Gerçek emir, yalnızca sistemin kendi ölçtüğü kanıt geçtiğinde (insan onayı olmadan) gönderilir; şu an kanıt NO-GO olduğu için gerçek alım kapalıdır, kağıt simülasyon çalışır. Ücretsiz veri kaynakları **~15 dakika gecikmelidir**; gerçek zamanlı BIST verisi lisanslı veri sağlayıcı gerektirir. Geçmiş performans gelecek getiriyi garanti etmez. Denetim sayfasındaki kontrol listesi mevcut strateji için **"GERÇEK PARA İÇİN ONAYLANMADI"** sonucunu vermektedir.
 
 ## Lisans
 
