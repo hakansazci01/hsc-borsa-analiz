@@ -551,6 +551,23 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                         _risk_try *= _oyk.KESIF_RISK_PAYI
                 except Exception:
                     pass
+                # ::DEV — Kar odaklı risk tavanı: tek emir sermayenin
+                # %0.50'sinden fazla riske girmez; Kademe C'de %0.125.
+                # Bu tavan, ölçülen risk boyutunu (ATR stop) aşarsa emri
+                # küçültür; aşmazsa değişmez. Sermaye erimesi sınırlı kalır.
+                try:
+                    from ui import otonom_yetki as _oyk2
+                    _sermaye = _nakit + sum(
+                        float(v.get("entry", 0)) * float(v.get("qty", 0))
+                        for v in ke.real_positions().values())
+                    _tavan_pct = (0.125
+                                  if str(_oyk2._durum_oku().get("kademe") or "") == "C"
+                                  else 0.50)
+                    _tavan_try = _sermaye * _tavan_pct / 100.0
+                    if _risk_try > _tavan_try > 0:
+                        _risk_try = _tavan_try
+                except Exception:
+                    pass
                 _cevre = (float(_st["config"].get("max_total_try", 100))
                            / max(1, int(_st["config"].get("max_orders", 2)))
                            if _rot_izin else 1e12)
