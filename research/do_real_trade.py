@@ -4,7 +4,7 @@ from ui import tr_scalper as t
 
 # En asiri satimda olan cifti sec (mean-reversion bahsi)
 ranked = []
-for s in t.PAIRS:
+for s in t.SYMBOLS:
     r = t.signal(s)
     ranked.append((float(r.get("rsi", 50)), s, r))
 ranked.sort()

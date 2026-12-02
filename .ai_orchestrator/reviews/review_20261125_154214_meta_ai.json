@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:42:14",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: değişim bildirimi mi, QR mı, çoklu sembol mü, ilk açılış sihirbazı mı?",
+  "response": "Meta ::DEV16: EVET (a) değişim bildirimi — NO-GO nedeni/skor eğilimi değiştiğinde Windows + Flutter görünür uyarı (push YOK, uygulama içi); diğerleri HAYIR. Kullanıcı paneli sürekli kontrol etmez, kritik değişim kendiliğinden görünmeli.",
+  "live_allowed": false
+}

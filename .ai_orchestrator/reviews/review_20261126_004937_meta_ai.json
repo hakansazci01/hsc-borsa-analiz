@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T00:49:37",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV53: arayuzdeki teknik dosya yollari nasil temizlenir?",
+  "response": "Meta DEV53: EVET (a) kullanciya donuk tum teknik dosya yollarini Turkce etiketlerle degistir - teknik kanit yalnizca denetim loglarinda kalsin, arayuz sade olsun; digerleri HAYIR. Kullanci ui/fee_model.py gibi yol gormemeli.",
+  "live_allowed": false
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T12:24:16",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Cross-device companion tasarım: kalıcı cihaz rozeti, pending/onaylandı ayrımı, son doğrulanan zaman damgası, cihaz başına cursor, fan-out+catch-up. Onaylıyor musun?",
+  "response": "Meta ::DEV3: EVET, kalıcı rozet + son doğrulanan satır + confirmed{device:{seq,at}} ekle; kullanıcı cihazı bilmezse yanlış cihaza emir sanır, bekliyor/onaylandı ayrılmazsa etki olmadan tick sanılır.",
+  "live_allowed": false
+}

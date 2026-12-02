@@ -9,6 +9,17 @@ from ui import components, insights
 from ui.core import analysis_args, scan_market
 from ui.help_texts import h
 
+# ::DEV99 — portföy terimleri sade Türkçe (HODL, drawdown, NET, NO-GO)
+try:
+    from ui import decision_help as _dh
+
+    with st.expander("Portföy terimleri — ne demek?", expanded=False):
+        _k = st.selectbox("Terim", _dh.snapshot()["concepts"], key="dh_term_portfoy")
+        _dh.render(_k)
+except Exception:
+    pass
+
+
 
 settings = st.session_state.settings
 args = analysis_args(settings)

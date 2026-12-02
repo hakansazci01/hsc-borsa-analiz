@@ -103,5 +103,11 @@ def _fmt(delta: timedelta) -> str:
 
 def badge() -> None:
     info = status()
-    color = {"open": "green", "pre_market": "orange", "after_hours": "gray", "closed": "gray"}[info["key"]]
+    color = {
+        "open": "green",
+        "pre_market": "orange",
+        "lunch": "orange",
+        "after_hours": "gray",
+        "closed": "gray",
+    }.get(info["key"], "gray")
     st.badge(info["label"], color=color, help=info["detail"])

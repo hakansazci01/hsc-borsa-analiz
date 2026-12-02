@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T16:04:32",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: CSV/JSON dışa aktarma mı, QR mı, sihirbaz mı, gerçek ETH verisi mi?",
+  "response": "Google Gemini: Read-only CSV/JSON export wins — GET /export?format=csv|json, zero architectural churn, immediate offline Excel/Python audit value, fast deterministic tests. Defer ETH data fetch, QR pairing, onboarding wizard.",
+  "live_allowed": false
+}

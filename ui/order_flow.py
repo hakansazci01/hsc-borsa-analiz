@@ -3,7 +3,8 @@
 Kurallar:
   - bid/ask dengesizliği: bid toplamı > %70 ise "sahte alım baskısı" → toxic
   - spread > %0.5 ise → toxic
-  - veri alınamazsa → temiz (fail-open) ama nedeni loglanır
+  - veri alınamazsa/eskise → alım BLOKE (fail-closed), nedeni döndürülür
+  - TEK piyasa verisi kaynağı: ui/binance_tr_bot.py::KLINES_BASE (Binance TR)
 """
 
 from __future__ import annotations
@@ -13,21 +14,34 @@ import time
 import urllib.request
 from typing import Any
 
-BASE = "https://api.binance.me/api/v1/depth"
 _cache: dict[str, Any] = {"at": 0.0, "result": None}
 
 
+def __getattr__(name: str) -> Any:
+    """BASE geriye uyumluluğu — URL tek kaynaktan LAZİM çözülür."""
+    if name == "BASE":
+        from ui.binance_tr_bot import MARKET_BASE
+        return MARKET_BASE
+    raise AttributeError(name)
+
+
 def check(symbol: str) -> dict[str, Any]:
+    # Tazelik ve URL için tek doğru kaynak; lazy import (döngüsel bağımlılık yok).
+    from ui.binance_tr_bot import DEPTH_BASE, data_freshness
+
     plain = symbol.replace("_", "")
     now = time.time()
-    if _cache.get("result") and _cache.get("symbol") == plain and now - _cache["at"] < 20:
+    if (_cache.get("result") and _cache.get("symbol") == plain
+            and data_freshness(_cache.get("at"))):
         return _cache["result"]
 
     reason = ""
     bid_pct = 50.0
     spread_pct = 0.0
     try:
-        with urllib.request.urlopen(f"{BASE}?symbol={plain}&limit=20", timeout=8) as r:
+        with urllib.request.urlopen(
+            f"{DEPTH_BASE}/depth?symbol={plain}&limit=20", timeout=8
+        ) as r:
             data = json.loads(r.read().decode())
         bids = data.get("bids") or []
         asks = data.get("asks") or []
@@ -45,11 +59,11 @@ def check(symbol: str) -> dict[str, Any]:
         elif spread_pct > 0.5:
             reason = f"spread %{spread_pct:.2f} > %0,5"
     except Exception as exc:
-        reason = f"L2 veri alınamadı ({type(exc).__name__}) — fail-open"
+        reason = f"L2 veri alınamadı ({type(exc).__name__}) — fail-closed"
 
     result = {
-        "ok": not reason or "veri alınamadı" in reason,
-        "state": "Temiz" if (not reason or "veri alınamadı" in reason) else "Toxic",
+        "ok": not reason,
+        "state": "Temiz" if not reason else ("Veri yok" if "veri alınamadı" in reason else "Toxic"),
         "bid_pct": bid_pct,
         "spread_pct": spread_pct,
         "reason": reason,

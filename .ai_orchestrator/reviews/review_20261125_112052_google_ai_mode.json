@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T11:20:52",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Profesyonel UX eksikleri: (1) gecikme etiketi fiyatın yanında + market durumu + eksik veri N/A, (2) empty/loading/error/retry, (3) WS reconnect görünür göstergesi + fallback polling, (4) backtest skor kartı benchmark+önceki run, (5) execution log. Hangisi önce?",
+  "response": "Google AI Mode :: - Önce (3) WS reconnect görünür göstergesi ve (1) gecikme etiketi + eksik veri N/A. Gerekçe: kopukken bağlı sanmak ve bayat veriyi canlı sanmak yanlış analiz üretir; omurga WebSocket senkronizasyonudur. Sonra (2) empty/loading/retry, (4) backtest kartı, (5) execution log.",
+  "live_allowed": false
+}

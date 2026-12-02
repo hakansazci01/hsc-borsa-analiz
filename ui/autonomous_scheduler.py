@@ -2,76 +2,222 @@
 
 from __future__ import annotations
 
+import json
 import sys
 import time
+from pathlib import Path
+
 from ui import autonomous_ops as ops
+from ui import state_store
 
 LAST: dict[str, str] = {}
+_STATE_FILE = Path(__file__).resolve().parent.parent / "users" / "scheduler_last.json"
+
+
+def _state() -> dict[str, str]:
+    """Kalıcı 'son çalışma' kaydı — süreç yeniden başlasa da görev kaçmaz."""
+    d = state_store.read_json(_STATE_FILE, default={})
+    return d if isinstance(d, dict) else {}
+
+
+def _mark(key: str, period: str) -> None:
+    LAST[key] = period
+    state = _state()
+    state[key] = period
+    try:
+        state_store.atomic_write_json(_STATE_FILE, state)
+        state_store.audit("SCHEDULER_MARK", {"task": key, "source": "autonomous_scheduler"})
+    except Exception:
+        pass
+
+
+def _seen(key: str, period: str) -> bool:
+    return LAST.get(key) == period or _state().get(key) == period
 
 
 def _due(key: str, when: str) -> bool:
-    """'HH:MM' veya 'HH:MM:WEEKDAY' için günde/haftada bir tetiklenir."""
-    now = time.strftime("%Y-%m-%d %H:%M")
+    """'HH:MM' veya 'HH:MM@weekday' için günde/haftada bir tetiklenir.
+
+    Eski mantık yalnızca 'o dakika' içinde tetikleniyordu; süreç o sırada
+    meşgulse/ölüyse görev hiç çalışmıyordu. Yeni mantık hedef saatin
+    GEÇMESİNİ yeterli sayar ve görevi ilk fırsatta bir kez çalıştırır.
+    """
     parts = when.split("@")
     target_hm = parts[0]
     day_map = {"sun": "sunday", "mon": "monday"}
     tag = parts[-1]
     if tag in day_map and time.strftime("%A").lower() != day_map[tag]:
         return False
-    if now.endswith(target_hm) and LAST.get(key) != now:
-        LAST[key] = now
-        return True
-    return False
+
+    try:
+        hh, mm = (int(x) for x in target_hm.split(":"))
+    except Exception:
+        return False
+    now = time.localtime()
+    target = now[:3] + (hh, mm, 0)
+    if now <= target:          # henüz vakti gelmedi
+        return False
+
+    # Günlük görevler tarih bazlı, haftalık görevler hafta bazlı kilitlenir.
+    if tag in day_map:
+        period = time.strftime("%G-W%V", now)
+    else:
+        period = time.strftime("%Y-%m-%d", now)
+    if _seen(key, period):
+        return False
+    # ::DEV87 — işaretleme işin BAŞARISI SONRASINA bırakılır (_done).
+    return period
+
+
+def _due_hourly(key: str) -> str | bool:
+    """Saatlik görev — saat içinde ilk fırsatta, kaçırılmadan çalışır."""
+    period = time.strftime("%Y-%m-%d %H")
+    if _seen(key, period):
+        return False
+    return period
+
+
+def _done(key: str, period: str | bool) -> None:
+    """Görev başarıyla tamamlandıysa periyodu kalıcı olarak işaretler."""
+    if period:
+        _mark(key, str(period))
+
+
+def weekly_audit_due() -> bool:
+    """Haftalık İNSAN denetimini kontrol eder ve HATIRLATMA loglar — asla imzalamaz.
+
+    ``weekly_audit.status()`` çağrılır; imzalı/taze kayıt yoksa go gate kapalı
+    olduğu operatöre bildirilir. İmza/yeniden imza bu fonksiyondan yapılmaz.
+    Dönen değer: hatırlatma gönderildiyse True (yani denetim eksik/ bayat).
+    """
+    from ui import weekly_audit
+
+    period = _due("weekly_audit", "09:00@mon")
+    if not period:
+        return False
+    try:
+        signed = weekly_audit.status() is True
+    except Exception:
+        return False  # işaretlenmez; sonraki turda tekrar hatırlatılır
+    if signed:
+        ops._log("HAFTALIK İNSAN DENETİMİ: imzalı ve taze kayıt mevcut — hatırlatma yok")
+    else:
+        ops._log("HAFTALIK İNSAN DENETİMİ HATIRLATMA: imzalı/taze denetim yok — "
+                 "GO kapalı, insan onayı bekleniyor (otomatik imza YOK)")
+    _done("weekly_audit", period)
+    return not signed
 
 
 def run_forever(check_every: int = 30) -> None:
-    ops._log("ZAMANLAYICI BAŞLADI — 23:00 özet, 00:00 yedek, saatlik sağlık, Pazar 00:00 strateji")
+    ops._log("ZAMANLAYICI BAŞLADI — 23:00 özet, 00:00 yedek, saatlik sağlık, "
+             "Pazar 00:00 strateji, Pazartesi haftalık insan denetimi hatırlatması")
     while True:
         try:
-            if time.strftime("%M:%S") <= "00:30" and LAST.get("alive") != time.strftime("%Y-%m-%d %H"):
-                LAST["alive"] = time.strftime("%Y-%m-%d %H")
+            p = _due_hourly("alive")
+            if p:
                 ops.alive_signal()
-            if _due("summary", "23:00"):
-                ops.daily_summary()
+                _done("alive", p)
+            p = _due("summary", "23:00")
+            if p:
+                try:
+                    ops.daily_summary()
+                    _done("summary", p)  # yalnızca başarı işaretlenir
+                except Exception as exc:
+                    ops._log(f"günlük özet başarısız, tekrar denenecek: {type(exc).__name__}")
+            # F2.3 — günlük ÖZ SERMAYE raporu (nakit + açık pozisyon güncel değeri).
+            # Yalnızca YEREL veri kullanılır; ağ/emir çağrısı YOK.
+            try:
+                from ui import equity_report, risk_brakes, tr_scalper as _ts
+
+                if equity_report.due_daily():
+                    _state = _ts._load()
+                    _balance = risk_brakes.portfolio_balance()
+                    _positions = _state.get("positions", [])
+                    _trades = _state.get("history", [])
+                    _prices: dict[str, float] = {}
+                    try:
+                        from ui import live_feed
+
+                        _feed = live_feed.status()
+                        if _feed.get("fresh") and _feed.get("price"):
+                            for _p in _positions:
+                                _prices[str(_p.get("symbol", ""))] = float(_feed["price"])
+                    except Exception:
+                        pass
+                    equity_report.daily_report(_balance, _positions, _prices, _trades)
+                    ops._log("GÜNLÜK ÖZ SERMAYE RAPORU üretildi (yerel veri)")
+            except Exception as exc:
+                ops._log(f"günlük öz sermaye hatası: {type(exc).__name__}: {str(exc)[:120]}")
             try:
                 from ui import health_report
 
-                if _due("health_report", "23:00"):
-                    health_report.send()
-            except Exception:
-                pass
-            if _due("backup", "00:00"):
+                p = _due("health_report", "23:00")
+                if p:
+                    try:
+                        health_report.send()
+                        _done("health_report", p)
+                    except Exception as exc:
+                        ops._log(f"sağlık raporu başarısız, tekrar denenecek: {type(exc).__name__}")
+            except Exception as exc:
+                ops._log(f"zamanlı görev hatası: {type(exc).__name__}: {str(exc)[:120]}")
+            p = _due("backup", "00:00")
+            if p:
                 from ui import disaster_recovery
 
-                disaster_recovery.backup("günlük 00:00")
-            if _due("strategy", "00:00@sun"):
-                ops.weekly_strategy_review()
-            if _due("perf_export", "23:00@sun"):
+                try:
+                    disaster_recovery.backup("günlük 00:00")
+                    _done("backup", p)
+                except Exception as exc:
+                    ops._log(f"yedek başarısız, tekrar denenecek: {type(exc).__name__}")
+            p = _due("strategy", "00:00@sun")
+            if p:
+                try:
+                    ops.weekly_strategy_review()
+                    _done("strategy", p)
+                except Exception as exc:
+                    ops._log(f"strateji incelemesi başarısız, tekrar denenecek: {type(exc).__name__}")
+            p = _due("perf_export", "23:00@sun")
+            if p:
                 try:
                     from ui import performance_export
 
                     performance_export.export()
-                except Exception:
-                    pass
-            if _due("weekly_report", "09:00@mon"):
-                ops.weekly_report()
+                    _done("perf_export", p)
+                except Exception as exc:
+                    ops._log(f"zamanlı görev hatası (perf_export): {type(exc).__name__}: {str(exc)[:120]}")
+            p = _due("weekly_report", "09:00@mon")
+            if p:
+                try:
+                    ops.weekly_report()
+                    _done("weekly_report", p)
+                except Exception as exc:
+                    ops._log(f"haftalık rapor başarısız, tekrar denenecek: {type(exc).__name__}")
+            try:
+                if weekly_audit_due():
+                    ops._log("HAFTALIK DENETİM: operatör hatırlatması kuyruğa alındı")
+            except Exception as exc:
+                ops._log(f"zamanlı görev hatası (weekly_audit): {type(exc).__name__}: {str(exc)[:120]}")
             try:
                 from ui import auto_optimize
 
                 if auto_optimize.due():
                     auto_optimize.optimize()
-            except Exception:
-                pass
+            except Exception as exc:
+                ops._log(f"zamanlı görev hatası: {type(exc).__name__}: {str(exc)[:120]}")
             try:
                 from ui import monthly_backtest
 
                 if monthly_backtest.due():
                     monthly_backtest.run()
-            except Exception:
-                pass
-            if time.strftime("%M:%S") <= "00:30" and LAST.get("health") != time.strftime("%Y-%m-%d %H"):
-                LAST["health"] = time.strftime("%Y-%m-%d %H")
-                ops.health_check()
+            except Exception as exc:
+                ops._log(f"zamanlı görev hatası: {type(exc).__name__}: {str(exc)[:120]}")
+            p = _due_hourly("health")
+            if p:
+                try:
+                    ops.health_check()
+                    _done("health", p)
+                except Exception as exc:
+                    ops._log(f"sağlık kontrolü başarısız, tekrar denenecek: {type(exc).__name__}")
         except Exception as exc:
             ops._log(f"scheduler hata: {type(exc).__name__}: {str(exc)[:100]}")
         time.sleep(check_every)

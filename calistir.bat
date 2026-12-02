@@ -2,8 +2,11 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 
+rem Yalnizca ANALIZ/ARAYUZ baslatir. Gercek emir yollari ui/order_gate.py ve
+rem config.yaml security.allow_real_orders:false ile hard-blocked'dir.
 echo ============================================================
-echo   HSC BORSA ANALIZ - Akilli Sinyal Paneli
+echo   HSC BORSA ANALIZ - Akilli Sinyal Paneli (PAPER-ONLY)
+echo   Gercek emir gonderilmez / no real orders
 echo ============================================================
 echo.
 

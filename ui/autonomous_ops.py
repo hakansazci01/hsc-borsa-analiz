@@ -2,7 +2,7 @@
 Tam otonom operasyon katmanı — watchdog, bildirim, yedekleme, sağlık, strateji denetimi.
 
 GÜVENLİK KİLİTLERİNE DOKUNMAZ: enabled, confirmation_phrase, STOP_FILE,
-dinamik %10 işlem, dinamik günlük limit, trailing DD %15, kâr kilidi +50.
+dinamik %10 işlem, dinamik günlük limit, trailing DD %8, kâr kilidi +50.
 Sanal mod / all-in mod YOK. Sadece gerçek Binance TR.
 """
 
@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from ui import auth, notify, trade_notify, tr_scalper
+from ui import auth, notify, state_store, trade_notify, tr_scalper
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,7 +27,8 @@ HEALTH = auth.USERS_DIR / "health_state.json"
 
 
 def _log(msg: str) -> None:
-    line = f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}"
+    # Bölüm 7: loglara anahtar/token benzeri değerler asla yazılmaz.
+    line = notify.scrub_secrets(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] {msg}")
     print(line, flush=True)
     try:
         LOG.parent.mkdir(parents=True, exist_ok=True)
@@ -40,38 +41,103 @@ def _log(msg: str) -> None:
         pass
 
 
-def _send(title: str, msg: str) -> bool:
+def _runtime_settings(settings: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Bildirim ayarlarını tek yerden oku. `settings` verilirse test override'ıdır."""
+    if settings is not None:
+        return settings
     try:
-        ok, _ = notify.send_ntfy(msg, trade_notify._topic(), title=title)
-        return ok
+        import streamlit as st
+
+        runtime = st.session_state.get("settings")
+        if runtime:
+            return runtime
     except Exception:
-        return False
+        pass
+    try:
+        from ui.core import default_settings
+
+        return default_settings()
+    except Exception:
+        return {}
+
+
+def _notifications_enabled(settings: dict[str, Any] | None = None) -> bool:
+    """GİZLİLİK KİLİDİ: hiçbir dış kanal açık değilse dışa hiç çıkılmaz."""
+    alerts = (_runtime_settings(settings).get("alerts") or {})
+    return any(
+        bool(alerts.get(key, False))
+        for key in ("ntfy_enabled", "telegram_enabled", "email_enabled")
+    )
+
+
+def _safe_payload(title: str, msg: str) -> str:
+    """Bildirim yükünü yalnızca durum satırlarına indirger (Bölüm 7).
+
+    Bakiye / K-Z / emir no / adet / pozisyon satırları burada düşer;
+    'BOT YAŞIYOR', 'Bot: AÇIK', 'HALT oldu' gibi durumlar korunur.
+    """
+    return notify.status_only(f"{title}\n{msg}")
+
+
+def _send(title: str, msg: str, settings: dict[str, Any] | None = None) -> bool:
+    """TÜM dış bildirimlerin tek çıkış noktası.
+
+    Eskiden `notify.send_ntfy` doğrudan çağrılır ve `alerts.ntfy_enabled`
+    yok sayılırdı. Artık önce kilit kontrol edilir, yük `_safe_payload` ile
+    durum metnine indirgenir, sonra etkin kanallara `notify.send_notification`
+    üzerinden gönderilir (kanal başına bayraklar yine notify.py'de doğrulanır).
+    Testler `settings=` ile enjekte edebilir.
+    """
+    return send_explain(title, msg, settings)[0]
+
+
+def send_explain(title: str, msg: str,
+                 settings: dict[str, Any] | None = None) -> tuple[bool, str]:
+    """`_send` ile aynı davranış + denetim için NEDEN kodu (#29).
+
+    Bildirim kanalı kapalıyken "hata" yerine "kanal_kapalı" döner; gerçek
+    gönderim istisnası tipiyle kaydedilir. Yeni dış çağrı YOK, emir YOK.
+    """
+    settings = _runtime_settings(settings)
+    if not _notifications_enabled(settings):
+        return False, "kanal_kapalı"
+    try:
+        results = notify.send_notification(_safe_payload(title, msg), settings)
+        ok = any(sent for _channel, sent, _detail in results)
+        return ok, "ok" if ok else "kanal_yok"
+    except Exception as exc:
+        return False, f"gönderim_hatası:{type(exc).__name__}"
 
 
 # --------------------------------------------------------- trade bildirimi
 def trade_notification(symbol: str, side: str, qty: float, buy_px: float,
                        sell_px: float, net_pnl: float, balance: float) -> bool:
-    msg = (
-        f"sembol: {symbol}\n"
-        f"alış fiyatı: {buy_px:,.4f} TL\n"
-        f"satış fiyatı: {sell_px:,.4f} TL\n"
-        f"adet: {qty}\n"
-        f"net kâr/zarar: {net_pnl:+.2f} TL\n"
-        f"güncel bakiye: {balance:,.2f} TL\n"
-        f"işlem: {side.upper()}"
-    )
-    return _send("HSC GERÇEK İŞLEM", msg)
+    """İşlem DURUMU bildirilir; tutar/adet/bakiye dışa asla çıkmaz (Bölüm 7).
+
+    Parametreler çağrı uyumluluğu için korunur; değerleri bildirime girmez.
+    """
+    state_store.audit("ORDER_RESULT", {"symbol": symbol, "side": side,
+                                       "source": "autonomous_ops"})
+    return _send("HSC GERÇEK İŞLEM", "İŞLEM TAMAMLANDI")
 
 
 def alive_signal() -> str:
-    """Saatlik 'BOT YAŞIYOR' sinyali — 2 saat gelmezse bot durdu anlaşılır."""
+    """Saatlik 'BOT YAŞIYOR' sinyali — 2 saat gelmezse bot durdu anlaşılır.
+
+    Döndürülen yerel metin panel/teşhis içindir; dışa gönderilen yük `_send`
+    içinde `_safe_payload` ile süzülür: yalnızca 'BOT YAŞIYOR', 'Bot: AÇIK',
+    'Son cycle' gibi durum satırları kalır; bakiye/pozisyon satırları düşer.
+    """
     from ui import tr_monitor
 
     bal = tr_scalper.available_try()
     pos = tr_monitor.live_metrics()["position"]
     gate = tr_scalper.config_gate()
     try:
-        hb = json.loads(autonomous.HEARTBEAT.read_text(encoding="utf-8"))
+        # Doğru kaynak motor nabzıdır (tr_scalper.MOTOR_HEARTBEAT).
+        # Eski kod tanımsız `autonomous.HEARTBEAT` kullanıyor, NameError
+        # yutulup yaş=999999 (16666 dk) yanlış mesajı gönderiliyordu.
+        hb = state_store.read_json(tr_scalper.MOTOR_HEARTBEAT, default={})
         age = int(time.time() - float(hb.get("ts", 0)))
     except Exception:
         age = 999999
@@ -91,43 +157,181 @@ def alive_signal() -> str:
     return msg
 
 
-def weekly_report() -> dict[str, Any]:
-    """Pazartesi 09:00 — haftalık işlem raporu (ntfy)."""
-    import csv
-    from datetime import timedelta
+# ------------------------------------------------------- Kapı 9: haftalık denetim
+WEEKLY_REPORT_NAME = "weekly_report.json"  # dosya ADI; yol her çağrıda türetilir
 
-    p = ROOT / "trades.csv"
+
+def _weekly_report_path() -> Path:
+    """Yol HER ÇAĞRIDA auth.USERS_DIR'den türetilir (canlı/test izolasyonu)."""
+    return auth.USERS_DIR / WEEKLY_REPORT_NAME
+
+
+def _as_datetime(value: Any) -> datetime | None:
+    """Yerel kayıt zamanını datetime'a çevir; bozuksa None (uydurma yok)."""
+    if isinstance(value, datetime):
+        out = value
+    else:
+        text = str(value or "").strip()[:19]
+        if not text:
+            return None
+        try:
+            out = datetime.fromisoformat(text)
+        except ValueError:
+            try:
+                out = datetime.strptime(text[:10], "%Y-%m-%d")
+            except ValueError:
+                return None
+    return out.replace(tzinfo=None) if out.tzinfo is not None else out
+
+
+def _to_float(value: Any) -> float:
+    try:
+        number = float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+    return number if number == number and abs(number) != float("inf") else 0.0
+
+
+def _is_reject_event(event: Any) -> bool:
+    name = str(event or "").upper()
+    return ("REJECT" in name or "REDD" in name or
+            name.startswith("RED") or name.startswith("RET"))
+
+
+def _local_rejects(since: datetime) -> list[dict[str, Any]]:
+    """Yerel append-only denetim kaydındaki ret olaylarını oku (AĞ YOK)."""
+    path = auth.USERS_DIR / state_store.AUDIT_FILE
     rows: list[dict[str, Any]] = []
-    if p.exists():
+    try:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict) and _is_reject_event(row.get("event")):
+                rows.append(row)
+    except OSError:
+        pass
+    return [r for r in rows
+            if (ts := _as_datetime(r.get("at") or r.get("time"))) is not None
+            and ts >= since]
+
+
+def _local_trade_rows() -> list[dict[str, Any]]:
+    p = ROOT / "trades.csv"
+    if not p.exists():
+        return []
+    try:
         with p.open(encoding="utf-8-sig", newline="") as fh:
-            for r in csv.DictReader(fh):
-                try:
-                    d = datetime.strptime(str(r.get("tarih", ""))[:10], "%Y-%m-%d")
-                except Exception:
-                    continue
-                if d >= datetime.now() - timedelta(days=7):
-                    rows.append(r)
-    pnls = [float(r.get("net_kar_zarar", 0) or 0) for r in rows]
+            return list(csv.DictReader(fh))
+    except OSError:
+        return []
+
+
+def weekly_metrics(
+    trades: list[dict[str, Any]] | None = None,
+    rejects: list[dict[str, Any]] | None = None,
+    *,
+    days: int = 7,
+    now: datetime | None = None,
+    equity_curve: list[Any] | None = None,
+) -> dict[str, Any]:
+    """Kapı 9 ölçümleri — işlem/ret sayısı, net K/Z, komisyon, max düşüş.
+
+    Tüm veri YERELdir: trades.csv + append-only denetim kaydı. Parametreler
+    test/enjeksiyon içindir; hiçbiri ağ çağrısı yapmaz, emir üretmez.
+    Eski ``weekly_report`` anahtarları (trades/win_rate/net_pnl/best/worst/fees)
+    korunur; yenileri eklenir.
+    """
+    from ui.equity_report import max_drawdown as _max_drawdown
+
+    now_dt = now or datetime.now()
+    since = now_dt - timedelta(days=max(1, int(days)))
+
+    def _in_window(row: dict[str, Any]) -> bool:
+        ts = _as_datetime(row.get("tarih") or row.get("date") or row.get("at"))
+        return ts is not None and ts >= since
+
+    trade_rows = [r for r in (trades if trades is not None else _local_trade_rows())
+                  if isinstance(r, dict) and _in_window(r)]
+    reject_rows = [r for r in (rejects if rejects is not None else _local_rejects(since))
+                   if isinstance(r, dict) and _in_window(r)]
+
+    pnls = [_to_float(r.get("net_kar_zarar", r.get("net_pnl", 0))) for r in trade_rows]
+    fees = [_to_float(r.get("komisyon", r.get("commission", r.get("fee", 0))))
+            for r in trade_rows]
     wins = sum(1 for x in pnls if x > 0)
-    win_rate = round(wins / len(pnls) * 100, 1) if pnls else 0.0
-    total = round(sum(pnls), 2)
-    fees = round(sum(float(r.get("komisyon", 0) or 0) for r in rows), 4)
-    best = round(max(pnls), 2) if pnls else 0.0
-    worst = round(min(pnls), 2) if pnls else 0.0
-    report = {"trades": len(rows), "win_rate": win_rate, "net_pnl": total,
-              "best": best, "worst": worst, "fees": fees}
-    msg = (
-        f"HAFTALIK RAPOR\n"
-        f"Bu hafta işlem: {len(rows)}\n"
-        f"Win rate: %{win_rate}\n"
-        f"Toplam K/Z: {total:+.2f} TL\n"
-        f"En iyi işlem: {best:+.2f} TL\n"
-        f"En kötü işlem: {worst:+.2f} TL\n"
-        f"Toplam komisyon: {fees:.4f} TL"
-    )
-    _send("HSC HAFTALIK RAPOR", msg)
-    _log("haftalık rapor gönderildi")
-    return report
+
+    if equity_curve is not None:
+        curve = list(equity_curve)
+    else:
+        curve = [0.0]
+        running = 0.0
+        for value in pnls:
+            running += value
+            curve.append(running)
+
+    return {
+        "at": now_dt.strftime("%Y-%m-%d %H:%M:%S"),
+        "week": now_dt.strftime("%Y-%m-%d"),
+        "period_days": days,
+        "from": since.strftime("%Y-%m-%d"),
+        "to": now_dt.strftime("%Y-%m-%d"),
+        # eski anahtarlar (geriye uyumluluk)
+        "trades": len(trade_rows),
+        "win_rate": round(wins / len(pnls) * 100, 1) if pnls else 0.0,
+        "net_pnl": round(sum(pnls), 2),
+        "best": round(max(pnls), 2) if pnls else 0.0,
+        "worst": round(min(pnls), 2) if pnls else 0.0,
+        "fees": round(sum(fees), 4),
+        # Kapı 9 — yeni zorunlu alanlar
+        "trade_count": len(trade_rows),
+        "reject_count": len(reject_rows),
+        "total_commission": round(sum(fees), 4),
+        "max_drawdown": _max_drawdown(curve),
+    }
+
+
+def weekly_report(notify: bool = True) -> dict[str, Any]:
+    """Pazartesi 09:00 — haftalık özet YEREL dosyaya yazılır, durum bildirilir.
+
+    Sayısal içerik yalnızca ``users/weekly_report.json`` dosyasındadır;
+    bildirim status-only kalır (P1 gizliliği). Denetim kaydı maskelenir.
+    """
+    metrics = weekly_metrics()
+    path = _weekly_report_path()
+    written = True
+    try:
+        # Geçici dosya + fsync + atomic replace — yarım JSON asla görünmez.
+        state_store.atomic_write_json(path, metrics)
+    except Exception:
+        written = False
+        _log("haftalık rapor yazılamadı")
+
+    # Tutarlar denetim kaydına ham girmez: mask_payload maskeler (net_pnl,
+    # total_commission -> [REDACTED]); max_drawdown baştan REDACTED gönderilir.
+    state_store.audit("WEEKLY_REPORT", {
+        "source": "autonomous_ops",
+        "status": "WRITTEN" if written else "WRITE_FAILED",
+        "period_days": metrics["period_days"],
+        "trades": metrics["trades"],
+        "reject_count": metrics["reject_count"],
+        "net_pnl": metrics["net_pnl"],
+        "total_commission": metrics["total_commission"],
+        "max_drawdown": state_store.REDACTED,
+    })
+
+    # Bölüm 7: raporun sayısal içeriği yerel raporda kalır;
+    # bildirim yalnızca hazır durumunu taşır.
+    msg = "HAFTALIK RAPOR HAZIR — detaylar yerel raporda"
+    if notify:
+        _send("HSC HAFTALIK RAPOR", msg)
+        _log("haftalık rapor gönderildi")
+    else:
+        _log("haftalık rapor hazırlandı")
+    return metrics
 
 
 def api_resilience() -> dict[str, Any]:
@@ -151,8 +355,29 @@ def api_resilience() -> dict[str, Any]:
     return {"ok": False, "attempts": 3, "balance": None}
 
 
+def _brake_status(reason: str) -> str:
+    """Fren gerekçesini finansal değer taşımayan duruma çevirir (Bölüm 7).
+
+    Gerekçe metnindeki tutar/yüzde/adet bilgileri ASLA dışarı aktarılmaz;
+    yalnızca eşleşen durum cümlesi gönderilir.
+    """
+    value = (reason or "").lower()
+    if "halt" in value or "durdur" in value:
+        return "HALT oldu"
+    if "kill" in value or "öldür" in value:
+        return "Kill-switch aktif"
+    if "fren" in value or "zarar" in value or "limit" in value or "dd" in value:
+        return "Fren devreye girdi"
+    if "dur" in value or "stop" in value or "ayi" in value or "rejim" in value:
+        return "Bot durdu"
+    return "Bot durdu"
+
+
 def brake_notification(reason: str) -> bool:
-    return _send("HSC FREN DEVREYE GİRDİ", "FREN DEVREYE GİRDİ\nSebep: " + reason)
+    """Fren olayını yalnızca durum cümlesiyle bildirir; sebep metni sızmaz."""
+    state_store.audit("BRAKE", {"source": "autonomous_ops",
+                                "reason": _brake_status(reason)})
+    return _send("HSC FREN", _brake_status(reason))
 
 
 # --------------------------------------------------------- günlük özet
@@ -211,13 +436,13 @@ def daily_summary(notify: bool = True) -> str:
         f"Bot: {d['bot']}"
     )
     try:
-        DAILY_REPORT.parent.mkdir(parents=True, exist_ok=True)
-        DAILY_REPORT.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+        state_store.atomic_write_json(DAILY_REPORT, d)
     except Exception:
         pass
-    _log(msg.replace("\n", " | "))
+    # Bölüm 7: log yalnızca durum yazar; sayısal özet yerel JSON'da kalır.
+    _log("günlük rapor hazırlandı")
     if notify:
-        _send("HSC GÜNLÜK RAPOR", msg)
+        _send("HSC GÜNLÜK RAPOR", "GÜNLÜK RAPOR HAZIR")
     return msg
 
 
@@ -245,7 +470,9 @@ def health_check() -> dict[str, Any]:
                 break
             time.sleep(30)
     hist = tr_monitor_history() if False else []
-    st = json.loads(HEALTH.read_text(encoding="utf-8")) if HEALTH.exists() else {}
+    st = state_store.read_json(HEALTH, default={})
+    if not isinstance(st, dict):
+        st = {}
     last_ok = st.get("last_ok_at", "—")
     result = {
         "at": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -256,11 +483,11 @@ def health_check() -> dict[str, Any]:
         "last_ok_at": last_ok,
         "stop_file": tr_scalper.STOP_FILE.exists(),
     }
-    HEALTH.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    state_store.atomic_write_json(HEALTH, result)
     if failed >= 10:
         _send("HSC SAĞLIK UYARISI", "10 üst üste API başarısızlığı — bot duruyor, kontrol et")
     elif failed:
-        _log(f"sağlık kontrolü uyarı: {errors[-1]}")
+        _log("sağlık kontrolü uyarı: API hatası")
     else:
         _log("sağlık kontrolü OK")
     return result
@@ -301,6 +528,8 @@ def weekly_strategy_review() -> dict[str, Any]:
     if bad:
         tr_scalper.STOP_FILE.parent.mkdir(parents=True, exist_ok=True)
         tr_scalper.STOP_FILE.write_text("strateji bozuldu: win<40 ve zarar<-50", encoding="utf-8")
+        state_store.audit("HALT", {"source": "autonomous_ops",
+                                   "reason": "strateji bozuldu — STOP_FILE yazıldı"})
         _log("strateji bozuldu — STOP_FILE yazıldı")
     return report
 
@@ -359,6 +588,8 @@ def watchdog_once() -> dict[str, Any]:
     durmuş olanları 60 sn içinde yeniden başlat."""
     motor = process_state("ui.tr_runner")
     sched = process_state("ui.autonomous_scheduler")
+    gov = process_state("ui.autonomous")
+    olasilik = process_state("ui.olasilik_motor")  # gerçek emir üreten motor
     watch = process_state("ui.watchdog_runner")
     # KRİTİK: process_state kendi PID'ini hariç tutar. Bu fonksiyon zaten
     # watchdog sürecinin içinde çalışıyorsa kendisi "yok" sanılır ve her 60 sn
@@ -379,12 +610,36 @@ def watchdog_once() -> dict[str, Any]:
     # Watchdog'u BURADA BAŞLATMA — bu fonksiyon zaten watchdog'un içinden
     # çağrılıyor. Kendini başlatmaya çalışınca zincirleme kopyalar doğuyordu.
     # Watchdog'u yalnızca launch_all.py başlatır (bkz. _start_module çağrısı).
-    if not motor[0]:
+    # PAPER-ONLY / STOP saygısı: STOP dosyası varken motoru ASLA yeniden
+    # başlatma (eski kod STOP'u silip acil durdurmayı geri alıyordu).
+    from ui import kill_switch as _ks
+
+    _halted_now, _ = _ks.is_halted()
+    _stop_now = (_ks.is_active() or _halted_now or
+                 tr_scalper.stop_requested())
+    if not motor[0] and not _stop_now:
         pid = _start_module("ui.tr_runner")
         actions.append(f"MOTOR yeniden başlatıldı (PID {pid})")
-    if not sched[0]:
+    elif not motor[0] and _stop_now:
+        actions.append("MOTOR yeniden BAŞLATILMADI — STOP_FILE mevcut")
+    # MUST-HAVE Bölüm 4: kill-switch/HALT varken HİÇBİR süreç yeniden başlatılmaz.
+    if not sched[0] and not _stop_now:
         pid = _start_module("ui.autonomous_scheduler")
         actions.append(f"SCHEDULER yeniden başlatıldı (PID {pid})")
+    elif not sched[0] and _stop_now:
+        actions.append("SCHEDULER yeniden BAŞLATILMADI — kill-switch/HALT")
+    if not gov[0] and not _stop_now:
+        pid = _start_module("ui.autonomous")
+        actions.append(f"YÖNETİCİ yeniden başlatıldı (PID {pid})")
+    elif not gov[0] and _stop_now:
+        actions.append("YÖNETİCİ yeniden BAŞLATILMADI — kill-switch/HALT")
+    # ::DEV — otonom gerçek alım/satım yapan motor da izlenir; düşerse
+    # gece boyunca emir akışı durmasın. Kill-switch yine üstünlük sağlar.
+    if not olasilik[0] and not _stop_now:
+        pid = _start_module("ui.olasilik_motor")
+        actions.append(f"OLASILIK MOTORU yeniden başlatıldı (PID {pid})")
+    elif not olasilik[0] and _stop_now:
+        actions.append("OLASILIK MOTORU yeniden BAŞLATILMADI — kill-switch/HALT")
     if actions:
         msg = "WATCHDOG AKSİYON: " + "; ".join(actions)
         _log(msg)
@@ -395,6 +650,8 @@ def watchdog_once() -> dict[str, Any]:
         "motor_alive": motor[0], "motor_pid": motor[1], "motor_start": motor[2],
         "sched_alive": sched[0], "sched_pid": sched[1], "sched_start": sched[2],
         "watch_alive": watch[0], "watch_pid": watch[1],
+        "gov_alive": gov[0], "gov_pid": gov[1],
+        "olasilik_alive": olasilik[0], "olasilik_pid": olasilik[1],
         "actions": actions,
         "at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
@@ -414,7 +671,8 @@ def watchdog(interval: int = 60, claim_fn=None) -> None:
         try:
             watchdog_once()
         except Exception as exc:
-            _log(f"watchdog hata: {type(exc).__name__}: {str(exc)[:100]}")
+            # İstisna metninde gizli değer olabileceği için yalnızca tip yazılır.
+            _log(f"watchdog hata: {type(exc).__name__}")
         time.sleep(interval)
 
 

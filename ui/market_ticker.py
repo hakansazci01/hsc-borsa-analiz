@@ -98,7 +98,13 @@ def render_sidebar_ticker() -> None:
         session = session_status()
         st.badge(
             session["label"],
-            color={"open": "green", "pre_market": "orange", "after_hours": "gray", "closed": "gray"}[session["key"]],
+            color={
+                "open": "green",
+                "pre_market": "orange",
+                "lunch": "orange",
+                "after_hours": "gray",
+                "closed": "gray",
+            }.get(session["key"], "gray"),
             help=session["detail"],
         )
         st.caption(session["detail"])

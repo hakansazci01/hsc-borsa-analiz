@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T16:30:15",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: self-healing mi, risk metrikleri mi, sihirbaz mı, QR mı?",
+  "response": "Meta ::DEV20: EVET, ONAYLIYORUM — self-healing hata kurtarma (endpoint/backend/ağ çökerse exponential backoff + jitter ile otomatik yeniden deneme, net KOPTU/YENİDEN DENENİYOR durumu, emir YOK). Gerçek veri akarken kopma kaçınılmaz; kurtarma otomatik olmalı.",
+  "live_allowed": false
+}

@@ -1,0 +1,119 @@
+// ::DEV93/94 — Windows arayüzünün BİREBİR aynısı (Streamlit) Android WebView'de.
+// Tüm 30 sayfa, buton ve özellik PC'dekiyle aynıdır. PC'den gelen izinli
+// 'focus_page' komutu telefonda ilgili sayfayı öne getirir (emir değil).
+// Güvenlik: oturum anahtarı URL'de değil WebView çerezinde; gezinme yalnızca
+// PC host'u ile sınırlı (Gemini incelemesi ::DEV94).
+import 'package:flutter/material.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+final ValueNotifier<String?> fullUiTarget = ValueNotifier<String?>(null);
+
+class FullUiScreen extends StatefulWidget {
+  final String host;
+  final String token;
+  const FullUiScreen({super.key, required this.host, required this.token});
+
+  @override
+  State<FullUiScreen> createState() => _FullUiScreenState();
+}
+
+class _FullUiScreenState extends State<FullUiScreen> {
+  WebViewController? _controller;
+  bool _initialized = false;
+  bool _loading = true;
+
+  String get _origin => 'http://${widget.host}:8501';
+
+  @override
+  void initState() {
+    super.initState();
+    _setup();
+    fullUiTarget.addListener(_onTarget);
+  }
+
+  Future<void> _setup() async {
+    // Anahtar URL'ye YAZILMAZ; WebView çerezi olarak ayarlanır.
+    try {
+      final cookies = WebViewCookieManager();
+      await cookies.setCookie(WebViewCookie(
+        name: 'hsc_token',
+        value: widget.token,
+        domain: widget.host,
+        path: '/',
+      ));
+      await cookies.setCookie(WebViewCookie(
+        name: 'hsc_device',
+        value: 'mobil',
+        domain: widget.host,
+        path: '/',
+      ));
+    } catch (_) {}
+    final controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(NavigationDelegate(
+        onNavigationRequest: (request) {
+          // Sadece PC host'una izin ver — token dışarı sızdırılamaz.
+          return Uri.parse(request.url).host == widget.host
+              ? NavigationDecision.navigate
+              : NavigationDecision.prevent;
+        },
+        onPageFinished: (_) {
+          if (mounted) setState(() => _loading = false);
+        },
+      ))
+      ..loadRequest(Uri.parse('$_origin/?device=mobil'));
+    if (!mounted) return;
+    setState(() {
+      _controller = controller;
+      _initialized = true;
+    });
+  }
+
+  void _onTarget() {
+    final page = fullUiTarget.value;
+    if (page == null || page.isEmpty) return;
+    fullUiTarget.value = null;
+    final clean = page.replaceFirst(RegExp(r'^/'), '').replaceFirst(RegExp(r'\.py$'), '');
+    _controller?.loadRequest(Uri.parse('$_origin/$clean?device=mobil'));
+  }
+
+  @override
+  void dispose() {
+    fullUiTarget.removeListener(_onTarget);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('HSC · mobil → PC · CANLI İŞLEM KAPALI'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.security, color: Colors.redAccent),
+            tooltip: 'NO-GO · güvenlik bilgisi',
+            onPressed: () => showDialog(
+              context: context,
+              builder: (_) => const AlertDialog(
+                title: Text('Güvenlik'),
+                content: Text('Paper-only · gerçek emir gönderilmez · NO-GO'),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Stack(children: [
+        if (_initialized && _controller != null)
+          WebViewWidget(controller: _controller!)
+        else const Center(child: CircularProgressIndicator()),
+        if (_loading && _initialized) const Center(child: CircularProgressIndicator()),
+      ]),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Özet kartlarına dön',
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Icon(Icons.dashboard),
+      ),
+    );
+  }
+
+}

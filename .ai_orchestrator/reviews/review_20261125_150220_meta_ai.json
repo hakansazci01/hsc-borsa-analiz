@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:02:20",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: sağlık/komit paneli mi, run grafiği mi, sıralı NO-GO uyarı özeti mi, QR mı?",
+  "response": "Meta ::DEV11: EVET (a) tek sayfa sağlık/komit paneli — gecikme p95, senkron durumu, NO-GO neden dağılımı, config hash, replay fp; diğerleri HAYIR. Tüm kanıtlar tek sayfada olmazsa denetim dağınık kalır; grafik ve uyarı özeti ancak bu panel üzerinde anlamlı.",
+  "live_allowed": false
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T18:05:07",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, karar defteri mi, veri tazeliği alarmı mı?",
+  "response": "Meta ::DEV27: EVET (d) veri tazeliği alarmı — fiyat akışı bayatsa tüm kanıtları bayat işaretle; diğerleri HAYIR. Bayat fiyatla üretilen kanıt taze sanılırsa yanlış karar olur, karar defteri ancak taze kanıt üzerinde anlamlı.",
+  "live_allowed": false
+}

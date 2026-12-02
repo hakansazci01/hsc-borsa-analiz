@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T17:52:06",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, çoklu kullanıcı mı, ikinci fiyat kaynağı mı?",
+  "response": "Google Gemini: Second price source cross-validation wins — protects risk/regression/self-healing from bad feed data, low churn read-only adapter. Defer wizard, QR pairing, multi-user (very high churn).",
+  "live_allowed": false
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T18:31:08",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: karar defteri mi, QR mı, sihirbaz mı, arşivleme mi?",
+  "response": "Meta ::DEV28: EVET (a) strateji karar defteri — her öneri/red kararının gerekçesi + ilgili kanıt (NET, HODL, risk, regresyon, tazelik) tek sayfada; diğerleri HAYIR. Karar gerekçesi dağınık kalırsa denetim yapılamaz, defter tüm kanıtları birleştirir.",
+  "live_allowed": false
+}

@@ -1,0 +1,48 @@
+{
+  "mode": "IZLEME-DONGU",
+  "hourly": {
+    "at": 1795516410.4870858,
+    "fee_pct": 0.15,
+    "spread_pct": 0.1,
+    "orders": 0,
+    "live_allowed": false
+  },
+  "daily": {
+    "ok": true,
+    "grid_net_pct": -0.216,
+    "hodl_pct": -18.16,
+    "excess_pct": 17.944,
+    "beats_hodl": true,
+    "absolute_profit": false,
+    "live_allowed": false
+  },
+  "fee_change": {
+    "ok": true,
+    "old_pct": 0.1,
+    "new_pct": 0.1,
+    "changed": false,
+    "alert": false,
+    "lower": false,
+    "reason": "",
+    "live_allowed": false
+  },
+  "go_alert": {
+    "ok": true,
+    "conditions": 7,
+    "all_met": false,
+    "alert": false,
+    "live_opened": false,
+    "reason": "",
+    "live_allowed": false
+  },
+  "paper_lock": {
+    "ok": true,
+    "orders_attempted": 0,
+    "orders_sent": 0,
+    "verified": true,
+    "reason": "",
+    "live_allowed": false
+  },
+  "verdict": "NO-GO",
+  "live_allowed": false
+}

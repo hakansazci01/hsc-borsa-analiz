@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T01:06:23",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV54: siradaki TEK modul?",
+  "response": "Meta DEV54: EVET (a) denetim raporuna DEV44-53 kanitlarini tek sayfada ekle - deney plani, kanit defteri, kurulum koprusu, QR, akilli doldurma, arayuz temizligi ozetleri; salt okunur, go=False; digerleri HAYIR. Son 10 modulun kaniti rapora eklenmezse denetim eksik kalir.",
+  "live_allowed": false
+}

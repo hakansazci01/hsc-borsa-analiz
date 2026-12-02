@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T00:24:08",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV51: siradaki TEK modul?",
+  "response": "Meta DEV51: EVET (a) deney plani - kanit formu otomatik doldurma - esik secilince ilgili alanlar (DSR/PBO/OOS/islem/drawdown) onerilir, kullanici onaylar, otomatik calistirma/GO YOK; digerleri HAYIR. Kanit formu elle doldurulursa alan hatasi olur.",
+  "live_allowed": false
+}

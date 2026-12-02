@@ -21,6 +21,7 @@ from ui.signal_display import render_signal_panel
 from ui.trade_engine import build_decision
 
 
+
 settings = st.session_state.settings
 universe = load_companies()
 
@@ -119,7 +120,7 @@ def _answer_footer(intent: str = "general", symbol: str | None = None) -> None:
                 if st.button(
                     text,
                     key=f"bot_follow_{abs(hash(text)) % 100000}_{len(st.session_state.bot_messages)}",
-                    use_container_width=True,
+                    width='stretch',
                 ):
                     st.session_state.bot_next_prompt = text
                     st.rerun()

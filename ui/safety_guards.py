@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import auth
+from ui import auth, state_store
 
 STALE_BUY_SEC = 60
 STALE_SELL_SEC = 120
@@ -22,16 +22,13 @@ STATE = auth.USERS_DIR / "safety_guards.json"
 
 
 def _load() -> dict[str, Any]:
-    try:
-        d = json.loads(STATE.read_text(encoding="utf-8"))
-        return d if isinstance(d, dict) else {}
-    except Exception:
-        return {}
+    d = state_store.read_json(STATE, default={})
+    return d if isinstance(d, dict) else {}
 
 
 def _save(d: dict[str, Any]) -> None:
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Bölüm 11: fren state'i atomik — yarım yazımda fren kaybolmasın.
+    state_store.atomic_write_json(STATE, d)
 
 
 # ---------------------------------------------------------- 1) STALE DATA
@@ -78,7 +75,14 @@ def record_slippage(actual_pct: float) -> dict[str, Any]:
               last_dev=round(deviation, 4),
               at=time.strftime("%Y-%m-%d %H:%M:%S"))
     _save(st)
-    return status()
+    s = status()
+    if s["halt"]:
+        state_store.audit("HALT", {"source": "safety_guards",
+                                   "reason": "slippage CUSUM alarm"})
+    elif s["state"] == "UYARI":
+        state_store.audit("BRAKE", {"source": "safety_guards",
+                                    "reason": "slippage CUSUM uyarısı"})
+    return s
 
 
 def status() -> dict[str, Any]:
@@ -146,6 +150,8 @@ def win_rate_allowed() -> tuple[bool, str]:
     """Son 10 işlemde win rate <%30 ise yeni alım DUR (log + panel)."""
     s = recent_trade_stats()
     if s["trades"] >= WIN_RATE_WINDOW and s["win_rate"] < WIN_RATE_MIN_PCT:
+        state_store.audit("BRAKE", {"source": "safety_guards",
+                                    "reason": "win rate freni"})
         return False, (f"WIN RATE FRENİ: son {s['trades']} işlemde %{s['win_rate']:.0f} "
                        f"< %{WIN_RATE_MIN_PCT:.0f} — yeni alım durduruldu")
     return True, ""

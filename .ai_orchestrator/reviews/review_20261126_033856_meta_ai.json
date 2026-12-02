@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T03:38:56",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV64: siradaki TEK modul?",
+  "response": "Meta DEV64: EVET (a) Windows genelinde ortak guvenlik seridi - tum sayfalarda PAPER-ONLY / GERCEK EMIR YOK / NO-GO (mobilde DEV60 ile ayni mantik), tek bilesen, tema uyumlu, QA regresiyon testi; digerleri HAYIR. 19 Windows sayfasinda NO-GO ibaresi gorunmuyor.",
+  "live_allowed": false
+}

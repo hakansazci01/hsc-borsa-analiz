@@ -139,18 +139,12 @@ def record_close(
 
 
 def read_records(username: str, limit: int = 1000) -> list[dict[str, Any]]:
-    """Performans kayıtlarını en eskiden en yeniye doğru döndürür."""
-    path = performance_path(username)
-    if not path.exists():
-        return []
-    rows: list[dict[str, Any]] = []
-    try:
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                rows.append(json.loads(line))
-    except (OSError, ValueError):
-        return []
-    return rows[-limit:]
+    """Performans kayıtlarını en eskiden en yeniye doğru döndürür.
+
+    log_store.read() hem aktif dosyayı hem dönen yedekleri (.1/.2/.3) doğru
+    kronolojik sırayla okur; aktif dosya yoksa bile yedeklerden okunur.
+    """
+    return log_store.read(performance_path(username), limit)
 
 
 def summarize(records: list[dict[str, Any]]) -> dict[str, Any] | None:

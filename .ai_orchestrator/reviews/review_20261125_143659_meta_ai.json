@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T14:36:59",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki modül: empty/loading/error/retry UX durumları onaylı mı?",
+  "response": "Meta ::DEV8: EVET, empty/loading/error/retry UX durumları; ağ kopması/veri yokken donma yerine açıklayıcı durum + retry butonu olmalı, kullanıcı ne olduğunu bilmeden beklememeli.",
+  "live_allowed": false
+}

@@ -11,11 +11,33 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ui import autonomous, tr_journal, tr_monitor, tr_scalper
+from ui import autonomous, equity_report, tr_journal, tr_monitor, tr_scalper
 
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "OTONOM_OZET.md"
+
+
+def _equity_from_live(live: dict[str, Any], balance: float) -> dict[str, Any] | None:
+    """Kapı 8: var olan yerel verilerle öz sermaye hesapla — yeni ağ çağrısı YOK.
+
+    Fiyat, zaten `live_metrics()` içinden alınmış olan `position.price` alanıdır;
+    yoksa `equity_report` eksik değeri BAYRAKLAYARAK son giriş fiyatını kullanır.
+    """
+    pos = live.get("position")
+    if not isinstance(pos, dict) or not pos.get("symbol"):
+        return None
+    try:
+        return equity_report.daily_equity(
+            balance,
+            [{"symbol": pos.get("symbol"), "qty": pos.get("qty", 0),
+              "entry": pos.get("entry")}],
+            {pos.get("symbol"): pos.get("price")},
+            live.get("history", []) or [],
+        )
+    except Exception:
+        # Ölçüm hatası raporun geri kalanını bozmasın; eksik veri açıkça None.
+        return None
 
 
 def build() -> dict[str, Any]:
@@ -27,14 +49,15 @@ def build() -> dict[str, Any]:
     journal = tr_journal.recent(500)
     orders = [r for r in journal if r.get("kind") == "emir"]
     trade = tr_monitor.summary()
-    pos = tr_monitor.live_metrics()["position"]
+    live = tr_monitor.live_metrics()
+    pos = live["position"]
 
     open_count = sum(1 for d in decisions if d.get("decision") == "OPEN")
     closed_count = sum(1 for d in decisions if d.get("decision") == "CLOSED")
     correct = sum(1 for t in tests if t.get("correct"))
     wrong = len(tests) - correct
 
-    return {
+    result: dict[str, Any] = {
         "updated": last.get("at", "—"),
         "decisions": len(decisions),
         "open": open_count,
@@ -55,6 +78,18 @@ def build() -> dict[str, Any]:
         "position": pos["symbol"] if pos else "Yok",
         "journal": len(journal),
     }
+    # Kapı 8 — yalnızca açık pozisyon verisi varsa eklenir; eski çağrıcılar
+    # bu anahtarı görmezden gelebilir (API geriye uyumludur).
+    result["equity"] = _equity_from_live(live, result["balance"])
+    return result
+
+
+def equity_section(r: dict[str, Any]) -> str:
+    """Öz sermaye bölümü — `equity_report` hesaplayıcıyı kullanır."""
+    data = r.get("equity")
+    if not isinstance(data, dict) or not data:
+        return ""
+    return equity_report.report(data)
 
 
 def to_markdown(r: dict[str, Any]) -> str:
@@ -100,6 +135,12 @@ def to_markdown(r: dict[str, Any]) -> str:
         f"| Açık pozisyon | {r['position']} |",
         f"| İşlem defteri kaydı | {r['journal']} |",
         "",
+    ]
+    # Kapı 8 — veri varsa gün sonu ölçümü eklenir; yoksa rapor aynen kalır.
+    eq_section = equity_section(r)
+    if eq_section:
+        lines.append(eq_section)
+    lines += [
         "## 4. Neden işlem yok?",
         "",
         "Son kararın gerekçesi: " + ("; ".join(r["last_reasons"]) or "Tüm koşullar sağlandı."),
@@ -123,8 +164,8 @@ def to_markdown(r: dict[str, Any]) -> str:
         "  1-dk RSI7/EMA9/20 TAMAMEN kaldırıldı. STOP-LOSS `:38` EMA50*0.97.",
         "- DİNAMİK işlem: `ui/tr_scalper.py:90` `POSITION_PCT=0.10`, `:92-95` `position_size_try()`",
         "  her alışta API bakiyesini çekip %10'unu kullanır (506 TL -> 50.6, 1000 TL -> 100 TL).",
-        "- DİNAMİK günlük limit: `ui/risk_brakes.py:25` `DAILY_LOSS_PCT=0.10`, `:79-83`",
-        "  gün başı bakiye * 0.10. TRAILING DD `:26` %15 (o günkü zirveden), `:87-97`.",
+        "- DİNAMİK günlük limit: `ui/risk_brakes.py:25` `DAILY_LOSS_PCT=0.03`, `:79-83`",
+        "  gün başı bakiye * 0.03. TRAILING DD `:26` %8 (o günkü zirveden), `:87-97`.",
         "- KÂR KORUMA: `ui/tr_scalper.py:PROFIT_LOCK_TRY=50.0`, +50 TL üzeri stop giriş üstüne.",
         "- Frenler: 5 dk %5 çöküş -> 30 dk (`risk_brakes.py:28-30`).",
         "- Config kilitleri: `ui/tr_scalper.py:53-59` enabled=false engeller; `:62-66` max_order_usdt",
@@ -134,7 +175,7 @@ def to_markdown(r: dict[str, Any]) -> str:
         "  Test: `tests/test_live_guard.py::test_confirmation_phrase_gate` (doğru/yanlış/enabled=true).",
         "- trades.csv: `ui/tr_scalper.py:285-294` her satışta 9 sütun yazar.",
         "- İlk emir kontrolleri: config_gate → STOP → frenler → fiyat → step/minNotional →",
-        "  tutar limiti → imzalı POST /open/v1/orders.",
+        "  tutar limiti → imzalı POST (tek kapı: ui/order_gateway.py).",
         "",
         "## 7. Ne zaman işlem yapılacak?",
         "",

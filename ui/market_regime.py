@@ -7,12 +7,13 @@ Piyasa rejimi ve gelişmiş filtreler — gerçek Binance TR verisinden hesaplan
 - ARDIŞIK ZARAR: 3 zarar → 24 saat dur
 - MULTI-TIMEFRAME: günlük + 4s EMA50 onayı
 
-Limitler DEĞİŞMEZ: dinamik %10, günlük %10, trailing DD %15, kâr kilidi +50.
+Limitler DEĞİŞMEZ: dinamik %10, günlük %3, trailing DD %8, kâr kilidi +50.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import time
 from typing import Any
 
@@ -23,15 +24,33 @@ ADX_PERIOD = 14
 ATR_PERIOD = 14
 from ui import params as _params  # noqa: E402  — auto-optimization (son adım)
 
-ATR_MULT = _params.load()["atr_mult"]
+# Geriye uyumluluk: sabitler DEFAULT değerlerdir. Optimizer'in yazdığı canlı
+# değerler artık atr_mult() / grid_step() yardımcılarıyla HER KULLANIMDA okunur.
+ATR_MULT = _params.DEFAULTS["atr_mult"]
 TREND_ADX = 25.0
 RANGE_PCT = 0.05       # son 7 günde %5 içinde -> yatay
 RANGE_DAYS = 7
 GRID_PARTS = 5
-GRID_STEP = _params.load()["grid_step_pct"] / 100  # optimizer tarafından güncellenir
+GRID_STEP = _params.DEFAULTS["grid_step_pct"] / 100
 LOSS_STREAK_LIMIT = 3
 LOSS_COOLDOWN_SEC = 86400
 MTF_TF = "4h"
+
+
+def atr_mult() -> float:
+    """ATR stop çarpanını güncel params dosyasından taze okur."""
+    try:
+        return float(_params.get("atr_mult", ATR_MULT))
+    except (TypeError, ValueError):
+        return ATR_MULT
+
+
+def grid_step() -> float:
+    """Grid kademe aralığını (kesir) güncel params dosyasından taze okur."""
+    try:
+        return float(_params.get("grid_step_pct", GRID_STEP * 100)) / 100.0
+    except (TypeError, ValueError):
+        return GRID_STEP
 
 
 def _atr(frame, period: int = ATR_PERIOD) -> float:
@@ -68,7 +87,10 @@ def regime(symbol: str) -> dict[str, Any]:
     """ADX + EMA50 ile REJİM: ADX<25 -> YATAY; üst/alt + ADX>25 -> BOĞA/AYI."""
     f = daily_data(symbol)
     if f is None or len(f) < 60:
+        # TÜKETİCİLER reg["adx"] / reg["price"] / reg["ema50"] okuyor — eksik
+        # anahtar BOT DURUMU'nda KeyError fırlatıyordu. Şema HER ZAMAN tam olsun.
         return {"name": "YATAY", "bull": False, "bear": False, "range": True,
+                "adx": 0.0, "price": 0.0, "ema50": 0.0,
                 "reason": "veri yok — güvenli yatay"}
     c = f["Close"]
     ma = quant_lab.ema(c, 50)
@@ -88,14 +110,27 @@ def regime(symbol: str) -> dict[str, Any]:
 
 
 def atr_stop(price: float, symbol: str, frame: Any = None) -> dict[str, Any]:
-    """Stop mesafesi = 1.5 * ATR(14). frame verilirse onu kullan (test için)."""
+    """Stop mesafesi = 1.5 * ATR(14). frame verilirse onu kullan (test için).
+
+    fail-closed: fiyat 0/negatif/NaN ise hesap YAPILMAZ (sıfıra bölme yok).
+    """
+    try:
+        px = float(price)
+    except (TypeError, ValueError):
+        px = 0.0
+    if not math.isfinite(px) or px <= 0:
+        return {"ok": False, "valid": False, "reason": "atr_stop:gecersiz_fiyat",
+                "atr": 0.0, "stop": 0.0, "distance": 0.0, "pct": 0.0,
+                "live_allowed": False}
     f = frame if frame is not None else quant_lab.fetch(symbol, "1d", 60)
     atr = _atr(f) if f is not None else 0.0
-    if atr <= 0:
-        atr = price * 0.01  # güvenli fallback (veri yoksa dar stop)
-    distance = atr * ATR_MULT
-    return {"atr": round(atr, 6), "stop": round(price - distance, 6),
-            "distance": round(distance, 6), "pct": round(distance / price * 100, 2)}
+    if atr <= 0 or not math.isfinite(atr):
+        atr = px * 0.01  # güvenli fallback (veri yoksa dar stop)
+    distance = atr * atr_mult()
+    return {"ok": True, "valid": True, "atr": round(atr, 6),
+            "stop": round(px - distance, 6),
+            "distance": round(distance, 6),
+            "pct": round(distance / px * 100, 2), "live_allowed": False}
 
 
 def mtf_confirm(symbol: str) -> dict[str, Any]:
@@ -113,20 +148,22 @@ def mtf_confirm(symbol: str) -> dict[str, Any]:
 def grid_plan(balance: float) -> dict[str, Any]:
     """₺50'yi 5 parçaya böl — TOPLAM limit aşılmaz."""
     total = min(100.0, max(50.0, balance * 0.10))
+    step = grid_step()
     part = round(total / GRID_PARTS, 4)
     return {"active": True, "total": round(total, 4), "part": part,
-            "parts": GRID_PARTS, "step_pct": GRID_STEP * 100,
-            "reason": f"yatay rejim — {GRID_PARTS}x{part} TL, %{GRID_STEP*100} adım"}
+            "parts": GRID_PARTS, "step_pct": step * 100,
+            "reason": f"yatay rejim — {GRID_PARTS}x{part} TL, %{step*100} adım"}
 
 
 def grid_levels(base_price: float, part: float, parts: int = GRID_PARTS) -> list[dict[str, Any]]:
     """Grid kademeleri: her %1 düşüşte AL, her %1 yükselişte SAT."""
+    step = grid_step()
     levels = []
     for i in range(1, parts + 1):
         levels.append({
             "level": i,
-            "buy_price": round(base_price * (1 - GRID_STEP * i), 6),
-            "sell_price": round(base_price * (1 + GRID_STEP * i), 6),
+            "buy_price": round(base_price * (1 - step * i), 6),
+            "sell_price": round(base_price * (1 + step * i), 6),
             "amount": part,
         })
     return levels
@@ -137,8 +174,9 @@ def grid_decision(current_price: float, anchor: float, bought: int, sold: int,
     """Fiyatın kaç kademe düştüğüne/çıktığına göre AL/SAT/BEKLE."""
     drop = (anchor - current_price) / anchor
     rise = (current_price - anchor) / anchor
-    target_buys = min(parts, int(drop / GRID_STEP + 1e-9))
-    target_sells = min(parts, int(rise / GRID_STEP + 1e-9))
+    step = grid_step()
+    target_buys = min(parts, int(drop / step + 1e-9))
+    target_sells = min(parts, int(rise / step + 1e-9))
     if target_buys > bought:
         return {"action": "AL", "levels": target_buys - bought,
                 "reason": f"%{drop*100:.2f} düşüş — {target_buys-bought} kademe AL"}

@@ -27,6 +27,9 @@ STALE_SEC = 60
 
 STATE = auth.USERS_DIR / "live_feed_state.json"
 
+# WS thread(leri) ve REST yedek aynı dosyaya yazıyor: read→update→write atomik olsun.
+_STATE_LOCK = threading.RLock()
+
 
 def _stream_name(symbol: str) -> str:
     """Binance TR WSS: symbol type 1 -> 'btc_try' (alt çizgi KORUNUR)."""
@@ -35,43 +38,64 @@ def _stream_name(symbol: str) -> str:
 
 
 def _load() -> dict[str, Any]:
-    try:
-        d = json.loads(STATE.read_text(encoding="utf-8"))
-        return d if isinstance(d, dict) else {}
-    except Exception:
-        return {}
+    with _STATE_LOCK:
+        try:
+            d = json.loads(STATE.read_text(encoding="utf-8"))
+            return d if isinstance(d, dict) else {}
+        except Exception:
+            return {}
 
 
 def _save(d: dict[str, Any]) -> None:
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+    with _STATE_LOCK:
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        STATE.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def update(price: float | None = None, book: dict[str, Any] | None = None,
            connected: bool | None = None) -> dict[str, Any]:
     """WS thread'inden çağrılır — durumu atomik günceller."""
+    with _STATE_LOCK:
+        st = _load()
+        if price is not None:
+            st["price"] = price
+            st["price_at"] = time.time()
+        if book is not None:
+            st["book"] = book
+            st["book_at"] = time.time()
+        if connected is not None:
+            st["connected"] = bool(connected)
+            if connected:
+                st["connected_at"] = time.time()
+                st["stale"] = False
+            else:
+                # WS koptu — tek doğru kaynak artık taze DEĞİL (fail-closed).
+                st["stale"] = True
+                st["disconnected_at"] = time.time()
+        _save(st)
+        return st
+
+
+def is_fresh() -> bool:
+    """WS fiyatı taze mi? (config: trading.data_max_age_sec, fail-closed)."""
+    from ui.binance_tr_bot import data_freshness  # lazy: tek doğru kaynak
+
     st = _load()
-    if price is not None:
-        st["price"] = price
-        st["price_at"] = time.time()
-    if book is not None:
-        st["book"] = book
-        st["book_at"] = time.time()
-    if connected is not None:
-        st["connected"] = connected
-        if connected:
-            st["connected_at"] = time.time()
-    _save(st)
-    return st
+    if not st or st.get("stale") or not st.get("connected"):
+        return False
+    return data_freshness(st.get("price_at"))
 
 
 def status() -> dict[str, Any]:
     st = _load()
     ts = float(st.get("price_at", 0) or 0)
+    fresh = is_fresh()
     return {
         "source": "WebSocket CANLI" if (st.get("connected") and time.time() - ts < STALE_SEC)
                   else "REST YEDEK",
         "connected": bool(st.get("connected")),
+        "fresh": fresh,
+        "stale": bool(st.get("stale")) or not fresh,
         "price": st.get("price"),
         "price_age": int(time.time() - ts) if ts else None,
         "book": st.get("book", {}),
@@ -124,9 +148,9 @@ def book_block() -> str:
 
 
 def live_price(symbol: str) -> float | None:
-    """WS'ten son fiyat; yoksa REST yedek."""
+    """WS'ten son TAZE fiyat; bayatsa REST yedek (fail-closed)."""
     s = status()
-    if s["source"] == "WebSocket CANLI" and s["price"]:
+    if s["source"] == "WebSocket CANLI" and s["fresh"] and s["price"]:
         return float(s["price"])
     from ui import tr_scalper
 
@@ -167,6 +191,7 @@ class Feed:
             return True
         except Exception as exc:
             autonomous_ops._log(f"WEBSOCKET bağlantı hatası: {type(exc).__name__}")
+            update(connected=False)  # kopma -> feed STALE (kararlar fail-closed)
             if max_attempts <= 1:
                 _notify_loss()
             return False

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T01:51:29",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV59: siradaki TEK modul?",
+  "response": "Meta DEV59: EVET (a) hizli eylemler icin Semantics etiketleri + durum duyurulari - DEV55 erisilebilirlik akisinin devami, komut icerigi degismez, emir YOK; digerleri HAYIR. Erisilebilirlik yarim kalirsa hizli eylemler ekran okuyucuda anlasilmaz.",
+  "live_allowed": false
+}

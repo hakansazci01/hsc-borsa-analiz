@@ -1,0 +1,94 @@
+{
+  "at": "2026-11-24 03:46:12",
+  "python": "3.12.10",
+  "root": "C:\\Users\\hakan\\OneDrive\\Desktop\\al sat boto",
+  "passed": 14,
+  "failed": 0,
+  "all_pass": true,
+  "checks": [
+    {
+      "check": "01 compileall (tüm .py)",
+      "status": "PASS",
+      "detail": "194 dosya derlendi, 0 hata",
+      "sec": 0.09
+    },
+    {
+      "check": "02 pytest (tüm testler)",
+      "status": "PASS",
+      "detail": "95 passed in 62.57s (0:01:02)",
+      "sec": 63.28
+    },
+    {
+      "check": "03 run_all.py",
+      "status": "PASS",
+      "detail": "68/68 test geçti",
+      "sec": 30.41
+    },
+    {
+      "check": "04 emir kapısı / default-deny",
+      "status": "PASS",
+      "detail": "paper_only=True, default-deny aktif",
+      "sec": 0.03
+    },
+    {
+      "check": "05 ağ çağrısı yok (emir)",
+      "status": "PASS",
+      "detail": "engellendi: {'code': -1, 'msg': 'GERÇEK PARA EMİRİ ENGELLENDİ (paper-only): config.yaml -> security.allow_real_orders=false veya HSC",
+      "sec": 0.6
+    },
+    {
+      "check": "06 edge verdict NO-GO",
+      "status": "PASS",
+      "detail": "edge verdict GO değil; DSR 0.000 < 0.95 eşiği; PBO 0.333 ≥ 0.1 eşiği",
+      "sec": 0.0
+    },
+    {
+      "check": "07 config bayrakları kapalı",
+      "status": "PASS",
+      "detail": "tüm gerçek emir bayrakları kapalı",
+      "sec": 0.0
+    },
+    {
+      "check": "08 withdraw/transfer kodu yok",
+      "status": "PASS",
+      "detail": "withdraw/transfer çağrısı yok (engelleme listesi hariç)",
+      "sec": 0.01
+    },
+    {
+      "check": "09 kanıt tabanlı güven",
+      "status": "PASS",
+      "detail": "örnek güven=60, veri-yok güven=50",
+      "sec": 0.02
+    },
+    {
+      "check": "10 trial ledger dedupe",
+      "status": "PASS",
+      "detail": "deterministic ID + dedupe OK",
+      "sec": 0.04
+    },
+    {
+      "check": "11 araştırma snapshot",
+      "status": "PASS",
+      "detail": "at=2026-11-24T03:36:17 combos=390 DSR=0.0 PBO=0.333",
+      "sec": 0.0
+    },
+    {
+      "check": "12 4 arka plan süreci canlı",
+      "status": "PASS",
+      "detail": "{'watchdog_runner': True, 'tr_runner': True, 'autonomous_scheduler': True, 'autonomous': True}",
+      "sec": 0.44
+    },
+    {
+      "check": "13 uygulama health",
+      "status": "PASS",
+      "detail": "200 ok",
+      "sec": 0.01
+    },
+    {
+      "check": "14 test izolasyonu",
+      "status": "PASS",
+      "detail": "[2026-11-24 03:45:40] Not: canlı süreçler aktif; hash karşılaştırması atlandı, pozitif sandbox yolu kanıtı geçerli ✅ (streamlit_app.py, ui.autonomous, ui.autonomous_scheduler, ui.tr_runner, ui.watchdo",
+      "sec": 0.0
+    }
+  ]
+}

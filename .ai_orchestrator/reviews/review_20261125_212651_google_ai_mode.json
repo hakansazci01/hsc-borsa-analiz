@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T21:26:51",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "DEV41: siradaki TEK modul?",
+  "response": "Google Gemini: One-page system overview wins - zero state mutation, read-only aggregation of shipped health/risk/decision/regression data, daily operational payoff.",
+  "live_allowed": false
+}

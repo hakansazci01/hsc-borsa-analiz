@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:02:20",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: sağlık/komit paneli mi, run grafiği mi, sıralı NO-GO uyarı özeti mi, QR mı?",
+  "response": "Google Gemini: Smart alert summary ranked by NO-GO reason — low churn, read-only GROUP BY on existing audit table + Flutter card; exposes top blocker fast. Run-history chart medium churn; health dashboard redundant if badges exist; QR skip.",
+  "live_allowed": false
+}

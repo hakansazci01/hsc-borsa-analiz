@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T14:45:05",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: bayat offline komut TTL/replay guard mı, sağlık paneli mi, run grafiği mi, QR mı?",
+  "response": "Google Gemini: Stale offline-command TTL/replay guard highest value without churn. A short TTL rejects expired queued actions on reconnect; command_id idempotency + strict TTL stops duplicate side effects from retries//sync replay; zero UI churn. Health dashboard and run-history chart rank lower.",
+  "live_allowed": false
+}

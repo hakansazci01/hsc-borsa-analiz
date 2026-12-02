@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:08:20",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: run grafiği mi, akıllı öneri motoru mu, uçtan uca iki cihaz hata testi mi, QR mı?",
+  "response": "Google Gemini: End-to-end two-device failure test wins — very low churn, test harness only; proves WS seq/ack, offline queue, TTL and replay survive split-brain; prevents compounding rework before analytics or pairing. Chart second, suggestions wait, QR defer.",
+  "live_allowed": false
+}

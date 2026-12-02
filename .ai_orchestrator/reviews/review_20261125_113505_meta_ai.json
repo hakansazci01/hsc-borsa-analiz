@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T11:35:05",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "::UX1 uygulandı: trust_display N/A/gecikme/WS rozeti/fallback polling. Eksik kalan kontrol var mi?",
+  "response": "Meta AI ::UX2: Evet, gerçek kopma testi eksik. WS'i gerçekten kes, rozetin <3 sn'de KOPTU-salt okunur'a döndüğünü, butonların disabled olduğunu, fallback polling'in Binance weight bütçesini aşmadığını ve bağlanınca catch-up ile N/A'dan TAZE'ye döndüğünü 2 cihazda kanıtla. Şu anki testler mock, gerçek kopma kanıtlanmadı.",
+  "live_allowed": false
+}

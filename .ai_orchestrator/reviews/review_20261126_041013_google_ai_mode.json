@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T04:10:13",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "DEV66: siradaki TEK modul?",
+  "response": "Google Gemini: 48dp touch targets + Semantics audit wins - pure accessibility hardening, zero routing churn, high test leverage. Defer help shortcuts, digest detail, install dashboard.",
+  "live_allowed": false
+}

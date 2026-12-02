@@ -13,6 +13,10 @@ Gerçek emir veya kişisel veri gönderimi yoktur; tüm kayıtlar yereldir.
 from __future__ import annotations
 
 import json
+import os
+import time
+from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -29,27 +33,59 @@ def _path(username: str):
     return auth.user_dir(username) / AUDIT_FILE
 
 
+@contextmanager
+def _cross_lock(username: str):
+    """::DEV156 — backend + Streamlit aynı günlüğe yazarken süreçler arası kilit."""
+    lock = Path(auth.user_dir(username)) / "hsc_audit.lock"
+    fd = None
+    deadline = time.time() + 5.0
+    while fd is None:
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except OSError:
+            # Windows'ta O_EXCL çakışması FileExistsError yerine
+            # PermissionError olarak da gelebilir; ikisi de "meşgul" demektir.
+            try:
+                if time.time() - lock.stat().st_mtime > 3:
+                    lock.unlink()
+            except OSError:
+                pass
+            if time.time() > deadline:
+                raise RuntimeError("audit_log: yazma kilidi alınamadı")
+            time.sleep(0.01)
+    try:
+        yield
+    finally:
+        if fd is not None:
+            try:
+                os.close(fd)
+                lock.unlink()
+            except OSError:
+                pass
+
+
 def append(username: str, event_type: str, payload: dict[str, Any]) -> bool:
     """Olayı ekler. Aynı anahtarlı olay zaten varsa tekrar yazmaz."""
     key = str(payload.get("idempotency_key") or "")
     path = _path(username)
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    existing_keys: set[str] = set()
-    for row in log_store.read(path, _MAX_DEDUPE_LINES):
-        if row.get("idempotency_key"):
-            existing_keys.add(str(row["idempotency_key"]))
-    if key and key in existing_keys:
-        return False
+    with _cross_lock(username):
+        existing_keys: set[str] = set()
+        for row in log_store.read(path, _MAX_DEDUPE_LINES):
+            if row.get("idempotency_key"):
+                existing_keys.add(str(row["idempotency_key"]))
+        if key and key in existing_keys:
+            return False
 
-    record = {
-        "time": auth._now(),
-        "type": str(event_type),
-        **payload,
-        "idempotency_key": key,
-    }
-    log_store.append(path, record)
-    return True
+        record = {
+            "time": auth._now(),
+            "type": str(event_type),
+            **payload,
+            "idempotency_key": key,
+        }
+        log_store.append(path, record)
+        return True
 
 
 def recent(username: str, limit: int = 40) -> list[dict[str, Any]]:
@@ -89,7 +125,7 @@ def render_panel(username: str, limit: int = 20) -> None:
             for r in reversed(rows)
         ])
         st.dataframe(
-            table, hide_index=True, use_container_width=True,
+            table, hide_index=True, width='stretch',
             alt="Son kararların denetim kaydı: zaman, olay türü, sembol, karar, doğrulama seviyesi ve veri kaynağı.",
         )
         st.caption(

@@ -11,14 +11,35 @@ import numpy as np
 import pandas as pd
 
 
+def _wilder_smooth(values: pd.Series, period: int) -> pd.Series:
+    """Wilder yumuşatma: ilk ortalama ilk `period` gözlemin SMA'sı, sonrası
+    (prev * (period-1) + yeni) / period. EWM'den farkı doğru tohumlamadır.
+    Erken barlarda genişleyen ortalama kullanılır (NaN sızmasın)."""
+    period = max(int(period), 1)
+    arr = values.to_numpy(dtype=float)
+    out = np.empty_like(arr)
+    if len(arr) == 0:
+        return pd.Series(out, index=values.index)
+    out[:] = np.nan
+    if len(arr) > period:
+        out[period] = float(np.mean(arr[1:period + 1]))
+        for i in range(period + 1, len(arr)):
+            out[i] = (out[i - 1] * (period - 1) + arr[i]) / period
+    early = values.iloc[:period].expanding().mean().to_numpy()
+    out[:period] = early
+    return pd.Series(out, index=values.index)
+
+
 def _wilder_rsi(close: pd.Series, period: int = 14) -> pd.Series:
     delta = close.diff()
-    gain = delta.clip(lower=0)
-    loss = -delta.clip(upper=0)
-    avg_gain = gain.ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
-    avg_loss = loss.ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
+    gain = delta.clip(lower=0).fillna(0.0)
+    loss = (-delta.clip(upper=0)).fillna(0.0)
+    avg_gain = _wilder_smooth(gain, period)
+    avg_loss = _wilder_smooth(loss, period)
     rs = avg_gain / avg_loss.replace(0, np.nan)
-    return 100 - (100 / (1 + rs))
+    rsi = 100 - (100 / (1 + rs))
+    # Hem kazanç hem kayıp yoksa RSI 100 değil 50 (nötr) olmalı.
+    return rsi.where(~((avg_gain == 0) & (avg_loss == 0)), 50.0)
 
 
 def compute_indicators(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
@@ -88,7 +109,8 @@ def compute_indicators(df: pd.DataFrame, cfg: dict) -> pd.DataFrame:
         ],
         axis=1,
     ).max(axis=1)
-    df["ATR"] = tr.ewm(alpha=1 / atr_p, adjust=False, min_periods=1).mean()
+    # Wilder ATR: ilk gerçek değer SMA(TR[1..period]) ile tohumlanır.
+    df["ATR"] = _wilder_smooth(tr, atr_p)
 
     # ---- VWAP ----
     if cfg.get("vwap_enabled", True):

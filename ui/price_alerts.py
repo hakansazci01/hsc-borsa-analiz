@@ -10,6 +10,7 @@ Kayıt: users/<kullanici>/price_alerts.json (tek kullanıcı, yerel).
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 import streamlit as st
@@ -35,13 +36,19 @@ def save(username: str, rules: list[dict[str, Any]]) -> None:
 
 def add(username: str, symbol: str, direction: str, price: float, note: str = "") -> bool:
     rules = load(username)
+    created = auth._now()
+    normalized_dir = "above" if direction == "above" else "below"
+    normalized_price = round(float(price), 4)
+    # hash() her process'te farklı tuzlanır -> idempotency key restart'ta bozulur.
+    # Deterministic sha256: aynı girdi her zaman aynı ID üretir.
+    raw = f"{symbol}|{normalized_dir}|{normalized_price}|{created}"
     rule = {
-        "id": f"{symbol}|{direction}|{price}|{int(auth._now().__hash__())}",
+        "id": hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16],
         "symbol": symbol.upper(),
-        "direction": "above" if direction == "above" else "below",
-        "price": round(float(price), 4),
+        "direction": normalized_dir,
+        "price": normalized_price,
         "note": str(note)[:200],
-        "created": auth._now(),
+        "created": created,
         "triggered": False,
         "triggered_at": None,
     }

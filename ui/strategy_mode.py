@@ -23,16 +23,28 @@ STATE = ROOT / "users" / "auto_mode_state.json"
 
 EMA50 = "EMA50_PULLBACK"
 QUICK = "QUICK_PROFIT"
-LABELS = {EMA50: "EMA50 Pullback", QUICK: "SÜREKLİ KÜÇÜK KAR"}
+# Bölüm 4: tek parite + dar spot grid. Bu etiket yalnızca panel/seçim içindir;
+# rejim otomatik olarak ASLA GRID seçmez (auto_mode EMA50/QUICK kalır).
+GRID = "BTC_TRY_SPOT_GRID"
+LABELS = {EMA50: "EMA50 Pullback", QUICK: "SÜREKLİ KÜÇÜK KAR",
+          GRID: "BTC_TRY Spot Grid"}
 VALID = tuple(LABELS)
 MAX_DAY_TRADES = 10
 MAX_DAY_LOSSES = 3
 
 
+def _read_cfg_strict() -> dict[str, Any]:
+    """Katı okuma — başarısız olursa istisna fırlatır. YAZMA işlemleri bunu kullanır."""
+    data = yaml.safe_load(CFG.read_text(encoding="utf-8")) or {}
+    if not isinstance(data, dict):
+        raise ValueError("config.yaml beklenen bir sözlük değil")
+    return data
+
+
 def _load_cfg() -> dict[str, Any]:
+    """Toleranslı okuma — yalnızca salt-okunur çağrılar için (boş dict dönebilir)."""
     try:
-        data = yaml.safe_load(CFG.read_text(encoding="utf-8")) or {}
-        return data if isinstance(data, dict) else {}
+        return _read_cfg_strict()
     except Exception:
         return {}
 
@@ -71,11 +83,65 @@ def label() -> str:
     return LABELS[get()]
 
 
+def _as_float(value: Any, default: float) -> float:
+    try:
+        out = float(value)
+    except (TypeError, ValueError):
+        return default
+    return out if out == out and abs(out) != float("inf") else default
+
+
+def _as_int(value: Any, default: int) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def grid_contract() -> dict[str, Any]:
+    """Bölüm 4 / F3.2-F3.4 — türetilmiş BTC_TRY spot grid kontratı.
+
+    Türetme ``ui.grid_strategy`` içindedir: sermaye, borsa minimum tutarı,
+    komisyon ve spread config'den okunur; hiçbir varsayılan "izin" yoktur.
+    Eksik/bozuk girdi, yasaklı parite, martingale veya sinyal-only açıksa
+    ``go=False`` döner. Salt okunur: hiçbir yere yazmaz, emir vermez, ağa çıkmaz.
+    Mevcut çağrıcılar için eski alanlar korunur.
+    """
+    from ui import grid_strategy
+
+    return grid_strategy.derive_contract(_load_cfg())
+
+
+def grid_symbol_ok(symbol: str) -> bool:
+    """Grid fonksiyonlarına yalnızca BTC_TRY girişi kabul edilir."""
+    from ui import grid_strategy
+
+    return grid_strategy.is_btc_try(symbol)
+
+
+def range_exit_rule(price: Any, anchor: Any,
+                    contract: dict[str, Any] | None = None,
+                    symbol: str = "BTC_TRY") -> dict[str, Any]:
+    """Fiyat aralıktan çıkarsa yeni katman yok, mevcut katmanlar kapanır.
+
+    Aralık otomatik genişlemez; katman sayısı otomatik çarpılmaz.
+    """
+    from ui import grid_strategy
+
+    return grid_strategy.range_exit_rule(price, anchor, contract or grid_contract(), symbol)
+
+
 def set(mode: str) -> str:
     mode = str(mode).upper()
     if mode not in VALID:
         mode = EMA50
-    data = _load_cfg()
+    # ASLA toleranslı _load_cfg() kullanma: okuma hatasında dönen {} tüm
+    # config.yaml'ı silerdi. Okuma başarısızsa hiç yazma yapma (fail-safe).
+    try:
+        data = _read_cfg_strict()
+    except Exception as exc:
+        _log(f"CONFIG WRITE IPTAL — config.yaml okunamadi ({type(exc).__name__}); dosya korundu")
+        return get()
     data.setdefault("strategy", {})["mode"] = mode
     CFG.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False),
                    encoding="utf-8")
@@ -131,6 +197,9 @@ def day_guard() -> str | None:
         breached, msg = risk_brakes.daily_loss_breached()
         if breached:
             return f"PORTFÖY FRENİ: {msg}"
+        haftalik, hmsg = risk_brakes.weekly_loss_breached()
+        if haftalik:
+            return f"PORTFÖY FRENİ: {hmsg}"
     except Exception:
         pass
     return None

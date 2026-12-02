@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T19:45:46",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: fiziksel telefonda APK kurulumu + veri girişi + emir yapılıp yapılmadığı anlatımı nasıl olsun?",
+  "response": "Google Gemini: Runtime host/IP dialog with local persistence and reconnect is must-have; plain-Turkish first-run help prevents confusion; bundle a short KULLANIM_KILAVUZU.md. Normalize prefixes, add connection test.",
+  "live_allowed": false
+}

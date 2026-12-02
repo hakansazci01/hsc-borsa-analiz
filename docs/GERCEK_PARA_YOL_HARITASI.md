@@ -1,11 +1,18 @@
 # Gerçek para ile işlem için gereksinimler (Yol Haritası)
 
-> **Durum: UYGULAMA GERÇEK PARA İÇİN ONAYLANMAMIŞTIR.**
-> Bu doküman bir *plan* ve *eksiklik analizidir*. Depoda **varsayılan olarak tamamen
-> kilitli** bir gerçek emir kodu yolu bulunmaktadır (`ui/live_guard.py`,
-> `ui/live_bot.py`, `ui/broker.py::place_live_order`). Kilitler açılmadan hiçbir ağ
-> çağrısı yapılmaz; canlı API anahtarı depoda yoktur. Bu, "gerçek para hazır" anlamına
-> **gelmez**: yasal/broker önkoşulları ve aşağıdaki eksiklikler devam etmektedir.
+> **Durum: PAPER-ONLY / UYGULAMA GERÇEK PARA İÇİN ONAYLANMAMIŞTIR.**
+> Bu doküman bir *plan* ve *eksiklik analizidir*; bir "gerçek para hazır" beyanı
+> **değildir**. Depoda gerçek emir kodu yolları mevcuttur (`ui/live_bot.py`,
+> `ui/broker.py`, `ui/binance_tr_bot.py`), ancak **tüm yazma/order istekleri tek
+> merkezi kapıdan geçer**: `ui/order_gate.py::guard()`. İki koşul birden açılmadığı
+> sürece — `config.yaml → security.allow_real_orders: true` **ve**
+> `HSC_ALLOW_REAL_ORDERS=YES` ortam değişkeni — hiçbir emir ağa çıkmaz (fail-closed).
+> Varsayılan yapılandırmada bu iki koşul kapalıdır; canlı API anahtarı depoda yoktur.
+> Başlatıcılar da emir döngüsü başlatmaz. Yasal/broker önkoşulları ve aşağıdaki
+> eksiklikler devam etmektedir. Strateji için **doğrulanmış bir edge yoktur**.
+>
+> **Not:** Bu belgedeki eski denetim/commit/branch bilgileri güncel değildir; güncel
+> kaynak için `git rev-parse HEAD` ve `git branch --show-current` kullanın.
 
 ## Neden sadece "emir gönder" değil?
 
@@ -82,7 +89,7 @@ tamamı gerekir.
 
 ## 7. Test ve doğrulama (önce paper, sonra küçük canlı)
 
-- Mevcut 14 test + 16 sayfa AppTest'i koru; ayrıca:
+- Mevcut `tests/run_all.py` testleri + 18 sayfalık AppTest'i koru (güncel test sayısını sabit iddia etme, çalıştırıp oku); ayrıca:
   - broker kontrat testleri (gerçek API şeması, emir durumları),
   - replay/senaryo testleri (kesinti, kısmi dolum, reject, bağlantı kopması),
   - emir idempotency testleri, mutabakat testleri,
@@ -106,7 +113,7 @@ tamamı gerekir.
 | Risk motoru, pozisyon boyutu, Monte Carlo | ✅ | canlı limitlerin broker ile eşleşmesi |
 | Denetim kaydı, veri kapısı, kill switch (paper) | ✅ | gerçek emir kapsamına genişletme |
 | **Lisanslı gerçek zamanlı veri** | ❌ | BIST DDA / yetkili sağlayıcı |
-| **Broker API + OMS** | ⚠️ kilitli iskelet var | gerçek anahtar, mutabakat, dolum yönetimi, test sertifikasyonu |
+| **Broker API + OMS** | ⚠️ kilitli iskelet var (merkezi kapı: `ui/order_gate.py`) | gerçek anahtar, mutabakat, dolum yönetimi, test sertifikasyonu |
 | **SPK/BIST bildirim ve taahhüt** | ❌ | tamamı |
 | **OIDC + MFA + secrets vault** | ❌ | tamamı (mevcut kilitler oturum onayı + ortam değişkeni + onay ifadesi) |
 | **7/24 servis, mutabakat, operasyon** | ❌ | tamamı |
@@ -135,11 +142,18 @@ gerçek komisyon/bakiye verisi erişilebilir). Daha önceki `3702 Invalid signat
 hatasının nedeni, secret'ın 12. pozisyonundaki **`4`** karakterinin eksik
 kopyalanmasıydı; düzeltildi.
 
-Adapter: `ui/binance_tr_bot.py` — gerçek fiyat/mum, gerçek hesap sorgusu,
-çoklu kilit, idempotency ve denetim kaydı içerir. Anahtarlar
-`.streamlit/secrets.toml` → `[binance_tr]` bölümündedir (global `[binance]`'dan ayrı).
+Adapter: `ui/binance_tr_bot.py` — gerçek fiyat/mum, gerçek hesap (salt okuma)
+sorgusu içerir. Bu adapterdan çıkan yazma istekleri de merkezi kapı
+`ui/order_gate.py` tarafından engellenir. Anahtarlar `.streamlit/secrets.toml` →
+`[binance_tr]` bölümündedir (global `[binance]`'dan ayrı).
 
-**Canlı emir için hâlâ gereken kilitler** (kasıtlı olarak kapalıdır):
+**Canlı emir için hâlâ gereken kilitler** (kasıtlı olarak kapalıdır — 0. madde
+olmaksızın hiçbiri anlam kazanmaz):
+
+0. **Merkezi kapı:** `config.yaml → security.allow_real_orders: true` **ve**
+   `HSC_ALLOW_REAL_ORDERS=YES` ortam değişkeni birlikte açık olmalı. Varsayılan
+   (`false` / ayarlı değil) durumda emir yoktur; bu, tüm borsalara uygulanan
+   tek fail-closed noktadır.
 1. `config.yaml` → `binance_tr.enabled: true`
 2. `HSC_BINANCE_TR_ARMED=YES` veya panelde "Ortam kilidini yerel olarak aç"
 3. Onay ifadesi: `HSC-BINANCE-TR-ARM`
@@ -150,25 +164,22 @@ Adapter: `ui/binance_tr_bot.py` — gerçek fiyat/mum, gerçek hesap sorgusu,
 Pilot için önce **çok küçük bir tutar** ile limit emir önerilir. Para çekme (withdrawal)
 izni vermeyin; IP kısıtlaması önerilir. Bu bir yatırım tavsiyesi değildir.
 
-## Gate.io testnet — bu ağda çalışan yol
+## Gate.io testnet — eski keşif notu (arşiv)
 
-Yapılan API erişim testinde Binance, Bybit, Kraken, Coinbase ve OKX uçları
-bu ağdan erişilemezken **Gate.io testnet ve canlı uçları erişilebilir** bulundu.
-Bu nedenle `ui/gateio_bot.py` adapteri eklendi (varsayılan `testnet: true`).
+Geçmiş bir API erişim testinde Binance, Bybit, Kraken, Coinbase ve OKX uçları
+bu ağdan erişilemezken Gate.io testnet/canlı uçları erişilebilir bulunmuştu.
+**`ui/gateio_bot.py` adapteri artık depoda mevcut değildir**; bu bölüm yalnızca
+tarihsel kayıttır, kurulum adımı olarak okunmamalıdır. `config.yaml` içindeki
+`gateio` bloğu `enabled: false` olarak kalmıştır. Varsa bile her yazma isteği
+merkezi kapı `ui/order_gate.py` tarafından reddedilir.
 
-Kurulum:
-1. `gate.io/testnet` → API Keys → yeni anahtar (Withdrawal kapalı)
-2. Canlı işlem → **Gate.io botu** → "Gate.io API anahtarını buraya girin" → Key/Secret
-3. `config.yaml` → `gateio.enabled: true` (testnet true kalır)
-4. Panelde **Ortam kilidini yerel olarak aç** + onay ifadesi `HSC-GATEIO-ARM` + oturum onayı
-5. 15m sinyal al → miktar (≤50 USDT) → limit emir
+## Binance testnet — eski deneme notu (arşiv)
 
-Binance adapteri de duruyor; ancak bu ağda domain'e erişilemediği için şu an
-kullanılamıyor. Ağ erişimi değişirse paneldeki **Borsa API erişim testi** ile görülebilir.
-
-## Binance testnet ile güvenli başlangıç (önerilen)
-
-Canlı BIST yerine önce **sanal para** ile gerçek emir mekaniğini test edebilirsiniz:
+Aşağıdaki adımlar, artık mevcut olmayan `ui/binance_bot.py` (global Binance)
+için yazılmış eski bir deneme kaydıdır. **Uygulanabilir bir emir yolu değildir.**
+Güncel garanti: `ui/order_gate.py` + `security.allow_real_orders: false` ile
+paper-only. Sanal para ile emir mekaniğini denemek için bile önce merkezi kapının
+iki koşulu birlikte açılmalıdır ki bu, gerçek para için onay anlamına gelmez.
 
 1. `testnet.binance.vision` adresine gidin → **API Management** → yeni API anahtarı oluşturun.
    Bu anahtar **gerçek borsa anahtarından farklıdır** ve sanal bakiyeyi kullanır.
@@ -229,4 +240,7 @@ asla depoya konulmayacak; siz açıkça onaylamadan ve yasal önkoşullar tamaml
 `live_trading.enabled` açılmayacak.
 
 > Bu doküman bir taahhüt değildir. Mevcut uygulama **paper-only** ve
-> **GERÇEK PARA İÇİN ONAYLANMADI** durumunu korumaktadır.
+> **GERÇEK PARA İÇİN ONAYLANMADI** durumunu korumaktadır. Merkezi kapı
+> (`ui/order_gate.py`) ve `security.allow_real_orders: false` varsayılan olarak
+> açılmamıştır; hiçbir gerçek emir gönderilmez. Yukarıdaki eski denetim/commit/
+> branch bilgileri güncel değildir.

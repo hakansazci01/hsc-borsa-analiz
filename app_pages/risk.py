@@ -15,6 +15,7 @@ from ui.risk_engine import (
 )
 
 
+
 settings = st.session_state.settings
 universe = load_companies()
 symbols = ordered_symbols(universe)

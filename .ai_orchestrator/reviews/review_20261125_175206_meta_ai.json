@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T17:52:06",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, çoklu kullanıcı mı, ikinci fiyat kaynağı mı?",
+  "response": "Meta ::DEV26: EVET (d) veri kaynağı çeşitlendirme — ikinci fiyat kaynağı ile çapraz doğrulama (salt okuma); diğerleri HAYIR. Tek fiyat kaynağı tek hata noktasıdır, ikinci kaynak olmadan fiyat hatası fark edilmez; QR tek kullanıcı için düşük değer, çoklu kullanıcı kapsam dışı.",
+  "live_allowed": false
+}

@@ -61,6 +61,12 @@ def check(
     cfg = _cfg(settings)
     reasons: list[str] = []
 
+    # PAPER-ONLY — merkezi kapı kapalıysa diğer kilitler açık olsa bile emir YOK.
+    from ui import order_gate
+
+    if not order_gate.allow_real_orders():
+        reasons.append(order_gate.BLOCK_MESSAGE)
+
     if not bool(cfg.get("enabled", False)):
         reasons.append("config.yaml: live_trading.enabled = false")
     if bool(cfg.get("require_env_armed", True)) and os.environ.get("HSC_LIVE_ARMED") != "YES":

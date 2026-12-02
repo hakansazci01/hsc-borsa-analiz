@@ -1,7 +1,10 @@
 @echo off
+rem ESKİ coklu baslatici — DEPRECATED. Artik TEK baslatici launch_all.py vardir.
+rem Eski davranis watchdog_runner + autonomous_scheduler + tr_runner'i ayri ayri
+rem baslatirdi. Bunu yapmayin: duplikate surec ve kilit sorunlarina yol aciyordu.
+rem Bu dosya yalnizca uyumluluk icin tek baslaticiya yonlendirir. Gercek emir
+rem yollari ui/order_gate.py + config.yaml security.allow_real_orders:false ile kapalidir.
 cd /d "%~dp0"
-set PY=%~dp0.venv\Scripts\python.exe
-start "" "%PY%" -m ui.watchdog_runner
-start "" "%PY%" -m ui.autonomous_scheduler
-start "" "%PY%" -m ui.tr_runner
+if not exist ".venv\Scripts\python.exe" exit /b 1
+start "" "%~dp0.venv\Scripts\python.exe" "%~dp0launch_all.py"
 exit /b 0

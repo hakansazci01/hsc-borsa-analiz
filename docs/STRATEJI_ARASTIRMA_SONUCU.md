@@ -2,6 +2,15 @@
 
 Tarih: 2026-11-20 · Kaynak: Binance TR / `api.binance.me` gerçek 1-dk ve 5-dk mumlar.
 
+> **GÜNCEL GARANTİ (öneme sırayla): PAPER-ONLY / GERÇEK PARA YOK.** Bu belge
+> **2026-11-20 tarihli eski bir araştırma kaydıdır**; içindeki denetim/commit/branch
+> bilgileri güncel değildir (`git rev-parse HEAD` ile doğrulayın). Uygulama yapılandırma
+> gereği yalnızca analiz/kurgusal işlem yapar: gerçek emir yolları merkezi kapı
+> `ui/order_gate.py` + `config.yaml → security.allow_real_orders: false` ile
+> hard-blocked'dır; hiçbir gerçek emir gönderilmez. Aşağıdaki sayılar **geçmiş
+> araştırmanın sonuçlarıdır**, kârlılık iddiası veya gelecek getiri garantisi değildir.
+> **Doğrulanmış bir edge yoktur; gerçek para için onay verilmemiştir.**
+
 ## Yöntem
 
 7 gerçek TRY çifti (XRP, DOGE, ADA, TRX, LTC, LINK, FORM), her biri son 500 dakikalık
@@ -71,7 +80,7 @@ Binance TR **spot** hesabında short (kısa) pozisyon yok. Yani mevcut ayı piya
 **long-only bir stratejinin kâr etmesi matematiksel olarak çok zor.** Test edilen
 hiçbir strateji bu rejimde pozitif çıkmadı.
 
-## Üçüncü tur: günlük (1d) zaman dilimi — EDGE BULUNDU
+## Üçüncü tur: günlük (1d) zaman dilimi — aday sonuçlar (EDGE DOĞRULANMADI)
 
 15dk/1s/4s yetersiz çıktıktan sonra **günlük** veri denendi (9 coin, 1000'er mum,
 %0,2 komisyon, %60/%40 eğitim-test).
@@ -95,15 +104,23 @@ Doğrulama anında **9 coin'in tamamı günlük EMA50'nin altındaydı**. Strate
 koşulu "fiyat EMA50 üzerine çıktığında pullback" olduğu için **şu an hiçbir emir
 tetiklenmiyor.** BTC günlük EMA50'nin %17 altında.
 
-Bu bir hata değil, sistemin doğru çalıştığı anlamına gelir: edge var ama **rejim
-uygun değil.** Otonom yönetici, fiyat EMA50 üzerine geçtiği anda motoru kendiliğinden
-açacak; edge bozulunca veya rejim tersine dönünce duracak.
+Bu tablo **geçmiş bir araştırmanın ham çıktısıdır**. 50 adayın tamamı aynı
+parametre ailesinin eğitim/test bölmelerinden gelir; bu, işlem maliyetleri,
+kayma, tekrar denemeleri ve rejim değişimi sonrası **doğrulanmış bir edge**
+anlamına gelmez. Bu nedenle sonuç **kârlılık iddiası olarak okunmamalıdır**;
+ilk iki turda pozitif expectancy bulunamamıştır (228 kombinasyonun 0'ı pozitif;
+83 kombinasyondan eğitim ve testi birlikte pozitif çıkan 0'dır). Otonom bir
+"motor açma" eylemi de söz konusu değildir: başlatıcılar
+yalnızca analiz/arayüz süreçlerini yönetir, emir döngüsü başlatmaz.
 
 ## Karar
 
-Canlı motor şu an **kapalı** — tek neden: ayı rejimi (BTC EMA50 %-17). Edge artık
-**doğrulanmış durumda** (50 aday). Yani "gerçek veride kârlı çıkarsa aç" şartı
-**kısmen sağlandı**; geri kalan tek koşul piyasanın yukarı rejime dönmesi.
+Canlı motor **kapalı ve açılması planlanmıyor**. Sistem yapılandırma gereği
+**paper-only**'dir: gerçek emir yolları `ui/order_gate.py` ve
+`config.yaml → security.allow_real_orders: false` ile hard-blocked'dır;
+`HSC_ALLOW_REAL_ORDERS=YES` ortam değişkeni de ayarlı değildir. **Doğrulanmış
+bir edge yoktur; gerçek para için onay verilmemiştir.** "Gerçek veride kârlı
+çıkarsa aç" şartı **sağlanmış sayılmaz**.
 
 Daha fazla para yatırmadan önce şunlar gerekir:
 

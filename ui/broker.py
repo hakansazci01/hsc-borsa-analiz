@@ -63,6 +63,13 @@ def place_paper_order(symbol: str, qty: float, side: str = "buy") -> dict[str, A
     """
     if side not in ("buy", "sell"):
         return {"ok": False, "reason": "Geçersiz emir yönü."}
+    # Kağıt emir de olsa merkezi kapıdan geçmeli; yanlış base_url canlıya
+    # işaret ederse gerçek emir gönderilmez.
+    from ui import order_gate
+
+    allowed, why = order_gate.guard("POST", "/orders")
+    if not allowed:
+        return {"ok": False, "reason": why}
     if not configured():
         return {"ok": False, "reason": "Alpaca yapılandırılmadı."}
     base = get("alpaca_paper", "base_url", "https://paper-api.alpaca.markets/v2")
@@ -130,7 +137,12 @@ def place_live_order(
     client_order_id: str = "",
     limit_price: float | None = None,
 ) -> dict[str, Any]:
-    """GERÇEK PARA emri — yalnızca tüm kilitler geçildikten sonra çağrılır."""
+    """GERÇEK PARA emri — merkezi kapı kapalıyken asla ağa çıkmaz."""
+    from ui import order_gate
+
+    allowed, why = order_gate.guard("POST", "/orders")
+    if not allowed:
+        return {"ok": False, "reason": why}
     if not live_configured():
         return {"ok": False, "reason": "Canlı anahtar yok; emir gönderilmedi."}
     if "paper-api" in live_base_url():

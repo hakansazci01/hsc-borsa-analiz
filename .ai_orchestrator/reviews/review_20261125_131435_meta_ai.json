@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T13:14:35",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: başarılı cross-device uygulamalardan örnekle, Windows+Android kesintisiz kontrol için en yüksek değerli eksik ne?",
+  "response": "Meta ::DEV4: EVET, offline local DB + background sync. Cihaz çevrimdışıyken komut kaybolmamalı, bağlantı gelince kuyruk kendiliğinden senkron olmalı; yoksa kesintisiz kontrol vaadi çöker. mDNS/IP fallback ve conflict çözümü offline kuyruk üzerinde anlamlı.",
+  "live_allowed": false
+}

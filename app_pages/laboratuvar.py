@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import hashlib
+import math
+from pathlib import Path
+
 import altair as alt
+import numpy as np
 import pandas as pd
 import streamlit as st
 
+from ui import order_gate
 from ui.bist_universe import load_companies, ordered_symbols
 from ui.components import real_money_warning
 from ui.core import analysis_args, analyze_symbol
@@ -13,7 +19,12 @@ from ui.help_texts import h
 from ui.scientific import (
     deflated_sharpe, data_quality, pbo_cscv, permutation_test, purged_walk_forward,
 )
+from ui.trial_ledger import (
+    code_version, compute_verdict, ledger_return_series, record as record_trial,
+    summary as ledger_summary, write_edge_verdict,
+)
 from ui.validation import grid_trials, parameter_sensitivity, summarize, walk_forward
+
 
 
 settings = st.session_state.settings
@@ -33,6 +44,13 @@ symbol = st.selectbox(
     format_func=lambda s: f"{s} · {universe.get(s, s)}",
     key="lab_symbol", help=h("bist_search"),
 )
+
+# ::DEV63 — ağır canlı analiz açılışta ÇALIŞTIRILMAZ; kullanıcı açıkça ister.
+if not st.button("Analizi çalıştır (veri çeker, birkaç sn sürer)",
+                 key="lab_run_analysis"):
+    st.caption("Analiz çalıştırılmadı — otomatik işlem/YOK, NO-GO korunur. "
+               "Sonuçlar için düğmeye basın.")
+    st.stop()
 
 try:
     res = analyze_symbol(
@@ -136,56 +154,177 @@ with st.container(border=True):
     st.subheader("Bilimsel doğrulama (quant standartları)", divider="gray")
     st.caption(
         "Bailey & López de Prado yöntemleri: çoklu test düzeltmesi (DSR), "
-        "aşırı uyum olasılığı (PBO/CSCV), permütasyon testi ve purge/embargo'lu walk-forward."
+        "aşırı uyum olasılığı (PBO/CSCV), otokorelasyon-duyarlı bootstrap ve "
+        "purge/embargo'lu walk-forward. Tüm rakamlar KOMİSYON + KAYMA SONRASI (net)."
     )
 
-    trials = grid_trials(
-        df, args["indicators"], args["weights"], args["thresholds"],
-        args["risk"], args["backtest_cfg"], args["guards"],
-    )
-    dsr = deflated_sharpe(list(trials))
-    pbo = pbo_cscv(list(trials), slices=8)
-
-    d1, d2 = st.columns(2)
-    with d1:
-        st.metric("Deflated Sharpe", dsr.get("dsr", "—"), help="Çoklu test düzeltmesinden sonra gerçek edge olasılığı.")
-        st.caption(f"Gözlenen SR {dsr.get('observed_sr','—')} · eşik {dsr.get('hurdle_sr','—')} · {dsr.get('n_trials','—')} deneme")
-        st.caption(dsr.get("verdict", dsr.get("reason", "")))
-    with d2:
-        st.metric("PBO (aşırı uyum)", pbo.get("pbo", "—"), help="En iyi in-sample stratejinin out-of-sample'da ortalamanın altında kalma olasılığı.")
-        st.caption(f"{pbo.get('combinations','—')} kombinasyon · {pbo.get('slices','—')} dilim · {pbo.get('trials','—')} deneme")
-        st.caption(pbo.get("verdict", pbo.get("reason", "")))
-
-    champion = max(trials, key=lambda r: float(r.mean() / r.std(ddof=1)) if r.std(ddof=1) > 0 else 0.0) if trials else None
-    if champion is not None:
-        perm = permutation_test(champion)
-        st.metric("Permütasyon p-değeri", perm.get("p_value", "—"), help="Getiriler rastgele karıştırıldığında bu sonucun çıkma olasılığı.")
-        st.caption(perm.get("verdict", perm.get("reason", "")))
-        from ui.methodology import simulation_notes
-
-        simulation_notes(
-            "Permütasyon testi metodolojisi — girdiler gerçek",
-            f"{args['period']} / {args['interval']} gerçek OHLCV verisinden hesaplanan strateji getirileri",
-            "Seçilen şampiyon stratejinin gerçek getiri serisi; rastgele karıştırma yalnızca 'şans' dağılımı için",
-            "p-değeri düşük olsa bile bu, stratejinin gelecekte kârlı olacağını kanıtlamaz; walk-forward ve maliyetler birlikte okunmalıdır.",
+    try:
+        # analysis_args risk/backtest değerlerini hashable tuple olarak döndürür.
+        risk_cfg = dict(args["risk"]) if not isinstance(args["risk"], dict) else args["risk"]
+        trials = grid_trials(
+            df, args["indicators"], args["weights"], args["thresholds"],
+            args["risk"], args["backtest_cfg"], args["guards"],
         )
 
-    purged = purged_walk_forward(
-        df, args["indicators"], args["weights"], args["thresholds"],
-        args["risk"], args["backtest_cfg"], args["guards"],
-        windows=4, purge_bars=20, embargo_bars=5,
-    )
-    if purged:
-        st.dataframe(
-            pd.DataFrame(purged),
-            hide_index=True,
-            alt="Purge ve embargo uygulanmış walk-forward sonuçları",
-        )
-        st.caption("Purge: eğitim sonu 20 bar çıkarıldı · Embargo: test başı 5 bar atlandı (etiket sızıntısı önlemi).")
+        # --- Deneme defteri: her varyantı kaydet (aynı veri için tekrar yazmaz) ---
+        basis = "|".join([str(symbol), str(args.get("period")), str(args.get("interval")),
+                          str(len(df)), str(df.index[0]), str(df.index[-1])])
+        fp = hashlib.md5(basis.encode("utf-8")).hexdigest()
+        if st.session_state.get("lab_ledger_fp") != fp:
+            for i, r in enumerate(trials):
+                arr = np.asarray(r, dtype=float)
+                exp = float(np.mean(arr)) * 100 if arr.size else 0.0  # net bar başına %
+                sr = float(arr.mean() / arr.std(ddof=1)) if arr.size > 2 and arr.std(ddof=1) > 0 else 0.0
+                record_trial(
+                    strategy=f"lab_grid:{symbol}",
+                    params={"buy": 1.0 + 0.5 * (i // 3), "scale": (0.5, 1.0, 1.5)[i % 3]},
+                    metrics={"net_expectancy": round(exp, 4), "dsr": None,
+                             "pbo": None, "max_drawdown_pct": None,
+                             "trades": int(arr.size), "win_rate": None, "sharpe": round(sr, 4)},
+                    status="completed" if exp > 0 else "discarded",
+                    data_range={"start": str(df.index[0])[:10], "end": str(df.index[-1])[:10],
+                                "rows": len(df)},
+                    cost_model={"commission_pct": risk_cfg.get("commission_pct"),
+                                "slippage_pct": risk_cfg.get("slippage_pct")},
+                    returns=[float(x) for x in arr],
+                )
+            st.session_state["lab_ledger_fp"] = fp
 
-    dq = data_quality(df)
-    if dq["ok"]:
-        st.success(f"Veri kalitesi geçerli ({dq['rows']} bar).", icon=":material/check_circle:")
+        ledger = ledger_summary()
+        n_full = max(len(trials), int(ledger["total_trials"]))  # TÜM defter sayısı
+
+        # DSR: N ve σ_SR aynı KAYNAKTAN gelsin — defterdeki tüm serileri geçir.
+        # Eski kod N=i.defter (yüzlerce) alıp V'yi yalnızca 15 ızgaradan hesaplıyordu.
+        book_series = list(ledger_return_series())
+        dsr_series = book_series if book_series else list(trials)
+        dsr = deflated_sharpe(dsr_series)
+
+        # PBO/CSCV: TEK aile + eşzamanlı satırlar şart. Farklı sembol/periyot
+        # serilerini karıştırmak CSCV'yi geçersiz kılar; bu yüzden yalnızca
+        # aynı veri penceresinde üretilen ızgara serilerini kullanıyoruz.
+        series: list[pd.Series] = [pd.Series(np.asarray(r, dtype=float)) for r in trials]
+        pbo = pbo_cscv(series, slices=8)
+
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Toplam deneme (defter)", ledger["total_trials"],
+                  help="Geçmişte denenmiş TÜM varyantlar — DSR cezası bu sayıya göre.")
+        c2.metric("Etkin deneme (korelasyon)", ledger["effective_trials"],
+                  help="Korelasyon tabanlı etkin rank; kopya varyantlar tek sayılır.")
+        c3.metric("DSR deneme sayısı", dsr.get("n_trials", n_full),
+                  help="Defterdeki toplam deneme sayısı (ızgaradaki 15 değil).")
+
+        d1, d2 = st.columns(2)
+        with d1:
+            st.metric("Deflated Sharpe", dsr.get("dsr", "—"), help="Çoklu test düzeltmesinden sonra gerçek edge olasılığı.")
+            st.caption(f"Gözlenen SR {dsr.get('observed_sr','—')} · eşik {dsr.get('hurdle_sr','—')} · {dsr.get('n_trials','—')} deneme")
+            st.caption(dsr.get("verdict", dsr.get("reason", "")))
+        with d2:
+            st.metric("PBO (aşırı uyum)", pbo.get("pbo", "—"), help="En iyi in-sample stratejinin out-of-sample'da ortalamanın altında kalma olasılığı.")
+            st.caption(f"{pbo.get('combinations','—')} kombinasyon · {pbo.get('slices','—')} dilim · {pbo.get('trials','—')} deneme · hizalama={pbo.get('aligned_by','—')}")
+            st.caption(pbo.get("verdict", pbo.get("reason", "")))
+
+        champion = max(trials, key=lambda r: float(r.mean() / r.std(ddof=1)) if r.std(ddof=1) > 0 else 0.0) if trials else None
+        if champion is not None:
+            # Otokorelasyonlu getiriler için stationary blok bootstrap (iid değil).
+            perm = permutation_test(champion, method="stationary", block_size=20)
+            st.metric("Permütasyon p-değeri (stationary)", perm.get("p_value", "—"),
+                      help="Blok bootstrap null dağılımına göre şans olasılığı.")
+            st.caption(perm.get("verdict", perm.get("reason", "")))
+            from ui.methodology import simulation_notes
+
+            simulation_notes(
+                "Permütasyon testi metodolojisi — girdiler gerçek",
+                f"{args['period']} / {args['interval']} verisinden hesaplanan NET strateji getirileri",
+                "Şampiyon stratejinin getiri serisi; stationary bootstrap (blok=20) otokorelasyonu korur",
+                "p-değeri düşük olsa bile bu, gelecekte kârlılık kanıtı değildir; DSR, PBO, OOS net ve maliyetler birlikte okunmalıdır.",
+            )
+
+        purged = purged_walk_forward(
+            df, args["indicators"], args["weights"], args["thresholds"],
+            args["risk"], args["backtest_cfg"], args["guards"],
+            windows=4, purge_bars=90, embargo_bars=5, maxhold=90,
+        )
+        if purged:
+            st.dataframe(
+                pd.DataFrame(purged),
+                hide_index=True,
+                alt="Purge ve embargo uygulanmış walk-forward sonuçları",
+            )
+            if all(bool(r.get("Yeterli veri", True)) for r in purged):
+                st.caption("Purge ≥ maxhold (90 bar) · Embargo: test başı 5 bar atlandı (etiket sızıntısı önlemi).")
+            else:
+                st.caption(purged[0].get("Uyarı", "Yetersiz veri — purge'lu fold üretilemedi."))
+
+        dq = data_quality(df)
+        if dq["ok"]:
+            st.success(f"Veri kalitesi geçerli ({dq['rows']} bar).", icon=":material/check_circle:")
+        else:
+            st.warning("Veri kalitesi uyarıları: " + "; ".join(dq["issues"]), icon=":material/warning:")
+
+        # ---- OOS net metrikleri + EDGE KARARI (order_gate ile aynı şema) ----
+        oos_rows = list(wf or ())
+        if not oos_rows:
+            oos_rows = [r for r in (purged or ()) if r.get("Yeterli veri", True)]
+        trades_oos = sum(int(r.get("Test işlem", 0) or 0) for r in oos_rows)
+        weighted_exp = [(float(r.get("Test net beklenti %", 0) or 0),
+                         int(r.get("Test işlem", 0) or 0)) for r in oos_rows]
+        expectancy = (sum(e * t for e, t in weighted_exp) / trades_oos) if trades_oos else math.nan
+        drawdowns = [abs(float(r.get("Test max düşüş %", 0) or 0)) for r in oos_rows]
+        max_dd = max(drawdowns) if drawdowns else math.nan
+
+        measured = {
+            "dsr": dsr.get("dsr"),
+            "pbo": pbo.get("pbo"),
+            "oos_expectancy": expectancy,
+            "trades": trades_oos,
+            "max_drawdown_pct": max_dd,
+        }
+        verdict = write_edge_verdict(
+            measured,
+            # BIST laboratuvarı KRİPTO emir kapısının verdict dosyasını
+            # üzerine yazmasın — ayrı dosyada tutulur (domain izolasyonu).
+            path=Path(__file__).resolve().parent.parent / "users" / "edge_verdict_bist.json",
+            total_trials=ledger["total_trials"],
+            effective_trials=ledger["effective_trials"],
+            n_trials_used=n_full,
+            data_range={"symbol": symbol, "start": str(df.index[0])[:10],
+                        "end": str(df.index[-1])[:10], "rows": len(df)},
+            cost_model={"commission_pct": risk_cfg.get("commission_pct"),
+                        "slippage_pct": risk_cfg.get("slippage_pct")},
+            caveats=[
+                "OOS expectancy aynı veri üzerinde seçilen şampiyon için hesaplanmıştır "
+                "(nested CV / dokunulmamış holdout değil) — seçim yanlılığı korunmuştur.",
+                "DSR cezası defterdeki TÜM denemelerle ödenir (etkin rank değil, muhafazakâr N).",
+            ],
+        )
+    except Exception as exc:
+        # Hesaplama patlarsa KARAR YOK, fail-closed NO-GO yazılır (asla GO değil).
+        verdict = compute_verdict({})
+        verdict["failed_criteria"].insert(0, f"hesaplama hatası: {type(exc).__name__}: {exc}")
+        verdict["verdict"] = "NO-GO — " + "; ".join(verdict["failed_criteria"])
+        try:
+            write_edge_verdict({}, error=str(exc))
+        except Exception:
+            pass
+        st.error(f"Bilimsel doğrulama hesaplanamadı: {exc}", icon=":material/error:")
+
+    st.subheader("EDGE KAPISI KARARI", divider="gray")
+    st.caption(
+        "GO yalnızca şu ŞARTLARIN HEPSİ geçilirse verilir: DSR ≥ 0,95 · PBO < 0,10 · "
+        "OOS net expectancy > 0 · işlem ≥ 30 · maxDD ≤ %20. Ölçüm eksikse NO-GO (fail-closed)."
+    )
+    if verdict.get("go"):
+        st.success(verdict.get("verdict", "GO"), icon=":material/verified:")
     else:
-        st.warning("Veri kalitesi uyarıları: " + "; ".join(dq["issues"]), icon=":material/warning:")
+        st.error(verdict.get("verdict", "NO-GO"), icon=":material/block:")
+        for bad in verdict.get("failed_criteria", []):
+            st.write(f"- {bad}")
+
+    gate = order_gate.edge_status()
+    st.caption(
+        f"order_gate.edge_status(): **{'GO' if gate['go'] else 'NO-GO'}** · "
+        f"eşikler {gate['thresholds']}"
+    )
+    if gate["reasons"]:
+        st.caption("Kapı gerekçeleri: " + "; ".join(gate["reasons"]))
 

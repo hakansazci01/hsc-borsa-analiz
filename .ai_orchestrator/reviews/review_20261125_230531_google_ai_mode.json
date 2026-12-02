@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T23:05:31",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "DEV47: ana ekranda kurulum/yukleme temasi + butonu, Windows-mobil yonetim, telefona link gonderip otonom kurulum?",
+  "response": "Google Gemini: Option (a) secure install bridge wins - only keyless architecture meeting SMS request and OS boundaries. Single-use HMAC+TTL, SHA256 manifest, sms: URI handoff, QR fallback. Defer external SMS API (needs keys), QR-only, ADB/MDM.",
+  "live_allowed": false
+}

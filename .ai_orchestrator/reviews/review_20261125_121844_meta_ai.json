@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T12:18:44",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Gemini kalan 3 test boşluğundan sıradaki TEK modül hangisi? (1) E2E UI rozet, (2) Redis kilit+idempotency yarış/stress, (3) NO-GO negatif+soak.",
+  "response": "Meta AI ::DEV2: EVET (2) eşzamanlı yük altında Redis kilit + idempotency yarış/stress testi; diğerleri şimdilik HAYIR. Gerekçe: çift cihazın aynı anda aynı emri göndermesi en yüksek risk, kilit/idempotency yükte kırılırsa duplicate emir olur; rozet ve NO-GO testi ancak kilit sağlamken anlamlı.",
+  "live_allowed": false
+}

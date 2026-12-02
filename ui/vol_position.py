@@ -5,7 +5,7 @@ VOLATİLİTEYE GÖRE POZİSYON BOYUTU — ATR(14) / 30 günlük ortalama ATR.
   yüksek         (>  ort*1.20) -> %7
   çok yüksek     (>  ort*1.50) -> %5
 
-Bu SADECE tek işlem boyutunu etkiler. Günlük %10 limiti ve trailing DD %15 DEĞİŞMEZ.
+Bu SADECE tek işlem boyutunu etkiler. Günlük %3 limiti ve trailing DD %8 DEĞİŞMEZ.
 """
 
 from __future__ import annotations

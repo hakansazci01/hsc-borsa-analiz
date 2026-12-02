@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T20:49:58",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV38: siradaki TEK modul?",
+  "response": "Meta DEV38: EVET (d) mobil hizli eylemler - izinli komutlar listesi (durum sorgula / sayfa odaigi / izlemeyi duraklat), hepsi paper-only NO-GO; digerleri HAYIR. Kullanici ne yapabilecegini liste halinde gormezse sistemi kullanamaz.",
+  "live_allowed": false
+}

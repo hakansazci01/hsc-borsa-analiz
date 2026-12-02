@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T00:00:11",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV49: siradaki TEK modul?",
+  "response": "Meta DEV49: EVET (d) kurulum koprusu indirme/durum takibi - tek kullanilik token durumu tek ekranda, otomatik GO YOK; digerleri HAYIR. Link gonderip durumu takip etmezse kurulum yarim kalir, token durumu kapanisi saglar.",
+  "live_allowed": false
+}

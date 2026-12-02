@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T12:07:52",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Test/doğrulama boşlukları: en kritik 3 madde nedir? (paper-only NO-GO, FastAPI+Redis kilit, WS seq/ack+catch-up, gerçek kopma, Redis/TimescaleDB, Flutter iki cihaz, güven göstergesi)",
+  "response": "Google Gemini AI Mode: (1) E2E UI state sync - gerçek cihazlarda KOPTU/N/A rozetlerinin doğru zamanda tetiklenmesi ve bağlantı gelince bayat verinin silinmesi; (2) Eşzamanlı yük altında kilit/idempotency yarış testi - mükerrer sinyaller tek işlem, TTL dolması senaryosu; (3) NO-GO negatif güvenlik testi + uzun süreli catch-up buffer/kuyruk taşması/soak testi.",
+  "live_allowed": false
+}

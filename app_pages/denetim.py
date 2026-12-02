@@ -23,6 +23,7 @@ from ui.risk_engine import adjust_decision_for_regime, detect_regime
 from ui.trade_engine import build_decision
 
 
+
 settings = st.session_state.settings
 universe = load_companies()
 
@@ -114,9 +115,9 @@ with st.container(border=True):
             {"Hata kaynağı": "Haber duyarımı sözlük tabanlı",
              "Etki": "KAP başlıkları yanlış yorumlanabilir",
              "Durum": "KISMI", "Açıklama": "Yönlü başlık oranı gösterilir; LLM tabanlı yorumlama değildir."},
-            {"Hata kaynağı": "Walk-forward / out-of-sample doğrulama yok",
+            {"Hata kaynağı": "Walk-forward / out-of-sample doğrulama",
              "Etki": "Parametreler değişen rejimlere uyum sağlamayabilir",
-             "Durum": "EKSİK", "Açıklama": "Ayrı bir doğrulama çalışması gereklidir."},
+             "Durum": "VAR", "Açıklama": "Purged/embargo WF + DSR/PBO + parametre duyarlılığı laboratuvar modülünde çalışıyor; fold içi WF optimizasyonu henüz yok."},
         ]),
         hide_index=True,
         alt="Sinyal sisteminin hata kaynakları ve düzeltilme durumları",

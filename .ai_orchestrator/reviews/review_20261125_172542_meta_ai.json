@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T17:25:42",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: regresyon alarmı mı, QR mı, sihirbaz mı, çoklu kullanıcı mı?",
+  "response": "Meta ::DEV24: EVET, ONAYLIYORUM — performans regresyon alarmı (sürüm değişimi sonrası NET/drawdown/NO-GO kötüleşirse uygulama içi uyarı + roll-back öner; karar kullanıcıda, canlı YOK). Sürümeleme tek başına yetmez, kötüleşme fark edilmezse kayıp büyür.",
+  "live_allowed": false
+}

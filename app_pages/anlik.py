@@ -11,6 +11,17 @@ from ui.components import real_money_warning
 from ui.help_texts import h
 from ui.intraday import intraday_signal
 
+# ::DEV99 — sinyal/veri tazeliği terimleri sade Türkçe (PC + mobil aynı)
+try:
+    from ui import decision_help as _dh
+
+    with st.expander("Sinyal terimleri — ne demek?", expanded=False):
+        _k = st.selectbox("Terim", _dh.snapshot()["concepts"], key="dh_term_anlik")
+        _dh.render(_k)
+except Exception:
+    pass
+
+
 
 st.html(
     """

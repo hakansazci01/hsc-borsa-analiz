@@ -20,3 +20,18 @@ venv/
 charts/
 results/*.png
 *.log
+
+# Calisma zamaninda uretilen kayitlar (asla commit edilmez)
+# MUST-HAVE Bolum 11: runtime CSV'leri Git'te izlenmez.
+# Donulmez denetim kopyalari reports/runtime_snapshots/ altinda TUTULUR.
+manual_log.csv
+params_history.csv
+trades.csv
+performance_summary.csv
+monthly_backtest.csv
+backups/
+
+# Derleme ara dosyalari — kaynaklardan yeniden uretilir, depoya girmez.
+build_exe/
+app/build/
+app/windows/flutter/ephemeral/

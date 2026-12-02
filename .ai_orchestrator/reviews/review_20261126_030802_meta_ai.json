@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T03:08:02",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV63: siradaki TEK modul?",
+  "response": "Meta DEV63: EVET (a) TAM QA TARAMASI - tum Streamlit sayfalari AppTest ile (exception + teknik dosya adi sizintisi + NO-GO ibaresi), tum backend endpointleri smoke, Flutter 55+ test, bulunan her hata icin kok neden + FARKLI yontemle duzeltme + regresiyon testi, tek rapor; digerleri HAYIR. Kullanici her yeri test edip eksikleri kapat dedi.",
+  "live_allowed": false
+}

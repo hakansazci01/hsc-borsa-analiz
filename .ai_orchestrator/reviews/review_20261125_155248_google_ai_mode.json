@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:52:48",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, çoklu sembol portföy mü, ilk açılış sihirbazı mı, CSV/JSON dışa aktarma mı?",
+  "response": "Google Gemini: Read-only CSV/JSON export of decision and score history wins — zero architectural churn, immediate external analysis value, high testability. Defer QR pairing, onboarding wizard, multi-symbol portfolio (highest churn).",
+  "live_allowed": false
+}

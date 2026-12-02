@@ -8,11 +8,21 @@ Senden bir alım-satım botunu **bağımsız olarak denetlemeni** istiyorum. Tah
 "her şey tamam" deme — **her madde için VAR / YOK de ve dosya adı + satır numarası
 ver**. Yoksa "YOK, KRİTİK EKSİK" yaz. Kaynak kodun içinden kanıt göster.
 
+> **DENETİM ÖNCESİ DÜZELTME — eski promptun güncellenmiş hâli.** Aşağıdaki
+> ortam bilgileri **tarihsel** olup commit/branch artık güncel değildir
+> (`9bd1acd...` eski bir commit'tir). Güncel doğrulama için `git rev-parse HEAD`,
+> `git branch --show-current` ve `git status --short` çalıştırın. Ayrıca sistem
+> artık **PAPER-ONLY** olarak yapılandırılmıştır: gerçek Binance TR emir yolları
+> kodda mevcut olsa da **merkezi kapı `ui/order_gate.py`** + `config.yaml →
+> security.allow_real_orders: false` + `HSC_ALLOW_REAL_ORDERS=YES` ortam değişkeni
+> ile hard-blocked'dır. Başlatıcılar emir döngüsü başlatmaz. **Hiçbir gerçek emir
+> gönderilmez; strateji gerçek para için onaylı değildir.**
+
 ## Ortam
 
-- Proje: `C:\Users\hakan\OneDrive\Desktop\al sat boto`
-- Repo: `https://github.com/hakansazci01/hsc-borsa-analiz` (branch `main`, son commit `9bd1acd53a4bc0aa47bbe75d29546c5da2c938df`)
-- Borsa: **Binance TR** (global Binance DEĞİL), gerçek para, bakiye ~₺506
+- Proje: `C:\Users\hakan\OneDrive\Desktop\al sat boto` (**OneDrive Desktop altında** — sır yönetimi riski için `docs/SECRET_ROTATION.md`'e bakın; mümkünse senkronize olmayan bir dizine taşıyın)
+- Repo: `https://github.com/hakansazci01/hsc-borsa-analiz` (branch `main`; **aşağıdaki `9bd1acd...` commit'i esktir, güncel HEAD'i `git rev-parse HEAD` ile alın**)
+- Borsa: **Binance TR** (global Binance DEĞİL) — **yapılandırma gereği paper-only**; geçmişte ₺506'lık gerçek bakiye denemesi yapıldığı iddia edilmiştir, ancak şu an gerçek emir yolu merkezi kapı ile kapalıdır
 - Framework: Streamlit + Python 3.12, sanal ortam `.venv`
 - Test komutları:
   - `.venv\Scripts\python.exe tests\run_all.py`
@@ -73,14 +83,15 @@ ver**. Yoksa "YOK, KRİTİK EKSİK" yaz. Kaynak kodun içinden kanıt göster.
 
 ## TEST VE SONUÇ
 
-28. Testleri sen çalıştır. Kaç test, kaç geçti?
-29. Son commit numarası ne? Git temiz mi?
+28. Testleri sen çalıştır. Kaç test, kaç geçti? (Sabit test sayısı iddia etme; `tests/run_all.py` çıktısını oku. AppTest 26 sayfanın tamamını kapsıyor mu?)
+29. Son commit numarası ne? Git temiz mi? (Bu promptta yazan `9bd1acd...` esktir; güncel HEAD'i doğrula.)
 30. Uygulama ayakta mı? `Invoke-WebRequest http://127.0.0.1:8501/_stcore/health`
+31. Merkezi emir kapısı var mı? `ui/order_gate.py::guard()` hangi satırda fail-closed RED dönüyor? `config.yaml → security.allow_real_orders` şu an `false` mu? Başlatıcılar (`launch_all.py`, `launch_app.py`) emir döngüsü başlatıyor mu?
 
 ## SONUÇ FORMATI
 
 - Madde madde VAR / YOK + `dosya:satır` kanıtı
-- En sonunda: **"₺506 gerçek para ile başlatmak güvenli mi? EVET / HAYIR + gerekçe"**
+- En sonunda: **"Bu depo PAPER-ONLY garantisini gerçekten sağlıyor mu, gerçek para ile başlatmak güvenli mi? EVET / HAYIR + gerekçe (merkezi kapı kanıtıyla)"**
 - Eksik varsa "gerçek parayla başlatmadan önce mutlaka eklenmesi gerekenler" listesi
 
 ## ÖNEMLİ
@@ -88,4 +99,5 @@ ver**. Yoksa "YOK, KRİTİK EKSİK" yaz. Kaynak kodun içinden kanıt göster.
 - API secret / şifre / anahtar DEĞERLERİNİ okuma, yazma veya rapora koyma.
 - Sadece kodun mantığını ve satırları denetle.
 - Hiçbir emir gönderme, para çekme, transfer yapma.
-- Sanal/paper/dry-run modu ekleme; bu bot gerçek Binance TR ile çalışıyor.
+- Paper-only durumunu **bozacak** değişiklik önerme; mevcut garantiyi doğrula. Gerçek emir gönderme, para çekme, transfer yapma.
+- Eski denetim commit'i (`9bd1acd...`) ve eski branch bilgisini güncel sanma; güncel HEAD'i git ile doğrula.

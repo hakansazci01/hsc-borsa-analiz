@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:33:24",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: fiziksel kurulum rehberi + smoke script mi, QR mı, çoklu sembol mü, bildirim mi?",
+  "response": "Google Gemini: Install verification guide + automated smoke script wins — zero architectural churn, catches Windows SmartScreen/Inno registry/Android cleartext/background WS throttling; automate post-install checks via adb and PowerShell/Python; lock baseline before new features.",
+  "live_allowed": false
+}

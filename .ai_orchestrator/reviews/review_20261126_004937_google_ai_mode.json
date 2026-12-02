@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T00:49:37",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "DEV53: arayuzdeki teknik dosya yollari nasil temizlenir?",
+  "response": "Google Gemini: Replace user-facing technical file paths with Turkish labels wins - fixes active user-reported UI bug, isolated string mapping, preserves traceability in audit logs. Defer audit report extension, dark theme, accessibility.",
+  "live_allowed": false
+}

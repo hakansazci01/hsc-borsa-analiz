@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T16:41:37",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: risk metrikleri mi, QR mı, sihirbaz mı, haftalık özet mi?",
+  "response": "Google Gemini: Portfolio risk metrics win — pure read-only math over existing fee-after-net series, lowest churn, immediate decision-quality payoff. Weekly summary runner-up; QR and wizard defer.",
+  "live_allowed": false
+}

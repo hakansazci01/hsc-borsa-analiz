@@ -2,10 +2,10 @@
 Binance TR adapter — global Binance'den AYRI borsa.
 
 Farklar:
-- Base URL: https://www.binance.tr (global api.binance.com degil)
+- Base URL: https://www.binance.tr (global Binance degil)
 - Imzali hesap: GET /open/v1/account/spot
-- Emir: POST /open/v1/orders  (symbol=BTC_USDT, side=0 AL / 1 SAT, type=1 LIMIT / 2 MARKET)
-- Mum verisi: api.binance.me/api/v1/klines (sembolde "_" kaldirilir)
+- Emir: yaln?zca ui/order_gateway.py ?zerinden (tek kap?, default-deny)
+- Piyasa verisi: TEK kaynak KLINES_BASE (Binance TR /open/v1); sembolde "_" kaldirilir
 
 Anahtarlar yalnizca secrets.toml [binance_tr] bolumunden okunur; asla gosterilmez
 veya gunluge yazilmaz. Varsayilan olarak emirler KILITLIDIR: config.yaml
@@ -18,11 +18,13 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import math
 import os
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime
 from typing import Any
 
 import pandas as pd
@@ -35,13 +37,107 @@ from ui.secrets_access import get
 
 ARM_FILE = "binance_tr_armed.json"
 BASE = "https://www.binance.tr"
-KLINES_BASE = "https://api.binance.me/api/v1"
+# TEK piyasa verisi kaynağı — global Binance URL'si üretim kodunda YOK.
+KLINES_BASE = "https://www.binance.tr/open/v1"
+MARKET_BASE = KLINES_BASE  # diğer modüller için geriye uyumlu takma ad
+# Order book / depth yalnızca api.binance.me üzerinden (TR spot piyasası).
+DEPTH_BASE = "https://api.binance.me/api/v3"
+CLOCK_TOLERANCE_MS = 5000
+_CLOCK_BLOCKED = False
 
 
 def cfg(settings: dict[str, Any] | None = None) -> dict[str, Any]:
     if settings and isinstance(settings.get("binance_tr"), dict):
         return settings["binance_tr"]
     return dict(Config().get("binance_tr", default={}))
+
+
+def _trading_value(key: str, default: Any) -> Any:
+    """config.yaml trading.* değeri — okunamazsa fail-closed varsayılan."""
+    try:
+        return Config().get("trading", key, default=default)
+    except Exception:
+        return default
+
+
+def _age_limit() -> float:
+    try:
+        limit = float(_trading_value("data_max_age_sec", 10.0))
+    except (TypeError, ValueError):
+        return 10.0
+    return limit if math.isfinite(limit) and limit >= 0 else 10.0
+
+
+def data_freshness(ts_or_age: Any) -> bool:
+    """Veri tazeliği — fail-closed. Eksik/bozuk/eski girdi → False.
+
+    ``ts_or_age`` sayısal yaş (sn), epoch saniye/milisaniye, ``datetime``
+    veya ISO tarih dizisi olabilir. Eşik config.yaml trading.data_max_age_sec
+    (varsayılan 10 sn). Bağımlı modüller bu yardımcıyı LAZİM import eder.
+    """
+    if ts_or_age is None or isinstance(ts_or_age, bool):
+        return False
+    try:
+        if isinstance(ts_or_age, datetime):
+            age = time.time() - ts_or_age.timestamp()
+        elif isinstance(ts_or_age, (int, float)):
+            value = float(ts_or_age)
+            if value > 1e11:       # epoch ms
+                age = time.time() - value / 1000.0
+            elif value > 1e9:      # epoch sn
+                age = time.time() - value
+            else:                  # yaş (sn)
+                age = value
+        elif isinstance(ts_or_age, str):
+            text = ts_or_age.strip()
+            if not text:
+                return False
+            try:
+                value = float(text)
+            except ValueError:
+                value = 0.0
+                text_iso = text.replace("Z", "+00:00")
+                moment = datetime.fromisoformat(text_iso)
+                age = time.time() - moment.timestamp()
+            else:
+                if value > 1e11:
+                    age = time.time() - value / 1000.0
+                elif value > 1e9:
+                    age = time.time() - value
+                else:
+                    age = value
+        else:
+            return False
+    except (TypeError, ValueError, OverflowError, OSError):
+        return False
+    return math.isfinite(age) and age >= 0 and age <= _age_limit()
+
+
+def require_fresh(age_sec: Any) -> bool:
+    """Emir öncesi tazelik kapısı — yaş yoksa/eskiyse False (fail-closed)."""
+    return data_freshness(age_sec)
+
+
+def clock_blocked() -> bool:
+    """-1021 sonrası clock doğrulanamadıysa emirler bloke."""
+    return _CLOCK_BLOCKED
+
+
+def clock_offset_ms() -> int | None:
+    """Sunucu saati - yerel saat (ms). Ölçülemezse None (fail-closed)."""
+    try:
+        with urllib.request.urlopen(BASE + "/open/v1/time", timeout=5) as resp:
+            payload = json.loads(resp.read().decode())
+        body = payload.get("data", payload) if isinstance(payload, dict) else {}
+        return int(body["serverTime"]) - int(time.time() * 1000)
+    except Exception:
+        return None
+
+
+def clock_synced() -> bool:
+    """Sunucu saatiyle sapma ≤ 5000 ms ise True, aksi halde False."""
+    offset = clock_offset_ms()
+    return offset is not None and abs(offset) <= CLOCK_TOLERANCE_MS
 
 
 def configured() -> bool:
@@ -72,7 +168,26 @@ def _request(
     signed: bool = False,
     method: str = "GET",
     _retry: int = 1,
+    gateway_approved: bool = False,
 ) -> tuple[bool, Any]:
+    global _CLOCK_BLOCKED
+    # MERKEZİ EMİR KAPISI — tüm yazma/emir istekleri burada durdurulur.
+    # Okuma istekleri (bakiye, fiyat, mum, emir sorgulama) etkilenmez.
+    from ui import order_gate
+
+    # gateway_approved yalnızca order_gateway.send_payload tarafından, tüm P0
+    # kontrolleri geçtikten sonra set edilir. Doğrudan çağrılarda kapı sağlamdır.
+    if not gateway_approved:
+        allowed, why = order_gate.guard(method, path)
+        if not allowed:
+            if "kill_switch" in str(why) or "halt" in str(why):
+                from ui import gate_alerts
+                gate_alerts.record_if_new(str(why)[:120], "network_gate")
+            return False, {"code": -1, "msg": why}
+    # -1021 sonrası saat doğrulanamadıysa sonraki emirler de bloke.
+    if str(method).upper() != "GET" and _CLOCK_BLOCKED:
+        return False, "API -1021: clock senkronizasyonu doğrulanamadı — emirler bloke"
+
     params = dict(params or {})
     headers: dict[str, str] = {"Accept": "application/json"}
     if signed:
@@ -97,13 +212,27 @@ def _request(
         with urllib.request.urlopen(req, timeout=15) as resp:
             return True, json.loads(resp.read().decode())
     except urllib.error.HTTPError as exc:
-        # 429 = rate limit, 418 = IP ban başlangıcı. Retry-After'a uy, bir kez dene.
+        # 429 = rate limit, 418 = IP ban başlangıcı. Retry-After'a uy.
         if exc.code in (429, 418):
-            wait = min(float(exc.headers.get("Retry-After", 1) or 1), 5.0)
+            try:
+                raw_wait = float(exc.headers.get("Retry-After", 1) or 1)
+            except (TypeError, ValueError):
+                raw_wait = 1.0
+            wait = min(max(raw_wait, 0.0), 60.0)
+            if exc.code == 429 and bool(_trading_value("halt_on_429", True)):
+                # 429 patlaması -> HALT. Asla retry YOK (IP ban / spam engeli).
+                try:
+                    from ui import kill_switch
+                    kill_switch.halt("reject_burst")
+                except Exception:
+                    pass
+                return (False, f"HTTP 429: rate limit — HALT(reject_burst), "
+                               f"Retry-After {wait:.0f} sn; retry YOK")
             if _retry > 0 and exc.code == 429:
                 time.sleep(wait)
                 return _request(path, params, signed=signed, method=method,
-                                _retry=_retry - 1)
+                                _retry=_retry - 1,
+                                gateway_approved=gateway_approved)
             return False, f"HTTP {exc.code}: rate limit — {wait:.0f} sn beklenmeli"
         body = exc.read().decode()
         try:
@@ -112,19 +241,21 @@ def _request(
             msg = str(err.get("msg", ""))[:120]
         except Exception:
             code, msg = 0, body[:120]
-        if code == -1021:      # timestamp recvWindow dışı — bir kez senkronize et
-            try:
-                with urllib.request.urlopen(BASE + "/open/v1/time", timeout=5) as r:
-                    server_ms = int(json.loads(r.read().decode())["data"]["serverTime"])
-                offset = server_ms - int(time.time() * 1000)
-                if _retry > 0:
-                    time.sleep(0.3)
-                    params["timestamp"] = int(time.time() * 1000) + offset
-                    return _request(path, params, signed=signed, method=method,
-                                    _retry=_retry - 1)
-            except Exception:
-                pass
-            return False, "API -1021: timestamp sapması — senkronize edilemedi"
+        if code == -1021:      # timestamp recvWindow dışı — SADECE doğrulanmış saatle retry
+            if not clock_synced() or _retry <= 0:
+                _CLOCK_BLOCKED = True
+                return (False, "API -1021: timestamp sapması — clock sync doğrulanamadı; "
+                               "emirler bloke")
+            offset = clock_offset_ms()
+            if offset is None:
+                _CLOCK_BLOCKED = True
+                return (False, "API -1021: timestamp sapması — sunucu saati okunamadı; "
+                               "emirler bloke")
+            time.sleep(0.3)
+            params["timestamp"] = int(time.time() * 1000) + offset
+            return _request(path, params, signed=signed, method=method,
+                            _retry=_retry - 1,
+                            gateway_approved=gateway_approved)
         if code == -1022:      # geçersiz imza — ASLA retry yapma
             return False, "API -1022: geçersiz imza (retry YOK — key/secret kontrol et)"
         if code == -2015:      # key / IP / izin — ASLA retry yapma
@@ -161,29 +292,14 @@ def account_status() -> dict[str, Any]:
 
 
 def klines(symbol: str, interval: str = "15m", limit: int = 100) -> pd.DataFrame | None:
-    """Gercek mum verisi: api.binance.me (sembol type 1 icin)."""
-    plain = _symbol(symbol).replace("_", "")
-    url = (
-        f"{KLINES_BASE}/klines?symbol={plain}"
-        f"&interval={interval}&limit={limit}"
-    )
-    try:
-        with urllib.request.urlopen(url, timeout=15) as resp:
-            data = json.loads(resp.read().decode())
-    except Exception:
-        return None
-    if not isinstance(data, list) or not data:
-        return None
-    rows = []
-    for item in data:
-        try:
-            rows.append({
-                "Open": float(item[1]), "High": float(item[2]),
-                "Low": float(item[3]), "Close": float(item[4]), "Volume": float(item[5]),
-            })
-        except (ValueError, TypeError, IndexError):
-            continue
-    return pd.DataFrame(rows) if rows else None
+    """Gerçek TR mum verisi — borsapy/BTCTurk üzerinden (global Binance YOK).
+
+    Eski `www.binance.tr/open/v1/klines` endpoint'i 404 döndüğü için veri
+    alınamıyordu; tek doğru yol `ui.tr_candles.fetch` kullanılır.
+    """
+    from ui import tr_candles
+
+    return tr_candles.fetch(symbol, interval=interval, limit=limit)
 
 
 def ticker_price(symbol: str) -> float | None:
@@ -222,6 +338,11 @@ def guard(
 ) -> tuple[bool, list[str], dict[str, Any]]:
     config = cfg(settings)
     reasons: list[str] = []
+    # PAPER-ONLY — merkezi kapı kapalıysa emir asla gönderilmez.
+    from ui import order_gate
+
+    if not order_gate.allow_real_orders():
+        reasons.append(order_gate.BLOCK_MESSAGE)
     if not bool(config.get("enabled", False)):
         reasons.append("config.yaml: binance_tr.enabled = false")
     if os.environ.get("HSC_BINANCE_TR_ARMED") != "YES" and not is_local_armed():
@@ -232,6 +353,8 @@ def guard(
         reasons.append("Oturum onayı verilmedi")
     if not configured():
         reasons.append("Binance TR anahtarı yapılandırılmadı")
+    if clock_blocked():
+        reasons.append("API -1021: clock senkronizasyonu doğrulanamadı")
     if os.environ.get("HSC_BINANCE_TR_LIVE") != "YES":
         reasons.append("Canlı emir için HSC_BINANCE_TR_LIVE=YES gerekli")
     try:
@@ -279,7 +402,9 @@ def execute(
         "price": str(price),
         "timeInForce": "GTC",
     }
-    success, data = _request("/open/v1/orders", payload, signed=True, method="POST")
+    from ui import order_gateway
+
+    success, data = order_gateway.send_payload(payload, strategy="manual_panel", symbol=sym)
     if isinstance(data, dict) and data.get("code") not in (0, None):
         success = False
         data = f"API {data.get('code')}: {data.get('msg')}"

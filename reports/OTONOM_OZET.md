@@ -1,27 +1,27 @@
 # Otonom Sistem — Gerçek Durum Özeti
 
-**Son güncelleme:** 2026-11-21 08:48:37  
+**Son güncelleme:** 2026-12-02 09:15:27  
 **Kaynak:** Yerel karar kayıtları, gerçek Binance TR API ve işlem defteri. Tahmin/simülasyon değildir.
 
 ## 1. Sistem sağlığı
 
 | Ölçü | Değer |
 |---|---|
-| Toplam otonom karar | 46 |
+| Toplam otonom karar | 100 |
 | OPEN kararı | 0 |
-| CLOSED kararı | 46 |
+| CLOSED kararı | 100 |
 | Son karar | **CLOSED** |
 | Piyasa rejimi | ASAGI (bear) |
-| Doğrulanmış kârlı edge | 49 |
+| Doğrulanmış kârlı edge | 0 |
 
 ## 2. Öngörü başarısı (self-test)
 
 | Ölçü | Değer |
 |---|---|
 | Gerçek fiyatla test edilen öngörü | 20 |
-| Doğru | 18 |
-| Yanlış | 2 |
-| İsabet oranı | **%90.0** |
+| Doğru | 20 |
+| Yanlış | 0 |
+| İsabet oranı | **%100.0** |
 
 > Her öngörü, bir sonraki turda gerçekleşen BTC fiyatıyla karşılaştırılır.
 
@@ -30,16 +30,16 @@
 | Ölçü | Değer |
 |---|---|
 | Gönderilen emir kaydı | 0 |
-| Kapanmış işlem | 1 |
-| Net K/Z | **-0.07 ₺** |
+| Kapanmış işlem | 2 |
+| Net K/Z | **-11.62 ₺** |
 | Toplam komisyon | 0.0057 ₺ |
-| Kullanılabilir bakiye | **506.26 ₺** |
+| Kullanılabilir bakiye | **1,567.55 ₺** |
 | Açık pozisyon | Yok |
-| İşlem defteri kaydı | 30 |
+| İşlem defteri kaydı | 500 |
 
 ## 4. Neden işlem yok?
 
-Son kararın gerekçesi: ayı rejimi (-24.21%)
+Son kararın gerekçesi: doğrulanmış kârlı strateji yok; edge kanıtı NO-GO (DSR/PBO/Net beklenti eşikleri); net işlem kanıtı zayıf (güven %35); ayı rejimi (-11.89%)
 
 Sistem yalnızca **doğrulanmış edge + yukarı rejim** birlikte olduğunda işlem açar. Bu koşul sağlanmadığı için para riske atılmaz; bu bir arıza değil, kasıtlı korumadır.
 
@@ -53,8 +53,8 @@ Sistem yalnızca **doğrulanmış edge + yukarı rejim** birlikte olduğunda iş
   1-dk RSI7/EMA9/20 TAMAMEN kaldırıldı. STOP-LOSS `:38` EMA50*0.97.
 - DİNAMİK işlem: `ui/tr_scalper.py:90` `POSITION_PCT=0.10`, `:92-95` `position_size_try()`
   her alışta API bakiyesini çekip %10'unu kullanır (506 TL -> 50.6, 1000 TL -> 100 TL).
-- DİNAMİK günlük limit: `ui/risk_brakes.py:25` `DAILY_LOSS_PCT=0.10`, `:79-83`
-  gün başı bakiye * 0.10. TRAILING DD `:26` %15 (o günkü zirveden), `:87-97`.
+- DİNAMİK günlük limit: `ui/risk_brakes.py:25` `DAILY_LOSS_PCT=0.03`, `:79-83`
+  gün başı bakiye * 0.03. TRAILING DD `:26` %8 (o günkü zirveden), `:87-97`.
 - KÂR KORUMA: `ui/tr_scalper.py:PROFIT_LOCK_TRY=50.0`, +50 TL üzeri stop giriş üstüne.
 - Frenler: 5 dk %5 çöküş -> 30 dk (`risk_brakes.py:28-30`).
 - Config kilitleri: `ui/tr_scalper.py:53-59` enabled=false engeller; `:62-66` max_order_usdt
@@ -64,7 +64,7 @@ Sistem yalnızca **doğrulanmış edge + yukarı rejim** birlikte olduğunda iş
   Test: `tests/test_live_guard.py::test_confirmation_phrase_gate` (doğru/yanlış/enabled=true).
 - trades.csv: `ui/tr_scalper.py:285-294` her satışta 9 sütun yazar.
 - İlk emir kontrolleri: config_gate → STOP → frenler → fiyat → step/minNotional →
-  tutar limiti → imzalı POST /open/v1/orders.
+  tutar limiti → imzalı POST (tek kapı: ui/order_gateway.py).
 
 ## 7. Ne zaman işlem yapılacak?
 

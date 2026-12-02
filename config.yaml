@@ -78,6 +78,7 @@ guards:
   stoploss_limit: 3              # Bu kadar stop sonrasi duraklat
   stoploss_pause_bars: 5         # Duraklama suresi (bar)
   daily_loss_cap_pct: 3.0        # Gunluk zarar limiti
+  weekly_loss_cap_pct: 4.0       # Haftalik zarar limiti (ISO hafta, yerel saat)
   drawdown_tier1_pct: 3.0        # 1. kademe: pozisyonu yariya indir
   drawdown_tier2_pct: 5.0        # 2. kademe: pozisyonu %25'e indir
   drawdown_halt_pct: 8.0         # Bu seviyede islemi durdur
@@ -93,9 +94,71 @@ alerts:
   telegram_enabled: false
   telegram_bot_token: "BOT_TOKEN_BURAYA"
   telegram_chat_id: "CHAT_ID_BURAYA"
-  ntfy_enabled: true             # Gerçek emir/karar bildirimleri açık
-  ntfy_topic: "borsa-hsc-tr-2026" # ntfy.sh abonelik konusu (degistirilebilir)
+  ntfy_enabled: false            # PAPER-ONLY: bakiye/KZ verisi dışa sızmasın
+  ntfy_topic: "hsc-7f3a91c4e82d6b05" # rastgele/özel konu — tahmin edilebilir topic YASAK
   email_enabled: false           # Gmail SMTP (uygulama sifresi gerekir)
+
+# ==============================================================================
+# KESİN SİSTEM TANIMI — BAŞKASINA MUHTAÇ OLMAMA KURALLARI (Bölüm 2)
+# ==============================================================================
+compliance:
+  own_account: true
+  own_keys: true
+  no_signal_subscription: true
+  no_cloud_api_keys: true
+  binance_tr_only: true
+  no_leverage: true
+  no_withdraw_permission: true
+  no_third_party_exe: true
+  human_approval_required: true
+  weekly_human_review: true
+
+# ==============================================================================
+# MUST-HAVE P0 — EMİR KAPISI LIMITLERİ (Bölüm 1-2)
+# Bu değerler UI tarafından / strateji kodu tarafından GEVŞETİLEMEZ.
+# Değişiklik yalnızca OTONOM-ALSAT-OLMADAN-ASLA.md versiyon notu + test ile.
+# ==============================================================================
+trading:
+  live: false                    # CANLI emir — varsayılan KAPALI
+  armed: false                   # ikinci kilit; env BOT_LIVE_CONFIRM=1 de gerekir
+  # Kullanıcı onaylı otonom modun izin verdiği TR çiftleriyle aynı liste.
+  # '*' = tüm katalog TR çiftleri, ancak yalnızca gerçek taramada izinli
+  # (likidite + istatistiksel edge) olanlar geçer. Önbellek yoksa 5 bilindik coin.
+  symbol_whitelist: ["*", "BTC_TRY", "ETH_TRY", "BNB_TRY", "XRP_TRY", "SOL_TRY", "USDT_TRY"]
+  max_order_try: 10000           # teknik tavan (kullanıcı "sınır istemiyorum" dedi)
+  max_notional_try: 10000        # büyüyen pozisyonun satışı engellenmesin
+  max_qty: 1000000               # adet üst limiti (fat-finger)
+  max_daily_orders: 20
+  max_open_positions: 1          # sembol başına tek pozisyon
+  max_exposure_pct: 20           # toplam maruziyet
+  price_collar_pct: 1.0          # referans fiyattan sapma
+  max_orders_per_minute: 5
+  min_seconds_between_orders: 1
+  session_start: "00:00"
+  session_end: "23:59"
+  daily_loss_cap_pct: 2.0
+  max_drawdown_pct: 5.0
+  consecutive_stop_limit: 3
+  consecutive_stop_halt_hours: 24
+  reject_burst_limit: 5
+  reject_burst_window_min: 5
+  data_max_age_sec: 10
+  data_source: "binance_tr"     # tek doğru kaynak — global Binance YOK
+  require_clock_sync: true     # -1021 sonrası emir YOK
+  halt_on_429: true            # 429 sonrası spam / IP ban engeli
+  initial_capital_try: 506.33  # grid türetimi için referans (küçük sermaye)
+  min_order_try: 5.0           # Binance TR minimum emir
+  approval_phrase: "CANLI-EMIR-ONAYLIYORUM"
+
+# Kademeli canlı geçiş — KESİN KAPALI, yazılı karar + onay olmadan açılmaz
+live_transition:
+  stage: "paper"               # paper → min_live → gradual → target
+  min_live_try: 50.0
+  min_live_days: 7
+  written_decision_required: true
+  daily_review_first_7_days: true
+  halt_on_first_unknown: true
+  halt_on_first_reconciliation_drift: true
 
 # GÜVENLİK — API anahtarında ÇEKME izni durumu (kullanıcı Binance TR API Yönetimi
 # ekranından doğruladı: "Çekme İşlemlerinizi Etkinleştirin" kutucuğu BOŞ = kapalı).
@@ -103,15 +166,31 @@ alerts:
 # Binance TR'de anahtar iznini okuyan endpoint yok (404). Bu yüzden doğrulama kaynağı budur.
 security:
   withdraw_permission: false
+  api_key_ip_allowlist: false   # kullanıcı doğrulamalı; yoksa readiness uyarısı
+  paper_live_keys_separate: true
+  # GERÇEK PARA EMİRLERİ — varsayılan VE zorunlu kapalı. ui/order_gate.py bu
+  # anahtarı ve HSC_ALLOW_REAL_ORDERS=YES ortam değişkenini BİRLİKTE arar.
+  # İkisi de açılmadığı sürece hiçbir alım/satım/iptal ağa çıkmaz (paper-only).
+  allow_real_orders: false
 
 # STRATEJI MODU — EMA50 Pullback (orijinal) / QUICK_PROFIT (SÜREKLİ KÜÇÜK KAR)
 # Panelden degistirilir. EMA50 kodu silinmedi, yeni mod yanina eklendi.
 strategy:
   mode: "QUICK_PROFIT"     # EMA50_PULLBACK | QUICK_PROFIT — panelden değiştirilebilir
+  # KESİN SİSTEM TANIMI Bölüm 4: tek parite + spot grid
+  # META AI ORTAK ÖNERİSİ (24.11.2026, 6 kapıdan geçti): dar grid yerine
+  # %1,5 aralıklı 4-5 kademeli grid. %0,6 gidiş-dönüş + kayma varken %1 altı
+  # aralık her döngüde net zarar yazar; ₺506 bunu telafi edemez.
+  # gap = multiplier × round_trip(2×komisyon) = 5.0 × 0.003 = 0.015 (%1,5)
+  single_pair: "BTC_TRY"
+  grid_gap_multiplier: 5.0  # Meta önerisi: %1,5 aralık (taban 4×komisyon korunur)
+  max_grid_layers: 4        # Meta önerisi: 4 kademe (4-5 aralığında)
+  martingale: false         # zararda pozisyon büyütme YOK
+  signal_only_entry: false  # RSI/EMA sinyali tek başına emir nedeni değil
 
 # BINANCE - varsayilan TESTNET (sanal para). Gercek anahtar siz ekleyene kadar kapali.
 binance:
-  enabled: true             # yazilim tarafi acik; anahtar/env/onay kilitle bloklu kalir
+  enabled: false            # PAPER-ONLY: gerçek emir yolu merkezi kapıda bloklu
   testnet: true             # ONCE testnet.binance.vision adresinden sanal API anahtari alin
   base_test: "https://testnet.binance.vision/api"
   base_live: "https://api.binance.com/api"
@@ -122,7 +201,7 @@ binance:
 # BINANCE TR - global Binance'den AYRI borsa. Gercek anahtar dogrulandi.
 # Emirler yine KILITLI: asagidaki kilitle birlikte ortam degiskeni de gerekir.
 binance_tr:
-  enabled: true
+  enabled: false           # PAPER-ONLY: gerçek emir yolu merkezi kapıda bloklu
   allowed_symbols: ["BTC_USDT", "ETH_USDT"]
   max_order_usdt: 50        # tek emir ust siniri 50 TL (kasa 500 TL)
   max_order_try: 50         # ayni sinir, TRY cinsinden (okunur/tutar)

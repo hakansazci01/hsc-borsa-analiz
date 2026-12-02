@@ -77,12 +77,13 @@ def rank(symbols: tuple[str, ...] | None = None) -> list[dict[str, Any]]:
 
 
 def can_open(balance: float, open_count: int) -> tuple[bool, str]:
-    """En fazla 2 pozisyon, toplam %20 limit."""
+    """En fazla 2 pozisyon — pozisyon başına %10, toplam %20 zaten garanti.
+
+    Eski 'toplam %20 limiti aşılır' dalı ölüydü: per(=%10) * 2 her zaman
+    tam %20 eder, +0.01 toleransı koşulu hiçbir zaman doğru yapmazdı.
+    """
     if open_count >= MAX_POSITIONS:
         return False, f"MAKSİMUM {MAX_POSITIONS} POZİSYON — 3. coin'e girilmez"
-    per = balance * 0.10
-    if per * MAX_POSITIONS > balance * 0.20 + 0.01:
-        return False, "toplam %20 limiti aşılır"
     return True, ""
 
 

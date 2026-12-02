@@ -1,0 +1,9 @@
+# ADIM 1 — Docker/Linux için pinli asgari bağımlılıklar.
+# uvloop yalnızca Linux'ta kurulur (Windows'ta main.py asyncio'ya düşer).
+asyncpg==0.32.0
+fastapi==0.165.0
+pydantic==2.14.3
+redis==8.2.0
+uvicorn==0.54.0
+uvloop==0.22.1
+httpx==0.28.1

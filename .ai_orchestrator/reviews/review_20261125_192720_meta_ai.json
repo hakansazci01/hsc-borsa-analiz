@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T19:27:20",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: doğrulama hızlandırma mı, QR mı, sihirbaz mı, arşivleme mi?",
+  "response": "Meta ::DEV32: EVET (a) doğrulama hızlandırma — pytest paralelleştirme / aşamalı çalıştırma ile verify <150 sn (kapsam korunarak); diğerleri HAYIR. Verify %94 bütçede, yavaşlarsa geliştirme durur.",
+  "live_allowed": false
+}

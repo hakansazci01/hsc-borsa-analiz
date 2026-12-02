@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T02:54:32",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV61: siradaki TEK modul?",
+  "response": "Meta DEV61: EVET (d) paper-only kanit zinciri dogrulama - tum kanit/arsiv SHA256 zincirini tek komutla dogrula, sonuc rapora yaz (calistirma/GO YOK); digerleri HAYIR. Kanit zinciri dogrulanmazsa denetim guvenilmez olur.",
+  "live_allowed": false
+}

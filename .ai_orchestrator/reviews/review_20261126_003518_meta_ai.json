@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T00:35:18",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV52: siradaki TEK modul?",
+  "response": "Meta DEV52: EVET (a) ilk KAGIT USTU deneme yapilandirmasini hazirla - 7 esikten en yakini icin planlanan backtest/walk-forward ayarlari + bos kanit iskeleti dosyasi, CALISTIRMA YOK, kullanici onayiyla doldurulur, GO YOK; digerleri HAYIR. 7 esik plansiz kapanmaz, ilk deneme yapilandirmasi olmadan deney defteri bos kalir.",
+  "live_allowed": false
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T04:30:31",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV68: siradaki TEK modul?",
+  "response": "Meta DEV68: EVET (a) tum mobil ekranlarda canli aktivite rozeti - BAGLI/KOPTU + son senkron + emir yok tek rozette, mevcut state kullanilir; digerleri HAYIR. Kullanci hangi ekranda olursa olsun baglanti ve senkron durumunu tek rozette gormeli.",
+  "live_allowed": false
+}

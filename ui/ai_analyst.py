@@ -29,8 +29,19 @@ SYSTEM_INSTRUCTION = (
 )
 
 
+def _news_title(item: Any) -> str:
+    """agent.py ile aynı güvenli başlık okuma — eksik alan KeyError vermesin."""
+    if not isinstance(item, dict):
+        return str(item)
+    content = item.get("content")
+    title = (content.get("title") if isinstance(content, dict) else None) or item.get("title")
+    return str(title or "—")
+
+
 def build_digest(symbol: str, decision: dict[str, Any], snap: dict[str, Any], regime: dict[str, Any] | None) -> str:
     info = snap.get("info", {}) or {}
+    news_items = ((decision.get("news") or {}).get("items") or [])[:5]
+    titles = "; ".join(_news_title(i)[:70] for i in news_items) or "yok"
     lines = [
         f"Sembol: {symbol}",
         f"Karar: {decision.get('decision')} (guven %{decision.get('confidence')}, skor {decision.get('score')})",
@@ -41,7 +52,7 @@ def build_digest(symbol: str, decision: dict[str, Any], snap: dict[str, Any], re
             f"{t['timeframe']}={t['recommendation']}(AL{t['buy']}/SAT{t['sell']})"
             for t in decision.get("technical", {}).get("timeframes", [])
         ),
-        "KAP haberleri: " + ("; ".join(i["title"][:70] for i in decision.get("news", {}).get("items", [])[:5]) or "yok"),
+        "KAP haberleri: " + titles,
     ]
     return "\n".join(lines)
 

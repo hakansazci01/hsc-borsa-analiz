@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T20:07:10",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "DEV34: ilk acilis deneyimi nasil olsun?",
+  "response": "Google Gemini: 3-step first-run wizard wins - reuses existing IP config and health ping, prevents silent misconfiguration, zero regression risk to core engine. Defer badge, QR transfer.",
+  "live_allowed": false
+}

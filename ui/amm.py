@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from ui import order_gateway as _og
 from ui import auth, tr_scalper as t
 
 STATE = auth.USERS_DIR / "amm_state.json"
@@ -143,7 +144,7 @@ def on_ws_fill(ev: dict[str, Any]) -> None:
     # REST tarafındaki gerçek emir/fiyatı işlem geçmişinden bul (WS ID = bOrderId).
     # Böylece K/Z, botun kendi emir fiyatıyla değil GERÇEK dolumla hesaplanır.
     try:
-        ok, data = t._request("/open/v1/orders/trades",
+        ok, data = t._request(_og.TRADES_PATH,
                               {"symbol": sym, "limit": 100}, signed=True)
         if ok and isinstance(data, dict):
             for tr in ((data.get("data") or {}).get("list") or []):
@@ -204,9 +205,9 @@ def reconcile_from_exchange() -> list[str]:
     """
     logs: list[str] = []
     try:
-        ok, data = t._request("/open/v1/orders/trades",
+        ok, data = t._request(_og.TRADES_PATH,
                               {"symbol": "BTC_TRY", "limit": 100}, signed=True)
-        ok2, data2 = t._request("/open/v1/orders/trades",
+        ok2, data2 = t._request(_og.TRADES_PATH,
                                 {"symbol": "ETH_TRY", "limit": 100}, signed=True)
     except Exception:
         return logs

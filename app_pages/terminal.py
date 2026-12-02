@@ -13,6 +13,7 @@ from ui.market_session import now, status as session_status
 from ui.signal_feed import detect_and_record, evaluate_watchlist, read_events
 
 
+
 user = st.session_state.user
 settings = st.session_state.settings
 universe = load_companies()
@@ -95,7 +96,9 @@ def _terminal() -> None:
         st.caption(f"Güven %{focused['Güven']} · skor {focused['Skor']:+.2f}")
     with c2:
         st.metric("Giriş", f"{focused['Fiyat']:,.2f}", icon=":material/login:")
-        st.caption(f"Stop {focused['Stop']:,.2f} · Hedef {focused['Hedef']:,.2f}")
+        # BEKLE sinyalinde stop/hedef üretilmez (None); sayfa çökmesin.
+        _price = lambda v: f"{float(v):,.2f}" if isinstance(v, (int, float)) else "—"
+        st.caption(f"Stop {_price(focused['Stop'])} · Hedef {_price(focused['Hedef'])}")
     with c3:
         st.caption(focused["Gerekçe"])
         if st.button("Detaylı analize git", icon=":material/analytics:", key="terminal_detail"):

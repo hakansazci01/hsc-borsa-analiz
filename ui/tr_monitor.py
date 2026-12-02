@@ -133,8 +133,6 @@ def live_metrics() -> dict[str, Any]:
 
 def summary() -> dict[str, Any]:
     """Tüm işlemlerden istatistik: kâr, zarar, süre, kazanma oranı."""
-    from ui.tr_monitor import live_metrics
-
     m = live_metrics()
     hist = m["history"]
     wins = [h for h in hist if float(h.get("net_pnl", h.get("pnl", 0))) > 0]

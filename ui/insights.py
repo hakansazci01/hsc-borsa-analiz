@@ -66,27 +66,34 @@ def signal_label(signal: str) -> str:
 
 
 def confidence(info: dict[str, Any], bt: dict[str, Any]) -> int:
-    """
-    0-100 arası 'sinyal güveni'.
+    """0-100 'sinyal güveni' — GERÇEK işlem kanıtına dayalı.
 
-    Bileşenler: sinyal pütünün gücü (%45), göstergelerin birbirini
-    onaylaması (%25), backtest kazanma oranı (%15), backtest getirisi (%15).
-    """
-    score = abs(float(info.get("score", 0))) / 5.0 * 45.0
+    Eski formül brüt `win_rate_pct` ve keyfi `total_return_pct` eşikleriyle
+    çalışıyordu (maliyet sonrası gerçek kanıt değil). Yeni formül:
 
-    details = list(info.get("details", {}).values())
-    bull = sum("-> AL" in str(v) for v in details)
-    bear = sum("-> SAT" in str(v) for v in details)
+        %60 → net işlem kanıtı (Wilson alt sınır + t-stat + örneklem küçültme)
+        %25 → gösterge uzlaşısı
+        %15 → sinyal puanının gücü
+
+    Kapanmış işlem yoksa güven %55'i AŞAMAZ — veri yoksa yüksek güven iddiası
+    üretilmez (fail-closed).
+    """
+    from ui.evidence import trade_evidence
+
+    ev = trade_evidence(bt.get("trades") or [])
+    evidence_part = (ev["confidence"] / 100.0) * 60.0
+
+    details = [_clean_detail(v) for v in (info.get("details") or {}).values()]
+    bull = sum("→ AL" in d for d in details)
+    bear = sum("→ SAT" in d for d in details)
     total = bull + bear
     agreement = (max(bull, bear) / total * 25.0) if total else 0.0
 
-    win_rate = min(float(bt.get("win_rate_pct", 0) or 0), 70.0)
-    quality = win_rate / 70.0 * 15.0
-
-    ret = float(bt.get("total_return_pct", 0) or 0)
-    quality += 15.0 if ret > 0 else (7.0 if ret > -5 else 0.0)
-
-    return int(max(0, min(100, round(score + agreement + quality))))
+    score_part = abs(float(info.get("score", 0))) / 5.0 * 15.0
+    raw = int(max(0, min(100, round(evidence_part + agreement + score_part))))
+    if not ev["available"]:
+        return min(55, raw)
+    return raw
 
 
 def _clean_detail(text: str) -> str:

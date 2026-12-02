@@ -28,14 +28,101 @@ jobs:
       - name: Derleme kontrolü
         run: python -m compileall -q streamlit_app.py ui borsa_bot app_pages main.py
 
+      - name: İçe aktarma çözümlemesi (yalnızca compileall değil)
+        run: |
+          python - <<'PY'
+          import importlib.util
+          import pathlib
+          import sys
+
+          sys.path.insert(0, ".")
+          names = set()
+          for root in ("borsa_bot", "ui", "app_pages"):
+              for path in pathlib.Path(root).rglob("*.py"):
+                  if path.name == "__init__.py":
+                      continue
+                  names.add(".".join(path.with_suffix("").parts))
+          unresolved = []
+          for name in sorted(names):
+              try:
+                  if importlib.util.find_spec(name) is None:
+                      unresolved.append(name)
+              except Exception as exc:
+                  unresolved.append(f"{name}: {type(exc).__name__}: {exc}")
+          if unresolved:
+              raise SystemExit("Çözümlenemeyen modüller: " + ", ".join(unresolved))
+          print(f"İçe aktarma çözümlemesi OK: {len(names)} modül")
+          PY
+
       - name: Kontrat / golden / invarians testleri
         run: python tests/run_all.py
 
-      - name: AppTest — giriş ve 16 sayfa
-        run: python -m pytest tests/test_app_flow.py -q
+      - name: Tüm testler (pytest) — çevrimdışı, ağ/emir taklitli
+        run: python -m pytest tests -q
 
-      - name: Gizli anahtar taraması
+      - name: AppTest — kritik sayfalar + app_pages altındaki tüm sayfalar
         run: |
-          if git grep -n -E 'dbr28|AQ\.Ab8|T23OT_|signkey-prod|PKMC2' -- ':!*.example' ':!.github/workflows/ci.yml'; then
+          python - <<'PY'
+          from pathlib import Path
+
+          from streamlit.testing.v1 import AppTest
+
+          from ui import auth
+          from ui.core import default_settings
+
+          ROOT = Path(".").resolve()
+          pages = sorted(
+              p.stem for p in (ROOT / "app_pages").glob("*.py")
+              if not p.name.startswith("_")
+          )
+          # Kırılgan "18 sayfa" sayısına sabitlenme: kritik sayfalar açıkça
+          # zorunlu, geri kalanlar dinamik olarak keşfedilir.
+          critical = {"bot_durumu", "otonum_durum"}
+          missing = critical.difference(pages)
+          if missing:
+              raise SystemExit(f"Kritik sayfalar eksik: {sorted(missing)}; bulunan: {pages}")
+          if not pages:
+              raise SystemExit("app_pages altında hiç sayfa bulunamadı")
+
+          user = "ci_all_pages"
+          try:
+              auth.delete_account(user)
+          except Exception:
+              pass
+          auth.register(user, "CiPass12345")
+          settings = default_settings()
+          try:
+              entry = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=120)
+              entry.run()
+              assert not entry.exception, entry.exception
+              for name in pages:
+                  app = AppTest.from_file(
+                      str(ROOT / "app_pages" / f"{name}.py"), default_timeout=180
+                  )
+                  app.session_state["user"] = user
+                  app.session_state["settings"] = settings
+                  app.session_state["settings_owner"] = user
+                  app.session_state["selected_symbol"] = settings.get("symbols", ["THYAO"])[0]
+                  app.run()
+                  assert not app.exception, f"{name}: {app.exception}"
+          finally:
+              try:
+                  auth.delete_account(user)
+              except Exception:
+                  pass
+          print(f"AppTest OK: giriş + {len(pages)} sayfa")
+          PY
+
+      - name: Gizli anahtar taraması (tüm çalışma ağacı — izlenen + izlenmeyen)
+        run: |
+          # Yalnızca izlenen dosyaları gören sürüm yerine grep -r çalışma ağacının
+          # tamamını (untracked dosyalar dahil) tarar; binary'ler, sanal ortam,
+          # örnek dosyalar ve desenleri meşru içeren CI dosyası hariçtir.
+          PATTERN='dbr28|AQ\.Ab8|T23OT_|signkey-prod|PKMC2|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|sk-[A-Za-z0-9]{24,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|[0-9]{8,10}:[A-Za-z0-9_-]{35}'
+          if grep -rInE --exclude-dir=.git --exclude-dir=.venv --exclude-dir=__pycache__ \
+              --exclude='*.example' --exclude='ci.yml' \
+              --include='*.py' --include='*.yml' --include='*.yaml' --include='*.json' \
+              --include='*.txt' --include='*.md' \
+              -e "$PATTERN" .; then
             echo "Gizli anahtar görünüyor!"; exit 1
           fi

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T16:16:56",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: gerçek ETH verisi mi, QR mı, sihirbaz mı, self-healing mi?",
+  "response": "Google Gemini: Self-healing error recovery (auto-retry + clear status) wins — low churn, high reliability gain; prevents stale pricing and dead-end UI states. Real ETH data strong runner-up after fetch layer is self-healing.",
+  "live_allowed": false
+}

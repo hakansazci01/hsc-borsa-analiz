@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T13:46:50",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki modül: WS gecikme bütçesi, backtest skor kartı, UX durumları, QR eşleştirme?",
+  "response": "Google Gemini: Backtest scorecard with benchmark + previous-run comparison is highest value for paper-only app; WS latency secondary in simulated environment. UX empty/loading/error/retry strong runner-up.",
+  "live_allowed": false
+}

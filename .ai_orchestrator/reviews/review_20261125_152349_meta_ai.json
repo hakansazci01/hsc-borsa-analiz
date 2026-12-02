@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:23:49",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: öneri motoru mu, fiziksel kurulum rehberi mi, QR mı, çoklu sembol mü?",
+  "response": "Meta ::DEV14: EVET (a) akıllı parametre öneri motoru — geçmiş NET/eğilim/NO-GO nedenlerine göre öneri üretir, ASLA otomatik uygulamaz, paper-only; diğerleri HAYIR. Eğilim artık görünüyor, öneri olmadan eğilim eyleme dönmez; kurulum rehberi sonrası.",
+  "live_allowed": false
+}

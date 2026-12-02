@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T12:07:52",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Test/doğrulama boşlukları: en kritik 3 madde nedir? (paper-only NO-GO, FastAPI+Redis kilit, WS seq/ack+catch-up, gerçek kopma, Redis/TimescaleDB, Flutter iki cihaz, güven göstergesi)",
+  "response": "Meta ::DEV1: EVET (a) outbox+TimescaleDB gerçek transaction testi; diğerleri şimdilik HAYIR. Gerekçe: outbox + DB aynı transaction'da değilse yayın kaybolur, tek kaynak vaadi çöker; gecikme ölçümü ve backtest kartı kayıpsız temel üzerinde anlamlı.",
+  "live_allowed": false
+}

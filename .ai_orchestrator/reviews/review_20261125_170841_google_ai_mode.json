@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T17:08:41",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: parametre sürümleme/roll-back mi, QR mı, sihirbaz mı, regresyon alarmı mı?",
+  "response": "Google Gemini: Strategy parameter versioning and rollback wins — immutable SHA256 snapshots close the audit loop, low churn, safe iteration; performance regression alerts strong runner-up after versions tracked.",
+  "live_allowed": false
+}

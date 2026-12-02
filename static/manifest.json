@@ -1,0 +1,17 @@
+{
+  "name": "HSC Borsa Analiz",
+  "short_name": "HSC",
+  "description": "Binance TR BTC_TRY kar odaklı analiz — NO-GO onaylı, canlı işlem yok.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#22C55E",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

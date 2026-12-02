@@ -65,6 +65,13 @@ def default_settings() -> dict[str, Any]:
         "binance_tr": dict(cfg.get("binance_tr", default={})),
         "gateio": dict(cfg.get("gateio", default={})),
         "schedule": "Kapalı",
+        # ::DEV221 — kullanıcının açıp kapatabildiği kağıt mod özelliği.
+        # Gerçek emir kilitlerini DEĞİŞTİRMEZ; yalnızca dağıtım tercihi.
+        "probability": {
+            "enabled": False,
+            "mode": "Parçalı rotasyon",
+            "risk": "Dengeli",
+        },
     }
 
 

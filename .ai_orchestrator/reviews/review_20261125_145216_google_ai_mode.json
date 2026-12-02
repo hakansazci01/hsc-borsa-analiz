@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T14:52:16",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: karar denetim izi mi, run grafiği mi, sağlık paneli mi, çoklu sembol portföy mü?",
+  "response": "Google Gemini: Per-decision audit trail wins — zero architectural churn; append-only record with decision_id, device_id, status, reason_code, net, fingerprint; simple read-only feed in Flutter. Defer health dashboard, run chart, multi-symbol portfolio.",
+  "live_allowed": false
+}

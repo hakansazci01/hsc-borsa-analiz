@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "mode": "Yükselişte tut",
+  "risk": "Atak",
+  "poll_sec": 300,
+  "capital_try": 100.0,
+  "max_hold_sec": 21600,
+  "not": "6h = statistiksel_edge.FORWARD_BARS (1h mum x 6). Edge ufkundan once satmak olculen getiriyi yakalayamiyordu."
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T13:46:50",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki modül: WS gecikme bütçesi, backtest skor kartı, UX durumları, QR eşleştirme?",
+  "response": "Meta ::DEV6: EVET (b) Flutter↔backend gerçek WS gecikme bütçesi ölçümü (<500ms p95); diğerleri şimdilik HAYIR. Kusursuz senkron vaadi gecikme ölçülmeden kanıtlanmaz; backtest ve UX ancak bütçe tutuyorsa anlamlı.",
+  "live_allowed": false
+}

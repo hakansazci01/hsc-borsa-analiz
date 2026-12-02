@@ -2,7 +2,7 @@
 Auto-optimization parametreleri — kalıcı dosya: users/trading_params.json
 
 Sadece 2 parametre değiştirilebilir: ATR çarpanı ve Grid kademe aralığı.
-Limitler (dinamik %10, günlük %10, trailing %15) ASLA değiştirilemez.
+Limitler (dinamik %10, günlük %3, trailing %8) ASLA değiştirilemez.
 """
 
 from __future__ import annotations
@@ -32,6 +32,11 @@ def load() -> dict[str, Any]:
         return {**DEFAULTS, **{k: d[k] for k in DEFAULTS if k in d}}
     except Exception:
         return dict(DEFAULTS)
+
+
+def get(name: str, default: Any = None) -> Any:
+    """Tek parametreyi HER ÇAĞRIDA dosyadan taze okur (auto-optimization)."""
+    return load().get(name, DEFAULTS.get(name, default))
 
 
 def save(params: dict[str, Any]) -> None:

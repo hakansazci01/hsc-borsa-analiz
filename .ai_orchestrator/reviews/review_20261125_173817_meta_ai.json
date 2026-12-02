@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T17:38:17",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, çoklu kullanıcı mı, performans profilleme mi?",
+  "response": "Meta ::DEV25: EVET (d) kapsamlı performans profilleme (render/verify/WS p95 tek panel); diğerleri HAYIR. Render/verify/WS p95 dağınık kalırsa regresyon geç fark edilir; QR tek kullanıcı için düşük değer, çoklu kullanıcı kapsam dışı.",
+  "live_allowed": false
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T04:18:49",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV67: siradaki TEK modul?",
+  "response": "Meta DEV67: EVET (a) 48dp dokunma hedefi + Semantics denetimi - tum mobil kart/butonlarda asgari 48dp, buyuk yazida tasma testleri, erisilebilirlik raporu; digerleri HAYIR. Kucuk dokunma hedefi mobilde yanlis dokunma uretir.",
+  "live_allowed": false
+}

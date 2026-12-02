@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T16:30:15",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: self-healing mi, risk metrikleri mi, sihirbaz mı, QR mı?",
+  "response": "Google Gemini: Self-healing error recovery wins — protects live multi-symbol feeds and WS sync, lowest architectural churn (wraps existing HTTP client + status badge), deterministic state-transition tests with fake clocks.",
+  "live_allowed": false
+}

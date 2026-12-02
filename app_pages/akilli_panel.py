@@ -17,6 +17,7 @@ from ui.help_texts import h
 from ui.market_session import status as session_status
 
 
+
 st.html(
     """
 <style>
@@ -313,7 +314,7 @@ with st.expander("Gelişmiş analizler — tüm araçlar", icon=":material/tune:
     cols = st.columns(3)
     for i, (title, path, icon) in enumerate(ADVANCED):
         with cols[i % 3]:
-            if st.button(title, icon=icon, key=f"hsc_adv_{i}", use_container_width=True):
+            if st.button(title, icon=icon, key=f"hsc_adv_{i}", width='stretch'):
                 st.switch_page(path)
 
 st.markdown("**HSC farkı — güveni gösterir, iddia etmez**")

@@ -113,4 +113,4 @@ def render() -> None:
   <div class="hv-axis"><span>{first_date}</span><span>{last_date}</span></div>
 </div></body></html>
 """
-    st.components.v1.html(component, height=176, scrolling=False)
+    st.iframe(component, height=176)

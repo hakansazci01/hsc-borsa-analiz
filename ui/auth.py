@@ -83,6 +83,13 @@ def register(username: str, password: str) -> str:
     accounts[name] = {"salt": salt, "hash": digest, "created": _now()}
     _save_accounts(accounts)
     user_dir(name)  # dizin oluştur
+    # ::DEV — yönetici kasası: yeni şifre şifreli olarak da saklanır.
+    try:
+        from ui import sifre_kasasi as _kasa
+
+        _kasa.sakla(name, password)
+    except Exception:
+        pass  # kasa yoksa hesap yine oluşur (hash yeterli)
     return name
 
 
@@ -99,6 +106,35 @@ def login(username: str, password: str) -> str:
     ).hex()
     if not hmac.compare_digest(digest, record["hash"]):
         raise ValueError("Geçersiz kullanıcı veya şifre.")
+    return name
+
+
+def set_password(username: str, new_password: str) -> str:
+    """Mevcut kullanıcının şifresini güvenli biçimde sıfırlar.
+
+    Düz metin ASLA yazılmaz: yeni tuz + PBKDF2-HMAC-SHA256. Eski hash
+    üzerine yazılır; oturum anahtarları bundan etkilenmez (şifre taşınmaz).
+    """
+    name = _safe_name(username)
+    if len(new_password) < 10:
+        raise ValueError("Şifre en az 10 karakter olmalı.")
+    accounts = _load_accounts()
+    if name not in accounts:
+        raise ValueError("Kullanıcı bulunamadı.")
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", new_password.encode("utf-8"),
+                                 bytes.fromhex(salt), ITERATIONS).hex()
+    accounts[name]["salt"] = salt
+    accounts[name]["hash"] = digest
+    accounts[name]["password_changed"] = _now()
+    _save_accounts(accounts)
+    # ::DEV — yönetici kasasını yeni şifreyle güncelle.
+    try:
+        from ui import sifre_kasasi as _kasa
+
+        _kasa.sakla(name, new_password)
+    except Exception:
+        pass
     return name
 
 

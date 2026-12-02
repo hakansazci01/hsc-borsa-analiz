@@ -64,13 +64,17 @@ def detect_and_record(
         symbol = row["Sembol"]
         current = row["Karar"]
         previous = last.get(symbol)
-        last[symbol] = current
         if previous is None or previous == current:
+            # İlk gözlem / değişmeyen durum: referansı güncelle, olay yok.
+            last[symbol] = current
             continue
+        # Bildirim filtreleri (BEKLE / seans dışı) RED verirse durumu işaretleme:
+        # filtre kalktığında aynı değişim hâlâ yakalanabilecek.
         if current == "BEKLE" and not notify_wait:
             continue
         if not session["in_session"] and not notify_offhours:
             continue
+        last[symbol] = current
         event = {
             "time": auth._now(),
             "symbol": symbol,

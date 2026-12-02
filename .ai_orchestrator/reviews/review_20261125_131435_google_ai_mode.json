@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T13:14:35",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: başarılı cross-device uygulamalardan örnekle, Windows+Android kesintisiz kontrol için en yüksek değerli eksik ne?",
+  "response": "Google Gemini: Automated Idempotency & State-Reconciliation Engine (Gap-Recovery Worker): Redis Stream delta replay buffer, gap detection on reconnect, out-of-order guard in Flutter, idempotent order wrapper. Bootstrap: clients send last_ack_seq and receive only missed deltas; prevents client drift and duplicate fills.",
+  "live_allowed": false
+}

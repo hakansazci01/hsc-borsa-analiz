@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import time
 from datetime import datetime
 from pathlib import Path
@@ -11,12 +12,34 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from ui import (auto_open, autonomous, autonomous_ops, risk_brakes, strategy_mode,
-                tr_journal, tr_monitor, tr_runner, tr_scalper)
+from ui import (auto_open, autonomous, autonomous_ops, order_gate, risk_brakes,
+                strategy_mode, tr_journal, tr_monitor, tr_runner, tr_scalper)
 
 
 ROOT = Path(__file__).resolve().parent.parent
 st.set_page_config(page_title="BOT DURUMU", layout="wide")
+
+
+def _paper_bot_baslat() -> None:
+    """Kağıt moddaki otonom motorları başlatır/yeniden başlatır.
+
+    GERÇEK EMİR KAPISINA DOKUNMAZ; yalnızca kurgusal motorları ayağa
+    kaldırır ve kağıt olasılık motorunu etkinleştirir.
+    """
+    try:
+        from ui import olasilik_motor as _om
+
+        _om.save_config(True, "Yükselişte tut", "Atak")
+        exe = ROOT / ".venv" / "Scripts" / "python.exe"
+        launcher = ROOT / "launch_all.py"
+        if exe.exists() and launcher.exists():
+            subprocess.Popen(
+                [str(exe), str(launcher)], cwd=str(ROOT),
+                creationflags=0x00000008 | 0x00000200,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
+
 
 
 def _proc_alive(pattern: str) -> tuple[bool, int | None, str]:
@@ -36,6 +59,49 @@ def _proc_alive(pattern: str) -> tuple[bool, int | None, str]:
 
 @st.fragment(run_every="1s")
 def _panel():
+    # ::DEV — tek bakışta otonom gerçek emir durumu (en üstte).
+    from ui import otonom_durum as _od
+
+    _od.render(st.session_state.get("user") or "misafir")
+
+    # ::DEV — GÜN SONU KÂR TAHMİNİ (gerçek dolum + canlı fiyat + gerçek komisyon)
+    from ui import kar_tahmini as _kt
+
+    _kt_s = _kt.tahmin(st.session_state.get("user") or "hakancabuk")
+    st.subheader("Gün sonu kâr tahmini", divider="gray")
+    t1, t2, t3, t4 = st.columns(4)
+    t1.metric("Gerçekleşen (bugün)", f"{_kt_s['gerceklesen_try']:+.2f} ₺")
+    t2.metric("Açık pozisyon K/Z", f"{_kt_s['acik_kz_try']:+.2f} ₺")
+    t3.metric("Gün sonu TAHMİN", f"{_kt_s['tahmin_merkez']:+.2f} ₺",
+              help=f"aralık {_kt_s['tahmin_alt']:+.2f} … {_kt_s['tahmin_ust']:+.2f} ₺")
+    t4.metric("Güven", _kt_s["guven"],
+              help=f"{_kt_s['islem_sayisi']} gerçek kapanmış işlem · "
+                   f"kazanma %{_kt_s['kazanma_orani']*100:.0f} · "
+                   f"ort. net %{_kt_s['ort_net_pct']:+.3f}")
+    st.caption(
+        f"Hesap: {_kt_s['beklenen_emir']} beklenen emir × "
+        f"₺{_kt_s['emir_basi_try']:.0f} × maliyet sonrası gerçek ortalama "
+        f"%{_kt_s['ort_net_pct']:+.3f} · komisyon maker %{_kt_s['komisyon']['maker_pct']*100:.1f}"
+        f"/taker %{_kt_s['komisyon']['taker_pct']*100:.1f} · aşağı–yukarı %95 aralık. "
+        + _kt_s["not"]
+    )
+    # Maliyet sonrası net edge durumu: gerçek emir yalnızca pozitif edge'de açılır.
+    from ui import net_edge as _ne
+
+    _ne_izin, _ne_gerekce, _ne_stat = _ne.karar()
+    e1, e2, e3 = st.columns(3)
+    e1.metric("NET EDGE KAPISI", "AÇIK ✅" if _ne_izin else "KAPALI 🔒",
+              help=_ne_gerekce)
+    e2.metric("Gerçek örneklem", f"{_ne_stat.get('n', 0)} / 10")
+    e3.metric("Kelly payı", f"%{_ne.kelly_orani()*100:.2f}",
+              help="Çeyrek Kelly; edge yoksa 0")
+    st.caption("Kâr odaklı kural: maliyet sonrası net beklenti kanıtlanmadan "
+               "gerçek alım açılmaz. Pozisyon büyüklüğü çeyrek Kelly ile "
+               "ölçeklenir. Açık pozisyonların satışı (risk yönetimi) her "
+               "zaman çalışır. " + _ne_gerekce)
+    if _kt_s["aciklar"]:
+        st.dataframe(pd.DataFrame(_kt_s["aciklar"]), width="stretch", hide_index=True)
+
     cfg = tr_scalper.cfg()
     enabled = bool(cfg.get("enabled", False))
     phrase = tr_scalper.is_phrase_confirmed()
@@ -46,16 +112,27 @@ def _panel():
     w_alive, w_pid, w_start = autonomous_ops.process_state("ui.watchdog_runner")
     s_alive, s_pid, s_start = autonomous_ops.process_state("ui.autonomous_scheduler")
     r_alive, r_pid, r_start = autonomous_ops.process_state("ui.tr_runner")
+    a_alive, a_pid, a_start = autonomous_ops.process_state("ui.autonomous")
 
-    # IŞIK: config TEMİZ + 3 süreç AYAKTA olmalı; biri bile durmuşsa KIRMIZI
-    procs_ok = bool(w_alive and s_alive and r_alive)
+    # IŞIK: config TEMİZ + 4 süreç AYAKTA olmalı; biri bile durmuşsa KIRMIZI.
+    # PAPER-ONLY modda `gate` daima dolu olduğu için ışık KAPALI kalır — bu
+    # doğrudur; süreçlerin ayakta olup olmadığı ayrıca gösterilir.
+    procs_ok = bool(w_alive and s_alive and r_alive and a_alive)
     bot_open = bool(enabled and phrase and not stop and not gate and procs_ok)
     dead = [n for n, ok in (("WATCHDOG", w_alive), ("SCHEDULER", s_alive),
-                            ("MOTOR", r_alive)) if not ok]
+                            ("MOTOR", r_alive), ("YÖNETİCİ", a_alive)) if not ok]
 
-    # --- BÜYÜK IŞIK ---
-    color = "#22c55e" if bot_open else "#ef4444"
-    text = "AÇIK" if bot_open else "KAPALI"
+    # --- BÜYÜK IŞIK: botun ÇALIŞMA durumu (gerçek emir değil) ---
+    # Kullanıcı "BOT KAPALI" yazısını gerçek emir sanıyordu. Işık artık
+    # yalnızca otonom süreçlerin ayakta olup olmadığını söyler.
+    from ui import kill_switch as _ks0
+
+    _halt_active0, _halt_reason0 = _ks0.is_halted()
+    _guvenlik_freni = bool(_halt_active0 or _ks0.is_active())
+    color = "#eab308" if _guvenlik_freni else (
+        "#22c55e" if procs_ok else "#ef4444")
+    text = ("GÜVENLİK FRENİ" if _guvenlik_freni else
+            "ÇALIŞIYOR" if procs_ok else "DURDU")
     st.markdown(
         f"""
         <div style="text-align:center;padding:18px 0 6px 0;">
@@ -75,13 +152,71 @@ def _panel():
         """,
         unsafe_allow_html=True,
     )
-    if dead:
-        st.error("**" + ", ".join(dead) + " DURMUŞ** — ışık kırmızı. "
-                 "Watchdog 60 sn içinde yeniden başlatmalı.", icon=":material/error:")
-    st.caption(
-        f"Kanıt: enabled={enabled} · phrase={phrase} · STOP_FILE={stop} · "
-        f"config_gate={gate} · WATCHDOG={w_alive} · SCHEDULER={s_alive} · MOTOR={r_alive}"
-    )
+    from ui import kullanici_emir as _ke
+
+    _oacik = bool(_ke.auto_aktif_kullanicilar())
+    if _guvenlik_freni:
+        st.caption(
+            "**Otonom mod açık, süreçler ayakta** — ancak güvenlik freni "
+            "(HALT/KILL) nedeniyle gerçek emirler durduruldu. Bu arıza değil; "
+            "Acil Denetim sayfasından onay ifadesiyle kaldırılabilir. "
+            "Olasılık motoru ve kağıt analiz çalışmaya devam ediyor."
+        )
+    else:
+        st.caption("Süreçler ayakta. " + (
+            "**Otonom gerçek mod AÇIK** — emirler sizin sınırlarınız içinde, "
+            "yukarıdaki panelde anlık görünür."
+            if _oacik else
+            "**Gerçek emir: KAPALI (NO-GO)** — otonom mod kapalı, bakiyeniz riske atılmaz."
+        ))
+    if dead and not _guvenlik_freni:
+        st.error("**" + ", ".join(dead) + " DURMUŞ** — aşağıdaki düğmeyle "
+                 "yeniden başlatabilirsiniz.", icon=":material/error:")
+    elif dead and _guvenlik_freni:
+        st.caption("`tr_runner` HALT nedeniyle **bilinçli olarak** durdu; "
+                   "fren kaldırılınca watchdog 60 sn içinde geri başlatır. "
+                   "Aşağıdaki düğmeye basmanıza gerek yok.")
+
+    # HALT nedeni ve bitiş zamanı — ışığın hemen altında, görünür yerde.
+    if _halt_active0:
+        try:
+            _hd = json.loads(Path("users/HALT_STATE").read_text(encoding="utf-8"))
+            _until = float(_hd.get("until") or 0)
+            _kalan = max(0, int(_until - time.time()))
+            _bitis = time.strftime("%d.%m %H:%M", time.localtime(_until))
+        except Exception:
+            _kalan, _bitis = 0, "—"
+        st.warning(
+            f"**Güvenlik freni: {_halt_reason0}** · bitiş **{_bitis}** "
+            f"(kalan {_kalan//3600} sa {_kalan%3600//60} dk). Gerçek alım/satım "
+            "durdu; kağıt analiz sürüyor. Kaldırmak için: Acil Denetim → "
+            "`CANLI-EMIR-ONAYLIYORUM` → **HALT'I KALDIR**.",
+            icon=":material/warning:")
+    elif _ks0.is_active():
+        st.error(
+            "**KILL-SWITCH AKTİF** — tüm gerçek işlemler durduruldu. "
+            "Kaldırmak için Acil Denetim → `CANLI-EMIR-ONAYLIYORUM`.",
+            icon=":material/stop:")
+
+    _btn, _ = st.columns([1, 3])
+    with _btn:
+        if st.button("Kağıt modda botu başlat", type="primary",
+                     icon=":material/play_arrow:", key="paper_bot_baslat",
+                     help="Otonom süreçleri ve kurgusal olasılık motorunu "
+                          "başlatır. Gerçek emir kapısını açmaz."):
+            _paper_bot_baslat()
+            st.toast("Kağıt mod botu başlatıldı. Gerçek emir kapalı, "
+                     "NO-GO korunuyor.", icon=":material/check:")
+            st.rerun()
+
+    with st.expander("Teknik ayrıntılar (geliştiriciler için)",
+                     icon=":material/code:"):
+        st.caption(
+            f"Kanıt: enabled={enabled} · phrase={phrase} · STOP_FILE={stop} · "
+            f"config_gate={gate} · WATCHDOG={w_alive} · SCHEDULER={s_alive} · "
+            f"MOTOR={r_alive} · YÖNETİCİ={a_alive} · "
+            f"PAPER_ONLY={order_gate.status()['paper_only']}"
+        )
     # GÜVENLİK — API ANAHTARI çekme izni (kullanıcı Binance TR API Yönetimi'nden doğruladı).
     # canWithdraw hesap durumudur, anahtar izni DEĞİL — o yüzden kullanılmıyor.
     _wd = bool(strategy_mode._load_cfg().get("security", {}).get(
@@ -114,10 +249,21 @@ def _panel():
     next_in = max(0, interval - last_cycle)
 
     a, b, c, d = st.columns(4)
-    a.metric("ENABLED", str(enabled))
+    # `enabled` ESKİ scalper bayrağıdır; otonom motor ondan bağımsız çalışır.
+    a.metric("ESKİ SCALPER", "AÇIK" if enabled else "KAPALI",
+             help="Bu eski modülün bayrağıdır; otonom motor ve rotasyon "
+                  "bundan etkilenmez. Süreçler aşağıda ayrı gösterilir.")
     b.metric("CONFIRMATION PHRASE", "Doğrulandı ✅" if phrase else "Doğrulanmadı ❌")
-    c.metric("STOP_FILE", "VAR ❌" if stop else "YOK ✅")
-    d.metric("CONFIG GATE", "TEMİZ ✅" if not gate else "KİLİTLİ ❌")
+    from ui import kill_switch as _ks
+
+    _ks_state = _ks.status()
+    _ks_active = _ks_state["kill_switch"] or _ks_state["halted"]
+    c.metric("KILL-SWITCH", "AKTİF 🛑" if _ks_active else "PASİF ✅",
+             help=_ks_state["halt_reason"] or _ks_state["file"])
+    d.metric("CONFIG GATE", "TEMİZ ✅" if not gate else "NO-GO (varsayılan)",
+             help="Gerçek para izni varsayılan kapalıdır; bu bir hata değil, "
+                  "tasarlanmış güvenlik durumudur. Otonom emirler kullanıcı "
+                  "onayıyla bu kapıdan ayrı geçer.")
 
     e, f, g = st.columns(3)
     e.metric("WATCHDOG", "ÇALIŞIYOR ♻️" if w_alive else "DURMUŞ ⏹",
@@ -126,6 +272,12 @@ def _panel():
              help=f"PID {s_pid} · başlangıç {s_start}")
     g.metric("MOTOR (tr_runner)", "ÇALIŞIYOR ♻️" if r_alive else "DURMUŞ ⏹",
              help=f"PID {r_pid} · başlangıç {r_start}")
+
+    y, z = st.columns(2)
+    y.metric("YÖNETİCİ (autonomous)", "ÇALIŞIYOR ♻️" if a_alive else "DURMUŞ ⏹",
+             help=f"PID {a_pid} · son kontrol {a_start}")
+    z.metric("EMİR KAPISI", "PAPER-ONLY 🔒" if not order_gate.allow_real_orders()
+             else "GERÇEK PARA AÇIK ⚠️")
 
     h, i = st.columns(2)
     h.metric("SON CYCLE", f"{last_cycle // 60} dk {last_cycle % 60} sn önce", help=cyc_at)
@@ -165,7 +317,7 @@ def _panel():
     st.caption(
         f"POZİSYON: %5-7 · Skora göre · ₺{bal*0.05:.2f}-{bal*0.07:.2f} · "
         f"günlük zarar limiti ₺{float(_br.get('daily_limit_try', 0)):.2f} (%10) · "
-        f"Trailing DD ₺{float(_br.get('day_peak_balance', 0)) * 0.15:.2f} (%15) · "
+        f"Trailing DD ₺{float(_br.get('day_peak_balance', 0)) * 0.08:.2f} (%8) · "
         f"Kâr Kilidi ₺{tr_scalper.PROFIT_LOCK_TRY:.2f}"
     )
     st.caption("Skor 35-50: %5 · 50-70: %6 · 70+: %7 · Üst limit %7 (asla %10'a çıkmaz)")
@@ -190,12 +342,14 @@ def _panel():
     from ui import order_flow as _ofi_mod
 
     _ofi = _ofi_mod.check("BTC_TRY")
-    if _ofi["state"] == "Toxic":
-        st.error(f"**OFI: Toxic** — bid %{_ofi['bid_pct']}, spread %{_ofi['spread_pct']:.2f} "
-                 f"· {_ofi['reason']} (alım atlanır)", icon=":material/warning:")
+    if str(_ofi.get("state", "")) == "Toxic":
+        st.error(f"**OFI: Toxic** — bid %{float(_ofi.get('bid_pct', 0) or 0):.1f}, "
+                 f"spread %{float(_ofi.get('spread_pct', 0) or 0):.2f} "
+                 f"· {_ofi.get('reason', 'neden yok')} (alım atlanır)", icon=":material/warning:")
     else:
-        st.caption(f"✅ OFI: **Temiz** · bid %{_ofi['bid_pct']} · "
-                   f"spread %{_ofi['spread_pct']:.2f} · {_ofi['at']}")
+        st.caption(f"✅ OFI: **Temiz** · bid %{float(_ofi.get('bid_pct', 0) or 0):.1f} · "
+                   f"spread %{float(_ofi.get('spread_pct', 0) or 0):.2f} · "
+                   f"{_ofi.get('at', 'zaman yok')}")
     if pos:
         age = int(time.time() - float(pos.get("entry_ts", time.time())))
         k.metric("AÇIK POZİSYON", f"{pos['symbol']} · ₺{pos['cost']:.2f}",
@@ -315,7 +469,9 @@ def _panel():
         f'REJİM: {reg["name"]}</span></div>',
         unsafe_allow_html=True,
     )
-    st.caption(f"ADX {reg['adx']:.1f} · fiyat {reg['price']:.2f} / EMA50 {reg['ema50']:.2f} — "
+    st.caption(f"ADX {float(reg.get('adx', 0) or 0):.1f} · "
+               f"fiyat {float(reg.get('price', 0) or 0):.2f} / "
+               f"EMA50 {float(reg.get('ema50', 0) or 0):.2f} — "
                f"{reg['reason']}")
     # REJİME GÖRE OTOMATİK MOD — kullanıcı seçmez (BOĞA=EMA50, YATAY/AYI=KÜÇÜK KÂR)
     from ui import strategy_mode as sm
@@ -366,7 +522,7 @@ def _panel():
                     "EMA": r.get("ema_puan", 0),
                     "ATR%": r["atr_pct"], "Pozisyon": "%5 · ₺276.33",
                     "Karar": r["vol_not"],
-                } for r in _skor]), use_container_width=True, hide_index=True)
+                } for r in _skor]), width='stretch', hide_index=True)
                 _max_skor = max(float(r["score"]) for r in _skor)
                 if _max_skor < 10:
                     st.info("Şu an piyasa durgun — fırsat yok (en yüksek skor "
@@ -453,7 +609,7 @@ def _panel():
     st.dataframe(
         pd.DataFrame(correlation_guard.matrix(corr_pairs),
                      columns=["Coin", "BTC", "ETH", "XRP", "DOGE"]),
-        use_container_width=True, hide_index=True,
+        width='stretch', hide_index=True,
     )
     st.caption(f"Kural: korelasyon > {correlation_guard.CORR_LIMIT} ise aynı anda alım yok · "
                f"son {correlation_guard.CORR_DAYS} günlük kapanış")
@@ -465,7 +621,7 @@ def _panel():
 
     mrows = manual_log.recent(5)
     if mrows:
-        st.dataframe(pd.DataFrame(mrows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(mrows), width='stretch', hide_index=True)
     else:
         st.info("Henüz manuel müdahale yok — botun kendi işlemleri trades.csv'de ayrı tutulur.",
                 icon=":material/info:")
@@ -485,7 +641,7 @@ def _panel():
     if st.session_state.get("show_weekly_summary"):
         prs = performance_export.rows()
         if prs:
-            st.dataframe(pd.DataFrame(prs), use_container_width=True, hide_index=True)
+            st.dataframe(pd.DataFrame(prs), width='stretch', hide_index=True)
         else:
             st.info("Henüz haftalık özet yok — ilk Pazar 23:00'te oluşacak.", icon=":material/info:")
 
@@ -717,9 +873,9 @@ def _panel():
     elif not fs["connected"]:
         st.caption("WS bağlı değil — REST yedek aktif (GERÇEK).")
 
-    # 16-CHECK GATE — canlı veriyle senkron (eski kayıt kullanılmaz)
+    # 20-CHECK GATE — canlı veriyle senkron (eski kayıt kullanılmaz)
     st.divider()
-    st.subheader("16-CHECK GATE — son emir kontrolleri", divider="gray")
+    st.subheader("20-CHECK GATE — son emir kontrolleri", divider="gray")
     from ui import check_gate
 
     # CANLI gate — kayıtlı/eski veri KULLANILMAZ
@@ -743,7 +899,7 @@ def _panel():
                 "Sonuç": "✅" if r["ok"] else "❌", "Not": r["note"],
                 "Veri": "GERÇEK",
             } for r in fixed]),
-            use_container_width=True, hide_index=True,
+            width='stretch', hide_index=True,
         )
         st.caption("Gate her sayfa yenilemesinde **canlı** çalışır — kayıtlı/eski veri kullanılmaz. "
                    "Sembol standardı: hepsi USDT · en üstteki REJİM ile aynı anlık veri.")
@@ -764,21 +920,21 @@ def _panel():
         st.dataframe(pd.DataFrame([{
             "Zaman": r.get("at"), "Tür": r.get("kind"),
             "Kayıt": " | ".join(r.get("events", [])[:2])[:180],
-        } for r in reversed(rows)]), use_container_width=True, hide_index=True)
+        } for r in reversed(rows)]), width='stretch', hide_index=True)
     # --- ACİL DURDURMA / TEKRAR BAŞLATMA ---
     st.divider()
     st.subheader("Acil kontrol", divider="gray")
     c1, c2 = st.columns(2)
     with c1:
         if st.button("🛑 BOTU ACİL DURDUR", key="emergency_stop_btn",
-                     type="primary", use_container_width=True):
+                     type="primary", width='stretch'):
             res = auto_open.emergency_stop()
             st.error(f"**BOT DURDURULDU** — enabled={res['enabled']}, STOP_FILE={res['stop_file']}. "
                      "Açık pozisyon korunuyor, yeni alım yok.", icon=":material/stop:")
             st.rerun()
     with c2:
         if st.button("▶ BOTU TEKRAR BAŞLAT", key="emergency_start_btn",
-                     use_container_width=True):
+                     width='stretch'):
             res = auto_open.emergency_start()
             st.success(f"**BOT BAŞLATILDI** — enabled={res['enabled']}, "
                        f"STOP_FILE={res['stop_file']}, gate={res['gate']}",

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T17:38:17",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, çoklu kullanıcı mı, performans profilleme mi?",
+  "response": "Google Gemini: Comprehensive performance profiling dashboard wins — read-only aggregation over existing timing hooks, lowest churn, surfaces p95 drift before stale-data states. Defer wizard, QR pairing, multi-user (highest churn).",
+  "live_allowed": false
+}

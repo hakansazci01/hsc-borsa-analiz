@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T18:59:50",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, arşivleme mi, çoklu zaman aralığı mı?",
+  "response": "Google Gemini: Multi-timeframe NET comparison wins — reuses fee-after-net scoring across intervals, low churn, diagnoses NO-GO as overtrading noise vs weak edge. Defer archiving, QR pairing, wizard.",
+  "live_allowed": false
+}

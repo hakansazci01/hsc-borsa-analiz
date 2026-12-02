@@ -31,30 +31,58 @@ _thread: threading.Thread | None = None
 _stop = threading.Event()
 _market_stop = threading.Event()  # market WS yeniden başlatma — user stream'i etkilemez
 
+# WS market / user / depth thread'leri aynı STATE dosyasına yazıyor.
+# RLock: _load/_save kendi içinde kilit alır; bileşik update de aynı kilidi alabilir.
+_STATE_LOCK = threading.RLock()
+
 
 def _load() -> dict[str, Any]:
-    try:
-        d = json.loads(STATE.read_text(encoding="utf-8"))
-        return d if isinstance(d, dict) else {}
-    except Exception:
-        return {}
+    with _STATE_LOCK:
+        try:
+            d = json.loads(STATE.read_text(encoding="utf-8"))
+            return d if isinstance(d, dict) else {}
+        except Exception:
+            return {}
 
 
 def _save(d: dict[str, Any]) -> None:
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+    with _STATE_LOCK:
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        STATE.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _update_state(**fields: Any) -> dict[str, Any]:
+    """read → update → write dizisini tek kilit altında yapar (kayıp update yok)."""
+    with _STATE_LOCK:
+        st = _load()
+        st.update(fields)
+        _save(st)
+        return st
 
 
 def log(msg: str) -> None:
     autonomous_ops._log(msg)
 
 
+def is_fresh() -> bool:
+    """Piyasa WS verisi taze mi? (config: trading.data_max_age_sec, fail-closed)."""
+    from ui.binance_tr_bot import data_freshness  # lazy: tek doğru kaynak
+
+    st = _load()
+    if not st or st.get("stale") or not st.get("connected"):
+        return False
+    return data_freshness(st.get("event_at"))
+
+
 def status() -> dict[str, Any]:
     st = _load()
     age = int(time.time() - float(st.get("event_at", 0) or 0)) if st.get("event_at") else None
     connected = bool(st.get("connected")) and (age is None or age < 90)
+    fresh = is_fresh()
     return {
         "connected": connected,
+        "fresh": fresh,
+        "stale": not fresh,
         "source": "WebSocket BAĞLI" if connected else "REST YEDEK",
         "latency_ms": int(float(st.get("latency_ms", 0) or 0)),
         "age": age,
@@ -97,11 +125,9 @@ def _mini_ticker_loop() -> None:
                     if sym.endswith("TRY") and sym[:-3]:
                         prices[f"{sym[:-3]}_TRY"] = float(r.get("c", 0) or 0)
                 latency = int((time.time() - started) * 1000)
-                st = _load()
-                st.update(connected=True, prices=prices, latency_ms=latency,
-                          event_at=time.time(), last_event="WS: fiyat güncellendi",
-                          at=time.strftime("%Y-%m-%d %H:%M:%S"))
-                _save(st)
+                _update_state(connected=True, stale=False, prices=prices, latency_ms=latency,
+                              event_at=time.time(), last_event="WS: fiyat güncellendi",
+                              at=time.strftime("%Y-%m-%d %H:%M:%S"))
                 # Panelin mevcut canlı fiyat alanı da WS'ten beslenir
                 from ui import live_feed
                 if prices:
@@ -111,10 +137,10 @@ def _mini_ticker_loop() -> None:
         except Exception as exc:
             if status()["connected"]:
                 log(f"WS koptu ({type(exc).__name__}), REST yedeğe geçildi")
-            st = _load()
-            st.update(connected=False, last_event="WS koptu, REST'e geçildi",
-                      at=time.strftime("%Y-%m-%d %H:%M:%S"))
-            _save(st)
+            # WS koptu — feed STALE: order_gateway/callers is_fresh() ile görür.
+            _update_state(connected=False, stale=True,
+                          last_event="WS koptu, REST'e geçildi",
+                          at=time.strftime("%Y-%m-%d %H:%M:%S"))
             retries += 1
             if retries > MAX_RETRIES:
                 log("WS 3 denemede bağlanamadı — REST yedekte kalındı, bot çalışmaya devam ediyor")
@@ -135,10 +161,8 @@ def handle_user_message(msg: dict[str, Any]) -> str | None:
     if not isinstance(ev, dict) or ev.get("e") != "executionReport":
         return None
     status = str(ev.get("X") or "")
-    st = _load()
-    st.update(last_user_event=status, user_at=time.time(),
-              at=time.strftime("%Y-%m-%d %H:%M:%S"))
-    _save(st)
+    _update_state(last_user_event=status, user_at=time.time(),
+                  at=time.strftime("%Y-%m-%d %H:%M:%S"))
     log(f"WS ExecutionReport: {status} · orderId={ev.get('i')} "
         f"· filled={ev.get('z')}/{ev.get('q')}")
     # Gerçek dolumu AMM'ye yönlendir — ID ile DEĞİL, WS'in kendi verisiyle
@@ -338,24 +362,26 @@ def _depth_loop(symbol: str) -> None:
                     if time.time() - last_write < 1.0:
                         continue
                     obi = me.obi_ratio(d.get("bids") or [], d.get("asks") or [])
-                    st = _load()
-                    depth = st.get("depth_obi", {}) if isinstance(st.get("depth_obi"), dict) else {}
-                    # Binance partial depth5@100ms sunucu zamanı 'T' taşır —
-                    # sinyal yaşını ölçüp 2 sn üzeri OBI'ları reddediyoruz.
-                    srv_ms = d.get("T")
-                    age_ms = (int(time.time() * 1000 - float(srv_ms))
-                              if srv_ms else 0)
-                    recv_ts = time.time()
-                    bids = d.get("bids") or []
-                    asks = d.get("asks") or []
-                    best_bid = float(bids[0][0]) if bids else 0.0
-                    best_ask = float(asks[0][0]) if asks else 0.0
-                    depth[sym] = {"ratio": obi["ratio"], "ok": obi["ok"],
-                                  "best_bid": best_bid, "best_ask": best_ask,
-                                  "age_ms": age_ms, "recv_ts": recv_ts,
-                                  "at": time.strftime("%Y-%m-%d %H:%M:%S")}
-                    st["depth_obi"] = depth
-                    _save(st)
+                    # depth alt sözlüğü de okunup yazıldığı için tüm blok kilitli.
+                    with _STATE_LOCK:
+                        st = _load()
+                        depth = st.get("depth_obi", {}) if isinstance(st.get("depth_obi"), dict) else {}
+                        # Binance partial depth5@100ms sunucu zamanı 'T' taşır —
+                        # sinyal yaşını ölçüp 2 sn üzeri OBI'ları reddediyoruz.
+                        srv_ms = d.get("T")
+                        age_ms = (int(time.time() * 1000 - float(srv_ms))
+                                  if srv_ms else 0)
+                        recv_ts = time.time()
+                        bids = d.get("bids") or []
+                        asks = d.get("asks") or []
+                        best_bid = float(bids[0][0]) if bids else 0.0
+                        best_ask = float(asks[0][0]) if asks else 0.0
+                        depth[sym] = {"ratio": obi["ratio"], "ok": obi["ok"],
+                                      "best_bid": best_bid, "best_ask": best_ask,
+                                      "age_ms": age_ms, "recv_ts": recv_ts,
+                                      "at": time.strftime("%Y-%m-%d %H:%M:%S")}
+                        st["depth_obi"] = depth
+                        _save(st)
                     last_write = time.time()
                 try:
                     ws.close()

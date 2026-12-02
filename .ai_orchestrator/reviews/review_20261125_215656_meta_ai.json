@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T21:56:56",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV44: siradaki TEK modul?",
+  "response": "Meta DEV44: EVET (a) bu 7 esigi kapatmak icin KAGIT USTU deney plani - her esik icin hangi backtest/walk-forward ayari, hangi veri araligi ve kac deneme gerektigi; otomatik calistirma YOK, plan + kanit sablonu; digerleri HAYIR. 7 esik plansiz kapanmaz, deney plani olmadan rastgele deneme kisir dongu olur.",
+  "live_allowed": false
+}

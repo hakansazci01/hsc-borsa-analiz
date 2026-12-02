@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T16:04:31",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: CSV/JSON dışa aktarma mı, QR mı, sihirbaz mı, gerçek ETH verisi mi?",
+  "response": "Meta ::DEV18: EVET, ONAYLIYORUM — salt-okunur CSV/JSON dışa aktarma (karar izi + skor/portföy geçmişi); dosya yazma/emir YOK. Denetim Excel'de yapılmalı, uygulama içi grafik tek başına yeterli değil.",
+  "live_allowed": false
+}

@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import auth, quant_lab, tr_runner, tr_scalper
+from ui import auth, quant_lab, state_store, tr_runner, tr_scalper
 
 STATE = auth.USERS_DIR / "tr_autonomous_state.json"
 LOCK = auth.USERS_DIR / "TR_AUTONOMOUS_LOCK"
@@ -35,16 +35,13 @@ MIN_SAMPLES = 4
 
 
 def _load() -> dict[str, Any]:
-    try:
-        d = json.loads(STATE.read_text(encoding="utf-8"))
-        return d if isinstance(d, dict) else {}
-    except Exception:
-        return {}
+    d = state_store.read_json(STATE, default={})
+    return d if isinstance(d, dict) else {}
 
 
 def _save(data: dict[str, Any]) -> None:
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Bölüm 11: otonom karar state'i atomik yazılır.
+    state_store.atomic_write_json(STATE, data)
 
 
 def heartbeat(extra: dict[str, Any] | None = None) -> None:
@@ -62,8 +59,7 @@ def heartbeat(extra: dict[str, Any] | None = None) -> None:
     if extra:
         rec.update(extra)
     try:
-        HEARTBEAT.parent.mkdir(parents=True, exist_ok=True)
-        HEARTBEAT.write_text(json.dumps(rec, ensure_ascii=False, indent=2), encoding="utf-8")
+        state_store.atomic_write_json(HEARTBEAT, rec)
     except OSError:
         pass
 
@@ -139,15 +135,30 @@ def decide() -> dict[str, Any]:
         d, dmsg = risk_brakes.daily_loss_breached()
         if d:
             reasons.append(dmsg)
+        w, wmsg = risk_brakes.weekly_loss_breached()
+        if w:
+            reasons.append(wmsg)
         dd, ddmsg = risk_brakes.drawdown_breached(risk_brakes.portfolio_balance())
         if dd:
             reasons.append(ddmsg)
-    except Exception:
-        pass
+    except Exception as exc:
+        # ::DEV87 — fren değerlendirilemediyse karar CLOSED (fail-closed).
+        reasons.append(f"fren kontrolü başarısız ({type(exc).__name__}) — OPEN YOK")
     if not research.get("ok"):
         reasons.append("gerçek veri alınamadı")
     if robust <= 0:
         reasons.append("doğrulanmış kârlı strateji yok")
+    # KANIT ŞARTI — robust_count tek başına yeterli değil; maliyet sonrası
+    # istatistiksel kanıt ve edge kapısı da olmalı (sabit/sentetik skor yok).
+    if not research.get("edge_go"):
+        reasons.append("edge kanıtı NO-GO (DSR/PBO/Net beklenti eşikleri)")
+    dsr = research.get("dsr") or {}
+    pbo = research.get("pbo") or {}
+    if not dsr.get("available") or not pbo.get("available"):
+        reasons.append("DSR/PBO ölçülemedi — kanıt yetersiz")
+    best_ev = research.get("best_evidence") or {}
+    if not best_ev.get("available") or int(best_ev.get("confidence", 0)) < 75:
+        reasons.append(f"net işlem kanıtı zayıf (güven %{best_ev.get('confidence', 0)})")
     if not bull:
         reasons.append(f"ayı rejimi ({regime.get('dist_pct', '?')}%)")
     if acc["n"] >= MIN_SAMPLES and acc["rate"] is not None and acc["rate"] < MIN_ACCURACY:
@@ -166,6 +177,11 @@ def decide() -> dict[str, Any]:
         "decision": decision,
         "reasons": reasons,
         "best_train": research.get("best_train"),
+        "evidence": research.get("evidence"),
+        "best_evidence": best_ev,
+        "dsr": dsr,
+        "pbo": pbo,
+        "edge_go": bool(research.get("edge_go")),
     }
     state["last_prediction"] = new_pred
     state["prediction_tests"] = tests
@@ -175,6 +191,11 @@ def decide() -> dict[str, Any]:
     state["decisions"] = history[-100:]
     state["updated_at"] = new_pred["at"]
     _save(state)
+    # Bölüm 11: sinyal + karar eklemeli denetim kaydında (sayısal veri yok).
+    state_store.audit("SIGNAL", {"symbol": "BTC_TRY", "decision": new_pred["prediction"],
+                                 "source": "autonomous"})
+    state_store.audit("AUTONOMOUS_DECISION", {"decision": decision, "source": "autonomous",
+                                              "reason": "; ".join(reasons) or "edge doğrulandı"})
 
     _log(
         f"ANALIZ: rejim={regime.get('name')} robust={robust} "
@@ -195,27 +216,49 @@ def _runner_alive() -> bool:
 
 
 def apply(decision: dict[str, Any]) -> None:
-    """Kararı motora uygula (tek process, güvenli)."""
-    if decision.get("decision") == "OPEN":
-        tr_scalper.STOP_FILE.unlink(missing_ok=True)
-        if not _runner_alive():
-            root = Path(__file__).resolve().parent.parent
-            exe = str(root / ".venv" / "Scripts" / "python.exe")
-            if not Path(exe).exists():
-                exe = sys.executable
-            subprocess.Popen(
-                [exe, "-m", "ui.tr_runner"], cwd=str(root),
-                creationflags=0x00000008 | 0x00000200,
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            )
-            _log("Motor başlatıldı (doğrulanmış edge)")
-        else:
-            _log("Motor zaten çalışıyor")
+    """Kararı motora uygula — kill-switch/STOP ASLA otomatik yazılmaz.
+
+    Gerçek alım yetkisi ui.otonom_yetki'nin kanıt kararına aittir. Burada
+    OPEN kararı yalnızca legacy tr_runner'ı (insan çift kilidi açıksa) çalıştırır.
+    CLOSED kararı otonom yetkiyi yeniden değerlendirir; kanıt yoksa kapanır.
+    """
+    from ui import order_gate
+
+    state_store.audit("AUTONOMOUS_APPLY", {
+        "decision": decision.get("decision", "?"), "source": "autonomous",
+        "granted": bool(order_gate.allow_real_orders()),
+    })
+    if decision.get("decision") != "OPEN":
+        # Acil durdurma yalnızca insana aittir; burada STOP dosyası yazılmaz.
+        try:
+            from ui import otonom_yetki
+
+            otonom_yetki.degerlendir()
+        except Exception:
+            pass
+        _log("KARAR=CLOSED — kanıt yok; gerçek alım yetkisi kapalı tutuluyor")
+        return
+    if not order_gate.insan_kilidi():
+        _log("KARAR=OPEN — otonom yetki kendi kanıt kapılarından yürür; "
+             "legacy 5 sn motoru başlatılmadı")
+        return
+    # Aşağısı yalnızca İNSAN çift kilidi (config + ortam) açıkken çalışır.
+    if tr_scalper.stop_requested():
+        _log("OPEN kararı reddedildi: STOP dosyası etkin")
+        return
+    if not _runner_alive():
+        root = Path(__file__).resolve().parent.parent
+        exe = str(root / ".venv" / "Scripts" / "python.exe")
+        if not Path(exe).exists():
+            exe = sys.executable
+        subprocess.Popen(
+            [exe, "-m", "ui.tr_runner"], cwd=str(root),
+            creationflags=0x00000008 | 0x00000200,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        _log("Motor başlatıldı (doğrulanmış edge)")
     else:
-        was = _runner_alive()
-        tr_scalper.STOP_FILE.parent.mkdir(parents=True, exist_ok=True)
-        tr_scalper.STOP_FILE.write_text("autonomous: " + "; ".join(decision.get("reasons", [])), encoding="utf-8")
-        _log("Motor kapalı tutuluyor" + (f" (çalışan process durduruldu)" if was else ""))
+        _log("Motor zaten çalışıyor")
 
 
 def run_once() -> dict[str, Any]:
@@ -286,6 +329,14 @@ def run_forever() -> None:
                     _log("Kilit başka PID'de — çıkıyorum")
                     return
                 heartbeat()
+                # Otonom yetki: her 60 sn'de kanıtı yeniden değerlendir.
+                # Kanıt düşerse yetki ANINDA kapanır (kill/HALT her zaman üstün).
+                try:
+                    from ui import otonom_yetki
+
+                    otonom_yetki.degerlendir()
+                except Exception as exc:
+                    _log(f"OTONOM YETKİ DEĞERLENDİRME HATASI: {type(exc).__name__}")
                 now = time.time()
                 if now - last_research >= INTERVAL_MIN * 60:
                     run_once()
@@ -299,3 +350,9 @@ def run_forever() -> None:
                 LOCK.unlink()
         except Exception:
             pass
+
+
+if __name__ == "__main__":
+    # Sadece proje .venv'i yönetici olabilir (global kopya zincirleme çoğalıyordu).
+    if ".venv" in sys.executable.lower():
+        run_forever()

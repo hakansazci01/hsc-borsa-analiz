@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T17:08:41",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: parametre sürümleme/roll-back mi, QR mı, sihirbaz mı, regresyon alarmı mı?",
+  "response": "Meta ::DEV23: EVET, ONAYLIYORUM — strateji parametrelerini sürümleme + roll-back (SHA256, değişmez snapshot, karar-sürüm bağlantısı, tek tıkla geri alma; kağıt üstü, canlı YOK). Hangi kararın hangi parametreyle üretildiği bilinmezse denetim çöker.",
+  "live_allowed": false
+}

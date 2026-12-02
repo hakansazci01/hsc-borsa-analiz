@@ -1,0 +1,1119 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-11-29T17:49:55+03:00",
+  "project_root": "C:\\Users\\hakan\\OneDrive\\Desktop\\al sat boto",
+  "git": {
+    "is_repo": true,
+    "last_commit": "38912a2 Net Kar Motoru: reversal + net kar kapisi, HSC-AMM yerine"
+  },
+  "hard_rules": {
+    "paper_only": true,
+    "live_allowed": false,
+    "edge_go": false,
+    "verdict": "NO-GO",
+    "note": "Canli emir ASLA. Anayasa v1.0 kanundir."
+  },
+  "inventory": {
+    "python_files": 595,
+    "test_files": 212,
+    "ui_modules": 302,
+    "app_pages": 28,
+    "git_objects": 2092,
+    "backups": 663,
+    "reports": 60,
+    "directories": [
+      "app_pages",
+      "backend",
+      "borsa_bot",
+      "charts",
+      "DENETIM_PAKETI",
+      "docs",
+      "reports",
+      "research",
+      "results",
+      "static",
+      "tests",
+      "ui",
+      "users",
+      ".ai_orchestrator"
+    ]
+  },
+  "services": [
+    {
+      "name": "streamlit",
+      "port": 8501,
+      "health": "ok",
+      "role": "gecici arayuz (28 sayfa)"
+    },
+    {
+      "name": "foreign_service",
+      "port": 8000,
+      "health": "200",
+      "role": "BIZIM DEGIL - yanlis pozitif kaynagi, kullanma"
+    },
+    {
+      "name": "hsc_backend",
+      "port": 8010,
+      "health": "ok",
+      "role": "FastAPI ADIM 1 - /health + /ws echo"
+    }
+  ],
+  "completed_tasks": [
+    "Anayasa v1.0 diskte olusturuldu (PROJE_ANAYASASI.md)",
+    "DURUM_VE_GOREVLER.md ve HATA_VE_DENETIM_LOGU.md olusturuldu",
+    "ADIM 1: docker-compose.yml + backend/app/main.py + config + connections + pinli requirements",
+    "ADIM 1 testleri: 5/5 PASS + gercek /health 200 + kontrat + gercek WS echo",
+    "ONAY28: tr_candles 1 retry + LAST_ERROR/ERROR_COUNT, 967 test PASS, 14/14 dogrula",
+    "Mobil APK: adres ekrani + SharedPreferences + LOAD_NO_CACHE, Android 17'ye adb install basarili",
+    "PC<->Android ayna: komut #19 MOBIL->MASAUSTU done, PC ANA PANEL'e gecti",
+    "EXE + Inno Setup + APK + denetim paketi guncel"
+  ],
+  "pending_tasks": [
+    {
+      "id": "ORK-1",
+      "title": "Sunucu tarafli kilit (SET NX PX + fencing token) + idempotency",
+      "status": "done",
+      "test": "tests/test_orchestrator_lock.py 6/6 PASS",
+      "anayasa": "4.2 / 4.3"
+    },
+    {
+      "id": "ORK-2",
+      "title": "WebSocket seq'li mesaj sozlesmesi + ack(done yalnizca etki sonrasi)",
+      "status": "done",
+      "test": "tests/test_orchestrator_protocol.py 4/4 + backend 5/5 PASS",
+      "anayasa": "6"
+    },
+    {
+      "id": "ORK-3",
+      "title": "Outbox publisher + catch-up worker",
+      "status": "done",
+      "test": "tests/test_orchestrator_outbox.py 3/3 PASS",
+      "anayasa": "2.3"
+    },
+    {
+      "id": "ORK-4",
+      "title": "Flutter istemci iskeleti (Windows + Android tek kod)",
+      "status": "done",
+      "test": "flutter test 3/3 + analyze temiz + Windows/APK release basarili",
+      "artifacts": [
+        "Windows/Flutter/",
+        "Android/Flutter/HSC_Borsa_Analiz_Flutter.apk"
+      ],
+      "anayasa": "2.4"
+    },
+    {
+      "id": "ORK-5",
+      "title": "Binance TR API weight/rate-limit budget (X-MBX-USED-WEIGHT %80 yavaslat, %90 durdur)",
+      "status": "done",
+      "test": "tests/test_orchestrator_rate_limit.py 2/2 PASS",
+      "anayasa": "3"
+    },
+    {
+      "id": "ORK-6",
+      "title": "Gerçek Redis/TimescaleDB Docker Compose entegrasyon testi (Google AI Mode 1. oncelik)",
+      "status": "done",
+      "test": "HSC_REAL_INTEGRATION=1 -> 2/2 PASS",
+      "ports": {
+        "postgres": 5433,
+        "redis": 6380
+      },
+      "anayasa": "2.2 / 4.2"
+    },
+    {
+      "id": "ORK-7",
+      "title": "Flutter Windows + Android gerçek WS çift cihaz testi (Meta ::DENETIM1)",
+      "status": "done",
+      "test": "/state connected masaustu:1 mobil:1 + canli broadcast/ack done PASS",
+      "detail": "INTERNET izni eklendi; dart-define HSC_DEVICE/HSC_WS_HOST",
+      "anayasa": "2.3 / 6"
+    },
+    {
+      "id": "ORK-8",
+      "title": "Guven gosterimi + gercek kopma + fan-out (Meta ::UX1/UX2 + Google)",
+      "status": "done",
+      "test": "trust_display 3/3 + Flutter 6/6 + gercek kopma 1/1 + fan-out 6/6",
+      "anayasa": "UX / 2.3"
+    },
+    {
+      "id": "ORK-9",
+      "title": "7 gun izleme modu",
+      "status": "removed_by_user",
+      "note": "2026-11-25 kullanici talimatiyla kaldirildi; gelistirme kesintisiz"
+    },
+    {
+      "id": "ORK-10",
+      "title": "Outbox + TimescaleDB gercek same-transaction testi (Meta ::DEV1)",
+      "status": "done",
+      "test": "4/4 simulasyon + 3/3 gercek DB PASS",
+      "anayasa": "2.3"
+    },
+    {
+      "id": "ORK-11",
+      "title": "Kalic cihaz kimligi + hedef gostergesi + confirmed{seq,at} (Meta ::DEV3 + Gemini)",
+      "status": "done",
+      "test": "11/11 + Flutter 6/6",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-12",
+      "title": "Kullaniciya canli OpenCode aktivite ibaresi (CALISIYOR/BEKLİYOR)",
+      "status": "done",
+      "test": "2/2 + AppTest gorunur",
+      "anayasa": "UX"
+    },
+    {
+      "id": "ORK-13",
+      "title": "Offline komut kuyrugu + /sync gap-recovery (Meta ::DEV4 + Gemini)",
+      "status": "done",
+      "test": "8/8 backend + 8/8 Flutter + 999/14-14",
+      "anayasa": "2.3 / SSOT"
+    },
+    {
+      "id": "ORK-14",
+      "title": "NO-GO negatif guvenlik + catch-up soak (Meta ::DEV5)",
+      "status": "done",
+      "test": "4/4 PASS",
+      "anayasa": "7 / SSOT"
+    },
+    {
+      "id": "ORK-15",
+      "title": "WS gecikme butcesi /metrics p95 <500ms + Flutter gostergesi (Meta ::DEV6)",
+      "status": "done",
+      "test": "2/2 + 1005/14-14",
+      "anayasa": "8"
+    },
+    {
+      "id": "ORK-16",
+      "title": "Backtest skor karti: HODL benchmark + onceki run (Meta ::DEV7 + Gemini)",
+      "status": "done",
+      "test": "2/2 + AppTest 0 hata + 1007/14-14",
+      "anayasa": "UX / SSOT"
+    },
+    {
+      "id": "ORK-17",
+      "title": "Empty/loading/error/retry UX durumlari (Meta ::DEV8)",
+      "status": "done",
+      "test": "2/2 + 8/8 Flutter + 1009/14-14",
+      "anayasa": "UX"
+    },
+    {
+      "id": "ORK-18",
+      "title": "Bayat komut TTL + replay guard (Meta ::DEV9 + Gemini)",
+      "status": "done",
+      "test": "5/5 + 9/9 Flutter + 1017/14-14; ilk verify 13/14 (global tracker), izolasyon ile düzeltildi",
+      "anayasa": "2.3 / SSOT"
+    },
+    {
+      "id": "ORK-19",
+      "title": "Karar denetim izi /decisions + Flutter panel (Meta ::DEV10 + Gemini)",
+      "status": "done",
+      "test": "16/16 + 10/10 Flutter + AppTest 0 hata + 1017/14-14",
+      "anayasa": "UX / SSOT"
+    },
+    {
+      "id": "ORK-20",
+      "title": "Tek sayfa saglik/komit paneli + siralı NO-GO nedenleri (Meta ::DEV11 + Gemini)",
+      "status": "done",
+      "test": "11/11 + 11/11 Flutter + AppTest 0 hata + 1020/14-14",
+      "anayasa": "UX / SSOT"
+    },
+    {
+      "id": "ORK-21",
+      "title": "Uctan uca iki cihaz hata zinciri testi (Meta ::DEV12 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 12/12 Flutter + 1022/14-14",
+      "anayasa": "2.3 / SSOT"
+    },
+    {
+      "id": "ORK-22",
+      "title": "Run gecmisi grafigi /history + Windows/Flutter grafik (Meta ::DEV13 + Gemini)",
+      "status": "done",
+      "test": "5/5 + 13/13 Flutter + AppTest 0 hata + 1024/14-14",
+      "anayasa": "UX / SSOT"
+    },
+    {
+      "id": "ORK-23",
+      "title": "Akıllı parametre öneri motoru /suggestions (Meta ::DEV14)",
+      "status": "done",
+      "test": "3/3 + 14/14 Flutter + AppTest 0 hata + 1027/14-14; AST: apply YOK",
+      "anayasa": "UX / SSOT"
+    },
+    {
+      "id": "ORK-24",
+      "title": "Kurulum dogrulama rehberi + smoke_release.py (Meta ::DEV15 + Gemini)",
+      "status": "done",
+      "test": "4/4 + gercek smoke PASS + 1031/14-14",
+      "anayasa": "SSOT / dagitim"
+    },
+    {
+      "id": "ORK-25",
+      "title": "Uygulama içi değişim bildirimi /changes (Meta ::DEV16 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 15/15 Flutter + AppTest 0 hata + 1033/14-14",
+      "anayasa": "UX / SSOT"
+    },
+    {
+      "id": "ORK-26",
+      "title": "Çoklu sembol paper portföy /portfolio (Meta ::DEV17)",
+      "status": "done",
+      "test": "3/3 + 16/16 Flutter + AppTest 0 hata + 1036/14-14",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-27",
+      "title": "Salt okunur CSV/JSON dışa aktarma /export (Meta ::DEV18 + Gemini)",
+      "status": "done",
+      "test": "4/4 + 17/17 Flutter + AppTest 0 hata + 1040/14-14",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-28",
+      "title": "Gerçek BTC+ETH verisi ile portföy yenileme (Meta ::DEV19)",
+      "status": "done",
+      "test": "3/3 + 17/17 Flutter + AppTest 0 hata + 1043/14-14",
+      "anayasa": "SSOT"
+    },
+    {
+      "id": "ORK-29",
+      "title": "Self-healing hata kurtarma /health/resilient + WS jitter backoff (Meta ::DEV20 + Gemini)",
+      "status": "done",
+      "test": "4/4 + 17/17 Flutter + 1047/14-14",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-30",
+      "title": "Portföy risk metrikleri /risk (Meta ::DEV21 + Gemini)",
+      "status": "done",
+      "test": "3/3 + 18/18 Flutter + AppTest 0 hata + 1050/14-14",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-31",
+      "title": "Otomatik haftalık özet /weekly (Meta ::DEV22 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 19/19 Flutter + AppTest 0 hata + 1052/14-14",
+      "anayasa": "UX / SSOT"
+    },
+    {
+      "id": "ORK-32",
+      "title": "Parametre sürümleme + roll-back /params (Meta ::DEV23 + Gemini)",
+      "status": "done",
+      "test": "4/4 + 20/20 Flutter + AppTest 0 hata + 1056/14-14",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-33",
+      "title": "Performans regresyon alarmı /regressions (Meta ::DEV24 + Gemini)",
+      "status": "done",
+      "test": "3/3 + 21/21 Flutter + AppTest 0 hata + 1059/14-14",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-34",
+      "title": "Kapsamlı performans profili /perf (Meta ::DEV25 + Gemini)",
+      "status": "done",
+      "test": "3/3 + 22/22 Flutter + AppTest 0 hata + 1062/14-14",
+      "anayasa": "UX / izlenebilirlik"
+    },
+    {
+      "id": "ORK-35",
+      "title": "İkinci fiyat kaynağı çapraz doğrulama /price/check (Meta ::DEV26 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 23/23 Flutter + AppTest 0 hata + 1064/14-14",
+      "anayasa": "SSOT / veri kalitesi"
+    },
+    {
+      "id": "ORK-36",
+      "title": "Veri tazeliği alarmı /freshness (Meta ::DEV27 + Gemini)",
+      "status": "done",
+      "test": "3/3 + 24/24 Flutter + AppTest 0 hata + 1067/14-14",
+      "anayasa": "SSOT / veri kalitesi"
+    },
+    {
+      "id": "ORK-37",
+      "title": "Strateji karar defteri /journal (Meta ::DEV28 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 25/25 Flutter + AppTest 0 hata + 1069/14-14",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-38",
+      "title": "Salt okunur denetim raporu /report (Meta ::DEV29 + Gemini)",
+      "status": "done",
+      "test": "3/3 + 26/26 Flutter + AppTest 0 hata + 1072/14-14",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-39",
+      "title": "Çoklu zaman aralığı analizi /timeframes (Meta ::DEV30 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 27/27 Flutter + AppTest 0 hata + 1074/14-14",
+      "anayasa": "SSOT / analiz"
+    },
+    {
+      "id": "ORK-40",
+      "title": "Öneri motoru v2 /suggestions/v2 (Meta ::DEV31 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 28/28 Flutter + AppTest 0 hata + 1076/14-14",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-41",
+      "title": "Doğrulama hızlandırma pytest-xdist (Meta ::DEV32 + Gemini)",
+      "status": "done",
+      "test": "3/3 + 1079/14-14; verify 118.85 sn",
+      "anayasa": "CI / verimlilik"
+    },
+    {
+      "id": "ORK-42",
+      "title": "Mobil kurulum + çalışma anı PC IP ayarı + kullanım kılavuzu (Meta ::DEV33 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 29/29 Flutter + 1081/14-14",
+      "anayasa": "UX / dağıtım"
+    },
+    {
+      "id": "ORK-43",
+      "title": "İlk açılış 3 adımlı sihirbaz (Meta ::DEV34 + Gemini)",
+      "status": "done",
+      "test": "1/1 + 30/30 Flutter + 1081/14-14",
+      "anayasa": "UX / güvenlik"
+    },
+    {
+      "id": "ORK-44",
+      "title": "Telefon kurulum kodu /setup-code (Meta ::DEV35 + Gemini)",
+      "status": "done",
+      "test": "3/3 + 31/31 Flutter + 1084/14-14",
+      "anayasa": "UX / dağıtım"
+    },
+    {
+      "id": "ORK-45",
+      "title": "NO-GO + son NET özet rozeti (Meta ::DEV36 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 33/33 Flutter + 1084/14-14",
+      "anayasa": "UX / güvenlik"
+    },
+    {
+      "id": "ORK-46",
+      "title": "Uygulama içi Türkçe yardım sayfası (Meta ::DEV37 + Gemini)",
+      "status": "done",
+      "test": "1/1 + 34/34 Flutter + 1084/14-14",
+      "anayasa": "UX / eğitim"
+    },
+    {
+      "id": "ORK-47",
+      "title": "Mobil hızlı eylemler / quick actions (Meta ::DEV38 + Gemini)",
+      "status": "done",
+      "test": "1/1 + 35/35 Flutter + 1084/14-14",
+      "anayasa": "UX / güvenlik"
+    },
+    {
+      "id": "ORK-48",
+      "title": "Denetim raporunu panoya kopyala /report/text (Meta ::DEV39 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 36/36 Flutter + 1086/14-14",
+      "anayasa": "UX / denetim"
+    },
+    {
+      "id": "ORK-49",
+      "title": "Append-only defter arşivleme + SHA256 zinciri (Meta ::DEV40 + Gemini)",
+      "status": "done",
+      "test": "5/5 PASS + 1088/14-14",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-50",
+      "title": "Tek sayfa sistem özeti /overview (Meta ::DEV41 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 37/37 Flutter + 1090/14-14",
+      "anayasa": "UX / SSOT"
+    },
+    {
+      "id": "ORK-51",
+      "title": "Günün özeti kartı /digest (Meta ::DEV42 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 38/38 Flutter + 1092/14-14",
+      "anayasa": "UX / SSOT"
+    },
+    {
+      "id": "ORK-52",
+      "title": "GO açık hesap raporu /go-gap (Meta ::DEV43 + Gemini)",
+      "status": "done",
+      "test": "2/2 + 39/39 Flutter + 1094/14-14",
+      "anayasa": "SSOT / kanıt"
+    },
+    {
+      "id": "ORK-53",
+      "title": "Kağıt üstü deney planı /experiment-plan (Meta ::DEV44 + Gemini)",
+      "status": "done",
+      "test": "5/5 + 40/40 Flutter + 1099/14-14",
+      "anayasa": "SSOT / kanıt"
+    },
+    {
+      "id": "ORK-54",
+      "title": "Deney kayıt defteri /experiment-log (Meta ::DEV45 + Gemini)",
+      "status": "done",
+      "test": "4/4 + 41/41 Flutter + 1103/14-14",
+      "anayasa": "SSOT / kanıt"
+    },
+    {
+      "id": "ORK-55",
+      "title": "Güvenli kurulum köprüsü /install (Meta ::DEV47 + Gemini)",
+      "status": "done",
+      "test": "4/4 + 43/43 Flutter + 1107/14-14",
+      "anayasa": "UX / dağıtım"
+    },
+    {
+      "id": "ORK-56",
+      "title": "Kanıt defteri ↔ GO açık hesap entegrasyonu (Meta ::DEV48 + Gemini)",
+      "status": "done",
+      "test": "3/3 + 43/43 Flutter + 1108/14-14",
+      "anayasa": "SSOT / kanıt"
+    },
+    {
+      "id": "ORK-57",
+      "title": "Kurulum köprüsü durum takibi /install/status (Meta ::DEV49)",
+      "status": "done",
+      "test": "2/2 + 44/44 Flutter + 1109/14-14",
+      "anayasa": "UX / dağıtım"
+    },
+    {
+      "id": "ORK-58",
+      "title": "Gerçek QR görseli /ui/qr_display (Meta ::DEV50 + Gemini)",
+      "status": "done",
+      "test": "3/3 + AppTest 0 hata + 1112/14-14",
+      "anayasa": "UX / dağıtım"
+    },
+    {
+      "id": "ORK-59",
+      "title": "Kanıt formu akıllı doldurma /evidence/suggest (Meta ::DEV51)",
+      "status": "done",
+      "test": "3/3 + 46/46 Flutter + 1115/14-14",
+      "anayasa": "UX / kanıt"
+    },
+    {
+      "id": "ORK-60",
+      "title": "İlk kağıt üstü deneme yapılandırması /experiment-config (Meta ::DEV52 + Gemini)",
+      "status": "done",
+      "test": "4/4 + AppTest 0 hata + 1119/14-14",
+      "anayasa": "SSOT / kanıt"
+    },
+    {
+      "id": "ORK-61",
+      "title": "Arayüz dosya adı temizliği /ui/user_labels (Meta ::DEV53 + Gemini)",
+      "status": "done",
+      "test": "4/4 + 7 sayfa AppTest 0 sızıntı + 1123/14-14",
+      "anayasa": "UX / gizlilik"
+    },
+    {
+      "id": "ORK-62",
+      "title": "Denetim kanıtları DEV44-53 /report/modules (Meta ::DEV54 + Gemini)",
+      "status": "done",
+      "test": "3/3 + AppTest 0 hata + 1126/14-14",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-63",
+      "title": "Mobil erişilebilirlik /core/accessibility_prefs (Meta ::DEV55)",
+      "status": "done",
+      "test": "49/49 Flutter + 1126/14-14",
+      "anayasa": "UX / erişilebilirlik"
+    },
+    {
+      "id": "ORK-64",
+      "title": "Tema tercihi /ui+core/theme_prefs (Meta ::DEV56)",
+      "status": "done",
+      "test": "2/2 + 50/50 Flutter + 1128/14-14",
+      "anayasa": "UX / görünüm"
+    },
+    {
+      "id": "ORK-65",
+      "title": "Performans bütçesi paneli /performance/panel (Meta ::DEV57)",
+      "status": "done",
+      "test": "2/2 + 52/52 Flutter + 1130/14-14",
+      "anayasa": "UX / ölçüm"
+    },
+    {
+      "id": "ORK-66",
+      "title": "Denetim raporu kopyalama güçlendirmesi (Meta ::DEV58 + Gemini)",
+      "status": "done",
+      "test": "5/5 PASS + 1130/14-14",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-67",
+      "title": "Hızlı eylem Semantics etiketleri (Meta ::DEV59 + Gemini)",
+      "status": "done",
+      "test": "53/53 Flutter + 1130/14-14",
+      "anayasa": "UX / erişilebilirlik"
+    },
+    {
+      "id": "ORK-68",
+      "title": "Sabit güvenlik banner'ı /core/safety_banner (Meta ::DEV60 + Gemini)",
+      "status": "done",
+      "test": "55/55 Flutter + 1130/14-14",
+      "anayasa": "UX / güvenlik"
+    },
+    {
+      "id": "ORK-69",
+      "title": "Kanıt zinciri doğrulama /evidence-chain (Meta ::DEV61 + Gemini)",
+      "status": "done",
+      "test": "4/4 + AppTest 0 hata + 1134/14-14",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-70",
+      "title": "Kanıt arşivi + SHA256 manifest /evidence-archive (Meta ::DEV62 + Gemini)",
+      "status": "done",
+      "test": "3/3 + AppTest 0 hata + 1137/14-14",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-71",
+      "title": "Tam kullanıcı+uzman QA taraması (Meta ::DEV63 + Gemini)",
+      "status": "done",
+      "test": "28 sayfa/0 hata + 46 endpoint/0 hata + 55/55 Flutter + 1140/14-14",
+      "anayasa": "SSOT / kalite"
+    },
+    {
+      "id": "ORK-72",
+      "title": "Windows genelinde güvenlik şeridi /ui/windows_safety (Meta ::DEV64 + Gemini)",
+      "status": "done",
+      "test": "28/28 sayfa NO-GO + QA 0 hata + 1143/14-14",
+      "anayasa": "UX / güvenlik"
+    },
+    {
+      "id": "ORK-73",
+      "title": "Mobil kopma rehberi /core/disconnect_guide (Meta ::DEV65 + Gemini)",
+      "status": "done",
+      "test": "57/57 Flutter + 1143/14-14",
+      "anayasa": "UX / dayanıklılık"
+    },
+    {
+      "id": "ORK-74",
+      "title": "Mobil yardım kısayolları /core/help_content (Meta ::DEV66)",
+      "status": "done",
+      "test": "58/58 Flutter + 1143/14-14",
+      "anayasa": "UX / eğitim"
+    },
+    {
+      "id": "ORK-75",
+      "title": "48dp dokunma hedefi + Semantics /core/touch_targets (Meta ::DEV67)",
+      "status": "done",
+      "test": "61/61 Flutter + 1143/14-14",
+      "anayasa": "UX / erişilebilirlik"
+    },
+    {
+      "id": "ORK-76",
+      "title": "Canlı aktivite rozeti /core/activity_badge (Meta ::DEV68 + Gemini)",
+      "status": "done",
+      "test": "63/63 Flutter + 1143/14-14",
+      "anayasa": "UX / durum"
+    },
+    {
+      "id": "ORK-77",
+      "title": "Endpoint güvenlik sözleşmesi testi (Meta ::DEV69 + Gemini)",
+      "status": "done",
+      "test": "2/2 PASS + 1145/14-14",
+      "anayasa": "SSOT / güvenlik"
+    },
+    {
+      "id": "ORK-78",
+      "title": "Mobil NO-GO rozeti + güvenlik /core/activity_badge (Meta ::DEV70 + Gemini)",
+      "status": "done",
+      "test": "64/64 Flutter + 1145/14-14",
+      "anayasa": "UX / güvenlik"
+    },
+    {
+      "id": "ORK-79",
+      "title": "Çapraz platform uyum denetimi (Meta ::DEV71)",
+      "status": "done",
+      "test": "3/3 PASS + 1148/14-14",
+      "anayasa": "SSOT / uyum"
+    },
+    {
+      "id": "ORK-80",
+      "title": "Ana girişte mobil kurulum paneli (kullanıcı talebi ::DEV72)",
+      "status": "done",
+      "test": "5/5 PASS + 1150/14-14",
+      "anayasa": "UX / dağıtım"
+    },
+    {
+      "id": "ORK-81",
+      "title": "Bot emir sızıntısı denetimi /bot/audit (Meta ::DEV73)",
+      "status": "done",
+      "test": "2/2 PASS",
+      "anayasa": "SSOT / güvenlik"
+    },
+    {
+      "id": "ORK-82",
+      "title": "Dünya borsaları /global/markets + EXE giriş düzeltmesi (Meta ::DEV74)",
+      "status": "done",
+      "test": "4/4 + 66/66 Flutter + 1156/14-14",
+      "anayasa": "SSOT / pazar"
+    },
+    {
+      "id": "ORK-83",
+      "title": "Telefona kurulum sihirbazı: okunabilir SMS, 4 adım, QR, durum (Meta ::DEV75)",
+      "status": "done",
+      "test": "13/13 hedef test, #25 düzeltmesi",
+      "anayasa": "UX / dağıtım"
+    },
+    {
+      "id": "ORK-84",
+      "title": "Gerçek Bağlantıyı kopyala düğmesi ui/clipboard.py (Google AI Mode ::DEV76)",
+      "status": "done",
+      "test": "15/15 hedef test, #26 düzeltmesi",
+      "anayasa": "UX / dağıtım"
+    },
+    {
+      "id": "ORK-85",
+      "title": "Android kurulum rehberi paritesi install_wizard.dart (Gemini ::DEV77)",
+      "status": "done",
+      "test": "69/69 Flutter + 1166/14-14",
+      "anayasa": "SSOT / çapraz platform"
+    },
+    {
+      "id": "ORK-86",
+      "title": "GO/live/armed uç nokta sözleşmesi (Meta + Gemini ::DEV79)",
+      "status": "done",
+      "test": "4/4 PASS, 49 GET + 9 POST",
+      "anayasa": "SSOT / güvenlik"
+    },
+    {
+      "id": "ORK-87",
+      "title": "Kapsamlı hata taraması: eval ve bildirim neden kodu (Meta + Gemini ::DEV79)",
+      "status": "done",
+      "test": "10/10 hedef + 1176/5 skipped",
+      "anayasa": "SSOT / kalite"
+    },
+    {
+      "id": "ORK-88",
+      "title": "Her işlem için 4 alanlı geri bildirim /action/feedback (Meta + Gemini ::DEV80)",
+      "status": "done",
+      "test": "17/17 hedef + 72/72 Flutter",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-89",
+      "title": "Zaman dilimi tazeliği + üstel geri çekilme (Meta + Gemini ::DEV81)",
+      "status": "done",
+      "test": "13/13 hedef + 74/74 Flutter",
+      "anayasa": "SSOT / veri"
+    },
+    {
+      "id": "ORK-90",
+      "title": "Dünya borsası sembol temizliği /global/validate (Meta + Gemini ::DEV82)",
+      "status": "done",
+      "test": "19/19 hedef + 74/74 Flutter",
+      "anayasa": "SSOT / pazar"
+    },
+    {
+      "id": "ORK-91",
+      "title": "Güvenlik şeridi sadece ana sayfada (kullanıcı talebi ::DEV83)",
+      "status": "done",
+      "test": "16/16 hedef",
+      "anayasa": "UX / görsel"
+    },
+    {
+      "id": "ORK-92",
+      "title": "F5 sonrası oturum ve sayfa korunur (kullanıcı talebi ::DEV84)",
+      "status": "done",
+      "test": "10/10 hedef + canlı F5",
+      "anayasa": "UX / oturum"
+    },
+    {
+      "id": "ORK-93",
+      "title": "Ana betik sızıntısı: şerit/panel yalnızca ana sayfa (kullanıcı talebi ::DEV85)",
+      "status": "done",
+      "test": "12/12 hedef + canlı + 1194/14-14",
+      "anayasa": "UX / gezinme"
+    },
+    {
+      "id": "ORK-94",
+      "title": "Çift onaylı emir kapısı derin denetimi /gate/status (Meta + Gemini ::DEV86)",
+      "status": "done",
+      "test": "15/15 hedef + 1203/14-14, Gemini RED sonrası ONAY",
+      "anayasa": "SSOT / güvenlik"
+    },
+    {
+      "id": "ORK-95",
+      "title": "Bot sağlamlığı: fail-closed frenler + zamanlayıcı retry (::DEV87)",
+      "status": "done",
+      "test": "25/25 ilgili + 1211/14-14",
+      "anayasa": "SSOT / güvenlik"
+    },
+    {
+      "id": "ORK-96",
+      "title": "Telefon kurulum köprüsü +90 545 805 46 12 (kullanıcı talebi)",
+      "status": "done",
+      "test": "60 dk tek kullanımlık, PC testi PASS",
+      "anayasa": "dağıtım"
+    },
+    {
+      "id": "ORK-97",
+      "title": "Yönetici denetim paneli /app_pages/admin.py (kullanıcı talebi ::DEV88)",
+      "status": "done",
+      "test": "6/6 hedef + 1217/14-14",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-98",
+      "title": "Kilit alarm/log + dağıtım kontrol listesi (Gemini ::DEV89)",
+      "status": "done",
+      "test": "14/14 hedef, checklist 7/7, 1225/14-14",
+      "anayasa": "SSOT / güvenlik"
+    },
+    {
+      "id": "ORK-99",
+      "title": "Pratik telefon APK indirme: POST form + Range (Meta + Gemini ::DEV90)",
+      "status": "done",
+      "test": "18/18 ilgili + 74/74 Flutter + 1228/14-14",
+      "anayasa": "dağıtım"
+    },
+    {
+      "id": "ORK-100",
+      "title": "Android bağlantı testi düğmesi kilitlenmesi (kullanıcı ekranı ::DEV91)",
+      "status": "done",
+      "test": "76/76 Flutter, yeni APK",
+      "anayasa": "UX / ağ"
+    },
+    {
+      "id": "ORK-101",
+      "title": "Hazır APK: gömülü PC adresi + sihirbaz atlama (kullanıcı talebi ::DEV92)",
+      "status": "done",
+      "test": "77/77 Flutter, hazır APK 51.600.446 byte",
+      "anayasa": "dağıtım"
+    },
+    {
+      "id": "ORK-102",
+      "title": "Android↔Windows birebir parite + kullanıcı girişi (kullanıcı talebi ::DEV93/94)",
+      "status": "done",
+      "test": "80/80 Flutter + 1232/14-14, Gemini ONAY",
+      "anayasa": "SSOT / parite"
+    },
+    {
+      "id": "ORK-103",
+      "title": "Mobil düzen: üst üste binen sayfa düzeltmesi (kullanıcı talebi ::DEV95)",
+      "status": "done",
+      "test": "7/7 + 80/80 Flutter + 1235/14-14",
+      "anayasa": "UX / mobil"
+    },
+    {
+      "id": "ORK-104",
+      "title": "Kullanıcı gibi canlı test + bulunan 3 açık (kullanıcı talebi ::DEV96)",
+      "status": "done",
+      "test": "PC 29/29 + mobil 8/8 + 1236/14-14",
+      "anayasa": "SSOT / QA"
+    },
+    {
+      "id": "ORK-105",
+      "title": "Mobil alt gezinme + senkron izleme listesi/fiyat alarmı (araştırma ::DEV97/98)",
+      "status": "done",
+      "test": "3/3 + 7/7 + 1240/14-14, Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-106",
+      "title": "Karar eğitim kartları (araştırma ::DEV99)",
+      "status": "done",
+      "test": "2/2 + 1242/14-14, Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-107",
+      "title": "Mobil erişilebilirlik: yazı ölçeği + kontrast (araştırma ::DEV100)",
+      "status": "done",
+      "test": "3/3 + canlı DOM + 1242/14-14, Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-108",
+      "title": "Lighthouse görsel/erişilebilirlik denetimi (#50)",
+      "status": "done",
+      "test": "12/12 + Lighthouse 1.00/1.00 + 1243/14-14",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-109",
+      "title": "İzleme listesi/alarm yönetimi (DEV102)",
+      "status": "done",
+      "test": "6/6 + canlı endpoint + 1245/14-14",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-110",
+      "title": "Alarm tetiklenince çapraz cihaz bildirimi + geçmiş/CSV (DEV103/104)",
+      "status": "done",
+      "test": "2/2 + 8/8 + 1249/14-14, Gemini ONAY",
+      "anayasa": "SSOT / iletişim"
+    },
+    {
+      "id": "ORK-111",
+      "title": "Alarm değerlendirmesi genel 60s zamanlayıcıya taşındı (DEV105)",
+      "status": "done",
+      "test": "12/12 + canlı sayfa 0 hata + 1249/14-14, Gemini ONAY",
+      "anayasa": "SSOT / izlenebilirlik"
+    },
+    {
+      "id": "ORK-112",
+      "title": "Çok sembollü alarm fiyatı + 429 cooldown (DEV106)",
+      "status": "done",
+      "test": "15/15 + canlı sayfa 0 hata + 1254/14-14, Gemini ONAY",
+      "anayasa": "SSOT / veri kalitesi"
+    },
+    {
+      "id": "ORK-113",
+      "title": "alert_notify kuyruk whitelist + bayat bildirim TTL (DEV107)",
+      "status": "done",
+      "test": "26/26 + canlı uçtan uca + 1257/14-14, Gemini ONAY",
+      "anayasa": "SSOT / iletişim"
+    },
+    {
+      "id": "ORK-114",
+      "title": "Bildirim teslimi tüm sayfalarda (DEV108)",
+      "status": "done",
+      "test": "5/5 + canlı #25 done + 1259/14-14, Gemini ONAY",
+      "anayasa": "SSOT / iletişim"
+    },
+    {
+      "id": "ORK-115",
+      "title": "Sembol türüne göre fiyat kaynağı (DEV109)",
+      "status": "done",
+      "test": "6/6 + canlı THYAO.IS/AAPL + 1260/14-14, Gemini ONAY",
+      "anayasa": "SSOT / veri kalitesi"
+    },
+    {
+      "id": "ORK-116",
+      "title": "Ayna kuyruğunda kullanıcı izolasyonu (DEV110)",
+      "status": "done",
+      "test": "29/29 + canlı çapraz oturum RED + 1261/14-14, Gemini ONAY",
+      "anayasa": "SSOT / güvenlik"
+    },
+    {
+      "id": "ORK-117",
+      "title": "Alarm sağlık durumu (DEV111)",
+      "status": "done",
+      "test": "7/7 + canlı ana panel mesajı + 14/14 (yeniden), Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-118",
+      "title": "Sade Türkçe alarm metinleri (DEV112)",
+      "status": "done",
+      "test": "3/3 + canlı sade metin + 1265/14-14, Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-119",
+      "title": "Denetim paketi kanıt bütünlüğü (DEV113)",
+      "status": "done",
+      "test": "2/2 + 21 dosya paketlendi, Gemini ONAY",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-120",
+      "title": "Tam QA yeniden taraması (DEV114)",
+      "status": "done",
+      "test": "30 sayfa / 0 hata · 60 endpoint / 0 hata",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-121",
+      "title": "Doğrulama ön hazırlığı (DEV115)",
+      "status": "done",
+      "test": "2/2 + canlı kapat→başlat→health 200 + 1270/14-14, Gemini ONAY",
+      "anayasa": "SSOT / güvenilirlik"
+    },
+    {
+      "id": "ORK-122",
+      "title": "EXE gömülü kaynak kanıtı (DEV116)",
+      "status": "done",
+      "test": "1/1 + bayt bayt eşitlik + 1270/14-14, Gemini ONAY",
+      "anayasa": "SSOT / dağıtım"
+    },
+    {
+      "id": "ORK-123",
+      "title": "Her sayfada NO-GO güvencesi (DEV117)",
+      "status": "done",
+      "test": "1/1 + canlı piyasa/ayarlar + 1271/14-14, Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-124",
+      "title": "Alarm giriş doğrulaması (DEV118)",
+      "status": "done",
+      "test": "10/10 + AppTest tıklama kanıtı + 1273/14-14, Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-125",
+      "title": "QA ana betik kapsamı (DEV119)",
+      "status": "done",
+      "test": "1/1 + QA yeniden tarama, Gemini ONAY",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-126",
+      "title": "Ana Panel alarm özeti (DEV120)",
+      "status": "done",
+      "test": "7/7 + AppTest 3 metrik, Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-127",
+      "title": "Mobil alarm özeti responsif (DEV121)",
+      "status": "done",
+      "test": "8/8 + mobil AppTest, Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-128",
+      "title": "Yeni varlık ekleme arayüzü (DEV122)",
+      "status": "done",
+      "test": "2/2 + AppTest ekleme/red, Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-129",
+      "title": "API alarm doğrulama tutarlılığı (DEV123)",
+      "status": "done",
+      "test": "11/11 + canlı HTTP RED, Gemini ONAY",
+      "anayasa": "SSOT / güvenlik"
+    },
+    {
+      "id": "ORK-130",
+      "title": "Denetim paketi 30 kanıt dosyası (DEV124)",
+      "status": "done",
+      "test": "2/2 + 30 dosya, Gemini ONAY",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-131",
+      "title": "Alarm eşiği güncelleme (DEV125)",
+      "status": "done",
+      "test": "12/12 + AppTest güncelleme, Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-132",
+      "title": "Tetikleyen fiyat kanıtı (DEV126)",
+      "status": "done",
+      "test": "12/12 + CSV kanıtı, Gemini ONAY",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-133",
+      "title": "Bildirimde gerçekleşen fiyat (DEV127)",
+      "status": "done",
+      "test": "3/3 + Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-134",
+      "title": "Benzersiz alarm ID (DEV128)",
+      "status": "done",
+      "test": "13/13 + Gemini ONAY",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-135",
+      "title": "Geçmiş tablosunda fiyat kanıtı (DEV129)",
+      "status": "done",
+      "test": "3/3 + Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-136",
+      "title": "CSV Türkçe başlıklar + BOM (DEV130/131)",
+      "status": "done",
+      "test": "13/13 + Gemini ONAY",
+      "anayasa": "SSOT / UX"
+    },
+    {
+      "id": "ORK-137",
+      "title": "Eşzamanlı yazma kilidi (DEV132)",
+      "status": "done",
+      "test": "14/14 + 24 eşzamanlı yazma, Gemini ONAY",
+      "anayasa": "SSOT / güvenilirlik"
+    },
+    {
+      "id": "ORK-138",
+      "title": "Teslim öncesi bütünlük taraması (DEV133)",
+      "status": "done",
+      "test": "3/3 + JSON hatası yakalandı, Gemini ONAY",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-139",
+      "title": "Fiyat önbelleği (DEV135)",
+      "status": "done",
+      "test": "8/8 + Gemini ONAY",
+      "anayasa": "SSOT / performans"
+    },
+    {
+      "id": "ORK-140",
+      "title": "Alarm denetim kaydı (DEV136)",
+      "status": "done",
+      "test": "8/8 + Gemini ONAY",
+      "anayasa": "SSOT / denetim"
+    },
+    {
+      "id": "ORK-141",
+      "title": "Sağlık kontrolü yeniden deneme (DEV138)",
+      "status": "done",
+      "test": "2/2 + Gemini ONAY",
+      "anayasa": "SSOT / güvenilirlik"
+    },
+    {
+      "id": "ORK-142",
+      "title": "Önbellek anahtarı sembol kümesi (DEV139)",
+      "status": "done",
+      "test": "8/8 + Gemini ONAY",
+      "anayasa": "SSOT / performans"
+    },
+    {
+      "id": "ORK-143",
+      "title": "Sunucu tarafı alarm + Türkçe sayı (DEV141/142)",
+      "status": "done",
+      "test": "2/2 + 5/5 + canlı backend, Gemini ONAY",
+      "anayasa": "SSOT / güvenilirlik"
+    }
+  ],
+  "verification": {
+    "pytest": "AssertionError:  \nE         At index 18555 diff: \u001b[0m\u001b[33mb\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m\u001b[33mb\u001b[39;49;00m\u001b[33m'\u001b[39;49;00m\u001b[90m\u001b[39;49;00m != \u001b[0m\u001b[33mb\u001b[39;49;0",
+    "run_all": "70/70 test geçti",
+    "dogrula": "13/14",
+    "app_test_pages": 40,
+    "health": "200 ok",
+    "verify_seconds": 144.04,
+    "verify_budget_seconds": 300,
+    "performance_budget_records": 10,
+    "performance_budget_breaches": 0,
+    "replay_fingerprint": "4b7c6f9508f5",
+    "qa_pages": 41,
+    "qa_bad_pages": 0,
+    "qa_endpoints": 62,
+    "qa_bad_endpoints": 0
+  },
+  "artifacts": {
+    "package": "C:\\Users\\hakan\\Desktop\\HSC_APP_PAKETI",
+    "package_files": 22,
+    "package_bytes": 178623,
+    "apk": "HSC_Borsa_Analiz.apk",
+    "apk_sha256": "7D5737A024B6AA178FB68EEAF02C3BF3F52E8247B3BC8C551FE86134B8AA021B",
+    "exe_bytes": 108680551,
+    "installer": "HSC_Borsa_Analiz_Kurulum.exe"
+  },
+  "ai_bridge": {
+    "script": ".ai_orchestrator/ai_bridge.py",
+    "keys_available": false,
+    "status": "bekleniyor - .env icine GEMINI_API_KEY veya META_API_KEY girilmesi gerekiyor",
+    "fallback": "yerel testler ve otonom kural kontrolu devam eder"
+  },
+  "autonomy": {
+    "manual_approval_required": false,
+    "max_attempts_per_error": 2,
+    "on_second_failure": "HATA_VE_DENETIM_LOGU.md'ye kaydet, tamamen farkli yontem",
+    "after_each_change": "arka planda unit + simulasyon testi, PASS olmadan ilerleme yok"
+  }
+}

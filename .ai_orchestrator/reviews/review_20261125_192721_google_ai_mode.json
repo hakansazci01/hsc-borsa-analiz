@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T19:27:21",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: doğrulama hızlandırma mı, QR mı, sihirbaz mı, arşivleme mi?",
+  "response": "Google Gemini: Speeding up verification wins — at 94% of budget the next commit risks CI timeouts; zero runtime risk, compounding return. Careful isolation needed for parallel workers.",
+  "live_allowed": false
+}

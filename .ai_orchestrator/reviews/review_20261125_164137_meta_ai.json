@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T16:41:37",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: risk metrikleri mi, QR mı, sihirbaz mı, haftalık özet mi?",
+  "response": "Meta ::DEV21: EVET, ONAYLIYORUM — portföy risk metrikleri (maliyet sonrası NET serisinden max drawdown, yoğunlaşma, volatilite; salt okunur, Windows + Flutter). NET kâr tek başına riski göstermez; drawdown ve yoğunlaşma olmadan portföy kör kalır.",
+  "live_allowed": false
+}

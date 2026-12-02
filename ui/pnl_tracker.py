@@ -71,20 +71,34 @@ def record_mark(
         "sells": sells,
         "final": slot == "18:00",
     }
-    rows = [r for r in _load(username) if not (r.get("date") == day and r.get("slot") == slot)]
+    # Bugünün eski GAP işaretlerini tazele; diğer günlerin GAP'ları korunur.
+    rows = [r for r in _load(username)
+            if not (r.get("date") == day and (r.get("slot") == slot or r.get("gap")))]
     rows.append(record)
 
-    # Kaçırılan 15 dk dilimlerini geriye dönük doldur (uygulama kapalı kalmış olabilir)
+    # Kaçırılan 15 dk dilimleri GERÇEK veri değildir: son kaydı kopyalayıp
+    # "backfill" olarak işaretlemek K/Z'yi uydurur. Yalnızca boşluk (gap)
+    # bırakılır; sayısal alanlar None olarak yazılır.
     if 10 <= moment.hour < 18 or (moment.hour == 18 and moment.minute == 0):
         existing = {r.get("slot") for r in rows if r.get("date") == day}
         for hour in range(10, 18):
             for minute in (0, 15, 30, 45):
                 candidate = f"{hour:02d}:{minute:02d}"
                 if candidate <= slot and candidate not in existing:
-                    filled = dict(record)
-                    filled["slot"] = candidate
-                    filled["backfill"] = True
-                    rows.append(filled)
+                    rows.append({
+                        "date": day,
+                        "slot": candidate,
+                        "time": None,
+                        "realized": None,
+                        "open": None,
+                        "net": None,
+                        "equity": None,
+                        "positions": None,
+                        "buys": 0,
+                        "sells": 0,
+                        "final": False,
+                        "gap": True,
+                    })
 
     rows = sorted(rows, key=lambda r: (r.get("date", ""), r.get("slot", "")))[-400:]
     auth.write_json(_path(username), rows)
@@ -111,8 +125,14 @@ def render_panel(username: str) -> None:
     if df.empty:
         st.caption("Bugün için 15 dakikalık kayıt yok. Seans içinde otomatik oluşur.")
         return
-    last = df.iloc[-1]
-    previous = df.iloc[-2] if len(df) > 1 else None
+    # GAP satırlarında gerçek değer yok — metrikler yalnızca gerçek kayıtlardan
+    # hesaplanır. Tablo/grafikte boşluklar görünür kalır (veri uydurulmaz).
+    real = df[df["Net K/Z"].notna()]
+    if real.empty:
+        st.caption("Bugün için gerçek 15 dakikalık kayıt yok.")
+        return
+    last = real.iloc[-1]
+    previous = real.iloc[-2] if len(real) > 1 else None
     slot_net = float(last["Net K/Z"]) - (
         float(previous["Net K/Z"]) if previous is not None else 0.0
     )

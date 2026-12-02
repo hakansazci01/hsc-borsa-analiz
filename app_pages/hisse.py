@@ -12,6 +12,7 @@ from ui.finnhub import is_us_symbol, us_news, us_quote
 from ui.help_texts import h
 
 
+
 settings = st.session_state.settings
 args = analysis_args(settings)
 profile = settings["profile"]

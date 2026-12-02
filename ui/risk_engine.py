@@ -20,6 +20,8 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from borsa_bot.config import Config
+
 from ui.live_data import normalize_symbol
 
 
@@ -171,23 +173,126 @@ def adjust_decision_for_regime(decision: dict[str, Any], regime: dict[str, Any])
     }
 
 
+def _effective_risk(risk: dict[str, Any] | None) -> dict[str, Any]:
+    """config.yaml `risk` değerlerini çağıranın değerleriyle birleştirir."""
+    try:
+        base = dict(Config().get("risk", default={}) or {})
+    except Exception:
+        base = {}
+    base.update(risk or {})
+    return base
+
+
+def round_trip_cost(risk: dict[str, Any] | None) -> float:
+    """Komisyon (2×) + kayma (2×) + spread (1× tam) — backtest ile birebir.
+
+    ``borsa_bot/backtest.py`` girişte ``slippage + half_spread``, çıkışta
+    ``slippage + half_spread`` düşer; dolayısıyla kayma İKİ kez sayılır.
+    Eski formül (2c + 1s + spread) tur başına 10 bp eksik hesaplıyordu.
+    """
+    risk = _effective_risk(risk)
+    commission = abs(float(risk.get("commission_pct", 0.0015)))
+    slippage = abs(float(risk.get("slippage_pct", 0.0010)))
+    spread = abs(float(risk.get("spread_pct", 0.0010)))
+    return 2 * commission + 2 * slippage + spread
+
+
+def net_trade_returns(bt: dict[str, Any], risk: dict[str, Any] | None = None) -> np.ndarray:
+    """EXIT işlemlerinin NET getirilerini (maliyetler düşülmüş) döndürür.
+
+    Gerçek net alan varsa (`net_pnl_pct` / `net_pnl`) o kullanılır; yoksa BRÜT
+    `pnl_pct` üzerinden config maliyeti düşülür. `costs_included` bayrağı varsa
+    çift düşüm yapılmaz. Asla brüt getiri karar girdisi olmaz.
+    """
+    cost = round_trip_cost(risk)
+    capital = float((risk or {}).get("initial_capital", 100000) or 100000)
+    costs_included = bool((bt or {}).get("costs_included", False))
+    out: list[float] = []
+    for t in (bt or {}).get("trades", []):
+        if not str(t.get("type", "")).startswith("EXIT"):
+            continue
+        if "net_pnl_pct" in t:
+            r = float(t["net_pnl_pct"]) / 100
+        elif "net_pnl" in t and capital > 0:
+            r = float(t["net_pnl"]) / capital
+        elif "pnl_pct" in t:
+            r = float(t["pnl_pct"]) / 100
+            if not (costs_included or t.get("costs_included")):
+                r -= cost
+        else:
+            continue
+        if np.isfinite(r):
+            out.append(float(r))
+    return np.asarray(out, dtype=float)
+
+
+def net_pnl_with_unrealized(bt: dict[str, Any], risk: dict[str, Any] | None = None,
+                            unrealized: float = 0.0) -> float:
+    """NET gerçekleşen K/Z + gerçekleşmemiş K/Z (Bölüm 6).
+
+    Yalnızca `net_pnl_pct` / `net_pnl` alanları kazanç sayılır; brüt
+    `pnl_pct` yalnızca maliyet düşülerek nete çevrilir, asla tek başına
+    "kazanan" olmaz (`net_trade_returns` tek kaynak).
+    """
+    risk = _effective_risk(risk)
+    capital = float(risk.get("initial_capital", 100000) or 100000)
+    try:
+        unrealized = float(unrealized)
+    except (TypeError, ValueError):
+        unrealized = 0.0
+    if not np.isfinite(unrealized):
+        unrealized = 0.0
+    realized = float(np.sum(net_trade_returns(bt, risk))) * capital
+    return realized + unrealized
+
+
+def _wilson_lower(wins: int, n: int, z: float = 1.28) -> float:
+    """Kazanma oranı için Wilson güven aralığının ALT sınırı (~%80 güven).
+
+    Az örneklemde brüt win rate'i olduğu gibi kullanmak Kelly'yi aşırı
+    iyimser yapar; alt sınır belirsizliği pozisyon önerisinden düşer.
+    """
+    if n <= 0:
+        return 0.0
+    p = wins / n
+    denom = 1 + z * z / n
+    center = (p + z * z / (2 * n)) / denom
+    margin = z / denom * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
+    return float(np.clip(center - margin, 0.0, 1.0))
+
+
 def kelly_sizing(bt: dict[str, Any], risk: dict[str, Any]) -> dict[str, Any]:
-    """Backtest işlemlerinden kesirli Kelly ile risk ve pozisyon önerisi hesaplar."""
-    exits = [
-        t for t in bt.get("trades", [])
-        if str(t.get("type", "")).startswith("EXIT") and "pnl_pct" in t
-    ]
-    wins = [float(t["pnl_pct"]) / 100 for t in exits if float(t.get("pnl_pct", 0)) > 0]
-    losses = [float(t["pnl_pct"]) / 100 for t in exits if float(t.get("pnl_pct", 0)) < 0]
+    """Backtest işlemlerinden NET getirilerle kesirli Kelly önerisi hesaplar."""
+    risk = _effective_risk(risk)
+    pnls = net_trade_returns(bt, risk)
+    wins = [r for r in pnls if r > 0]
+    losses = [r for r in pnls if r < 0]
+    n = len(pnls)
 
-    if len(exits) < 3 or not wins or not losses:
-        return {"available": False, "reason": "Kelly için en az 3 kapanmış işlem ve hem kazanan hem kaybeden işlem gerekir."}
+    # Brütte kârlı görünüp maliyet sonrası zarara düşen işlemler KAZANÇ sayılmaz.
+    gross_only = [t for t in (bt or {}).get("trades", [])
+                  if str(t.get("type", "")).startswith("EXIT")
+                  and "net_pnl_pct" not in t and "net_pnl" not in t
+                  and "pnl_pct" in t]
+    gross_net = net_trade_returns({"trades": gross_only}, risk)
+    gross_winners_ignored = int(sum(
+        1 for t, r in zip(gross_only, gross_net)
+        if float(t.get("pnl_pct", 0) or 0) > 0 and r <= 0
+    ))
+    net_total = net_pnl_with_unrealized(bt, risk, risk.get("unrealized_pnl", 0.0))
 
-    win_rate = len(wins) / len(exits)
+    if n < 3 or not wins or not losses:
+        return {"available": False,
+                "reason": "Kelly için en az 3 kapanmış işlem ve hem kazanan hem kaybeden işlem gerekir.",
+                "return_basis": "net", "gross_winners_ignored": gross_winners_ignored,
+                "net_pnl_with_unrealized": round(net_total, 2)}
+
+    win_rate = len(wins) / n
+    p_low = _wilson_lower(len(wins), n)
     avg_win = float(np.mean(wins))
     avg_loss = abs(float(np.mean(losses)))
     payoff = avg_win / avg_loss if avg_loss > 0 else 0.0
-    kelly = win_rate - (1 - win_rate) / payoff if payoff > 0 else 0.0
+    kelly = p_low - (1 - p_low) / payoff if payoff > 0 else 0.0
     kelly = float(np.clip(kelly, 0, 0.30))
     half_kelly = kelly / 2
     hard_cap = 0.02  # işlem başına en fazla %2 sermaye riski (kurumsal yaygın uygulama)
@@ -200,12 +305,15 @@ def kelly_sizing(bt: dict[str, Any], risk: dict[str, Any]) -> dict[str, Any]:
 
     return {
         "available": True,
-        "trades": len(exits),
+        "trades": n,
+        "return_basis": "net",
+        "round_trip_cost_pct": round(round_trip_cost(risk) * 100, 3),
         "win_rate_pct": round(win_rate * 100, 1),
+        "win_rate_lower_pct": round(p_low * 100, 1),
         "avg_win_pct": round(avg_win * 100, 2),
         "avg_loss_pct": round(-avg_loss * 100, 2),
         "payoff_ratio": round(payoff, 2),
-        "expectancy_pct": round((win_rate * avg_win - (1 - win_rate) * avg_loss) * 100, 2),
+        "expectancy_pct": round(float(np.mean(pnls)) * 100, 2),
         "kelly_pct": round(kelly * 100, 2),
         "half_kelly_pct": round(half_kelly * 100, 2),
         "hard_cap_pct": hard_cap * 100,
@@ -213,6 +321,8 @@ def kelly_sizing(bt: dict[str, Any], risk: dict[str, Any]) -> dict[str, Any]:
         "suggested_position_pct": round(position_fraction * 100, 1),
         "suggested_amount": round(capital * position_fraction, 2),
         "current_position_pct": round(float(risk.get("position_size_pct", 0.10)) * 100, 1),
+        "gross_winners_ignored": gross_winners_ignored,
+        "net_pnl_with_unrealized": round(net_total, 2),
     }
 
 
@@ -222,12 +332,15 @@ def monte_carlo(
     simulations: int = 2000,
     seed: int = 42,
 ) -> dict[str, Any] | None:
-    """İşlem getirilerini bootstrap ile yeniden örnekleyip sermaye dağılımı üretir."""
-    pnls = np.array([
-        float(t["pnl_pct"]) / 100
-        for t in bt.get("trades", [])
-        if str(t.get("type", "")).startswith("EXIT") and "pnl_pct" in t
-    ])
+    """NET işlem getirilerini bootstrap ile örnekleyip sermaye dağılımı üretir.
+
+    Sermaye 0'a ulaştığında emici durumdur (yapay %1 taban yok). NOT: pozisyon
+    büyüklüğü %100'den küçükken tek işlemde tüm sermaye kaybedilemeyeceği için
+    ``bankrupt_prob_pct`` yapısal olarak ~0 çıkar; anlamlı kuyruk göstergesi
+    ``severe_loss_prob_pct`` (final ≤ %50) ve ``max_dd_p95`` kullanılmalıdır.
+    """
+    risk = _effective_risk(risk)
+    pnls = net_trade_returns(bt, risk)
     if len(pnls) < 3:
         return None
 
@@ -243,7 +356,11 @@ def monte_carlo(
         peak = 1.0
         mdd = 0.0
         for p in sample:
-            equity *= max(0.01, 1 + p * size)
+            equity *= max(0.0, 1 + p * size)
+            if equity <= 0:          # iflas: emici durum, taban yok
+                equity = 0.0
+                mdd = -1.0
+                break
             peak = max(peak, equity)
             mdd = min(mdd, equity / peak - 1)
         finals[i] = equity
@@ -253,7 +370,12 @@ def monte_carlo(
     return {
         "simulations": simulations,
         "trade_count": n,
+        "return_basis": "net",
+        "round_trip_cost_pct": round(round_trip_cost(risk) * 100, 3),
         "position_size_pct": round(size * 100, 1),
+        "bankrupt_prob_pct": round(float((finals <= 0).mean() * 100), 2),
+        "severe_loss_prob_pct": round(float((finals <= 0.5).mean() * 100), 2),
+        "max_dd_p95": round(float(np.percentile(worst_dds, 95)) * 100, 2),
         "prob_loss_pct": round(float((finals < 1).mean() * 100), 1),
         "median_return_pct": round((float(np.median(finals)) - 1) * 100, 2),
         "mean_return_pct": round((float(np.mean(finals)) - 1) * 100, 2),

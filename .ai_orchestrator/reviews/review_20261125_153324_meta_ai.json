@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:33:24",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: fiziksel kurulum rehberi + smoke script mi, QR mı, çoklu sembol mü, bildirim mi?",
+  "response": "Meta ::DEV15: EVET, ONAYLIYORUM — fiziksel cihaz kurulum doğrulama rehberi + otomatik smoke script (Windows EXE + Inno + Android APK adb, /health + /ws/seq + /history + NO-GO kilidi). Emülatör kanıtı gerçek cihaz kanıtı değildir; rehber + smoke olmadan dağıtım güvenilmez.",
+  "live_allowed": false
+}

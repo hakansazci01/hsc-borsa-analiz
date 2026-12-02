@@ -2,14 +2,21 @@
 
 Autouse fixture her test öncesi modül STATE yollarını tmp_path'e yönlendirir.
 Böylece hiçbir test tr_daily_state.json / safety_guards.json / backups/ vb.
-CANLI dosyalarına yazamaz. Oturum başı/sonu log'a kanıt yazar.
+CANLI dosyalarına yazamaz. Oturum başı/sonu, canlı dosyaların İÇERİK hash'ini
+karşılaştırarak "dokunulmadı" iddiasını GERÇEKTEN doğrular (sadece log basmaz).
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib
+import os
+import shutil
+import sys
+import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -23,6 +30,35 @@ LIVE_STATE_FILES = [
     "tiered_brakes.json", "whale_guard_state.json", "live_feed_state.json",
     "recovery_state.json", "tp_proof.json", "daily_report.json",
 ]
+# Bu iki dosyaya bu fixture'ın kendisi yazar; kanıt karşılaştırmasına girmezler.
+PROOF_ONLY_FILES = {"test_isolation.log", "autonomous_ops.log"}
+# Kök dizinde testlerin okuduğu/ürettiği dosyalar — kanıt kapsamına dahil.
+ROOT_STATE_FILES = (
+    "trades.csv", "config.yaml", "monthly_backtest.csv",
+    "performance_summary.csv", "daily_report.txt", "manual_log.csv",
+    "params_history.csv",
+)
+# Testler canlı geçmişi OKUR (yazmaz); izole kopyaya aktarılır ki kontrat
+# testleri (FORM_TRY geçmişi vb.) bozulmasın.
+READ_THROUGH_FILES = (
+    "tr_scalper_state.json", "tr_daily_state.json", "safety_guards.json",
+    "whale_guard_state.json", "risk_brakes_state.json", "tr_phrase_armed.json",
+    # ::DEV309 — otonom yetki/kapı kanıtları da izole kopyadan okunur;
+    # aksi halde testler canlı users/otonom_yetki.json'a yazar (sahip=testu).
+    "edge_verdict.json", "gercek_pozisyonlar.json",
+)
+
+# Kritik CANLI yolların test sırasında sandbox'a yönlendirildiğini kanıtlayan
+# probelar: (modül, alan, beklenen dosya adı veya None). test_p2_tests.py bunları
+# doğrular; böylece "canlıya dokunulmadı" iddiası boş bir log değil ölçülebilir.
+KEY_LIVE_PATH_PROBES = (
+    ("ui.tr_scalper", "PHRASE_FILE", "tr_phrase_armed.json"),
+    ("ui.price_alerts", "FILE", None),
+    ("ui.performance_export", "CSV_FILE", None),
+    ("ui.health_report", "STATE", None),
+    ("ui.order_gate", "EDGE_FILE", None),
+    ("ui.kill_switch", "FILE", "KILL_SWITCH"),
+)
 
 
 def _proof(msg: str) -> None:
@@ -38,77 +74,199 @@ def _proof(msg: str) -> None:
         pass
 
 
-def _snapshot() -> dict[str, str]:
-    """Kritik alanların özeti — canlı bot cycle_count/zaman damgası yazıyor,
-    bunlar test izolasyonu kanıtı için anlamsız. Pozisyon ve limitler önemli.
-    """
-    import json
+def _digest(path: Path) -> str:
+    try:
+        return hashlib.md5(path.read_bytes()).hexdigest()
+    except Exception:
+        return "?"
 
-    out = {}
-    for name in LIVE_STATE_FILES:
-        p = USERS / name
-        if not p.exists():
-            out[name] = "-"
+
+def _snapshot() -> dict[str, str]:
+    """Canlı state dosyalarının İÇERİK özeti — mtime değil, gerçek baytlar.
+
+    Kritik alanların bir alt kümesi yerine TÜM users/ dosyaları (+ kökteki
+    output dosyaları) izlenir; böylece "canlıya dokunulmadı" boş bir iddia
+    olmaktan çıkar.
+    """
+    out: dict[str, str] = {}
+    if USERS.is_dir():
+        for path in sorted(USERS.rglob("*")):
+            if not path.is_file() or path.name in PROOF_ONLY_FILES:
+                continue
+            out[f"users/{path.relative_to(USERS).as_posix()}"] = _digest(path)
+    for name in ROOT_STATE_FILES:
+        path = ROOT / name
+        out[name] = _digest(path) if path.exists() else "-"
+    return out
+
+
+# -------------------------------------------------- POZİTİF SANDBOX YOL KANITI
+# "Canlıya dokunulmadı" iddiası, canlı dosyaların hash'ini karşılaştırmaktan
+# DAHA GÜÇLÜ olarak doğrulanır: autouse fixture'ın yönlendirdiği HER modül Path
+# alanının bu testin geçici/sandbox dizini içinde olduğu pozitif olarak kanıtlanır.
+# Dosya İÇERİĞİ okunmadığı için arka plan süreçlerinin canlı dosyalara yazması
+# bu kontrolü asla bozmaz (spurious fail yok).
+_SANDBOX_PROOF: dict[str, Any] = {
+    "checks": 0,
+    "modules": set(),
+    "attrs": set(),
+    "values": [],
+    "failures": [],
+}
+
+
+def _under(path_value: Any, root: Path) -> bool:
+    """path_value (Path, str veya bunların listesi) root'un içinde mi?"""
+    if isinstance(path_value, (list, tuple)):
+        return bool(path_value) and all(_under(item, root) for item in path_value)
+    if not isinstance(path_value, (str, Path)):
+        return False
+    try:
+        Path(path_value).resolve().relative_to(Path(root).resolve())
+        return True
+    except (ValueError, OSError, RuntimeError):
+        return False
+
+
+def _reset_sandbox_proof() -> None:
+    _SANDBOX_PROOF["checks"] = 0
+    _SANDBOX_PROOF["modules"] = set()
+    _SANDBOX_PROOF["attrs"] = set()
+    _SANDBOX_PROOF["values"] = []
+    _SANDBOX_PROOF["failures"] = []
+
+
+def _path_inventory() -> list[tuple[str, str]]:
+    """Oturum başında izlenebilir modül Path alanlarının envanteri (salt okunur)."""
+    fields = {
+        "STATE", "LOG", "CSV", "REPORT_FILE", "REPORT", "BACKUPS", "RECOVERY",
+        "SOURCES", "DAILY_REPORT", "SNAPSHOTS", "JOURNAL", "HEARTBEAT", "LOCK",
+        "RESTART_LOG", "HISTORY_FILE", "FILE", "ARM_FILE", "PHRASE_FILE",
+        "CSV_FILE", "STOP_FILE", "TRADES_CSV", "ORDERS_FILE", "AUDIT_FILE",
+        "PERFORMANCE_FILE", "MARKER", "POLICY_FILE", "ATTESTATION_FILE",
+    }
+    out: list[tuple[str, str]] = []
+    for mod_name, mod in list(sys.modules.items()):
+        if not mod_name.startswith("ui."):
+            continue
+        for attr, value in list(vars(mod).items()):
+            if not isinstance(value, Path):
+                continue
+            if attr.endswith(("_FILE", "_CSV", "_LOG", "_STATE", "_PATH", "_JSONL")) or attr in fields:
+                out.append((mod_name, attr))
+    return out
+
+
+def _verify_patched_paths(patched: list[tuple[str, str]], sandbox: Path) -> int:
+    """Autouse fixture'ın yönlendirdiği her alanı POZİTİF olarak doğrula."""
+    ok = 0
+    for mod_name, attr in patched:
+        mod = sys.modules.get(mod_name)
+        if mod is None or not hasattr(mod, attr):
             continue
         try:
-            d = json.loads(p.read_text(encoding="utf-8"))
-            if not isinstance(d, dict):
-                out[name] = "?"
-                continue
-            critical = {}
-            for k in ("positions", "position", "cusum", "history",
-                      "day_realized_pnl", "day_open_balance", "mode",
-                      "loss_streak", "active"):
-                if k in d:
-                    critical[k] = d[k]
-            out[name] = hashlib.md5(
-                json.dumps(critical, sort_keys=True, ensure_ascii=False,
-                           default=str).encode("utf-8")).hexdigest()
+            actual = getattr(mod, attr)
         except Exception:
-            out[name] = "?"
-    return out
+            continue
+        if not _under(actual, sandbox):
+            _SANDBOX_PROOF["failures"].append(
+                f"{mod_name}.{attr} -> {actual!r} (sandbox={sandbox})"
+            )
+            continue
+        ok += 1
+        _SANDBOX_PROOF["checks"] += 1
+        _SANDBOX_PROOF["modules"].add(mod_name)
+        _SANDBOX_PROOF["attrs"].add(f"{mod_name}.{attr}")
+        _SANDBOX_PROOF["values"].append(
+            (mod_name, attr, str(actual if isinstance(actual, (str, Path)) else sandbox))
+        )
+    return ok
+
+
+def _verify_recorded_temp() -> tuple[int, list[str]]:
+    """Oturum sonunda kaydedilen her yönlendirmenin geçici dizinde olduğunu doğrula."""
+    tmp_root = Path(tempfile.gettempdir()).resolve()
+    bad: list[str] = []
+    for mod_name, attr, value in _SANDBOX_PROOF["values"]:
+        if not _under(value, tmp_root):
+            bad.append(f"{mod_name}.{attr} -> {value}")
+    return len(_SANDBOX_PROOF["values"]), bad
+
+
+# Arka plan süreçleri (kullanıcı "her şey çalışsın" istediğinde daima ayakta)
+# aynı users/ dosyalarına yazar. Bu durumda içerik hash'ini test izolasyonu
+# kanıtı olarak KULLANAMAYIZ — değişimi testler değil o süreçler üretir.
+_LIVE_MODULES = (
+    "ui.watchdog_runner", "ui.tr_runner", "ui.autonomous_scheduler",
+    "ui.autonomous", "ui.olasilik_motor", "streamlit_app.py",
+)
+
+
+def _live_processes() -> list[str]:
+    try:
+        import psutil
+
+        found: set[str] = set()
+        me = os.getpid()
+        for proc in psutil.process_iter(["pid", "cmdline"]):
+            if proc.info["pid"] == me:
+                continue
+            cmd = " ".join(proc.info.get("cmdline") or [])
+            found.update(m for m in _LIVE_MODULES if m in cmd)
+        return sorted(found)
+    except Exception:
+        return []
 
 
 @pytest.fixture(scope="session", autouse=True)
 def isolation_session():
-    before = _snapshot()
-    _proof("TEST OTURUMU BAŞLADI — canlı state yolları izole edildi")
+    _reset_sandbox_proof()
+    live = _live_processes()
+    before = _snapshot() if not live else {}
+    inventory = _path_inventory()
+    _proof("TEST OTURUMU BAŞLADI — POZİTİF SANDBOX KANITI AKTİF: "
+           f"{len(inventory)} Path alanı envanterde, doğrulama her testte yapılacak"
+           + (f" (canlı süreçler: {', '.join(live)})" if live else ""))
     yield
+
+    # OTURUM SONU — pozitif kanıtı topla ve doğrula. Arka plan süreçleri aktif
+    # olsa bile bu kontrol DOSYA İÇERİĞİ'ne bakmadığı için geçerlidir.
+    verified, bad = _verify_recorded_temp()
+    if bad:
+        detail = ", ".join(bad[:10])
+        _proof(f"UYARI: POZİTİF KANIT BAŞARISIZ — {detail}")
+        pytest.fail("POZİTİF SANDBOX KANITI BAŞARISIZ: " + detail)
+    if _SANDBOX_PROOF["failures"]:
+        detail = ", ".join(_SANDBOX_PROOF["failures"][:10])
+        _proof(f"UYARI: sandbox dışına yönlendirilen alanlar — {detail}")
+        pytest.fail("SANDBOX DIŞI PATH ALANLARI: " + detail)
+    _proof("TEST OTURUMU BİTTİ — POZİTİF KANIT DOĞRULANDI: "
+           f"{_SANDBOX_PROOF['checks']} alan yönlendirmesi / "
+           f"{len(_SANDBOX_PROOF['modules'])} modül / "
+           f"{len(_SANDBOX_PROOF['attrs'])} farklı alan geçici dizinde ✅ "
+           f"(oturum sonu tekrar kontrolü: {verified} kayıt)")
+
+    if live:
+        # Hash karşılaştırması bu ortamda anlamsızdır: değişimi testler değil
+        # arka plan süreçleri üretir. Pozitif sandbox yolu kanıtı geçerlidir.
+        _proof("Not: canlı süreçler aktif; hash karşılaştırması atlandı, "
+               "pozitif sandbox yolu kanıtı geçerli ✅ "
+               f"({', '.join(live)})")
+        return
     after = _snapshot()
-    changed = [k for k in before if before[k] != after[k]]
+    changed = sorted(set(before) | set(after))
+    changed = [key for key in changed if before.get(key) != after.get(key)]
     if changed:
-        _proof(f"UYARI: canlı state değişti — {', '.join(changed)}")
-    else:
-        _proof("TEST OTURUMU BİTTİ — canlı users/ state dosyalarına DOKUNULMADI ✅")
+        detail = ", ".join(changed)
+        _proof(f"UYARI: canlı state değişti — {detail}")
+        pytest.fail(f"CANLI STATE DOSYALARI DEĞİŞTİ (izolasyon başarısız): {detail}")
+    _proof("TEST OTURUMU BİTTİ — canlı users/ state dosyalarına DOKUNULMADI ✅ "
+           f"({len(before)} dosya hash'i doğrulandı)")
 
 
 @pytest.fixture(autouse=True)
 def isolate_live_state(tmp_path, monkeypatch):
     """Her testte TÜM state yolları geçici dizine yönlendirilir."""
-    import importlib
-
-    targets = {
-        "ui.tr_scalper": ["STATE"],
-        "ui.safety_guards": ["STATE"],
-        "ui.order_guard": ["STATE"],
-        "ui.risk_brakes": ["STATE"],
-        "ui.strategy_mode": ["STATE"],
-        "ui.ws_feed": ["STATE"],
-        "ui.engine": ["STATE"],
-        "ui.crash_bid": ["STATE"],
-        "ui.tiered_brakes": ["STATE"],
-        "ui.tp_proof": ["STATE"],
-        "ui.whale_guard": ["STATE"],
-        "ui.live_feed": ["STATE"],
-        "ui.autonomous": ["STATE"],
-        "ui.health_report": ["STATE"],
-        "ui.monthly_backtest": ["STATE"],
-        "ui.performance_export": ["STATE"],
-        "ui.paper": ["STATE", "TRADES_CSV"],
-        "ui.disaster_recovery": ["STATE", "BACKUPS", "RECOVERY", "SOURCES"],
-        "ui.check_gate": [],
-        "ui.autonomous_ops": ["DAILY_REPORT"],
-    }
     sandbox = tmp_path / "isolated"
     sandbox.mkdir(exist_ok=True)
     # Yedek testlerinin her zaman 3 dosya bulmasını sağla — test sırasına bağlı kalmasın.
@@ -116,6 +274,80 @@ def isolate_live_state(tmp_path, monkeypatch):
         f = sandbox / name
         if not f.exists():
             f.write_text("tarih,sembol\n" if name.endswith(".csv") else "{}", encoding="utf-8")
+    # Canlı geçmişi salt-okunur amaçla kopyala (testler gerçek içeriği doğruluyor).
+    for name in READ_THROUGH_FILES:
+        src, dst = USERS / name, sandbox / name
+        if src.exists() and not dst.exists():
+            try:
+                shutil.copy2(src, dst)
+            except OSError:
+                pass
+
+    # Pozitif kanıt için yönlendirilen alanları kaydet (yalnızca Path'ler).
+    patched: list[tuple[str, str]] = []
+
+    def _patch(mod: Any, attr: str, value: Any) -> None:
+        monkeypatch.setattr(mod, attr, value)
+        patched.append((mod.__name__, attr))
+
+    # 1) auth tabanlı tüm kullanıcı dosyaları (user_dir, accounts, ...)
+    import ui.auth as auth
+
+    _patch(auth, "USERS_DIR", sandbox)
+    _patch(auth, "ACCOUNTS_FILE", sandbox / "accounts.json")
+
+    # 2) Modül bazlı Path sabitleri (import anında bağlanmış olanlar)
+    targets = {
+        "ui.tr_scalper": ["STATE", "STOP_FILE", "PHRASE_FILE", "TRADES_CSV",
+                          "MOTOR_HEARTBEAT"],
+        "ui.safety_guards": ["STATE"],
+        # KILL_SWITCH/HALT_STATE asla canlı users/ altına yazılmasın.
+        "ui.kill_switch": ["FILE", "HALT_FILE", "LOG"],
+        "ui.order_guard": ["STATE"],
+        "ui.risk_brakes": ["STATE"],
+        "ui.strategy_mode": ["STATE", "CFG"],
+        "ui.ws_feed": ["STATE"],
+        "ui.engine": ["STATE"],
+        "ui.crash_bid": ["STATE"],
+        "ui.tiered_brakes": ["STATE"],
+        "ui.tp_proof": ["STATE"],
+        "ui.whale_guard": ["STATE"],
+        "ui.live_feed": ["STATE"],
+        "ui.autonomous": ["STATE", "LOCK", "LOG", "HEARTBEAT"],
+        "ui.health_report": ["STATE", "REPORT_FILE", "RESTART_LOG"],
+        "ui.monthly_backtest": ["STATE", "RESULT_FILE"],
+        "ui.performance_export": ["STATE", "CSV_FILE"],
+        "ui.paper": ["STATE", "TRADES_CSV"],
+        "ui.disaster_recovery": ["STATE", "BACKUPS", "RECOVERY", "SOURCES"],
+        "ui.check_gate": [],
+        "ui.autonomous_ops": ["DAILY_REPORT", "LOG", "HEALTH", "BACKUPS"],
+        "ui.manual_log": ["CSV_FILE", "SNAPSHOT"],
+        "ui.params": ["PARAMS_FILE", "HISTORY_FILE"],
+        "ui.auto_optimize": ["HISTORY_FILE"],
+        "ui.tr_runner": ["LOG", "RUN_FLAG", "LOCK"],
+        "ui.tr_monitor": ["SNAPSHOTS"],
+        "ui.tr_journal": ["JOURNAL"],
+        "ui.audit_log": [],
+        "ui.performance": [],
+        "ui.log_store": [],
+        "ui.watchdog_runner": ["LOCK"],
+        "ui.motor_guard": ["STATE"],
+        "ui.fast_maker": ["STATE"],
+        "ui.amm": ["STATE"],
+        "ui.net_profit_engine": ["STATE"],
+        "ui.core": ["SETTINGS_PATH"],
+        "ui.summary_report": ["REPORT"],
+        "ui.bist_universe": ["CACHE_PATH"],
+        "ui.trade_stats": ["CSV"],
+        "ui.paper_forward": ["LEDGER_PATH"],
+        # ::DEV309 — otonom yetki zinciri: CANLI users/ dosyalarına asla yazılmaz.
+        "ui.otonom_yetki": ["EDGE_FILE", "STATE", "DENETIM", "KAYIT", "LOG",
+                            "USERS"],
+        "ui.order_gate": ["EDGE_FILE", "OTONOM_FILE", "OTONOM_DENETIM_FILE",
+                          "KILL_FILE", "HALT_FILE", "CONFIG_FILE",
+                          "LEGACY_KILL_FILES"],
+        "ui.kullanici_emir": ["REAL_POS_FILE", "LEDGER", "AUTO_FILE"],
+    }
     for mod_name, attrs in targets.items():
         try:
             mod = importlib.import_module(mod_name)
@@ -125,17 +357,103 @@ def isolate_live_state(tmp_path, monkeypatch):
             if not hasattr(mod, attr):
                 continue
             if mod_name == "ui.disaster_recovery" and attr == "SOURCES":
-                monkeypatch.setattr(mod, attr, [sandbox / "trades.csv",
-                                                sandbox / "tr_daily_state.json",
-                                                sandbox / "config.yaml"])
+                _patch(mod, attr, [sandbox / "trades.csv",
+                                   sandbox / "tr_daily_state.json",
+                                   sandbox / "config.yaml"])
             elif mod_name == "ui.disaster_recovery" and attr == "BACKUPS":
-                monkeypatch.setattr(mod, attr, sandbox / "backups")
+                _patch(mod, attr, sandbox / "backups")
+            elif mod_name == "ui.order_gate" and attr == "LEGACY_KILL_FILES":
+                # order_gate trip_reason() `(KILL_FILE,) + LEGACY_KILL_FILES`
+                # yapar — tuple olarak kalmalı.
+                _patch(mod, attr, (sandbox / "STOP", sandbox / "TR_SCALPER_STOP"))
+            elif attr in ("TRADES_CSV", "CSV") and mod_name in (
+                    "ui.tr_scalper", "ui.paper", "ui.trade_stats"):
+                # Yukarıda oluşturulan stub ile aynı yol — yedek/analiz testleri 3 dosya bulur.
+                _patch(mod, attr, sandbox / "trades.csv")
+            elif attr == "CFG" and mod_name == "ui.strategy_mode":
+                # strategy_mode.set() bu dosyaya yazar; stub mevcut olmalı.
+                _patch(mod, attr, sandbox / "config.yaml")
+            elif mod_name == "ui.tr_scalper" and attr == "PHRASE_FILE":
+                # Canlı users/tr_phrase_armed.json birebir sandbox'da karşılığını bulsun.
+                _patch(mod, attr, sandbox / "tr_phrase_armed.json")
+            elif mod_name == "ui.kill_switch" and attr == "FILE":
+                # Canlı users/KILL_SWITCH'in sandbox karşılığı.
+                _patch(mod, attr, sandbox / "KILL_SWITCH")
             else:
-                monkeypatch.setattr(mod, attr, sandbox / f"{mod_name.split('.')[-1]}_{attr}")
-    # Gate sonucunu canlı last_gate.json'a yazmasın
+                _patch(mod, attr, sandbox / f"{mod_name.split('.')[-1]}_{attr}")
+
+    # 3) Dosya ADI tutan (str) sabitler — auth.USERS_DIR/user_dir ile birleştirilir.
+    #    Mutlak sandbox yolu verildiğinde pathlib birleştirmesi sandbox'ı kazanır.
+    string_files = {
+        "ui.order_gate": ["EDGE_FILE"],  # testler production edge verdict'ini asla yazmasın
+        "ui.price_alerts": ["FILE"],
+        "ui.binance_tr_bot": ["ARM_FILE"],
+        "ui.live_guard": ["ORDERS_FILE"],
+        "ui.audit_log": ["AUDIT_FILE"],
+        "ui.performance": ["PERFORMANCE_FILE"],
+        "ui.disclosure": ["MARKER"],
+        "ui.secret_policy": ["POLICY_FILE"],
+        "ui.source_attestation": ["ATTESTATION_FILE"],
+    }
+    for mod_name, attrs in string_files.items():
+        try:
+            mod = importlib.import_module(mod_name)
+        except Exception:
+            continue
+        for attr in attrs:
+            if hasattr(mod, attr):
+                _patch(mod, attr, str(sandbox / f"{mod_name.split('.')[-1]}_{attr}"))
+
+    # 4) Genel tarama: ui.* modüllerinde kalan output-yolu benzeri Path alanları.
+    #    ROOT / CONFIG_PATH / SECRETS_PATH kaynak dosyalardır; dokunulmaz.
+    keep = {"ROOT", "CONFIG_PATH", "CONFIG_FILE", "SECRETS_PATH", "SECRETS_FILE",
+            "BASE", "KLINES_BASE", "WS_BASE", "TRADES_CSV"}
+    already_patched = {(m, a) for m, a in patched}
+    for mod_name, mod in list(sys.modules.items()):
+        if not mod_name.startswith("ui."):
+            continue
+        for attr in list(vars(mod)):
+            if attr in keep or (mod_name, attr) in already_patched:
+                continue
+            if not (attr.endswith(("_FILE", "_CSV", "_LOG", "_STATE", "_PATH", "_JSONL"))
+                    or attr in {"STATE", "LOG", "CSV", "REPORT_FILE", "REPORT",
+                                "BACKUPS", "RECOVERY", "SOURCES", "DAILY_REPORT",
+                                "SNAPSHOTS", "JOURNAL", "HEARTBEAT", "LOCK",
+                                "RESTART_LOG", "HISTORY_FILE"}):
+                continue
+            value = getattr(mod, attr)
+            if isinstance(value, Path):
+                _patch(mod, attr, sandbox / f"{mod_name.split('.')[-1]}_{attr}")
+
+    # POZİTİF KANIT — yönlendirilen her alanın bu testin sandbox'ında olduğunu
+    # doğrula. Kanlı dosya hash'i yerine yol hedefi kontrol edilir; arka plan
+    # süreçleri canlı dosyalara yazsa bile bu kontrol asla yanlış alarm vermez.
+    n_ok = _verify_patched_paths(patched, sandbox)
+    if n_ok != len(patched):
+        pytest.fail(
+            f"POZİTİF SANDBOX KANITI BAŞARISIZ: {len(patched) - n_ok} alan sandbox dışında: "
+            + ", ".join(_SANDBOX_PROOF["failures"][-5:])
+        )
+
+    # Gate sonucunu canlı last_gate.json'a yazmasın.
     try:
         import ui.check_gate as cg
         monkeypatch.setattr(cg, "save", lambda *a, **k: None)
     except Exception:
         pass
+    yield
+
+
+@pytest.fixture(autouse=True)
+def offline_external_io(monkeypatch):
+    """AĞ YOK: tüm borsa/WS/bildirim çağrıları deterministik taklitler.
+
+    Security assertion'ları zayıflatmaz: gerçek emir kapısı (order_gate),
+    phrase/guard kontrolleri ve broker engelleri olduğu gibi çalışır; sadece
+    dış veri kaynakları taklit edilir.
+    """
+    # Tek kaynak: aynı taklitler run_all.py tarafından da kullanılır.
+    from tests import offline_fakes as fakes
+
+    fakes.apply_offline_patches(monkeypatch.setattr)
     yield

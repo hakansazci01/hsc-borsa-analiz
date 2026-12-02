@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T19:13:55",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, arşivleme mi, öneri motoru v2 mi?",
+  "response": "Meta ::DEV31: EVET (d) strateji öneri motoru v2 — çoklu aralık + risk + regresyon kanıtlarını birleştiren, yine ASLA otomatik uygulamayan öneri; diğerleri HAYIR. Çoklu aralık kanıtı öneriye bağlanmazsa dağınık kalır, v2 tüm kanıtları tek öneride birleştirir.",
+  "live_allowed": false
+}

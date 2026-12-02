@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T14:52:16",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: karar denetim izi mi, run grafiği mi, sağlık paneli mi, çoklu sembol portföy mü?",
+  "response": "Meta ::DEV10: EVET (a) karar denetim izi — her NO-GO için neden + maliyet sonrası NET kanıt + replay fingerprint; diğerleri HAYIR. NO-GO kararı kanıtsız kalırsa denetim çöker; skor grafiği ve sağlık paneli ancak karar izi üzerinde anlamlı.",
+  "live_allowed": false
+}

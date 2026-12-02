@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T23:05:31",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV47: ana ekranda kurulum/yukleme temasi + butonu, Windows-mobil yonetim, telefona link gonderip otonom kurulum?",
+  "response": "Meta DEV47: EVET (a) Guvenli kurulum koprusu - HMAC+TTL token / LAN APK / SMS sms: URI devir / QR / ana ekran temasi, son onay kullanicioda, paper-only NO-GO korunur; digerleri HAYIR. Android 8+ sessiz kurulum YOK, SMS API anahtar istemiyor.",
+  "live_allowed": false
+}

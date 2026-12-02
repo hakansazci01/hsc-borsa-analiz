@@ -18,6 +18,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from borsa_bot.config import Config
+
 from ui import auth, tr_scalper as t
 
 STATE = auth.USERS_DIR / "net_profit_engine.json"
@@ -53,16 +55,94 @@ def _save(d: dict[str, Any]) -> None:
     STATE.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def gate(buy_px: float, target_px: float) -> tuple[bool, str]:
-    """Net kâr kapısı — almadan ÖNCE çağrılır."""
-    gross = (target_px - buy_px) / buy_px * 100
-    net_pct = gross - COMMISSION_PCT - EXPECTED_SLIP_PCT
+def _costs_pct() -> dict[str, float]:
+    """Maliyetler config.yaml `risk` bloğundan (yüzde cinsinden)."""
+    try:
+        r = dict(Config().get("risk", default={}) or {})
+    except Exception:
+        r = {}
+    commission = abs(float(r.get("commission_pct", COMMISSION_PCT / 100))) * 100
+    slippage = abs(float(r.get("slippage_pct", EXPECTED_SLIP_PCT / 100))) * 100
+    spread = abs(float(r.get("spread_pct", 0.10))) * 100
+    return {"commission": commission, "slippage": slippage, "spread": spread,
+            "total": 2 * commission + slippage + spread}  # gidiş+dönüş komisyonu
+
+
+def observed_exit_quote(symbol: str) -> tuple[float | None, str]:
+    """Sadece OKUNAN piyasa verisi — emir yok, ağa trade çağrısı yok.
+
+    Önce Binance TR gerçek emir defterindeki en iyi ALIŞ (bid) fiyatını,
+    o yoksa son işlem fiyatını döndürür. Kotasyon gelmezse (None, sebep)
+    → kapı fail-closed.
+
+    ::DEV — Ölçüldü: eski kod `/open/v1/depth` (404) çağırıyor ve sembolü
+    alt çizgisiz gönderiyordu (`BTCTRY` → hata 2802). Sonuç: HEI/NIGHT/ACT
+    için hiç satış kotasyonu yoktu. Doğru yol `/open/v1/market/depth` +
+    `BASE_TRY` biçimi.
+    """
+    try:
+        from ui import binance_tr_bot as _bt
+
+        ok, data = t._request("/open/v1/market/depth",
+                              {"symbol": _bt._symbol(symbol), "limit": 5})
+        if ok and isinstance(data, dict):
+            payload = data.get("data") if isinstance(data.get("data"), dict) else data
+            bids = payload.get("bids") or []
+            if bids:
+                bid = float(bids[0][0])
+                if bid > 0:
+                    return bid, "orderbook_bid"
+    except Exception:
+        pass
+    try:
+        px = t.price(symbol)
+        if px and float(px) > 0:
+            return float(px), "last_price"
+    except Exception:
+        pass
+    return None, "bağımsız satış kotasyonu yok"
+
+
+def gate(
+    buy_px: float,
+    target_px: float | None = None,
+    *,
+    symbol: str | None = None,
+    observed_sell_px: float | None = None,
+) -> tuple[bool, str]:
+    """Net kâr kapısı — almadan ÖNCE çağrılır.
+
+    KRİTİK: `target_px` artık KANIT DEĞİL. Eski kod hedefi `px*1.015` olarak
+    kendi üretip "brüt %1.5" sayıyor, kapı hep geçiyordu. Artık satış fiyatı
+    `observed_sell_px` ya da canlı kotasyon (`symbol`) üzerinden BAĞIMSIZ
+    gözlemlenir; veri yoksa NO-GO (fail-closed).
+    """
+    target_note = ""
+    if target_px is not None:
+        target_note = f" [hedef {target_px:.2f} = taslak, KANIT DEĞİL]"
+    if observed_sell_px is None:
+        if not symbol:
+            return False, (f"NET KÂR KAPISI: bağımsız satış kotasyonu belirtilmedi{target_note} "
+                           "→ NO-GO (kendi ürettiğimiz hedef kanıt olamaz)")
+        observed_sell_px, source = observed_exit_quote(symbol)
+        if observed_sell_px is None:
+            return False, (f"NET KÂR KAPISI: {symbol} için {source}{target_note} → NO-GO")
+    else:
+        source = "caller_observed"
+    buy_px = float(buy_px)
+    observed_sell_px = float(observed_sell_px)
+    if not (buy_px > 0 and observed_sell_px > 0):
+        return False, f"NET KÂR KAPISI: geçersiz fiyatlar ({buy_px}, {observed_sell_px}) → NO-GO"
+
+    c = _costs_pct()
+    gross = (observed_sell_px - buy_px) / buy_px * 100
+    net_pct = gross - c["total"]
     net_try = PER_TRADE * net_pct / 100
     ok = net_try >= MIN_NET_TRY
-    msg = (f"NET KÂR KAPISI: alış {buy_px:.2f} → hedef {target_px:.2f} "
-           f"(brüt %{gross:.2f} - komisyon %{COMMISSION_PCT:.2f} - kayma "
-           f"%{EXPECTED_SLIP_PCT:.2f}) = net %{net_pct:.2f} ≈ {net_try:+.2f} TL "
-           f"→ {'EMİR AT' if ok else 'ALIM YOK'}")
+    msg = (f"NET KÂR KAPISI: alış {buy_px:.2f} → GÖZLEMLENEN satış {observed_sell_px:.2f} "
+           f"({source}, brüt %{gross:.2f} - komisyon %{c['commission']:.2f}x2 - spread "
+           f"%{c['spread']:.2f} - kayma %{c['slippage']:.2f} = net %{net_pct:.2f}) "
+           f"≈ {net_try:+.2f} TL{target_note} → {'EMİR AT' if ok else 'ALIM YOK'}")
     return ok, msg
 
 
@@ -102,8 +182,19 @@ def step() -> list[str]:
             return logs
         return logs
 
-    if st.get("day_pnl", 0) <= -25:   # günlük ₺25 zarar durdur
-        return ["GÜNLÜK ZARAR DURDURMA: -₺25 aşıldı, yeni alım yok"]
+    # Ölü `day_pnl` kontrolü kaldırıldı: hiçbir yere yazılmıyordu. Günlük zarar
+    # freni artık tek kaynaktan (config.yaml guards) okunan risk_brakes üzerinden.
+    try:
+        from ui import risk_brakes
+
+        breached, rmsg = risk_brakes.daily_loss_breached()
+        if breached:
+            return [f"GÜNLÜK ZARAR FRENİ: {rmsg} — yeni alım yok"]
+        haftalik, hmsg = risk_brakes.weekly_loss_breached()
+        if haftalik:
+            return [f"HAFTALIK ZARAR FRENİ: {hmsg} — yeni alım yok"]
+    except Exception:
+        return ["ZARAR FRENİ: durum okunamadı → NO-GO (fail-closed)"]
 
     for sym in SYMBOLS:
         ok_rev, why = reversal_ok(sym)
@@ -111,8 +202,8 @@ def step() -> list[str]:
             logs.append(f"{sym}: {why} → alım yok")
             continue
         px = t.price(sym) or 0
-        target = px * (1 + TARGET_GAIN_PCT / 100)
-        ok_gate, gmsg = gate(px, target)
+        target = px * (1 + TARGET_GAIN_PCT / 100)  # SAT hedefi taslağı (kanıt değil)
+        ok_gate, gmsg = gate(px, target, symbol=sym)
         logs.append(gmsg)
         if not ok_gate:
             continue

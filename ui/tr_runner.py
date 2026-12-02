@@ -79,14 +79,58 @@ def _log(msg: str) -> None:
         pass
 
 
+def _live_requested() -> bool:
+    """config trading.live + env onayı. Okuma hatasında FAIL-CLOSED (False)."""
+    try:
+        from borsa_bot.config import Config
+
+        trading = dict(Config().get("trading", default={}) or {})
+        return (bool(trading.get("live", False))
+                and os.environ.get("BOT_LIVE_CONFIRM", "") == "1")
+    except Exception:
+        return False
+
+
+def _startup_reconciliation() -> None:
+    """Kapı 5 — motor başlarken mutabakat durumunu YEREL olarak doğrula.
+
+    HARD RULES: AĞ ÇAĞRISI YOK, emir YOK. LIVE+env onayı bugün aslında asla
+    oluşmamalı; oluşursa borsaya bağlanmak YERINE fail-closed davranılır ve
+    gateway zaten `reconciliation_missing` RED verir. Paper modda yalnızca
+    NOT_REQUIRED durumu yazılır (yine yerel, yine ağsız).
+    """
+    from ui import order_integrity as oi
+
+    if _live_requested():
+        try:
+            ok, reason = oi.require_reconciliation()
+        except Exception:
+            ok, reason = False, "reconciliation_unreadable"
+        if ok:
+            _log(f"KAPı5: mutabakat mevcut ({reason}) — ağ çağrısı YOK")
+        else:
+            # Borsadan okuma YAPMIYORUZ; eksik mutabakat emir kapısını kilitler.
+            _log(f"KAPı5: mutabakat EKSİK ({reason}) — emir kapısı RED, ağ çağrısı YOK")
+        return
+    try:
+        oi.mark_not_required()
+        _log("KAPı5: paper mod — NOT_REQUIRED kaydedildi (ağ çağrısı YOK)")
+    except Exception:
+        _log("KAPı5: NOT_REQUIRED yazılamadı — fail-closed, emir kapısı RED kalır")
+
+
 def run_forever() -> None:
     RUN_FLAG.parent.mkdir(parents=True, exist_ok=True)
     if not _acquire_lock():
         _log("ZATEN ÇALIŞAN MOTOR VAR — bu örnek çıkıyor (çift emir riski)")
         return
     RUN_FLAG.write_text("running", encoding="utf-8")
-    tr_scalper.STOP_FILE.unlink(missing_ok=True)
-    _log("KALICI MOTOR BAŞLADI — kâr odaklı, 15 sn tur, self-healing")
+    # PAPER-ONLY: motor artık START sırasında STOP dosyasını SİLMEZ.
+    # Bir önceki sürüm STOP'u silip acil durdurmayı 60 sn içinde geri alıyordu.
+    _log("KALICI MOTOR BAŞLADI — paper-only (gerçek emir kapısı kapalı)")
+    # Kapı 5 — döngüye girmeden ÖNCE yerel mutabakat durumu doğrulanır/kaydedilir.
+    # Ağ çağrısı YOK; LIVE istense bile borsaya bağlanılmaz, fail-closed kalınır.
+    _startup_reconciliation()
     # WS market + user data stream'i KALICI motor başlatır.
     # launch_all.py kısa ömürlü; oradaki daemon thread'ler süreç çıkınca ölüyordu.
     try:
@@ -101,9 +145,14 @@ def run_forever() -> None:
                 if int(LOCK.read_text(encoding="utf-8").strip() or 0) != os.getpid():
                     _log("Kilit baska PID'de — cift emir riski, çıkıyorum")
                     return
-                if tr_scalper.STOP_FILE.exists():
+                # İki STOP dosyası da geçerli: eski kullanıcı dosyası "users/STOP"
+                # ve motor dosyası "users/TR_SCALPER_STOP" (bkz. denetim K2).
+                from ui import kill_switch as _ks
+
+                _halted, _hreason = _ks.is_halted()
+                if _ks.is_active() or tr_scalper.stop_requested() or _halted:
                     RUN_FLAG.unlink(missing_ok=True)
-                    _log("Durdurma sinyali alındı — güvenle çıkılıyor")
+                    _log(f"KILL_SWITCH/HALT/STOP — durduruluyor ({_hreason or 'kill switch'})")
                     return
                 # HSC-AMM — her 5 sn. Eski 30 coin taraması 12. turda bir (60 sn).
                 lines: list[str] = []
@@ -113,11 +162,16 @@ def run_forever() -> None:
                     tr_scalper._beat(int(tr_scalper._load().get("cycle_count", 0)) + 1)
                 except Exception:
                     pass
-                try:
-                    from ui import net_profit_engine
-                    lines += net_profit_engine.step()   # net kâr garantili, reversal bazlı
-                except Exception as exc:
-                    lines.append(f"NET_KAR hata: {type(exc).__name__}: {exc}")
+                # PAPER-ONLY: doğrudan gerçek emir atan 5 sn döngüsü KAPALI.
+                # Yalnızca İNSAN çift kilidi açıksa çalışır; otonom yetki
+                # kendi kanıt kapısından (ui.otonom_yetki) yürür.
+                from ui import order_gate
+                if order_gate.insan_kilidi():
+                    try:
+                        from ui import net_profit_engine
+                        lines += net_profit_engine.step()
+                    except Exception as exc:
+                        lines.append(f"NET_KAR hata: {type(exc).__name__}: {exc}")
                 _fast_tick = globals().get("_fast_tick", 0) + 1
                 globals()["_fast_tick"] = _fast_tick
                 if _fast_tick % 12 == 0:

@@ -12,6 +12,7 @@ from ui.help_texts import h
 from ui.signal_display import lamp_row
 
 
+
 settings = st.session_state.settings
 args = analysis_args(settings)
 profile = settings["profile"]

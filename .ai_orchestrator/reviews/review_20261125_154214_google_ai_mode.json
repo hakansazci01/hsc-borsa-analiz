@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:42:14",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: değişim bildirimi mi, QR mı, çoklu sembol mü, ilk açılış sihirbazı mı?",
+  "response": "Google Gemini: In-app change notification wins — zero architectural churn, read-only diff over existing WS/history payloads, no OS push dependencies; immediate operator clarity on regime changes. Defer onboarding, QR pairing, multi-symbol.",
+  "live_allowed": false
+}

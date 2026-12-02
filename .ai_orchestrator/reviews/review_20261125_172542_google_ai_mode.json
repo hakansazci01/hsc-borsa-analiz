@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T17:25:42",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: regresyon alarmı mı, QR mı, sihirbaz mı, çoklu kullanıcı mı?",
+  "response": "Google Gemini: Performance regression alerts win — reuses version hashes, risk metrics and alert UI, very low churn; closes versioning lifecycle. Defer wizard, QR pairing, multi-user (very high churn).",
+  "live_allowed": false
+}

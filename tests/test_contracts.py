@@ -39,6 +39,41 @@ def test_indicator_columns_contract() -> None:
     assert not missing, f"Eksik gösterge kolonları: {missing}"
 
 
+def test_backtest_execution_and_net_metric_contract() -> None:
+    """Tek yürütme motoru ve net maliyet metrikleri sözleşmesi (offline)."""
+    from borsa_bot.backtest import run_backtest
+
+    frame = pd.read_csv(GOLDEN, index_col=0, parse_dates=True)
+    cfg = {
+        "backtest": {},  # varsayılan: next_close
+        "risk": {
+            "initial_capital": 100_000.0, "position_size_pct": 0.1,
+            "commission_pct": 0.0015, "slippage_pct": 0.0, "spread_pct": 0.001,
+            "stop_loss_pct": 0.05, "take_profit_pct": 0.10, "max_positions": 5,
+        },
+    }
+    result = run_backtest(frame, cfg, signals_override=["BUY"] * len(frame))
+    assert result["execution"] == "next_close"
+    for key in ("net_pnl", "total_net_pnl", "net_win_rate_pct", "net_winning_trades"):
+        assert key in result, key
+
+    entries = [t for t in result["trades"] if t["type"] == "ENTRY"]
+    exits = [t for t in result["trades"] if t["type"] == "EXIT"]
+    assert entries and exits
+    assert entries[0]["bar_index"] == 1  # sinyal barı 0 -> dolum ertesi bar
+    for trade in entries:
+        assert {"date", "bar_index", "signal_index", "stop"} <= trade.keys()
+    for trade in exits:
+        assert {"date", "bar_index", "net_pnl", "net_pnl_pct"} <= trade.keys()
+
+    # quant_lab geriye uyumlu 'ret'/'i' sözleşmesini korur.
+    from ui import quant_lab
+
+    lab = quant_lab.backtest(frame, "ema_cross", (9, 50), start_idx=0)
+    assert isinstance(lab, list)
+    assert all("ret" in t and "i" in t for t in lab)
+
+
 def test_signal_details_contract() -> None:
     from borsa_bot.signals import generate_signal
 

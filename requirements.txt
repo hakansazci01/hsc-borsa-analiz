@@ -12,3 +12,7 @@ borsapy>=0.11.0
 croniter>=2.0.0
 tomli>=2.0.0; python_version < "3.11"
 jsonschema>=4.20.0
+# launch_all.py / launch_app.py süreç yönetimi için doğrudan kullanılır (dolaylı kuruluma güvenmeyin)
+psutil>=5.9
+# ::DEV50 — Windows kurulum köprüsü QR görseli (salt çizim, saf Python)
+segno>=1.6.0

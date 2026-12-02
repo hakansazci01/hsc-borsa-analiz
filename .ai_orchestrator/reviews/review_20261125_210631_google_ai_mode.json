@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T21:06:31",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "DEV39: siradaki TEK modul?",
+  "response": "Google Gemini: One-tap audit report copy wins - built-in Clipboard.setData, zero new packages, lowest risk. Keep plain text, guard empty report.",
+  "live_allowed": false
+}

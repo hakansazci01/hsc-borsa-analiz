@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T23:29:28",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV48: siradaki TEK modul?",
+  "response": "Meta DEV48: EVET (a) DEV46 yi tamamla - girilen kanit ilgili esigi kanit girildi/dogrulanmadi isaretler, go=False sabit; digerleri HAYIR. DEV46 ertelendi ama kapanmadi, kanit defteri GO raporuna baglanmazsa iki ayri gercek olur.",
+  "live_allowed": false
+}

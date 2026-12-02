@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T10:26:13",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Bir paper-trading analiz sistemi için: FastAPI + Redis SET NX PX kilit/fencing + idempotency, WebSocket seq broadcast/ack, outbox+catch-up, Flutter tek kod. En kritik eksik: gerçek Redis/TimescaleDB Docker Compose entegrasyon testi mi, Flutter↔backend WS çift cihaz testi mi?",
+  "response": "Google AI Mode: En kritik gerçek Redis/TimescaleDB Docker Compose entegrasyon testidir. Gerekçe: mock yapılar SET NX PX davranışını, Lua atomikliğini ve TTL dolma anlarını simüle edemez; DB yazımı + outbox aynı transaction'da gerçek motorla test edilmelidir; Single Source of Truth sağlamlaşmadan istemci senkron testi yanıltıcıdır. İkinci öncelik Flutter↔backend gerçek WS çift cihaz senkron testidir.",
+  "live_allowed": false
+}

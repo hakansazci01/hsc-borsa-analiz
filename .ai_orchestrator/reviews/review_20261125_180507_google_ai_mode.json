@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T18:05:07",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, karar defteri mi, veri tazeliği alarmı mı?",
+  "response": "Google Gemini: Data freshness alarm wins — protects paper analysis from stale feeds with a simple TTL flag at ingestion, lowest churn; plugs into existing health dashboard. Defer decision journal, wizard, QR pairing.",
+  "live_allowed": false
+}

@@ -16,6 +16,7 @@ from ui.pnl_tracker import render_panel as render_pnl_panel
 from ui.scheduler import render_scheduler
 
 
+
 user = st.session_state.user
 st.subheader("Hesabım", divider="gray")
 real_money_warning(compact=True)
@@ -203,6 +204,8 @@ with st.container(border=True):
             help="Hesabı ve tüm kullanıcı verilerini kalıcı siler.",
         ):
             auth.delete_account(user)
+            from ui import session_persistence as _session  # ::DEV84
+            _session.clear()
             st.session_state.user = None
             st.session_state.settings_owner = None
             st.session_state.pop("settings", None)

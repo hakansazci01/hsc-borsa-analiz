@@ -42,6 +42,31 @@ def test_default_locked_no_order() -> None:
         _clean()
 
 
+def test_order_gate_blocks_writes(monkeypatch) -> None:
+    """PAPER-ONLY: emir/yazma istekleri AĞA ÇIKMADAN reddedilir, okuma serbest."""
+    import urllib.request
+
+    from ui import binance_tr_bot as btb, order_gate
+
+    assert order_gate.allow_real_orders() is False
+    allowed, reason = order_gate.guard("POST", "/open/v1/orders")
+    assert allowed is False and reason == order_gate.BLOCK_MESSAGE
+    allowed, reason = order_gate.guard("GET", "/open/v1/account/spot")
+    assert allowed is True and reason == ""
+
+    called: list[tuple[tuple, dict]] = []
+
+    def no_network(*args, **kwargs):
+        called.append((args, kwargs))
+        raise AssertionError("GERÇEK AĞ ÇAĞRISI YAPILDI — paper-only kırıldı")
+
+    monkeypatch.setattr(urllib.request, "urlopen", no_network)
+    ok, data = btb._request("/open/v1/orders", {}, signed=True, method="POST")
+    assert ok is False
+    assert order_gate.BLOCK_MESSAGE in str(data)
+    assert called == [], "kapı reddetmesine rağmen urllib.urlopen çağrıldı"
+
+
 def test_keys_and_phrase_required() -> None:
     _clean()
     try:
@@ -80,8 +105,8 @@ def test_binance_tr_adapter_locked() -> None:
         settings = default_settings()
         config = binance_tr_bot.cfg(settings)
         assert "binance_tr" in settings
-        # Robot otomatik açıldı: config.enabled=True (guard testi kendi local kilidiyle RED)
-        assert config.get("enabled") is True
+        # PAPER-ONLY: config.yaml'da binance_tr.enabled=false; merkezi kapı kapalı
+        assert config.get("enabled") is False
         ok, reasons, _ = binance_tr_bot.guard(
             "BTC_USDT", 0.001, 50000, "", False, settings
         )
@@ -157,14 +182,14 @@ def test_step1_daily_engine_and_brakes() -> None:
     res = t.buy("XRP_TRY")
     assert res.get("ok") is False
     assert ("ENGELLENDİ" in res.get("reason", "") or "limitini aşıyor" in res.get("reason", "")
-            or "16-CHECK GATE" in res.get("reason", ""))
+            or "20-CHECK GATE" in res.get("reason", ""))
     # motor günlük EMA50 stratejisini kullanıyor
     assert tr_runner.CYCLE is t.cycle
     assert t.STRATEGY_NAME.startswith("günlük EMA50")
     # fren limitleri
-    assert risk_brakes.DAILY_LOSS_PCT == 0.10
-    assert risk_brakes.TRAILING_DD_PCT == 0.15
-    assert risk_brakes.MAX_DD_PCT == 0.15
+    assert risk_brakes.DAILY_LOSS_PCT == 0.03
+    assert risk_brakes.TRAILING_DD_PCT == 0.08
+    assert risk_brakes.MAX_DD_PCT == 0.08
     assert t.POSITION_PCT == 0.10
     assert t.PROFIT_LOCK_TRY == 50.0
     assert risk_brakes.CRASH_PCT == 0.05
@@ -180,22 +205,23 @@ def test_step1_daily_engine_and_brakes() -> None:
 
 
 def test_confirmation_phrase_gate() -> None:
-    """enabled=true olsa bile phrase doğrulanmadan config_gate RED döner."""
-    from ui import tr_scalper as t
+    """PAPER-ONLY: doğru phrase bile merkezi emir kapısını açmaz."""
+    from ui import order_gate, tr_scalper as t
 
     # 1) Yanlış ifade reddedilir
     ok, msg = t.set_confirmed_phrase("YANLIS-IFADE")
     assert ok is False and "yanlış" in msg.lower()
     assert t.is_phrase_confirmed() is False
 
-    # 2) Doğru ifade kabul edilir (config.yaml:116 -> HSC-BINANCE-TR-ARM)
+    # 2) Doğru ifade kabul edilir (elle onay) — ama kapı yine kapalıdır
     ok, msg = t.set_confirmed_phrase("HSC-BINANCE-TR-ARM")
     assert ok is True
     assert t.is_phrase_confirmed() is True
 
-    # 3) robot açık: enabled=true + phrase doğru -> config_gate TEMİZ
+    # 3) phrase doğru olsa da config_gate ASLA boş dönmez
     gates = t.config_gate()
-    assert gates == [], f"açık robotta kilit kalmamalı: {gates}"
+    assert gates, "paper-only sistemde config_gate boş olmamalı"
+    assert any(order_gate.BLOCK_MESSAGE in g for g in gates)
 
     # 4) enabled=true + phrase yanlış -> yine RED (kilidi simüle et)
     original_cfg = t.cfg
@@ -208,13 +234,14 @@ def test_confirmation_phrase_gate() -> None:
         assert t.buy("BTC_TRY").get("ok") is False
         assert "confirmation phrase" in t.buy("BTC_TRY").get("reason", "")
 
-        # 5) enabled=true + phrase doğru -> config_gate temiz (STOP/file ayrı)
+        # 5) enabled=true + phrase doğru -> yalnızca phrase kilidi kalkar, MERKEZİ KAPI KALIR
         t.set_confirmed_phrase("HSC-BINANCE-TR-ARM")
         gates = t.config_gate()
-        assert gates == [], f"doğru phrase + enabled=true temiz olmalı, bulunan: {gates}"
+        assert gates, "enabled=true + doğru phrase paper-only kilidini kaldırmaz"
+        assert any(order_gate.BLOCK_MESSAGE in g for g in gates)
+        assert order_gate.allow_real_orders() is False
     finally:
         t.cfg = original_cfg
-        # Test sonrası robot AÇIK kalsın (otomatik açma durumu korunur)
         t.set_confirmed_phrase("HSC-BINANCE-TR-ARM")
 
 
@@ -255,7 +282,7 @@ def test_fix_audit_gaps() -> None:
     # 4) dinamik frenler (sabit referans yok)
     from ui import risk_brakes as rb
 
-    assert rb.TRAILING_DD_PCT == 0.15
+    assert rb.TRAILING_DD_PCT == 0.08
     assert rb.daily_loss_limit() >= 0
 
 
@@ -275,7 +302,7 @@ def test_dynamic_position_and_limits() -> None:
     for bal in (100, 506.26, 1000, 5000):
         assert t.position_size_try(bal) <= bal * 0.10 + 1e-9
 
-    # 2) Dinamik günlük limit = gün başı bakiye * 0.10
+    # 2) Dinamik günlük limit = gün başı bakiye * 0.03 (config: guards.daily_loss_cap_pct)
     old = rb.STATE.read_text(encoding="utf-8") if rb.STATE.exists() else None
     try:
         st = json.loads(old) if old else {}
@@ -283,7 +310,7 @@ def test_dynamic_position_and_limits() -> None:
         st["day_open_balance"] = 506.26
         st["day_realized_pnl"] = 0.0
         rb.STATE.write_text(json.dumps(st), encoding="utf-8")
-        assert round(rb.daily_loss_limit(), 2) == 50.63
+        assert round(rb.daily_loss_limit(), 2) == 15.19
         st["day_realized_pnl"] = -50.63
         rb.STATE.write_text(json.dumps(st), encoding="utf-8")
         assert rb.daily_loss_breached()[0] is True
@@ -309,7 +336,8 @@ def test_autonomous_ops() -> None:
     assert ops.MAX_LOG_BYTES == 10 * 1024 * 1024
     # 2) ntfy konusu ve etkin
     alerts = default_settings().get("alerts", {})
-    assert alerts.get("ntfy_enabled") is True
+    # PAPER-ONLY: bakiye/K/Z verisi dışa sızmasın — ntfy kapalı, konu saklı kalır
+    assert alerts.get("ntfy_enabled") is False
     assert alerts.get("ntfy_topic")
     # 3) trade bildirim metni tüm alanları içerir
     import io
@@ -348,32 +376,27 @@ def test_autonomous_ops() -> None:
     assert callable(ops.watchdog)
 
 
-def test_auto_open_guard() -> None:
-    """Otomatik açma: test guard + 3 kilit + doğrulama."""
-    from pathlib import Path
+def test_auto_open_guard(monkeypatch) -> None:
+    """PAPER-ONLY: testler geçse bile otomatik açma gerçek emir yolunu açmaz."""
+    from ui import auto_open, order_gate
 
-    from ui import auto_open
-
-    root = Path(__file__).resolve().parent.parent
-    assert auto_open.MIN_TESTS == 28
-    # test guard eşiği ve parser varlığı (iç içe test çalıştırmak recursion yapar)
     assert auto_open.MIN_TESTS == 28
     assert callable(auto_open.run_tests)
-    # auto-confirm fonksiyonu doğru ifadeyi yazar
-    assert auto_open.t.auto_confirm_phrase() is True
-    assert auto_open.t.is_phrase_confirmed() is True
-    # _set_enabled sadece binance_tr satırını değiştirir (gateio/live_trading bozulmaz)
-    p = root / "config.yaml"
-    original = p.read_text(encoding="utf-8")
-    try:
-        auto_open._set_enabled(True)
-        s = p.read_text(encoding="utf-8")
-        assert "  enabled: true" in s.split("binance_tr:")[1].split("gateio:")[0]
-        # diğer bölümler değişmedi
-        assert "  enabled: false                 # asla varsayilan acik birakma" in s
-    finally:
-        p.write_text(original, encoding="utf-8")
-        auto_open.t.set_confirmed_phrase("YANLIS")
+    # Kod içi otomatik onay kaldırıldı — kullanıcı onayı artık zorunlu
+    assert not hasattr(auto_open.t, "auto_confirm_phrase")
+
+    # İç içe test çalıştırmamak için run_tests'i taklit et (guard eşiği 28)
+    monkeypatch.setattr(auto_open, "run_tests", lambda: (True, 28, 0, "test"))
+    state = auto_open.open_robot()
+    assert state["opened"] is False
+    assert state["paper_only"] is True
+    assert state["tests_ok"] is True and state["passed"] == 28
+    assert any(order_gate.BLOCK_MESSAGE in str(x) for x in [state["reason"]] + state["gate"])
+
+    # emergency_start da STOP'u silmez, config'i açmaz
+    started = auto_open.emergency_start()
+    assert started["opened"] is False and started["paper_only"] is True
+    assert started["stop_file"] == auto_open.t.STOP_FILE.exists()
 
 
 def test_status_panel_and_alive_signal() -> None:
@@ -424,6 +447,24 @@ def test_watchdog_restarts_dead_processes() -> None:
     finally:
         ops.process_state = orig_ps
 
+    # STOP varken motor ASLA yeniden başlatılmaz (acil durdurma geri alınamaz)
+    from ui import tr_scalper as t
+
+    stop = t.STOP_FILE
+    stop.parent.mkdir(parents=True, exist_ok=True)
+    stop.write_text("test STOP", encoding="utf-8")
+    orig_stop_ps = ops.process_state
+    try:
+        ops.process_state = lambda p: (
+            (False, None, "—") if p == "ui.tr_runner" else (True, 12345, "12:00:00")
+        )
+        r_stop = ops.watchdog_once()
+        assert any("MOTOR yeniden BAŞLATILMADI" in a for a in r_stop["actions"])
+        assert not any("MOTOR yeniden başlatıldı" in a for a in r_stop["actions"])
+    finally:
+        ops.process_state = orig_stop_ps
+        stop.unlink(missing_ok=True)
+
     # Panel ışığı: süreçler durmuşsa config temiz olsa bile AÇIK olmamalı
     panel = (Path(__file__).resolve().parent.parent / "app_pages" / "bot_durumu.py").read_text(encoding="utf-8")
     assert "procs_ok" in panel
@@ -449,10 +490,14 @@ def test_professional_features() -> None:
         assert r["stopped"] is True and r["enabled"] is False and r["stop_file"] is True
         assert t.config_gate()  # kilitli
 
-        # 2) TEKRAR BAŞLAT: STOP sil + enabled=true
+        # 2) TEKRAR BAŞLAT PAPER-ONLY: STOP silinmez, config açılmaz
+        from ui import order_gate
+
         s = auto_open.emergency_start()
-        assert s["started"] is True and s["enabled"] is True and s["stop_file"] is False
-        assert t.config_gate() == []
+        assert s["opened"] is False and s["paper_only"] is True
+        assert s["stop_file"] is True   # STOP hâlâ mevcut
+        gates = t.config_gate()
+        assert gates and any(order_gate.BLOCK_MESSAGE in g for g in gates)
     finally:
         cfg_path.write_text(original, encoding="utf-8")
         t.set_confirmed_phrase("HSC-BINANCE-TR-ARM")
@@ -463,8 +508,9 @@ def test_professional_features() -> None:
     px, qty = 100.0, 0.5  # 50 TL işlem
     ok, reason = t.commission_gate("BTC_TRY", 0.001, qty, px)
     assert ok is False and "komisyon filtresi" in reason
-    ok, reason = t.commission_gate("BTC_TRY", t.TAKE_PROFIT_EXPECTED, qty, px)
-    assert ok is True
+    # 3x komisyon eşiği canlı taker oranına göre değişir; yeterli beklenen getiri geçer
+    ok, reason = t.commission_gate("BTC_TRY", t.TAKE_PROFIT_EXPECTED * 2, qty, px)
+    assert ok is True, reason
     assert t.MIN_EXPECTED_RR == 3.0
 
     # 4) VOLATİLİTE FİLTRESİ
@@ -737,118 +783,75 @@ def test_correlation_protection() -> None:
 
 
 def test_check_gate(monkeypatch) -> None:
-    # Test ortaminda WS thread'i yok — stale frenini izole et (gercek fren bozulmaz)
-    from ui import safety_guards
-    monkeypatch.setattr(safety_guards, "stale_check",
-                        lambda sell=False: (True, "Taze (2 sn)"))
-    """16-check gate: başarılı 16/16, başarısız senaryoda hangi kontrol engelledi."""
+    """20-check gate: başarılı 20/20, başarısız senaryoda hangi kontrol engelledi.
+
+    Tüm taklitler pytest monkeypatch ile kurulur; test bitince OTOMATİK geri
+    alınır. Eski kodda el ile geri yükleme vardı ve bir assert patlarsa
+    of.check / sg.stale_check / wg.check gibi fonksiyonlar SIZARDI.
+    """
     from pathlib import Path
 
-    from ui import check_gate
+    from ui import (check_gate, correlation_guard as cg, disaster_recovery as dr,
+                    market_regime as mr, order_flow as of, order_gate,
+                    risk_brakes as rb, safety_guards as sg, tr_scalper as t,
+                    whale_guard as wg)
 
-    # 1) 14 kontrol tanımlı ve sıralı
-    # Test izolasyonu: phrase durumunu doğru ayarla
+    # 1) Kontroller tanımlı ve sıralı
     check_gate.t.set_confirmed_phrase("HSC-BINANCE-TR-ARM")
-
-    assert len(check_gate.CHECKS) == 19
+    assert len(check_gate.CHECKS) == 20
     assert check_gate.CHECKS[0] == "enabled = true"
     assert check_gate.CHECKS[7] == "rejim AYI değil"
     assert check_gate.CHECKS[13] == "sembol işlem görüyor"
 
-    # 2) Başarılı senaryo: monkeypatch ile tüm kontrolleri OK yap
-    from ui import tr_scalper as t
+    # 2) Başarılı senaryo: her kontrol OK (hepsi test sonunda geri alınır)
+    monkeypatch.setattr(t, "cfg", lambda: {"enabled": True})
+    monkeypatch.setattr(t, "is_phrase_confirmed", lambda: True)
+    monkeypatch.setattr(t, "STOP_FILE", Path(__file__).resolve().parent.parent
+                        / "users" / "NO_SUCH_STOP_FILE")
+    monkeypatch.setattr(t, "available_try", lambda: 506.26)
+    monkeypatch.setattr(t, "position_size_try", lambda balance=None: 50.63)
+    monkeypatch.setattr(t, "volatility_block", lambda s: (False, "normal"))
+    monkeypatch.setattr(t, "commission_gate", lambda s, e, q, p: (True, "OK"))
+    monkeypatch.setattr(t, "tradeable_pairs", lambda: ("BTC_TRY", "ETH_TRY"))
+    monkeypatch.setattr(t, "price", lambda s: 58000.0)
 
-    orig = {
-        "cfg": t.cfg, "phrase": t.is_phrase_confirmed, "stop": t.STOP_FILE,
-        "bal": t.available_try, "size": t.position_size_try,
-        "vol": t.volatility_block, "comm": t.commission_gate,
-        "pairs": t.tradeable_pairs, "price": t.price,
-    }
-    try:
-        t.cfg = lambda: {"enabled": True}
-        t.is_phrase_confirmed = lambda: True
-        check_gate.t.STOP_FILE = Path(__file__).resolve().parent.parent / "users" / "NO_SUCH_STOP_FILE"
-        t.available_try = lambda: 506.26
-        t.position_size_try = lambda balance=None: 50.63
-        t.volatility_block = lambda s: (False, "normal")
-        t.commission_gate = lambda s, e, q, p: (True, "OK")
-        t.tradeable_pairs = lambda: ("BTC_TRY", "ETH_TRY")
-        t.price = lambda s: 58000.0
+    monkeypatch.setattr(of, "check", lambda s: {"ok": True, "state": "Temiz",
+                                               "bid_pct": 55, "spread_pct": 0.02,
+                                               "reason": ""})
+    monkeypatch.setattr(sg, "stale_check", lambda sell=False: (True, "Taze (2 sn)"))
+    monkeypatch.setattr(wg, "check", lambda s: {"blocked": False, "move_pct": 0.5,
+                                               "reason": ""})
+    monkeypatch.setattr(dr, "block_on_corrupt", lambda: False)
+    monkeypatch.setattr(rb, "update_from_history", lambda h: {})
+    monkeypatch.setattr(rb, "daily_loss_breached", lambda: (False, ""))
+    monkeypatch.setattr(rb, "drawdown_breached", lambda b: (False, ""))
+    monkeypatch.setattr(rb, "crash_detected", lambda s: (False, ""))
+    monkeypatch.setattr(mr, "loss_streak_block", lambda s: (False, ""))
+    monkeypatch.setattr(mr, "regime", lambda s: {"name": "BOĞA", "bear": False,
+                                                "range": False, "adx": 30})
+    monkeypatch.setattr(mr, "mtf_confirm", lambda s: {"ok": True, "daily": True, "h4": True})
+    monkeypatch.setattr(cg, "guard_entry",
+                        lambda o, n: {"allowed": True, "corr": 0.2, "reason": "OK"})
+    # 20) EDGE kanıtı — gerçek ortamda kanıt YOK (fail-closed RED); bu testte
+    # "diğer 19 kontrol" senaryosunu izole etmek için kanıtı taklit ediyoruz.
+    monkeypatch.setattr(order_gate, "edge_gate", lambda: (True, "edge kanıtı var ✅"))
 
-        # Diğer modülleri de OK yap (orijinalleri sakla)
-        import ui.risk_brakes as rb
-        import ui.market_regime as mr
-        import ui.correlation_guard as cg
-        import ui.whale_guard as wg
-        import ui.disaster_recovery as dr
+    r = check_gate.run("BTC_TRY", price=58000.0)
+    assert r["ok"] is True
+    assert r["passed"] == 20 and r["total"] == 20
+    assert "20/20 GEÇTİ" in r["summary"]
 
-        other = {
-            "rb_hist": rb.update_from_history, "rb_daily": rb.daily_loss_breached,
-            "rb_dd": rb.drawdown_breached, "rb_crash": rb.crash_detected,
-            "mr_loss": mr.loss_streak_block, "mr_regime": mr.regime,
-            "mr_mtf": mr.mtf_confirm, "cg": cg.guard_entry,
-            "wg": wg.check, "dr": dr.block_on_corrupt,
-        }
-        import ui.order_flow as of
-        from ui import safety_guards as sg
-
-        of.check = lambda s: {"ok": True, "state": "Temiz", "bid_pct": 55,
-                              "spread_pct": 0.02, "reason": ""}
-        sg.stale_check = lambda sell=False: (True, "Taze (2 sn)")
-        wg.check = lambda s: {"blocked": False, "move_pct": 0.5, "reason": ""}
-        dr.block_on_corrupt = lambda: False
-        rb.update_from_history = lambda h: {}
-        rb.daily_loss_breached = lambda: (False, "")
-        rb.drawdown_breached = lambda b: (False, "")
-        rb.crash_detected = lambda s: (False, "")
-        mr.loss_streak_block = lambda s: (False, "")
-        mr.regime = lambda s: {"name": "BOĞA", "bear": False, "range": False, "adx": 30}
-        mr.mtf_confirm = lambda s: {"ok": True, "daily": True, "h4": True}
-        cg.guard_entry = lambda o, n: {"allowed": True, "corr": 0.2, "reason": "OK"}
-
-        r = check_gate.run("BTC_TRY", price=58000.0)
-        assert r["ok"] is True
-        assert r["passed"] == 19 and r["total"] == 19
-        assert "19/19 GEÇTİ" in r["summary"]
-
-        # geri yükle
-        rb.update_from_history = other["rb_hist"]
-        rb.daily_loss_breached = other["rb_daily"]
-        rb.drawdown_breached = other["rb_dd"]
-        rb.crash_detected = other["rb_crash"]
-        mr.loss_streak_block = other["mr_loss"]
-        mr.regime = other["mr_regime"]
-        mr.mtf_confirm = other["mr_mtf"]
-        cg.guard_entry = other["cg"]
-        wg.check = other["wg"]
-        dr.block_on_corrupt = other["dr"]
-    finally:
-        t.cfg = orig["cfg"]
-        t.is_phrase_confirmed = orig["phrase"]
-        check_gate.t.STOP_FILE = orig["stop"]
-        t.available_try = orig["bal"]
-        t.position_size_try = orig["size"]
-        t.volatility_block = orig["vol"]
-        t.commission_gate = orig["comm"]
-        t.tradeable_pairs = orig["pairs"]
-        t.price = orig["price"]
-
-    # 3) Başarısız senaryo: 8. kontrol (rejim AYI) engeller
-    import ui.market_regime as mr2
-
-    orig_regime = mr2.regime
-    try:
-        mr2.regime = lambda s: {"name": "AYI", "bear": True, "range": False, "adx": 30}
-        r2 = check_gate.run("BTC_TRY", price=58000.0)
-        assert r2["ok"] is False
-        assert r2["failed_at"] == 8
-        assert "8. rejim AYI değil" in r2["summary"]
-    finally:
-        mr2.regime = orig_regime
+    # 3) Başarısız senaryo: 8. kontrol (rejim AYI) engeller — diğerleri hâlâ OK
+    monkeypatch.setattr(mr, "regime", lambda s: {"name": "AYI", "bear": True,
+                                                "range": False, "adx": 30})
+    r2 = check_gate.run("BTC_TRY", price=58000.0)
+    assert r2["ok"] is False
+    assert r2["failed_at"] == 8
+    assert "8. rejim AYI değil" in r2["summary"]
 
     # 4) Panel 14 kontrol listesini gösteriyor
     panel = (Path(__file__).resolve().parent.parent / "app_pages" / "bot_durumu.py").read_text(encoding="utf-8")
-    assert "16-CHECK GATE" in panel and "SON EMİR KONTROLLERİ" in panel
+    assert "20-CHECK GATE" in panel and "SON EMİR KONTROLLERİ" in panel
     check_gate.t.set_confirmed_phrase("HSC-BINANCE-TR-ARM")  # sonraki testler için
 
 
@@ -866,7 +869,7 @@ def test_websocket_and_order_book(tmp_path, monkeypatch) -> None:
     assert live_feed.RECONNECT_SEC == 5
     assert live_feed.PRESSURE_LIMIT == 0.70
 
-    # 1) WS bağlantısı (gerçek Binance TR)
+    # 1) WS bağlantısı — conftest offline_fakes ile gerçek soket açılmaz
     feed = live_feed.Feed("BTC_TRY")
     connected = feed.connect(max_attempts=1)
     assert connected is True
@@ -898,7 +901,7 @@ def test_websocket_and_order_book(tmp_path, monkeypatch) -> None:
     from ui import check_gate
 
     r = check_gate.run("BTC_TRY", price=58000.0)
-    assert r["total"] == 19
+    assert r["total"] == 20
 
     # 6) Panel göstergeleri
     panel = (Path(__file__).resolve().parent.parent / "app_pages" / "bot_durumu.py").read_text(encoding="utf-8")
@@ -1173,7 +1176,7 @@ def test_whale_guard() -> None:
         wg._save({})
 
     # 5) Gate artık 15 kontrol
-    assert len(check_gate.CHECKS) == 19
+    assert len(check_gate.CHECKS) == 20
     assert check_gate.CHECKS[14] == "balina/haber koruması"
 
     # 6) Panel
@@ -1192,7 +1195,7 @@ def test_monthly_backtest() -> None:
     assert mb.DAYS == 90
     assert mb.SLIPPAGE == 0.005  # %0,5
 
-    # 1) Backtest çalışır (gerçek veri)
+    # 1) Backtest çalışır — quant_lab.fetch conftest tarafından offline taklit edilir
     r = mb.run(days=90)
     for key in ("at", "trades", "net_pnl", "net_pnl_slip", "slippage_pct",
                 "win_rate", "max_dd", "warn", "msg"):
@@ -1273,7 +1276,7 @@ def test_volatility_position_size() -> None:
     # 5) Günlük limit ve DD değişmez
     from ui import risk_brakes as rb
 
-    assert rb.DAILY_LOSS_PCT == 0.10 and rb.TRAILING_DD_PCT == 0.15
+    assert rb.DAILY_LOSS_PCT == 0.03 and rb.TRAILING_DD_PCT == 0.08
 
     # 6) Panel
     from pathlib import Path
@@ -1345,7 +1348,7 @@ def test_disaster_recovery(tmp_path, monkeypatch) -> None:
                 hold.rename(b)
 
     # 4) Gate artık 16 kontrol
-    assert len(check_gate.CHECKS) == 19
+    assert len(check_gate.CHECKS) == 20
     assert check_gate.CHECKS[15] == "yedek sağlam mı (felaket kurtarma)"
 
     # 5) Panel
@@ -1491,13 +1494,14 @@ def test_bear_cash_strategy(tmp_path, monkeypatch) -> None:
         res = t.buy("BTC_TRY")
         assert res.get("ok") is False
 
-        # 3) cycle modu ve log mesajı
+        # 3) cycle: PAPER-ONLY kill-switch (config_gate boş dönmediği için motor
+        #    hiç alım adımına geçmez) — en güçlü güvenli davranış budur.
         t._save({"mode": "NORMAL"})
         logs = t.cycle()
-        assert any("AYI REJİMİ - NAKİTTE KALMA STRATEJİSİ AKTİF, ALIM YOK" in x
-                   for x in logs)
-        assert t._load().get("mode") == "NAKİTTE BEKLEME"
-        assert t._load().get("bear_cash") is True
+        assert any("KILL SWITCH" in x for x in logs), logs
+        assert not any("ALIM YAPILDI" in x for x in logs)
+        # AYI rejimi tespiti ve "NAKİTTE KALMA" mesajı brakes_block'da korunur
+        assert "AYI REJİMİ - NAKİTTE KALMA STRATEJİSİ AKTİF, ALIM YOK" in msg
     finally:
         mr.regime = orig
         t._save({})
@@ -1517,24 +1521,31 @@ def test_bear_cash_strategy(tmp_path, monkeypatch) -> None:
 
 
 def test_crypto_walk_forward() -> None:
-    """Mevcut kripto stratejisiyle walk-forward: 90 gün, 30 gün fold, 2 pencere."""
+    """Dürüst walk-forward: purge ≥ maxhold(90) → 90 bar yetersiz, boş döner.
+
+    Eski test 90 barlık veride çakışan 2 fold bekliyordu (look-ahead + sızıntı).
+    Yeni geometride purge(90)+embargo+min_test ≥ veri boyutu olduğu için 0 fold
+    doğru davranıştır; yeterli veri varsa fold'lar üretilir ve NET metrik taşır.
+    """
     from ui import quant_lab
     from ui.validation import crypto_walk_forward
 
     df = quant_lab.fetch("BTC_TRY", "1d", 90)
     assert df is not None and len(df) == 90
+    assert len(crypto_walk_forward(df, windows=4)) == 0  # fail-closed: yetersiz veri
 
-    wf = crypto_walk_forward(df, windows=4)
-    assert len(wf) == 2  # 90//5=30 fold → 2 pencere
+    # Yeterli uzunlukta offline sentetik veri ile fold'lar üretilmeli.
+    from tests.synthetic_fixture import make_market_frame
+
+    long_df = make_market_frame(periods=1000)
+    wf = crypto_walk_forward(long_df, windows=4)
+    assert len(wf) >= 2
     for r in wf:
         for key in ("Pencere", "Test aralığı", "Eğitim işlem", "Eğitim getiri %",
-                    "Test işlem", "Test getiri %", "16-CHECK GATE", "Slippage %", "Neden"):
+                    "Test işlem", "Test getiri %", "20-CHECK GATE", "Slippage %", "Neden"):
             assert key in r
         assert r["Slippage %"] == 0.5
-        assert r["Neden"]  # 0 işlemse nedeni açıkça yazılır
-    # Kural aynı: 90 gün → fold 30
-    assert wf[0]["Eğitim sonu"] == str(df.index[29])[:10]
-    assert wf[1]["Test aralığı"].endswith(str(df.index[89])[:10])
+        assert r["Neden"]  # metriklerden türetilmiş gerekçe
 
 
 def test_quick_profit_module(tmp_path, monkeypatch) -> None:
@@ -1543,7 +1554,10 @@ def test_quick_profit_module(tmp_path, monkeypatch) -> None:
     from ui import strategy_mode as sm
     from ui import tr_scalper as t
 
-    monkeypatch.setattr(sm, "CFG", tmp_path / "config.yaml")
+    # strategy_mode bu dosyaya yazar — test isolated config stub'ı oluştur
+    cfg_stub = tmp_path / "config.yaml"
+    cfg_stub.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(sm, "CFG", cfg_stub)
     assert sm.get() == sm.EMA50            # varsayılan EMA50 korunur
     assert sm.set(sm.QUICK) == sm.QUICK
     assert sm.get() == sm.QUICK
@@ -1592,7 +1606,7 @@ def test_auto_regime_mode(tmp_path, monkeypatch) -> None:
     for _ in range(5):
         sm.day_record(-1.0)
     assert sm.day_guard() is None          # 5 zararlı da durdurmaz
-    assert q.MAX_POSITIONS == 5 and q.POS_PCT == 0.05
+    assert q.MAX_POSITIONS == 2 and q.POS_PCT == 0.05  # merkezi sayaç politikası (Bölüm 11)
     assert q.rescue_decision(100, 98, 0)[0] == "ADD"
     assert q.rescue_decision(100, 101.1, 1)[0] == "EXIT"
     assert q.rescue_decision(100, 94, 1)[0] == "STOP"

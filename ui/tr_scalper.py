@@ -23,14 +23,21 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import market_regime, quant_lab
+from ui import market_regime, quant_lab, state_store
 from ui.binance_tr_bot import _request
 
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "users" / "tr_daily_state.json"
 STOP_FILE = ROOT / "users" / "TR_SCALPER_STOP"
+# Kullanıcıların oluşturduğu eski `users/STOP` dosyası da geçerli bir kill switch.
+LEGACY_STOP_FILE = ROOT / "users" / "STOP"
 TRADES_CSV = ROOT / "trades.csv"
+
+
+def stop_requested() -> bool:
+    """İki STOP yolundan biri mevcutsa emir VERİLMEZ (fail-closed)."""
+    return bool(STOP_FILE.exists() or LEGACY_STOP_FILE.exists())
 STRATEGY_NAME = "günlük EMA50 pullback (quant_lab)"
 # 30 coin — 3 kademe (kademe tanımları ui.quick_profit.TIERS tek kaynak)
 SYMBOLS = (
@@ -64,15 +71,16 @@ PHRASE_FILE = ROOT / "users" / "tr_phrase_armed.json"
 def set_confirmed_phrase(phrase: str) -> tuple[bool, str]:
     """Kullanıcının yazdığı onay ifadesini config ile doğrulayıp yerel dosyaya kaydet."""
     expected = str(cfg().get("confirmation_phrase", "HSC-BINANCE-TR-ARM"))
-    if str(phrase).strip() != expected:
-        PHRASE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        PHRASE_FILE.write_text(json.dumps({"confirmed": False, "at": time.strftime("%Y-%m-%d %H:%M:%S")}),
-                               encoding="utf-8")
-        return False, "Onay ifadesi yanlış"
-    PHRASE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    PHRASE_FILE.write_text(json.dumps({"confirmed": True, "at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                                       "phrase": expected}), encoding="utf-8")
-    return True, "Onay ifadesi doğrulandı"
+    ok = str(phrase).strip() == expected
+    # Bölüm 11: kritik onay state'i atomik yazılır; onayın kendisi loga girmez.
+    state_store.atomic_write_json(
+        PHRASE_FILE,
+        {"confirmed": ok, "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+         **({"phrase": expected} if ok else {})},
+    )
+    state_store.audit("APPROVAL", {"action": "confirmation_phrase", "granted": ok,
+                                   "source": "tr_scalper"})
+    return (True, "Onay ifadesi doğrulandı") if ok else (False, "Onay ifadesi yanlış")
 
 
 def is_phrase_confirmed() -> bool:
@@ -84,17 +92,17 @@ def is_phrase_confirmed() -> bool:
         return False
 
 
-AUTO_CONFIRM_PHRASE = "HSC-BINANCE-TR-ARM"  # otomatik onay (kullanıcı talimatıyla)
-
-
-def auto_confirm_phrase() -> bool:
-    """Onay ifadesini kod içinden doğrula (panel beklenmez)."""
-    return set_confirmed_phrase(AUTO_CONFIRM_PHRASE)[0]
+# MUST-HAVE Bölüm 3: kod içi otomatik onay fonksiyonu TAMAMEN KALDIRILDI.
+# Kod içinden onay üreten fonksiyon kalmasın — yalnızca insan onayı geçerli.
 
 
 def config_gate() -> list[str]:
-    """config.yaml kilitleri + onay ifadesi. BOŞ dönerse geçerli."""
+    """config.yaml kilitleri + onay ifadesi + merkezi kapı. BOŞ dönerse geçerli."""
     reasons: list[str] = []
+    from ui import order_gate, order_gateway
+
+    if not order_gate.allow_real_orders():
+        reasons.append(order_gate.BLOCK_MESSAGE)
     c = cfg()
     if not bool(c.get("enabled", False)):
         reasons.append("config.yaml: binance_tr.enabled = false")
@@ -158,10 +166,49 @@ def _filters(symbol: str) -> dict[str, float]:
                 return out
     except Exception:
         pass
+    # Bilinmeyen yeni TR çiftleri için gerçek borsa metadata'sını çek
+    # (md: lot/tick sabit kodlanmaz). Başarısızsa fail-closed boş döner.
+    try:
+        from ui import binance_tr_bot as _bt
+
+        ok, data = _bt._request("/open/v1/common/symbols", signed=False)
+        rows = ((data.get("data") or {}).get("list") or []) if ok else []
+        for row in rows:
+            if str(row.get("symbol") or "").upper() != str(symbol).upper():
+                continue
+            out = {"min_qty": 0.0, "step": 0.0,
+                   "min_notional": 10.0, "tick": 0.0}
+            for f in (row.get("filters") or []):
+                ft = str(f.get("filterType") or "")
+                if ft == "LOT_SIZE":
+                    out["min_qty"] = float(f.get("minQty") or 0)
+                    out["step"] = float(f.get("stepSize") or 0)
+                elif ft == "PRICE_FILTER":
+                    out["tick"] = float(f.get("tickSize") or 0)
+                elif ft == "NOTIONAL":
+                    out["min_notional"] = float(f.get("minNotional") or 10)
+            return out
+    except Exception:
+        pass
     return {"min_qty": 0.0, "step": 0.0, "min_notional": 10.0}
 
 
 def price(symbol: str) -> float | None:
+    """Binance TR **gerçek emir defteri** orta fiyatı — tek doğru canlı kaynak.
+
+    ::DEV — Ölçüldü (01.12.2026): `/open/v1/ticker/price` 404 döndürüyor;
+    eski kod bu ölü endpoint'e gidip BTCTurk'e (borsapy) düşüyordu. BTCTurk
+    farklı borsa (SENT'te -%1.46 sapma) ve HEI/NIGHT/ACT/OPG'yi listelemiyor.
+    Artık önce `/open/v1/market/depth` (gerçek Binance TR kotasyonu) denenir.
+    """
+    try:
+        from ui import tr_book
+
+        px = tr_book.mid(symbol)
+        if px and float(px) > 0:
+            return float(px)
+    except Exception:
+        pass
     ok, data = _request("/open/v1/ticker/price", {"symbol": symbol.replace("_", "")})
     if ok and isinstance(data, dict):
         try:
@@ -174,21 +221,19 @@ def price(symbol: str) -> float | None:
 
 def klines(symbol: str, interval: str = "1m", limit: int = 10):
     """Sadece ani-çöküş koruması için 1dk veri (STRATEJİ DEĞİL)."""
-    import urllib.request
+    # TEK kaynak: ui/tr_candles (borsapy / BTCTurk). Global Binance YOK.
+    from ui import tr_candles
 
-    plain = symbol.replace("_", "")
-    url = f"https://api.binance.me/api/v1/klines?symbol={plain}&interval={interval}&limit={limit}"
-    try:
-        with urllib.request.urlopen(url, timeout=12) as r:
-            rows = json.loads(r.read().decode())
-        import pandas as pd
-
-        return pd.DataFrame([{
-            "Open": float(x[1]), "High": float(x[2]), "Low": float(x[3]),
-            "Close": float(x[4]), "Volume": float(x[5]),
-        } for x in rows])
-    except Exception:
+    frame = tr_candles.fetch(symbol, interval=interval, limit=limit)
+    if frame is None or frame.empty:
         return None
+    # Tazelik kanıtı: kolon/shape DEĞİŞMEDEN metadata'ya eklenir (Bölüm 8).
+    frame.attrs["fetched_at"] = time.time()
+    try:
+        frame.attrs["last_bar_close_ts"] = frame.index[-1].timestamp()
+    except Exception:
+        pass
+    return frame
 
 
 def asset_balance(asset: str) -> float:
@@ -235,19 +280,24 @@ def live_commission() -> float:
 
 # ------------------------------------------------------------------- state
 def _load() -> dict[str, Any]:
-    try:
-        d = json.loads(STATE.read_text(encoding="utf-8"))
-        return d if isinstance(d, dict) else {}
-    except Exception:
-        return {}
+    d = state_store.read_json(STATE, default={})
+    return d if isinstance(d, dict) else {}
 
 
 def _save(d: dict[str, Any]) -> None:
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Bölüm 11: tek yazım noktası — mkstemp + fsync + os.replace.
+    state_store.atomic_write_json(STATE, d)
 
 
 # ------------------------------------------------------------------- STRATEJİ
+def _audit_signal(symbol: str, result: dict[str, Any]) -> dict[str, Any]:
+    """Her sinyal eklemeli denetim kaydına gider (fiyat/ema log'a yazılmaz)."""
+    state_store.audit("SIGNAL", {"symbol": symbol,
+                                "decision": result.get("decision"),
+                                "source": "tr_scalper"})
+    return result
+
+
 def signal(symbol: str) -> dict[str, Any]:
     """
     GÜNLÜK EMA50 pullback — quant_lab.signals("pullback",(50,)) ile AYNI KURAL.
@@ -255,20 +305,20 @@ def signal(symbol: str) -> dict[str, Any]:
     """
     frame = quant_lab.fetch(symbol, "1d", 200)
     if frame is None or len(frame) < 60:
-        return {"decision": "BEKLE", "reason": "günlük veri yok"}
+        return _audit_signal(symbol, {"decision": "BEKLE", "reason": "günlük veri yok"})
     ent, ex = quant_lab.signals(frame, "pullback", (50,))
     c = frame["Close"]
     m = quant_lab.ema(c, 50)
     px = float(c.iloc[-1])
     ma = float(m.iloc[-1])
     if bool(ent.iloc[-1]):
-        return {"decision": "AL", "price": px, "ema50": ma,
-                "reason": "günlük EMA50 pullback (Close>EMA50, Low<=EMA50, önceki Close<=EMA50)"}
+        return _audit_signal(symbol, {"decision": "AL", "price": px, "ema50": ma,
+                "reason": "günlük EMA50 pullback (Close>EMA50, Low<=EMA50, önceki Close<=EMA50)"})
     if bool(ex.iloc[-1]):
-        return {"decision": "SAT", "price": px, "ema50": ma,
-                "reason": "günlük kapanış EMA50*0.97 altı"}
-    return {"decision": "BEKLE", "price": px, "ema50": ma,
-            "reason": f"fiyat {px:.4f} / EMA50 {ma:.4f} — giriş koşulu yok"}
+        return _audit_signal(symbol, {"decision": "SAT", "price": px, "ema50": ma,
+                "reason": "günlük kapanış EMA50*0.97 altı"})
+    return _audit_signal(symbol, {"decision": "BEKLE", "price": px, "ema50": ma,
+            "reason": f"fiyat {px:.4f} / EMA50 {ma:.4f} — giriş koşulu yok"})
 
 
 TRAIL_TP_ACTIVATE = 0.05   # %5 karda trailing TP devreye girer + kısmi kâr alınır
@@ -341,7 +391,7 @@ def _log_gate(gate: dict[str, Any]) -> None:
     try:
         from ui import autonomous_ops as ops
 
-        ops._log("16-CHECK GATE: " + gate["summary"])
+        ops._log("20-CHECK GATE: " + gate["summary"])
         ops._send("HSC EMİR ENGELLENDİ", gate["summary"])
     except Exception:
         pass
@@ -351,6 +401,15 @@ def _log_gate(gate: dict[str, Any]) -> None:
 def _order(symbol: str, side: int, qty: float,
            price_limit: float | None = None,
            post_only: bool = False) -> dict[str, Any]:
+    # PAPER-ONLY — her emir merkezi kapıdan geçmek zorunda.
+    from ui import order_gate, order_gateway
+
+    # Kullanıcı onayı (otonom/manual) P0 kapısına da iletilir; aksi halde
+    # gateway "not_armed" verir ve gerçek emir borsaya hiç gitmez.
+    _konsant = order_gate.user_order_context()
+    allowed, why = order_gate.guard("POST", order_gateway.ORDER_PATH)
+    if not allowed:
+        return {"ok": False, "reason": why}
     try:
         from ui import order_guard
         _ok, _msg = order_guard.allow_order()
@@ -358,6 +417,12 @@ def _order(symbol: str, side: int, qty: float,
             return {"ok": False, "reason": _msg}
     except Exception:
         pass
+    # Borsa step'ine AŞAĞI yuvarla — aksi halde P0 kapısı qty_limit verir.
+    _flt_step = _filters(symbol).get("step", 0)
+    if float(_flt_step) > 0:
+        qty = round(int((float(qty) + 1e-12) / float(_flt_step)) * float(_flt_step), 8)
+    if float(qty) <= 0:
+        return {"ok": False, "reason": "step altı miktar — alım yapılmadı"}
     # API bilimsel notasyonu (1e-05) reddediyor — sabit noktalı gönder.
     qty_str = f"{float(qty):.8f}".rstrip("0").rstrip(".")
     # clientId = idempotency anahtarı: timeout/5xx sonrası aynı emri tekrar
@@ -373,7 +438,22 @@ def _order(symbol: str, side: int, qty: float,
         if tick > 0:
             px = round(int(px / tick + 1e-12) * tick, 8)
         payload["price"] = f"{px:.8f}".rstrip("0").rstrip(".")
-    ok, data = _request("/open/v1/orders", payload, signed=True, method="POST")
+    # P0 kapısı referans fiyat + borsa filtreleri + açık emirler ister.
+    _ref = float(price_limit or 0)
+    if _ref <= 0:
+        try:
+            _ref = float(price(symbol) or 0)
+        except Exception:
+            _ref = 0.0
+    try:
+        _qok, _qdata = order_gateway.read_query(order_gateway.OPEN_ORDERS_PATH)
+        _open = (((_qdata or {}).get("data") or {}).get("list") or []) if _qok else []
+    except Exception:
+        _open = []
+    ok, data = order_gateway.send_payload(
+        payload, strategy="tr_scalper", symbol=symbol, user_consent=_konsant,
+        reference_price=_ref, reference_age_sec=1.0,
+        filters=_filters(symbol), open_orders=_open)
     if not ok and "BELİRSİZ" in str(data):
         # 5xx/timeout: emir GİTMİŞ OLABİLİR — clientId ile sorgula, tekrar gönderme.
         try:
@@ -381,7 +461,7 @@ def _order(symbol: str, side: int, qty: float,
                    if isinstance(data, dict) else None)
             if not cid:
                 raise ValueError("5xx yanıtında clientId yok — tekrar gönderilmez")
-            qok, qdata = _request("/open/v1/orders", {"clientId": cid}, signed=True)
+            qok, qdata = order_gateway.read_query(order_gateway.QUERY_PATH, {"clientId": cid})
             body2 = ((qdata or {}).get("data") or {}) if isinstance(qdata, dict) else {}
             if qok and body2.get("orderId"):
                 res = {"ok": True, "data": qdata,
@@ -428,6 +508,8 @@ def _order(symbol: str, side: int, qty: float,
 def cancel_order(order_id: int | str | None = None,
                  client_id: str | None = None) -> dict[str, Any]:
     """Açık limit emri iptal et (kaydırma / 15 sn TTL için)."""
+    from ui import order_gate, order_gateway
+
     payload: dict[str, Any] = {}
     if order_id:
         payload["orderId"] = order_id
@@ -435,7 +517,18 @@ def cancel_order(order_id: int | str | None = None,
         payload["clientId"] = client_id
     else:
         return {"ok": False, "reason": "orderId veya clientId gerekli"}
-    ok, data = _request("/open/v1/orders/cancel", payload, signed=True, method="POST")
+    # İptal, YENİ RİSK değil, RİSK AZALTMAdır: kullanıcı onayı varken
+    # paper-only kapısı yeni emir gibi davranmamalı (kilitli sermaye kalmasın).
+    if not order_gate.user_order_context() and order_gate.trip_reason():
+        return {"ok": False, "reason": "Kill-switch / HALT aktif"}
+    if not order_gate.user_order_context():
+        allowed, why = order_gate.guard("POST", order_gateway.CANCEL_PATH)
+        if not allowed:
+            return {"ok": False, "reason": why}
+    from ui import binance_tr_bot as _b
+
+    ok, data = _b._request(order_gateway.CANCEL_PATH, payload, signed=True,
+                           method="POST")
     if ok and isinstance(data, dict) and data.get("code") in (0, None):
         return {"ok": True, "data": data}
     return {"ok": False, "reason": str(data)[:200]}
@@ -451,7 +544,7 @@ def order_status(order_id: int | str | None = None,
         payload["clientId"] = client_id
     else:
         return {"ok": False, "reason": "orderId veya clientId gerekli"}
-    ok, data = _request("/open/v1/orders/detail", payload, signed=True)
+    ok, data = order_gateway.read_query(order_gateway.DETAIL_PATH, payload)
     if ok and isinstance(data, dict) and data.get("code") in (0, None):
         return {"ok": True, "data": ((data.get("data") or {}) if isinstance(data.get("data"), dict) else data)}
     return {"ok": False, "reason": str(data)[:200]}
@@ -467,11 +560,12 @@ def buy(symbol: str, qty_override: float | None = None,
         check_gate.save(gate)
         if not gate["ok"]:
             _log_gate(gate)
-            return {"ok": False, "reason": "16-CHECK GATE: " + gate["summary"]}
+            return {"ok": False, "reason": "20-CHECK GATE: " + gate["summary"]}
     except ImportError:
-        pass
+        # ::DEV87 — 20 kapı yüklenemezse ALIM YOK (fail-open yasak).
+        return {"ok": False, "reason": "ALIŞ ENGELLENDİ: güvenlik kapıları yüklenemedi"}
     gates = config_gate()
-    if STOP_FILE.exists():
+    if stop_requested():
         gates.append("STOP_FILE etkin")
     if gates:
         return {"ok": False, "reason": "ALIŞ ENGELLENDİ: " + "; ".join(gates)}
@@ -526,7 +620,28 @@ def buy(symbol: str, qty_override: float | None = None,
             return {"ok": False, "reason": slip_msg}
     except ImportError:
         pass
-    res = _order(symbol, 0, qty)
+    # Bölüm 11: TÜM motorlar için TEK merkezi pozisyon sayacı. Rezervasyon
+    # emirden ÖNCE alınır (yarışta fazla pozisyon açılmaz); emir başarısızsa
+    # serbest bırakılır. Sayı yerel state'ten değil merkezi kayıttan okunur.
+    if state_store.central_position_count() >= state_store.MAX_OPEN_POSITIONS:
+        return {"ok": False,
+                "reason": "ALIŞ ENGELLENDİ (merkezi pozisyon limiti): "
+                          f"{state_store.central_position_count()}/"
+                          f"{state_store.MAX_OPEN_POSITIONS}"}
+    if not state_store.reserve_position(symbol):
+        return {"ok": False,
+                "reason": "ALIŞ ENGELLENDİ (merkezi pozisyon limiti, yarış): "
+                          f"{state_store.central_position_count()}/"
+                          f"{state_store.MAX_OPEN_POSITIONS}"}
+    state_store.audit("ORDER_INTENT", {"symbol": symbol, "side": "BUY",
+                                       "source": "tr_scalper"})
+    try:
+        res = _order(symbol, 0, qty)
+    except BaseException:
+        state_store.release_position(symbol)
+        raise
+    if not res.get("ok"):
+        state_store.release_position(symbol)
     if res.get("ok"):
         try:
             from ui.autonomous_ops import _send
@@ -565,6 +680,14 @@ def sell(symbol: str, qty: float, reason: str, partial: bool = False,
     price_limit verilirse MAKER limit satışı (type 1) — komisyon %0.15 yerine
     %0.10 ödenir. Dolmazsa pending=True döner, pozisyon state'i değişmez.
     """
+    # PAPER-ONLY — satış yolu doğrudan _request çağırdığı için ekstra kilit.
+    from ui import order_gate, order_gateway
+
+    _konsant = order_gate.user_order_context()
+    allowed, why = order_gate.guard("POST", order_gateway.ORDER_PATH)
+    if not allowed:
+        return {"ok": False, "reason": why}
+
     actual = asset_balance(symbol.split("_")[0]) or qty
     qty = min(qty, actual)
     # TOZ ENGELLİYİCİ: miktarı step'e AŞAĞI yuvarla (7.3 -> 7.2), kalanı kaydet.
@@ -575,9 +698,16 @@ def sell(symbol: str, qty: float, reason: str, partial: bool = False,
         return {"ok": False, "reason": "step altı miktar — satış yapılmadı"}
     _dust = max(0.0, actual - qty)
     px = price(symbol) or 0
+    if px <= 0:
+        try:
+            from ui import sembol_katalogu as _kat
+
+            px = float(_kat.guncel_fiyat(symbol).get("fiyat") or 0)
+        except Exception:
+            px = 0.0
     # Binance TR quoteOrderQty desteklemiyor — alımda çalışan quantity formatını kullan.
     qty_str = f"{float(qty):.8f}".rstrip("0").rstrip(".")
-    payload = {"symbol": symbol, "side": 1,
+    payload = {"symbol": symbol, "side": 1,  # Binance TR: 0=AL, 1=SAT
                "type": (7 if post_only else 1) if price_limit is not None else 2,
                "quantity": qty_str}
     if price_limit is not None:
@@ -586,7 +716,18 @@ def sell(symbol: str, qty: float, reason: str, partial: bool = False,
         if tick > 0:
             lim = round(int(lim / tick + 1e-12) * tick, 8)
         payload["price"] = f"{lim:.8f}".rstrip("0").rstrip(".")
-    ok, data = _request("/open/v1/orders", payload, signed=True, method="POST")
+    _ref = float(price_limit or 0)
+    if _ref <= 0:
+        _ref = float(px or 0)  # katalog fiyatı (price() bazen boş döner)
+    try:
+        _qok, _qdata = order_gateway.read_query(order_gateway.OPEN_ORDERS_PATH)
+        _open = (((_qdata or {}).get("data") or {}).get("list") or []) if _qok else []
+    except Exception:
+        _open = []
+    ok, data = order_gateway.send_payload(
+        payload, strategy="tr_scalper", symbol=symbol, user_consent=_konsant,
+        reference_price=_ref, reference_age_sec=1.0,
+        filters=_filters(symbol), open_orders=_open)
     success = bool(ok and isinstance(data, dict) and data.get("code") in (0, None))
     if not success:
         return {"ok": False, "reason": str(data)[:200]}
@@ -617,20 +758,35 @@ def _record_sell(symbol: str, qty: float, px: float, reason: str,
         _lp = st.get("positions") or []
         pos = _lp[0] if _lp else {}
         in_list = bool(_lp)
-    entry = float(pos.get("entry", px)) if pos else px
+    entry = float(pos.get("entry", 0) or 0) if pos else 0.0
+    if entry <= 0:
+        # ::DEV — otonom gerçek pozisyonlar kullanici_emir'de tutulur;
+        # burada state boşsa giriş=çıkış sanılır ve K/Z yalnızca komisyon
+        # olarak kaydedilir (ölçüldü: 19 işlemde fiyat etkisi 0 yazıldı).
+        try:
+            from ui import kullanici_emir as _ke
+
+            _rp = _ke.real_positions().get(symbol) or {}
+            entry = float(_rp.get("entry") or 0)
+        except Exception:
+            pass
+    if entry <= 0:
+        entry = px
     gross = (px - entry) * qty
     fee_rate = live_commission()   # API'den doğrulanmış gerçek oran
     fee = (entry + px) * qty * fee_rate
     net = gross - fee
     duration_sec = round(time.time() - float(pos.get("entry_ts", time.time())), 0)
     if pos:
-        st["history"] = (st.get("history", []) + [{
+        # Bölüm 6: geçmiş KIRPILMAZ — risk hesabı tüm işlemleri görür.
+        # Son 50 kayıtla risk hesabı yapılmaz; eski zarar kaybolmaz.
+        st["history"] = st.get("history", []) + [{
             "symbol": symbol, "qty": qty, "entry": entry, "exit": px,
             "gross_pnl": round(gross, 4), "fee": round(fee, 4),
             "net_pnl": round(net, 4), "exit_time": time.strftime("%Y-%m-%d %H:%M:%S"),
             "duration_sec": duration_sec, "reason": reason, "strategy": STRATEGY_NAME,
             "motor": pos.get("motor", "—"),
-        }])[-50:]
+        }]
         st["realized_pnl"] = round(sum(float(h.get("net_pnl", 0)) for h in st["history"]), 4)
         # KADEMELİ FREN — her gerçek satışta seri sayacını güncelle
         try:
@@ -668,6 +824,9 @@ def _record_sell(symbol: str, qty: float, px: float, reason: str,
                 "at": time.strftime("%Y-%m-%d %H:%M:%S"),
             }
         _save(st)
+        # Bölüm 11: pozisyon tamamen kapandıysa merkezi sayacı düşür (tek kaynak).
+        if not (st.get("position") or st.get("positions")):
+            state_store.release_position(symbol)
         try:
             from ui.autonomous_ops import trade_notification
 
@@ -726,7 +885,7 @@ def _write_trade_csv(row: dict[str, Any]) -> None:
 
 # ------------------------------------------------------------------- FRENLER
 def kill_switch() -> bool:
-    if STOP_FILE.exists():
+    if stop_requested():
         return True
     if config_gate():
         return True
@@ -737,17 +896,41 @@ def kill_switch() -> bool:
         risk_brakes.update_from_history(st.get("history", []))
         if risk_brakes.daily_loss_breached()[0]:
             return True
+        if risk_brakes.weekly_loss_breached()[0]:
+            return True
         dd, _ = risk_brakes.drawdown_breached(risk_brakes.portfolio_balance())
         if dd:
             STOP_FILE.parent.mkdir(parents=True, exist_ok=True)
-            STOP_FILE.write_text("drawdown kilidi: kasa %10 eridi", encoding="utf-8")
+            # Mesajı SABİT %10 yazma — bağlayıcı eşik config.yaml guards.drawdown_halt_pct.
+            try:
+                from borsa_bot.config import Config
+
+                _halt = float((Config().get("guards", default={}) or {})
+                              .get("drawdown_halt_pct", 8.0))
+            except Exception:
+                _halt = 8.0
+            STOP_FILE.write_text(
+                f"drawdown kilidi: kasa %{_halt:.0f} eridi (config eşiği)",
+                encoding="utf-8",
+            )
             return True
-    except Exception:
-        pass
+    except Exception as exc:
+        # ::DEV87 — fren değerlendirilemediyse KILIT AÇIK SAYILMAZ.
+        try:
+            _log(f"FREN HATASI — fail-closed STOP: {type(exc).__name__}")
+        except Exception:
+            pass
+        return True
     return False
 
 
 def brakes_block(symbol: str) -> str:
+    # REJİM: AYI ise alım yok. Önce kontrol edilir ki veri yoksa üretilen
+    # fail-closed crash mesajı bu kararı gölgelemesin (engelleme yine geçerli).
+    reg = market_regime.regime(symbol)
+    if reg["bear"]:
+        return (f"AYI REJİMİ - NAKİTTE KALMA STRATEJİSİ AKTİF, ALIM YOK "
+                f"({reg['reason']})")
     try:
         from ui import risk_brakes
 
@@ -761,8 +944,9 @@ def brakes_block(symbol: str) -> str:
         crash, msg3 = risk_brakes.crash_detected(symbol)
         if crash:
             return msg3
-    except Exception:
-        pass
+    except Exception as exc:
+        # ::DEV87 — fren okunamadıysa ALIM YOK (fail-closed).
+        return f"FREN KONTROLÜ BAŞARISIZ ({type(exc).__name__}) — ALIM YOK"
     # YÜKSEK VOLATİLİTE KORUMASI: son 1 saatte %3+ dalgalanma -> 1 saat bekle
     vol, vol_msg = volatility_block(symbol)
     if vol:
@@ -783,11 +967,6 @@ def brakes_block(symbol: str) -> str:
                 pass
         _save(st)
         return loss_msg
-    # REJİM: AYI ise alım yok, YATAY ise Grid modu (ayrı ayarlanır)
-    reg = market_regime.regime(symbol)
-    if reg["bear"]:
-        return (f"AYI REJİMİ - NAKİTTE KALMA STRATEJİSİ AKTİF, ALIM YOK "
-                f"({reg['reason']})")
     # NOT: MULTI-TIMEFRAME onayı GRID modunda aranmaz — cycle() içinde sadece NORMAL modda uygulanır.
     return ""
 
@@ -845,11 +1024,10 @@ MOTOR_HEARTBEAT = ROOT / "users" / "motor_heartbeat.json"
 def _beat(count: int = 1) -> None:
     """Her cycle'da gerçek motor nabzı — panel BURADAN okur."""
     try:
-        MOTOR_HEARTBEAT.parent.mkdir(parents=True, exist_ok=True)
-        MOTOR_HEARTBEAT.write_text(json.dumps({
+        state_store.atomic_write_json(MOTOR_HEARTBEAT, {
             "ts": time.time(), "at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "cycles": count, "pid": __import__("os").getpid(),
-        }, ensure_ascii=False), encoding="utf-8")
+        })
     except Exception:
         pass
 
@@ -890,7 +1068,10 @@ def cycle() -> list[str]:
     try:
         from ui import smart_basket
 
-        open_n = len(_load().get("positions", [])) + (1 if _load().get("position") else 0)
+        # Bölüm 11: merkezi sayaç TÜM motorları kapsar; yerel state ile
+        # karşılaştırıp büyüğünü al (eskiden açılmış pozisyonlar da sayılır).
+        _local_n = len(_load().get("positions", [])) + (1 if _load().get("position") else 0)
+        open_n = max(_local_n, state_store.central_position_count())
         pick = smart_basket.select()
         st = _load()
         st["basket"] = pick
@@ -909,7 +1090,8 @@ def cycle() -> list[str]:
     _cycle_state = _load()
     for sym in SYMBOLS:
         _r = market_regime.regime(sym)
-        logs.append(f"REJİM {sym}: {_r['name']} (ADX {_r['adx']:.1f}) — {_r['reason']}")
+        logs.append(f"REJİM {sym}: {_r.get('name','?')} "
+                    f"(ADX {float(_r.get('adx', 0) or 0):.1f}) — {_r.get('reason','')}")
         if _r["bear"] and not _cycle_state.get("position"):
             # Ayı rejimi → resmî NAKİTTE BEKLEME (frenlerden önce kaydet)
             _cycle_state["mode"] = "NAKİTTE BEKLEME"
@@ -965,7 +1147,8 @@ def cycle() -> list[str]:
         from ui import smart_basket
 
         _pick = smart_basket.select()
-        _open_n = len(st.get("positions", [])) + (1 if st.get("position") else 0)
+        _open_n = max(len(st.get("positions", [])) + (1 if st.get("position") else 0),
+                      state_store.central_position_count())
         _ok, _why = smart_basket.can_open(available_try(), _open_n)
         if not _ok:
             logs.append(f"3. POZİSYON ENGELLENDİ: {_why}")

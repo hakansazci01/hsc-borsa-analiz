@@ -1,11 +1,16 @@
-' HSC Bot — Masaüstünden başlatma (çift tık = tek işlem)
+' HSC Bot — ESKİ masaüstü kısayolu (DEPRECATED / kullanım dışı)
+' Yalnızca tek başlatıcıyı (launch_all.py) çağıran ince sarmalayıcıdır.
+' Yeni kurulum için setup_autostart.ps1 kullanın; bu dosya uyumluluk içindir.
+' launch_all.py ANALİZ/ARAYÜZ süreçlerini başlatır; gerçek emir yolları
+' ui/order_gate.py + config.yaml security.allow_real_orders:false ile kapalıdır.
 ' Siyah konsol penceresi açmaz; Streamlit paneli tarayıcıda açılır.
 Option Explicit
 
 Dim root, py, launcher, logPath, fso, ts, shell
 Dim objWMIService, colProcs, objProc, killCount
 
-root = "C:\Users\hakan\OneDrive\Desktop\al sat boto"
+' Sabit kullanıcı/yol YOK — betiğin bulunduğu dizin kullanılır (boşluklar tırnakla korunur).
+root = Left(WScript.ScriptFullName, InStrRev(WScript.ScriptFullName, "\") - 1)
 py = root & "\.venv\Scripts\python.exe"
 launcher = root & "\launch_all.py"
 logPath = root & "\users\manual_start.log"

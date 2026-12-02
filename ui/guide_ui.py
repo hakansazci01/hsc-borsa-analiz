@@ -116,18 +116,18 @@ def tour(
 
     c1, c2, c3 = st.columns([1, 1, 1.4], gap="small")
     with c1:
-        if st.button("← Geri", key=f"{key}_prev", disabled=idx == 0, use_container_width=True):
+        if st.button("← Geri", key=f"{key}_prev", disabled=idx == 0, width='stretch'):
             st.session_state[state_key] = idx - 1
             st.rerun()
     with c2:
         if st.button(
             "İleri →", key=f"{key}_next", disabled=idx == len(steps) - 1,
-            use_container_width=True,
+            width='stretch',
         ):
             st.session_state[state_key] = idx + 1
             st.rerun()
     with c3:
-        if st.button("Anladım, kapat", key=f"{key}_close", type="primary", use_container_width=True):
+        if st.button("Anladım, kapat", key=f"{key}_close", type="primary", width='stretch'):
             st.session_state[state_key] = 0
             if on_close is not None:
                 on_close()
@@ -186,6 +186,33 @@ def guide_steps() -> list[tuple[str, str]]:
             "Pozisyonu <b>Hesabım</b> sayfasından kapattığınızda sonuç otomatik olarak "
             "<b>Sinyal performansı</b> defterine R çarpanıyla işlenir. Kazanma oranı, net R "
             "ve kümülatif eğriyi oradan izleyin.",
+        ),
+        (
+            "Otonom çalıştığını doğrula",
+            "Bilgisayar açıldığında masaüstündeki kısa yol tek başlatıcıyı çalıştırır; "
+            "gözetleyici, işlem motoru, zamanlayıcı, yönetici ve kağıt olasılık motoru "
+            "arka planda açılır. Ayrıca her 5 dakikada bir bekçi süreci bunları ve arayüzü "
+            "kontrol eder; düşen parça kendiliğinden yeniden başlar. <b>BOT DURUMU</b> "
+            "sayfasında dört sürecin yanında <b>ÇALIŞIYOR</b> yazısını, son tur zamanını "
+            "ve watchdog/scheduler durumunu görün. Bu durum siz uygulamayı kapatınca "
+            "değil, bilgisayar açık olduğu sürece devam eder.",
+        ),
+        (
+            "Kurgusal rotasyonu izle",
+            "<b>Olasılık Portföyü</b> sayfasındaki <b>Canlı kurgusal motor</b> kartı motorun "
+            "açık/kapalı durumunu, açık parça sayısını, kümülatif net sonucu ve kapanan "
+            "işlem adedini gösterir. Motor 5 dakikada bir tur atar; işlem olmasa bile "
+            "kayıt düşer. Olasılık yükselen coine parçalı alış yapılır, yükselişte "
+            "pozisyon korunur, düşüş öngörüsü veya 2 saatlik bekleme sınırı dolunca "
+            "kapanır. Her işlem maliyet sonrası net olarak zincirli deftere yazılır.",
+        ),
+        (
+            "Kararı ve sınırı bil",
+            "Ekrandaki <b>NO-GO</b> ifadesi gerçek emir gönderilmediği anlamına gelir. "
+            "Otonom yapı analiz yapar, sinyal üretir ve kurgusal işlem açar; gerçek "
+            "bakiye riske atılmaz. Gerçek para yalnızca tekrarlanan, maliyet sonrası "
+            "net pozitif kanıt ve istatistiksel eşikler karşılandığında, küçük bir "
+            "sermaye dilimi ve sert zarar limitiyle gündeme gelir.",
         ),
     ]
 

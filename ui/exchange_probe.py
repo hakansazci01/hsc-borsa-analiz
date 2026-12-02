@@ -61,7 +61,7 @@ def render() -> None:
             st.rerun()
         rows = probe()
         st.dataframe(
-            pd.DataFrame(rows), hide_index=True, use_container_width=True,
+            pd.DataFrame(rows), hide_index=True, width='stretch',
             alt="Halka açık borsa API uçlarının erişilebilirlik testi",
         )
         ok = [r["Borsa"] for r in rows if r["Erişim"] == "OK"]

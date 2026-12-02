@@ -13,6 +13,7 @@ from ui.help_texts import h
 from ui.scientific import calibration_report
 
 
+
 st.subheader("Akıllı işlem ajansı", divider="gray")
 st.caption(
     "9 zaman dilimi, KAP duyarımı ve BIST 100'e göre göreli güç birleştirilir; "

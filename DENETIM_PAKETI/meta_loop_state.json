@@ -1,0 +1,64 @@
+{
+  "rounds": [
+    {
+      "id": "H2",
+      "decision": "RED",
+      "net": -0.046,
+      "cycles": 59.0,
+      "bottleneck": "net<=0; 15m +0.548->-0.923",
+      "reasons": [
+        "accept:net_not_positive_after_costs"
+      ]
+    },
+    {
+      "id": "H3",
+      "decision": "RED",
+      "net": -1.262,
+      "cycles": 19.0,
+      "bottleneck": "4h net -1.262; 15m 5 islem<30",
+      "reasons": [
+        "accept:cycles_below_30",
+        "accept:net_not_positive_after_costs"
+      ]
+    },
+    {
+      "id": "H4",
+      "decision": "RED",
+      "net": -0.0897,
+      "cycles": 55.0,
+      "bottleneck": "net<0; fill%91 ile sahte dolum elendi",
+      "reasons": [
+        "accept:net_not_positive_after_costs"
+      ]
+    },
+    {
+      "id": "H5",
+      "decision": "RED",
+      "net": 0.155,
+      "cycles": 10.0,
+      "bottleneck": "net>0 AMA 10 islem<15",
+      "reasons": [
+        "accept:cycles_below_30"
+      ]
+    },
+    {
+      "id": "H6",
+      "decision": "RED",
+      "net": -1.696,
+      "cycles": 3.0,
+      "bottleneck": "OOS 3 islem<15, net -1.696, DSR 0.326",
+      "reasons": [
+        "accept:cycles_below_30",
+        "accept:net_not_positive_after_costs"
+      ]
+    }
+  ],
+  "total_rejects": 5,
+  "rejects_by_family": {
+    "execution_timing": 1,
+    "grid_geometry": 2,
+    "signal_quality": 2
+  },
+  "stopped": true,
+  "live_allowed": false
+}

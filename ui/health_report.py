@@ -73,12 +73,15 @@ def format_report(r: dict[str, Any]) -> str:
 def send() -> dict[str, Any]:
     r = build()
     text = format_report(r)
-    ok = autonomous_ops._send("HSC GÜNLÜK SAĞLIK RAPORU", text)
+    ok, reason = autonomous_ops.send_explain("HSC GÜNLÜK SAĞLIK RAPORU", text)
     REPORT_FILE.write_text(text + "\n", encoding="utf-8")
-    STATE.write_text(json.dumps({**r, "sent": ok, "sent_at": time.strftime("%Y-%m-%d %H:%M")},
+    STATE.write_text(json.dumps({**r, "sent": ok, "reason": reason,
+                                 "sent_at": time.strftime("%Y-%m-%d %H:%M")},
                                 ensure_ascii=False, indent=2), encoding="utf-8")
-    autonomous_ops._log(f"GÜNLÜK SAĞLIK RAPORU gönderildi ({'OK' if ok else 'hata'})")
-    return {**r, "sent": ok, "text": text}
+    # ::DEV79/#29 — "hata" yerine neden: kanal kapalıyken bu bir hata DEĞİL.
+    autonomous_ops._log(f"GÜNLÜK SAĞLIK RAPORU gönderildi "
+                        f"({'OK' if ok else reason})")
+    return {**r, "sent": ok, "reason": reason, "text": text}
 
 
 def last() -> dict[str, Any]:

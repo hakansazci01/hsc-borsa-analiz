@@ -1,0 +1,85 @@
+# -*- coding: utf-8 -*-
+"""::DEV — maker emir fiyatlaması ve TTL iptali (komisyon yarıya iner)."""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+from ui import maker_emir as mk, tr_scalper as ts
+
+
+def test_maker_fiyat_al_ve_sat(monkeypatch, tmp_path):
+    monkeypatch.setattr(ts, "_filters", lambda s: {"tick": 1.0, "step": 0.001})
+    al = mk.fiyat("SOL_TRY", "BUY", 3600.0)
+    sat = mk.fiyat("SOL_TRY", "SELL", 3600.0)
+    assert al < 3600.0 and sat > 3600.0
+    assert abs(al - 3598.2) < 1.0 and abs(sat - 3601.8) < 1.0
+
+
+def test_bekleyen_emir_izin_kaydetme_temizleme(monkeypatch, tmp_path):
+    monkeypatch.setattr(mk, "STATE", tmp_path / "bekleyen.json")
+    assert mk.izin("SOL_TRY") is True
+    mk.kaydet("SOL_TRY", 12345)
+    assert mk.izin("SOL_TRY") is False
+    mk.temizle("SOL_TRY")
+    assert mk.izin("SOL_TRY") is True
+
+
+def test_ttl_dolan_emir_iptal(monkeypatch, tmp_path):
+    monkeypatch.setattr(mk, "STATE", tmp_path / "bekleyen.json")
+    mk.kaydet("XRP_TRY", 999)
+    d = json.loads(mk.STATE.read_text(encoding="utf-8"))
+    d["XRP_TRY"]["ts"] = time.time() - mk.TTL_SEC - 1
+    mk.STATE.write_text(json.dumps(d), encoding="utf-8")
+    iptal_edilen = []
+    monkeypatch.setattr(ts, "cancel_order",
+                        lambda order_id=None, **k: (
+                            iptal_edilen.append(order_id) or {"ok": True}))
+    out = mk.suresi_gecenleri_iptal_et()
+    assert "XRP_TRY" in out and "999" in iptal_edilen
+    assert mk.izin("XRP_TRY") is True
+
+
+def test_anlik_dolum_bekleyen_emir_olusturmaz(monkeypatch, tmp_path):
+    """Kullanıcı tercihi: anlık dolum; bekleyen maker emir/kilitli sermaye yok."""
+    from ui import kullanici_emir as ke
+
+    monkeypatch.setattr(ke, "REAL_POS_FILE", tmp_path / "pos.json")
+    monkeypatch.setattr(ke, "_write", lambda r: r)
+    yol = tmp_path / "onay.json"
+    monkeypatch.setattr(ke, "_auto_yolu", lambda u: yol)
+    monkeypatch.setattr("ui.tr_scalper._order", lambda *a, **k: {
+        "ok": True, "data": {"code": 0, "data": {
+            "orderId": 777, "executedQty": "0.027", "executedPrice": "3645"}}})
+    monkeypatch.setattr(mk, "STATE", tmp_path / "bekleyen.json")
+    ke.arm_auto("u", max_total_try=1000, max_orders=10, sure_saat=168,
+                ack=True, phrase="")
+    r = ke.place_auto("u", symbol="SOL_TRY", side="BUY", qty=0.027, price=3645)
+    assert r["ok"] is True and not r.get("pending")
+    assert "SOL_TRY" in ke.real_positions("u")
+    assert mk._yukle() == {}  # bekleyen emir yok → kilitli sermaye yok
+    assert ke.auto_status("u")["kalan_emir"] == 9
+
+
+def test_dolum_sonrasi_pozisyon_ve_kota(monkeypatch, tmp_path):
+    from ui import kullanici_emir as ke
+
+    monkeypatch.setattr(ke, "REAL_POS_FILE", tmp_path / "pos.json")
+    yol = tmp_path / "onay.json"
+    monkeypatch.setattr(ke, "_auto_yolu", lambda u: yol)
+    ke.arm_auto("u", max_total_try=1000, max_orders=10, sure_saat=168,
+                ack=True, phrase="")
+    ke.confirm_fill("u", "SOL_TRY", 0.027, 3645.0)
+    assert "SOL_TRY" in ke.real_positions("u")
+    assert ke.auto_status("u")["kalan_emir"] == 9
+
+
+def test_baglanti():
+    root = Path(__file__).resolve().parent.parent
+    ke = (root / "ui" / "kullanici_emir.py").read_text(encoding="utf-8")
+    motor = (root / "ui" / "olasilik_motor.py").read_text(encoding="utf-8")
+    assert "post_only=False" in ke  # yeni emirler anlık dolum
+    assert "maker_emir as _mk0" in motor and "suresi_gecenleri_iptal_et" in motor
+    assert "sync_fills()" in motor and "confirm_fill" in ke
+    assert "post_only=False" in ke  # anlık dolum tercihi

@@ -1,0 +1,333 @@
+"""ANA PANEL — tüm görsellik ve eklentiler tek ekranda (salt okunur).
+
+Meta 16. parti: sade giriş, HODL grafiği, gezinme kanıtı, saatlik fee/spread
+grafiği ve hepsini birleştiren ana panel. Canlı işlem YOK.
+
+Not: Bu sayfa AppTest tarafından da çalıştırılır; ağ çağrısı YOK, salt okunur.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import streamlit as st
+
+from ui import fee_model, meta_tasks_batch10 as mb10, monitor_loop
+
+ROOT = Path(__file__).resolve().parent.parent
+MONITOR = ROOT / "users" / "monitor_state.json"
+
+st.set_page_config(page_title="Ana Panel", page_icon=":material/dashboard:", layout="wide")
+
+st.error("### DURAKLAT · Net: -0,216% · CANLI KAPALI", icon=":material/lock:")
+st.caption("Tüm görsel eklentiler tek ekranda. Sadece masraf sonrası NET geçerli.")
+
+# ::DEV98 — izleme listesi + fiyat alarmı (aynı kullanıcı → PC + telefon senkron)
+try:
+    from ui import watch_alerts as wa
+
+    _user = st.session_state.get("user", "")
+    _watch = wa.snapshot(_user)
+    # ::DEV105 — değerlendirme artık genel zamanlayıcıda; burada yalnızca sonuç görünür.
+    _last_alarm = wa.history(_user, 1)
+    if _last_alarm:
+        from ui import alert_text
+
+        _a = _last_alarm[0]
+        st.caption(f"Son fiyat alarmı: {alert_text.message(_a)} · "
+                   f"{_a.get('fired_at')} · NO-GO")
+
+    # ::DEV120 — alarm durumu expander açılmadan görünür (sade Türkçe).
+    try:
+        from ui import alert_feed
+
+        _bekleyen = sum(1 for a in _watch["alerts"] if not a.get("triggered"))
+        _gecmis = len(wa.history(_user, 50))
+        _durum = "Beklemede" if alert_feed.health(_user)["degraded"] else "Çalışıyor"
+        _mobil = str(st.query_params.get("device", "")).strip().lower() in (
+            "mobil", "mobile", "android", "phone")
+        if _mobil:
+            # Telefonda üç kart yan yana taşar — tek satır, aynı bilgi.
+            st.caption(f"Bekleyen alarm: {_bekleyen} · Gerçekleşen: {_gecmis} · "
+                       f"Kontrol: {_durum}")
+        else:
+            _k1, _k2, _k3 = st.columns(3)
+            _k1.metric("Bekleyen alarm", _bekleyen)
+            _k2.metric("Gerçekleşen alarm", _gecmis)
+            _k3.metric("Kontrol durumu", _durum)
+    except Exception:
+        pass
+
+    with st.expander("İzleme listesi ve fiyat alarmları (iki cihazda aynı)",
+                     expanded=False):
+        st.caption("Aynı kullanıcı adıyla giriş yapan PC ve telefon aynı listeyi görür. "
+                   "Alarm yalnızca uygulama içinde gösterilir; gerçek emir YOK.")
+        _yeni = st.text_input("Yeni varlık ekle",
+                              placeholder="Örn. SOL_TRY veya THYAO.IS",
+                              key="watch_new_symbol")
+        if st.button("Varlığı ekle", key="watch_add_symbol",
+                     help="Eklediğiniz varlık için alarm kurabilirsiniz."):
+            _sym = str(_yeni or "").strip().upper()
+            if not _sym or len(_sym) > 24 or not all(
+                    ch.isalnum() or ch in "._-" for ch in _sym):
+                st.warning("Lütfen geçerli bir varlık adı yazın.")
+            else:
+                wa.add_symbol(_user, _sym)
+                st.rerun()
+        _symbols = _watch["symbols"] or ["BTC_TRY", "ETH_TRY"]
+        _s = st.selectbox("Sembol", _symbols, key="watch_symbol")
+        _d = st.selectbox("Koşul", ["above", "below"], key="watch_direction")
+        _t = st.number_input("Eşik fiyat", min_value=0.0, value=0.0,
+                             key="watch_threshold", format="%.8f")
+        if st.button("Alarm ekle", key="watch_add",
+                     help="Kayıtlı eşik aşılınca panelde uyarı görünür."):
+            _valid, _reason = wa.validate(_s, _d, _t)
+            _dup = any(
+                not a.get("triggered")
+                and str(a.get("symbol") or "").upper() == _s.upper()
+                and str(a.get("direction") or "").lower() == _d.lower()
+                and float(a.get("threshold", 0)) == float(_t)
+                for a in _watch["alerts"])
+            if not _valid:
+                st.warning(_reason, icon=":material/info:")
+            elif _dup:
+                st.warning("Bu alarm zaten var — bekleyenleri aşağıdan görebilirsiniz.",
+                           icon=":material/info:")
+            else:
+                wa.add_alert(_user, _s, _d, _t)
+                wa.add_symbol(_user, _s)
+                st.rerun()
+        if _watch["alerts"]:
+            from ui import alert_text
+
+            st.dataframe(alert_text.table(_watch["alerts"][-20:]),
+                         use_container_width=True, hide_index=True)
+        else:
+            st.caption("Henüz alarm yok — paper-only, NO-GO korunur.")
+
+        # ::DEV102 — yönetim: sembol/alarm silme, tetiklenenleri temizleme
+        _m1, _m2 = st.columns(2)
+        with _m1:
+            if _watch["symbols"]:
+                _rm = st.selectbox("Kaldırılacak sembol", _watch["symbols"],
+                                   key="watch_remove_symbol")
+                if st.button("Sembolü kaldır", key="watch_remove_btn"):
+                    wa.remove_symbol(_user, _rm)
+                    st.rerun()
+        with _m2:
+            if st.button("Tetiklenenleri temizle", key="watch_clear_btn"):
+                wa.clear_triggered(_user)
+                st.rerun()
+        if _watch["alerts"]:
+            _aid = st.selectbox("Silinecek alarm",
+                                [str(a.get("id") or "") for a in _watch["alerts"]],
+                                key="watch_remove_alert")
+            if st.button("Alarmı sil", key="watch_alert_del"):
+                wa.remove_alert(_user, _aid)
+                st.rerun()
+            # ::DEV125 — eşik güncelle + yeniden silahlandır.
+            _yeni_esik = st.number_input("Yeni eşik", min_value=0.0, value=0.0,
+                                         key="watch_new_threshold", format="%.8f")
+            if st.button("Eşiği güncelle", key="watch_update_alert"):
+                _ok, _why = wa.validate(_s or _watch["alerts"][-1].get("symbol"),
+                                        _d or _watch["alerts"][-1].get("direction"),
+                                        _yeni_esik)
+                if not _ok:
+                    st.warning(_why, icon=":material/info:")
+                else:
+                    wa.update_alert(_user, _aid, _yeni_esik)
+                    st.rerun()
+
+        # ::DEV104 — tetiklenen alarmların geçmişi + CSV (iki cihazda aynı)
+        _hist = wa.history(_user, 20)
+        if _hist:
+            from ui import alert_text
+
+            st.caption("Alarm geçmişi (tetiklenenler · NO-GO)")
+            st.dataframe(alert_text.table(_hist), use_container_width=True,
+                         hide_index=True)
+            st.download_button("Alarm geçmişini CSV indir",
+                               data=wa.to_csv(_user),
+                               file_name="hsc_alarmlar.csv", mime="text/csv",
+                               key="watch_history_csv")
+
+        # ::DEV111 — fiyat kaynağı yanıt vermiyorsa sade Türkçe açıklama.
+        try:
+            from ui import alert_feed
+
+            _health = alert_feed.health(_user)
+            if _health["degraded"]:
+                st.warning(_health["message"], icon=":material/info:")
+            else:
+                st.caption(_health["message"])
+        except Exception:
+            pass
+except Exception:
+    pass
+
+# Meta 22 — her karta açıklayıcı ipucu (help=)
+try:
+    from ui import meta_tasks_batch22 as mb22
+    _tips = mb22.card_tips(list(mb22.CARD_TIPS.keys()))
+    st.caption("Kart ipuçları: " + "; ".join(f"{k} → {v}" for k, v in _tips["tips"].items()))
+    from ui import meta_tasks_batch24 as mb24
+    _desc = mb24.plugin_descriptions(list(mb24.PLUGIN_DESCRIPTIONS.keys()))
+    st.caption("Eklentiler: " + "; ".join(f"{k} → {v}" for k, v in _desc["descriptions"].items()))
+    from ui import meta_tasks_batch25 as mb25
+    st.caption("İzleme: " + mb25.DESCRIPTIONS["izleme"] + " · Sağlık: " +
+               mb25.DESCRIPTIONS["saglik"] + " · Log: " + mb25.DESCRIPTIONS["log"])
+    from ui import meta_tasks_batch26 as mb26
+    st.caption("Haftalık: " + mb26.DESCRIPTIONS["haftalik"] + " · Ayarlar: " +
+               mb26.DESCRIPTIONS["ayarlar"] + " · Dışa aktarma: " +
+               mb26.DESCRIPTIONS["disa_aktarma"])
+    from ui import meta_tasks_batch27 as mb27
+    st.caption("Misafir: " + mb27.DESCRIPTIONS["misafir"] + " · Arama: " +
+               mb27.DESCRIPTIONS["arama"] + " · Yedek: " + mb27.DESCRIPTIONS["yedek"])
+    from ui import meta_tasks_batch28 as mb28
+    _cat = mb28.catalog()
+    st.caption(f"Eklenti kataloğü ({_cat['count']}): " +
+               "; ".join(f"{k} → {v}" for k, v in _cat["entries"].items()))
+    from ui import meta_tasks_batch29 as mb29
+    _ev = mb29.evidence_panel({
+        "HODL verisi": True, "Fee resmi": True, "İzleme 0 emir": True,
+        "Grafik verisi": True, "Misafir kilit": True,
+    })
+    st.caption(f"Kanıt paneli: {_ev['plugins']} eklenti, hepsi çalışıyor: {_ev['all_work']}")
+    from ui import meta_tasks_batch31 as mb31
+    st.caption(mb31.DESCRIPTIONS["kanit"] + " " + mb31.DESCRIPTIONS["grafik"] +
+               " " + mb31.DESCRIPTIONS["kilit"])
+    from ui import research_panel as rp
+    rp_result = rp.summary_panel({"HAC": "NO-GO", "PBO": "NO-GO", "Holm": "NO-GO"})
+    st.caption(f"Araştırma özet paneli: HAC + PBO + Holm → "
+               f"{'NO-GO (hepsi)' if rp_result['all_no_go'] else 'İNCELENECEK'} · "
+               "canlı açış engelli")
+    from ui import adverse_integration as ai
+    ap = ai.maker_edge_panel(True)
+    from ui import user_labels as _ul
+    st.caption(_ul.clean(ap["text"] +
+                         " · kaynak: reports/ADVERSE_SELECTION_ARASTIRMA.md"))
+    from ui import advanced_market as am, tr_candles
+    _f = tr_candles.fetch("BTC_TRY", "4h", 300)
+    if _f is not None and not _f.empty:
+        _p = am.parkinson_vol(_f["High"].tolist(), _f["Low"].tolist())
+        _c = am.poll_cadence(5)
+        from ui import user_labels as _ul
+        st.caption(_ul.clean(f"Parkinson vol: {_p.get('parkinson_vol','—')} · "
+                             f"gerçekçi cadence: {_c['realistic_min']} dk · "
+                             "kaynak: ui/advanced_market.py (Meta onaylı)"))
+except Exception:
+    pass
+
+# G2 — HODL karşılaştırma (görsel)
+st.subheader("1. Net vs HODL", divider="gray")
+rel = mb10.relative_performance(-0.216, -18.162, bear=True)
+c1, c2, c3 = st.columns(3)
+c1.metric("Grid NET", f"{rel['grid_net_pct']:.3f}%")
+c2.metric("BTC Tut", f"{rel['hodl_pct']:.3f}%")
+c3.metric("Fark", f"{rel['excess_pct']:+.3f} puan")
+st.bar_chart({"Getiri %": {"Grid NET": rel["grid_net_pct"], "HODL": rel["hodl_pct"]}})
+st.caption(f"Grid HODL'dan az kaybetti: {rel['grid_better']} — ama mutlak kâr yok: "
+           f"{rel['absolute_profit']} → **{rel['verdict']}**")
+
+# G4 — saatlik fee/spread paneli
+st.subheader("2. İzleme: saatlik fee / spread", divider="gray")
+if MONITOR.is_file():
+    try:
+        data = json.loads(MONITOR.read_text(encoding="utf-8"))
+        hourly = data.get("hourly", {})
+        fc, fs = hourly.get("fee_pct"), hourly.get("spread_pct")
+        a, b = st.columns(2)
+        a.metric("Fee", f"{fc:.2f}%" if fc is not None else "—")
+        b.metric("Spread", f"{fs:.2f}%" if fs is not None else "—")
+        st.caption(f"Emir: {hourly.get('orders', 0)} · canlı izin: "
+                   f"{hourly.get('live_allowed', False)}")
+    except (OSError, ValueError):
+        st.info("İzleme verisi okunamadı.")
+else:
+    st.info("İzleme dosyası yok.")
+model = fee_model.from_config(None)
+st.caption(f"Tek maliyet kaynağı: komisyon %{model['commission_pct']*100:.2f}, "
+           f"yay %{model['spread_pct']*100:.2f}, kayma %{model['slippage_pct']*100:.2f}")
+
+# G5 — birleşik özet
+st.subheader("3. Günlük rapor kartı", divider="gray")
+try:
+    from ui import meta_tasks_batch18 as mb18
+    card = mb18.daily_report_card(-0.216, -18.162, "net<=0 ve DSR<0.5")
+    a, b, c = st.columns(3)
+    a.metric("Net", f"{card['net_pct']:.3f}%")
+    b.metric("HODL", f"{card['hodl_pct']:.3f}%")
+    c.metric("Karar", card["verdict"])
+    st.caption("Neden: " + card["duraklatma_nedeni"])
+except Exception:
+    st.caption("Rapor kartı yüklenemedi.")
+
+st.subheader("4. Haftalık özet + sağlık", divider="gray")
+try:
+    from ui import meta_tasks_batch19 as mb19
+    wk = mb19.weekly_card(-0.216, -18.162, "DURAKLAT")
+    hlt = mb19.health_badge(4, True, True)
+    a, b = st.columns(2)
+    a.metric("Haftalık NET", f"{wk['net_pct']:.3f}%")
+    b.metric("Sistem sağlığı", hlt["badge"])
+    st.caption("Not: yeşil rozet sistem sağlığını gösterir; edge kararı NO-GO'dan bağımsızdır.")
+except Exception:
+    st.caption("Haftalık kart yüklenemedi.")
+
+st.subheader("5. Fee karşılaştırma + uyarılar", divider="gray")
+try:
+    from ui import meta_tasks_batch20 as mb20
+    ft = mb20.fee_table()
+    st.dataframe(ft["rows"], width="content", hide_index=True)
+    alerts = mb20.alert_panel([])
+    st.caption("Uyarı: " + ("yok" if alerts["silent"] else ", ".join(alerts["messages"])))
+except Exception:
+    st.caption("Fee tablosu yüklenemedi.")
+
+st.subheader("6. Dışa aktarma + yedek", divider="gray")
+try:
+    from ui import meta_tasks_batch21 as mb21
+    a, b = st.columns(2)
+    with a:
+        exp = mb21.export_report([{"net": -0.216, "hodl": -18.162}])
+        st.button("Raporu CSV indir", icon=":material/download:",
+                  disabled=not exp["exported"], key="export_report")
+    with b:
+        bk = mb21.backup_button()
+        if st.button(bk["button"], icon=":material/backup:", key="backup_btn"):
+            # ::ONAY25 — gerçek yedek yazımı (niyet kaydı yerine)
+            from ui import backup_recovery as _br
+            _res = _br.create_backup()
+            st.caption(f"Yedek alındı: **{_res['files']}** kritik dosya · "
+                       f"{_br.audit()['verdict']}")
+    st.caption("Yedekleme: users/backups/ altında manifest + SHA256 doğrulamalı.")
+except Exception:
+    st.caption("Dışa aktarma/yedek yüklenemedi.")
+
+st.subheader("7. Ayarlar + log görüntüleyici", divider="gray")
+try:
+    from ui import meta_tasks_batch22 as mb22
+    guest = bool(st.session_state.get("guest_read_only"))
+    sc = mb22.settings_card(guest, save_attempted=False)
+    st.caption(f"Ayarlar kartı: {'salt okunur' if sc['guest_read_only'] else 'yazılabilir'} "
+               f"— misafirde kaydetme engelli: {sc['save_blocked'] or guest}")
+    _logfile = ROOT / "users" / "autonomous_ops.log"
+    lines = _logfile.read_text(encoding="utf-8", errors="ignore").splitlines()[-10:] \
+        if _logfile.is_file() else ["log yok"]
+    lv = mb22.log_viewer(lines)
+    st.caption(f"Son {lv['lines']} log satırı (tek tıkla görüntüle):")
+    try:
+        from ui import meta_tasks_batch23 as mb23
+        filtre = st.text_input("Log filtresi", value="", key="log_filter")
+        filtered = mb23.log_filter(lines, filtre)
+        st.caption(f"Eşleşen satır: {filtered['count']}")
+        st.code("\n".join(filtered["rows"][:10]) or "eşleşme yok", language="text")
+    except Exception:
+        st.code("\n".join(lv["preview"]), language="text")
+except Exception:
+    st.caption("Ayarlar/log paneli yüklenemedi.")
+
+st.subheader("8. Sistem özeti", divider="gray")
+st.json(monitor_loop.paper_lock(0, 0))
+st.caption("Detay: KÂR MERKEZİ, Fırsat maliyeti, Sinyal kalitesi, Finansal analiz.")

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T10:26:14",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "::ANAYASA2 sonrası otonom orkestra denetimi: Adım1 + ORK-1..5 tamamlandı, pytest 987, dogrula 14/14. Sıradaki en kritik eksik hangisi?",
+  "response": "Meta AI ::DENETIM1: Sıradaki en kritik eksik Flutter ↔ backend gerçek WS bağlantısı + çift cihaz senkron testidir. ORK-1/2/3 unit/mock testte geçti; gerçek iki cihazda seq + ack done-only-after-effect + catch-up henüz kanıtlanmadı. Docker entegrasyonu olmadan gerçek WS testi yapılabilir, tersi yapılamaz. Somut adım: Windows Flutter + Android Flutter aynı backend'e bağlan, birinden komut gönder, diğerinde etkiyi gör.",
+  "live_allowed": false
+}

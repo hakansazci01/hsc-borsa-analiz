@@ -141,7 +141,9 @@ TOOLTIPS: dict[str, str] = {
     "signal_ledger": (
         "Kapanan her kurgusal sinyalin giriş, stop, hedef, çıkış, R çarpanı ve gerekçesiyle "
         "kaydedildiği şeffaf defter. Kazananlar ve kaybedenler aynı yöntemle hesaplanır; "
-        "sonuçlar sonradan seçilmez. Maliyetler (spread/komisyon/kayma) dahil değildir."
+        "sonuçlar sonradan seçilmez. Komisyon, spread ve kayma maliyetleri VARSAYILAN OLARAK "
+        "dahildir (net R / net K/Z sütunları); 'journal_costs' ayarı kapatılırsa brüt "
+        "sonuçlar da görünür ve maliyetler uygulanmaz."
     ),
     "recommendation": "O zaman dilimindeki teknik göstergelerin AL/SAT oyları. Çoklu dilimler birbirini onaylarsa sinyal güçlenir.",
     "news": "KAP ve şirket duyuruları. Olumlu/olumsuz etiketi başlıktaki ifadelerin sözlük analizinden gelir.",

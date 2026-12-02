@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T19:13:56",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, arşivleme mi, öneri motoru v2 mi?",
+  "response": "Google Gemini: Suggestion Engine v2 wins — pure read-only aggregation over shipped timeframe/risk/regression data, high analytical leverage, deterministic tests. Defer archiving, QR pairing, wizard.",
+  "live_allowed": false
+}

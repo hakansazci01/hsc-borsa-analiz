@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:52:48",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, çoklu sembol portföy mü, ilk açılış sihirbazı mı, CSV/JSON dışa aktarma mı?",
+  "response": "Meta ::DEV17: EVET (b) çoklu sembol paper portföy (BTC_TRY + ETH_TRY vb., maliyet sonrası NET toplu); diğerleri HAYIR. Tek sembolde edge kanıtı dar kalır, çoklu sembolde strateji gerçek gücünü gösterir; QR ve dışa aktarma portföy genişleyince anlamlı.",
+  "live_allowed": false
+}

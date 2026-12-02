@@ -26,6 +26,7 @@ from ui.stream import is_stream_alive
 from ui.trade_engine import build_decision
 
 
+
 settings = st.session_state.settings
 if "live_decisions" not in st.session_state:
     st.session_state.live_decisions = []
@@ -446,27 +447,47 @@ with st.expander("Binance TR botu (gerçek borsa — emirler kilitli)", icon=":m
             st.warning(result.get("reason", "Emir gönderilmedi."), icon=":material/warning:")
         st.rerun()
 
-# ---- BINANCE TR mikro-alsat motoru (CANLI ANALİZ) ----
-with st.expander("CANLI ANALİZ — anlık alım/satım, kâr, süre, zarar", icon=":material/analytics:", expanded=True):
-    st.caption(
-        "**Kâr odaklı, sürekli çalışır:** hedef %0,80 · %0,40 üzerinde trailing stop · "
-        "komisyonu kurtaran kilit stop · kârla büyüen pozisyon (₺20'ye kadar) · "
-        "15 dk'dan uzun durgun pozisyon serbest bırakılır · azami ₺15 zarar · "
-        "bakiyeye göre ₺50–100 pozisyon. "
-        "Panel **5 saniyede bir yenilenir**; tüm sayılar gerçek "
-        "Binance TR API'sinden gelir, tahmin/simülasyon değildir."
-    )
-    from pathlib import Path as _Path
+# ---- BINANCE TR mikro-alsat motoru (PAPER-ONLY ANALİZ) ----
+with st.expander("CANLI ANALİZ — anlık alım/satım, kâr, süre, zarar (PAPER-ONLY)", icon=":material/analytics:", expanded=True):
+    from ui import autonomous_ops as _ops, order_gate as _gate
 
-    _running = tr_scalper.STOP_FILE.exists() is False
-    st.caption("Motor durumu: **" + ("ÇALIŞIYOR ♻️" if _running else "DURDURULDU ⏹") + "**")
-    st.warning(
-        "⚠️ **Doğrulama sonucu:** 7 gerçek çift üzerinde 228 parametre kombinasyonunun "
-        "**hiçbiri** komisyon sonrası pozitif çıkmadı (en iyisi -%0,098/işlem). "
-        "Canlı pilot da **-₺0,069** net zarar verdi. Bu yüzden motor durduruldu; "
-        "kârlı bir strateji doğrulanmadan parasını yatırmak risklidir. "
-        "Detay: `docs/STRATEJI_ARASTIRMA_SONUCU.md`.",
-        icon=":material/warning:",
+    st.caption(
+        "**PAPER-ONLY — GERÇEK EMİR YOK.** Bu panel yalnızca analiz ve fiyat takibi "
+        "yapar; hiçbir parasal işlem gerçekleştirmez. **Doğrulanmış kâr kenarı "
+        "(edge) yok:** 7 gerçek çiftte 228 parametre kombinasyonunun hiçbiri "
+        "komisyon sonrası pozitif çıkmadı (en iyisi -%0,098/işlem); canlı pilot "
+        "**-₺0,069** net zarar verdi. Bu nedenle strateji uygulanmaz, yalnızca "
+        "incelenir. Detay: `docs/STRATEJI_ARASTIRMA_SONUCU.md`."
+    )
+    _gate_status = _gate.status()
+    st.caption(
+        "Emir kapısı (`ui.order_gate.status()`): **"
+        + ("PAPER-ONLY / KAPALI ✅" if _gate_status.get("paper_only")
+           else "⚠️ DİKKAT — GERÇEK EMİR YOLU AÇIK")
+        + "** · config_flag=" + str(_gate_status.get("config_flag"))
+        + " · env_flag=" + str(_gate_status.get("env_flag"))
+    )
+    _analysis_mods = (
+        "ui.tr_runner", "ui.autonomous", "ui.autonomous_scheduler", "ui.watchdog_runner",
+    )
+    try:
+        _alive = [n.split(".")[-1] for n in _analysis_mods if _ops.process_state(n)[0]]
+    except Exception:
+        _alive = []
+    _process_txt = ("aktif analiz/otomasyon süreçleri: " + ", ".join(_alive)) if _alive else \
+        "analiz süreçleri şu an tespit edilemedi"
+    st.caption(
+        "Süreç durumu: " + _process_txt
+        + ". Bu süreçler **yalnızca analiz/arayüz** çalıştırır; **gerçek emir "
+        "gönderilmez** (STOP_FILE varlığı 'çalışıyor' anlamına gelmez)."
+    )
+    st.caption(
+        "Teknik koşullar yalnızca referans/analiz amaçlıdır (uygulanmaz): "
+        "hedef %0,80 · %0,40 üzerinde trailing stop · komisyonu kurtaran kilit stop · "
+        "kârla büyüen pozisyon (₺20'ye kadar) · 15 dk'dan uzun durgun pozisyon serbest "
+        "bırakılır · azami ₺15 zarar · bakiyeye göre ₺50–100 pozisyon. "
+        "Panel **5 saniyede bir yenilenir**; fiyatlar gerçek Binance TR API'sinden "
+        "gelir, sinyal/hesaplamalar yatırım tavsiyesi değildir."
     )
 
     @st.fragment(run_every="5s")
@@ -517,7 +538,7 @@ with st.expander("CANLI ANALİZ — anlık alım/satım, kâr, süre, zarar", ic
                 "RSI7": sig.get("rsi"), "Karar": sig.get("decision"),
                 "Neden": sig.get("reason"),
             })
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows), width='stretch', hide_index=True)
 
         snaps = tr_monitor.recent_snapshots(180)
         pos_snaps = [x for x in snaps if x.get("symbol")]
@@ -539,7 +560,7 @@ with st.expander("CANLI ANALİZ — anlık alım/satım, kâr, süre, zarar", ic
                 "gross_pnl": "Brüt K/Z", "fee": "Komisyon", "net_pnl": "Net K/Z",
                 "duration_sec": "Süre (sn)", "reason": "Neden", "exit_time": "Zaman",
             })
-            st.dataframe(frame.tail(8), use_container_width=True, hide_index=True)
+            st.dataframe(frame.tail(8), width='stretch', hide_index=True)
 
         g1, g2, g3, g4 = st.columns(4)
         g1.metric("Kazanan", s["wins"])
@@ -615,13 +636,13 @@ with st.expander("İŞLEM DEFTERİ — ne alındı / ne satıldı / neden işlem
                 "Olay": " | ".join(r.get("events", [])[:3])[:220],
                 "Pozisyon": r.get("position") or "—",
             })
-        st.dataframe(pd.DataFrame(table), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(table), width='stretch', hide_index=True)
         if order_rows:
             st.markdown("##### Gerçek emirler")
             st.dataframe(pd.DataFrame([
                 {"Zaman": r.get("at"), "Kayıtlar": " | ".join(r.get("events", []))}
                 for r in reversed(order_rows[-10:])
-            ]), use_container_width=True, hide_index=True)
+            ]), width='stretch', hide_index=True)
         st.caption("Ham kayıt: `users/tr_decision_journal.jsonl`")
 
 # ---- OTONOM YÖNETİCİ ----
@@ -634,9 +655,13 @@ with st.expander("OTONOM YÖNETİCİ — sürekli analiz, kendini test eder", ic
     _as = autonomous._load()
     _last = _as.get("last_decision", {})
     _acc = autonomous.accuracy(_as)
-    _gov_alive = autonomous.LOCK.exists() and autonomous.tr_runner._pid_alive(
-        int(autonomous.LOCK.read_text(encoding="utf-8").strip() or 0)
-    ) if autonomous.LOCK.exists() else False
+    # Doğru canlılık kontrolü: process_state cmdline üzerinden bakar.
+    # Eski kod tr_runner._pid_alive() kullanıyordu — o fonksiyon cmdline'da
+    # "ui.tr_runner" arar, yönetici cmdline'ı "ui.autonomous" olduğu için
+    # sağlıklı yönetici bile "DURDU" görünüyordu.
+    from ui import autonomous_ops as _gov_ops
+
+    _gov_alive = _gov_ops.process_state("ui.autonomous")[0]
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Yönetici", "ÇALIŞIYOR ♻️" if _gov_alive else "DURDU ⏹")
     m2.metric("Son karar", _last.get("decision", "—"))
@@ -665,7 +690,7 @@ with st.expander("OTONOM YÖNETİCİ — sürekli analiz, kendini test eder", ic
     tests = _as.get("prediction_tests", [])
     if tests:
         st.markdown("##### Öngörü self-test (gerçekleşen fiyata göre)")
-        st.dataframe(pd.DataFrame(tests).tail(8), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(tests).tail(8), width='stretch', hide_index=True)
     hgit = _as.get("decisions", [])
     if hgit:
         st.caption(f"Toplam {len(hgit)} otonom karar kaydedildi.")

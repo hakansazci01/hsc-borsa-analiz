@@ -12,7 +12,8 @@ import string
 from typing import Any
 
 
-ALPHABET = string.ascii_letters + string.digits + "!@#$%^&*()-_=+[]{}?."
+SYMBOLS = "!@#$%^&*()-_=+[]{}?."
+ALPHABET = string.ascii_letters + string.digits + SYMBOLS
 
 
 def generate_password(length: int = 16) -> str:
@@ -32,11 +33,13 @@ def strength(password: str) -> dict[str, Any]:
         "Büyük harf": any(c.isupper() for c in value),
         "Küçük harf": any(c.islower() for c in value),
         "Rakam": any(c.isdigit() for c in value),
-        "Sembol": any(c in ALPHABET[-24:] for c in value),
+        # ALPHABET[-24:] rakamları/hatta harfleri de kapsıyordu; yalnızca
+        # gerçek semboller sayılmalı.
+        "Sembol": any(c in SYMBOLS for c in value),
     }
-    score = sum(1 for ok in checks.values() if ok)
-    # Beş kontrol birden geçebilir; etiketler 0-4 aralığındadır.
-    score = 4 if len(value) >= 16 else min(score, 4)
+    # Beş kontrol var; etiketler 0-4 aralığında olduğu için üst sınır 4.
+    # Uzunluk tek başına (16+ karakter) en yüksek puanı VERMEMELİ.
+    score = min(sum(1 for ok in checks.values() if ok), 4)
     labels = {0: "Çok zayıf", 1: "Zayıf", 2: "Orta", 3: "Güçlü", 4: "Çok güçlü"}
     colors = {0: "red", 1: "orange", 2: "yellow", 3: "green", 4: "green"}
     return {

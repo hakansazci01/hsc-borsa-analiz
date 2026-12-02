@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T16:16:56",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: gerçek ETH verisi mi, QR mı, sihirbaz mı, self-healing mi?",
+  "response": "Meta ::DEV19: EVET (a) portföye gerçek ETH_TRY verisi çekme (BTC_TRY + ETH_TRY gerçek maliyet sonrası NET); diğerleri HAYIR. Çoklu sembol portföy gerçek verisiz boş çerçeve kalır; self-healing gerçek veri akışı üzerinde anlamlı.",
+  "live_allowed": false
+}

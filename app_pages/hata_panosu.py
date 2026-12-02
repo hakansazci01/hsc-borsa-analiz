@@ -1,0 +1,86 @@
+"""Hata Panosu — F0.4 / F4.1: ret, HALT, UNKNOWN, mutabakat, 429/5xx tek sayfada.
+
+Tamamen çevrimdışıdır: yalnızca yerel hata kaydını okur; ağa çıkmaz, emir
+göndermez, bakiye / K-Z / emir no / miktar göstermez. Sıfır sayılar da yazılır.
+"""
+
+from __future__ import annotations
+
+import streamlit as st
+
+from ui import error_dashboard
+
+
+
+def render() -> None:
+    summary = error_dashboard.build_summary()
+    counts = summary["counts"]
+
+    st.title("Hata Panosu", icon=":material/error:")
+    st.caption(
+        "Son 24 saat / 7 gün: ret, HALT, UNKNOWN, mutabakat uyuşmazlığı, 429 ve 5xx. "
+        "Sıfır da bir bilgidir; hata gizlenmez, gösterilir. Yalnızca yerel kayıt okunur."
+    )
+    if not summary.get("available"):
+        st.error(
+            "Hata kaydı okunamadı — fail-closed. Aşağıdaki sıfırlar 'hata yok' anlamına "
+            f"GELMEZ. {summary.get('warning') or ''}",
+            icon=":material/warning:",
+        )
+
+    columns = st.columns(len(error_dashboard.CATEGORIES))
+    for column, name in zip(columns, error_dashboard.CATEGORIES):
+        column.metric(
+            error_dashboard.CATEGORY_LABELS[name],
+            int(counts.get(name, 0)),
+        )
+
+    for key, label in error_dashboard.WINDOWS:
+        window = summary["windows"].get(key) or {}
+        window_counts = window.get("counts") or {}
+        window_reasons = window.get("reasons") or {}
+
+        st.subheader(f"{label} — kategori sayıları")
+        st.dataframe(
+            [
+                {
+                    "Kategori": error_dashboard.CATEGORY_LABELS[name],
+                    "Adet": int(window_counts.get(name, 0)),
+                }
+                for name in error_dashboard.CATEGORIES
+            ]
+            + [
+                {"Kategori": "Diğer / sınıflandırılmamış",
+                 "Adet": int(window.get("uncategorized", 0))},
+                {"Kategori": "Toplam", "Adet": int(window.get("total", 0))},
+            ],
+            hide_index=True,
+            width="stretch",
+        )
+
+        st.subheader(f"{label} — neden kırılımı")
+        reason_rows: list[dict[str, object]] = []
+        for name in error_dashboard.CATEGORIES:
+            rows = window_reasons.get(name) or {}
+            if rows:
+                for code, count in rows.items():
+                    reason_rows.append({
+                        "Kategori": error_dashboard.CATEGORY_LABELS[name],
+                        "Neden kodu": code,
+                        "Adet": int(count),
+                    })
+            else:
+                reason_rows.append({
+                    "Kategori": error_dashboard.CATEGORY_LABELS[name],
+                    "Neden kodu": "— (kayıt yok)",
+                    "Adet": 0,
+                })
+        st.dataframe(reason_rows, hide_index=True, width="stretch")
+
+    st.caption(
+        "Her kayıt 'ne oldu / neden oldu / ne yapıldı' üçlüsünü içerir; "
+        "secret, bakiye, K/Z, emir no ve miktar kayda alınmaz."
+    )
+
+
+render()

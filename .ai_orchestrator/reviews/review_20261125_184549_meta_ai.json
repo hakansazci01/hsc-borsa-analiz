@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T18:45:49",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, arşivleme mi, PDF/HTML denetim raporu mu?",
+  "response": "Meta ::DEV29: EVET (d) karar defteri + kanıtlar için PDF/HTML denetim raporu üretimi (salt okunur); diğerleri HAYIR. Karar defteri uygulama içinde kalırsa dış denetim yapılamaz, rapor denetimi taşınabilir kılar.",
+  "live_allowed": false
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T01:09:27",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV55: siradaki TEK modul?",
+  "response": "Meta DEV55: EVET (a) mobil erisilebilirlik - Semantics etiketleri (kilit/NO-GO/yukle butonu), yazi boyutu tercihi (kucuk/normal/buyuk, fail-closed) ve tasma testleri; digerleri HAYIR. Erisilebilirlik olmadan kullanici sistemi tam kullanamaz.",
+  "live_allowed": false
+}

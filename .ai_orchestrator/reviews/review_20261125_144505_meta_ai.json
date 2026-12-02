@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T14:45:05",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: bayat offline komut TTL/replay guard mı, sağlık paneli mi, run grafiği mi, QR mı?",
+  "response": "Meta ::DEV9: EVET (a) offline kuyrukta bayat komut TTL/süre sonu + replay guard; diğerleri HAYIR. ::DEV5'te açık kalan en büyük risk bayat komutun tekrar oynatılmasıydı; TTL+replay guard olmadan offline kuyruk güvenli değil.",
+  "live_allowed": false
+}

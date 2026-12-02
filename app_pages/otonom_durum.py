@@ -10,6 +10,8 @@ import pandas as pd
 import streamlit as st
 
 from ui import autonomous, quant_lab, risk_brakes, summary_report, tr_journal, tr_monitor, tr_scalper
+from ui import user_labels as _ul
+
 
 
 st.title("Canlı işlem akışı", icon=":material/stream:")
@@ -22,6 +24,11 @@ st.caption(
 
 @st.fragment(run_every="10s")
 def _dashboard():
+    # ::DEV — tek bakışta otonom gerçek emir durumu.
+    from ui import otonom_durum as _od
+
+    _od.render(st.session_state.get("user") or "misafir")
+
     # --- yönetici sağlığı ---
     hb_path = autonomous.HEARTBEAT
     try:
@@ -64,8 +71,9 @@ def _dashboard():
              help=f"{acc['n']} gerçek fiyat testi")
 
     if not alive:
-        st.error("⚠️ Yönetici nabzı 3 dakikadan eski. 5-dakikalık Windows görevi "
-                 "sistemi otomatik başlatacak; veya aşağıdaki düğmeye basın.")
+        st.error("⚠️ Yönetici nabzı 3 dakikadan eski. Oturum açılışında çalışan "
+                 "Startup/HSC_Bot_Start.bat veya HSC_Bot_Launcher görevi sistemi "
+                 "yeniden başlatır; hemen başlatmak için aşağıdaki düğmeye basın.")
     else:
         st.caption(
             f"✅ Nabız **{hb.get('at', '—')}** · PID **{hb.get('pid', '—')}** · "
@@ -118,10 +126,11 @@ def _dashboard():
     c3.metric("Net K/Z", f"{rep['net_pnl']:+.2f} ₺")
     c4.metric("Bakiye", f"₺{rep['balance']:,.0f}")
     with st.expander("Tam özet raporunu oku", icon=":material/description:"):
-        st.markdown(summary_report.to_markdown(rep))
+        st.markdown(_ul.clean(summary_report.to_markdown(rep)))
         if st.button("Raporu dosyaya yaz (GitHub için)", key="write_report"):
             path = summary_report.write()
-            st.success(f"Yazıldı: `{path.relative_to(summary_report.ROOT)}`", icon=":material/check:")
+            st.success(_ul.clean(f"Yazıldı: `{path.relative_to(summary_report.ROOT)}`"),
+                       icon=":material/check:")
 
     # --- ADIM 2 FRENLERİ ---
     st.divider()
@@ -137,13 +146,13 @@ def _dashboard():
     f4.metric("Drawdown limiti", f"%{br['dd_limit_pct']:.0f}",
               delta="AŞILDI" if br["dd_breached"] else "SAĞLIKLI",
               delta_color="inverse")
-    st.caption(
+    st.caption(_ul.clean(
         f"Ani çöküş: son 5 dk **%{br['crash_limit_pct']:.0f}** düşüş → "
         f"**{br['crash_cooldown_min']} dk** alım yok"
         + (f" · kalan {br['crash_remaining']//60} dk" if br["crash_remaining"] else "")
-        + (" · ⚠️ " + br["daily_msg"] if br["daily_msg"] else "")
-        + (" · ⚠️ " + br["dd_msg"] if br["dd_msg"] else "")
-    )
+        + (" · ⚠️ " + str(br["daily_msg"]) if br["daily_msg"] else "")
+        + (" · ⚠️ " + str(br["dd_msg"]) if br["dd_msg"] else "")
+    ))
 
     # --- TAM TETİKLEYİCİ: ne zaman alır / satar ---
     st.divider()
@@ -178,7 +187,7 @@ def _dashboard():
             "Giriş": "HAZIR ✅" if dist > 0 else f"%{abs(dist):.1f} yükseliş gerekli",
         })
     if trig_rows:
-        st.dataframe(pd.DataFrame(trig_rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(trig_rows), width='stretch', hide_index=True)
     st.caption(
         "Bu tablo **gerçek günlük veriden** üretilir. 'Giriş' sütunu HAZIR olduğunda "
         "ve BTC de EMA50 üstüne geçtiğinde motor kendiliğinden emir atar. "
@@ -193,9 +202,9 @@ def _dashboard():
         rows = [{
             "Zaman": r.get("at", "—"),
             "Tür": r.get("kind", "—"),
-            "Kayıt": " | ".join(r.get("events", [])[:2])[:180],
+            "Kayıt": _ul.clean(" | ".join(str(x) for x in r.get("events", [])[:2]))[:180],
         } for r in reversed(records)]
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows), width='stretch', hide_index=True)
     else:
         st.caption("Henüz kayıt yok.")
 
@@ -204,7 +213,8 @@ def _dashboard():
     from ui import notify
     from ui.core import default_settings
 
-    topic = str(default_settings().get("alerts", {}).get("ntfy_topic", "") or "")
+    settings = st.session_state.get("settings") or default_settings()
+    topic = notify.ntfy_topic(settings)
     if topic:
         st.caption(
             f"Gerçek emir/karar değişiminde telefonunuza push gider. "
@@ -212,15 +222,38 @@ def _dashboard():
             "ntfy uygulamasıyla QR okutun)."
         )
         if st.button("Test bildirimi gönder", key="ntfy_test_btn"):
-            ok, msg = notify.send_ntfy("HSC test bildirimi — sistem çalışıyor.", topic)
-            st.caption(("✅ " if ok else "❌ ") + msg)
+            # Merkezi kanal kontrolü: kapalıysa AĞA ÇIKMAZ, 'ntfy kapalı' döner.
+            ok, msg = notify.test_notification("ntfy", settings, topic=topic)
+            st.caption(_ul.clean(("✅ " if ok else "❌ ") + str(msg)))
     else:
         st.caption("Bildirim konusu tanımlı değil.")
+
+    # --- GİZLİLİK / HAZIRLIK (salt okunur) ---
+    st.divider()
+    st.subheader("Gizlilik ve hazırlık durumu", divider="gray")
+    privacy = notify.privacy_status()
+    warnings: list[str] = []
+    if privacy["withdraw_permission"]:
+        warnings.append("API anahtarında çekme izni AÇIK")
+    if not privacy["api_key_ip_allowlist"]:
+        warnings.append("API anahtarı IP allowlist'i doğrulanmadı")
+    if not privacy["paper_live_keys_separate"]:
+        warnings.append("Paper / canlı anahtarları ayrı değil")
+    if privacy["ntfy_enabled"]:
+        warnings.append("ntfy bildirimleri açık")
+    if privacy["topic_predictable"]:
+        warnings.append("ntfy konusu tahmin edilebilir")
+    if warnings:
+        st.warning(" · ".join(warnings), icon=":material/warning:")
+    else:
+        st.caption("Gizlilik kontrolleri tamam — bilinen bir uyarı yok.", icon=":material/check:")
 
     if st.button("ŞİMDİ ANALİZ ET VE KARAR VER", icon=":material/refresh:", key="status_run"):
         with st.spinner("Gerçek veriler analiz ediliyor..."):
             d = autonomous.run_once()
-        st.caption(f"Karar: **{d['decision']}** — " + ("; ".join(d["reasons"]) or "edge doğrulandı"))
+        st.caption(_ul.clean(f"Karar: **{d['decision']}** — " +
+                             ("; ".join(str(x) for x in d["reasons"])
+                              or "edge doğrulandı")))
         st.rerun()
 
 

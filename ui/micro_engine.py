@@ -122,10 +122,12 @@ def fetch_cvd(symbol: str, limit: int = 100) -> dict[str, Any]:
     import json as _json
     import urllib.request as _url
 
+    from ui.binance_tr_bot import MARKET_BASE  # lazy: tek kaynak, global Binance YOK
+
     plain = symbol.replace("_", "")
     try:
         with _url.urlopen(
-            f"https://api.binance.me/api/v1/aggTrades?symbol={plain}&limit={limit}",
+            f"{MARKET_BASE}/aggTrades?symbol={plain}&limit={limit}",
             timeout=5,
         ) as r:
             rows = _json.loads(r.read().decode())

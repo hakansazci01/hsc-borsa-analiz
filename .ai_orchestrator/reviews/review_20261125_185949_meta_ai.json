@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T18:59:49",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, arşivleme mi, çoklu zaman aralığı mı?",
+  "response": "Meta ::DEV30: EVET (d) çoklu zaman aralığı analizi — 5m/15m/1h/4h aynı NET/skor kartı ile karşılaştırma (salt okunur); diğerleri HAYIR. Tek aralıkta edge kanıtı dar kalır, çoklu aralık stratejinin hangi aralıkta çalıştığını gösterir.",
+  "live_allowed": false
+}

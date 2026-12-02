@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:15:10",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: run geçmişi grafiği mi, öneri motoru mu, fiziksel cihaz rehberi mi, QR mı?",
+  "response": "Meta ::DEV13: EVET (a) run geçmişi grafiği — zaman ekseninde NET ve NO-GO nedenleri (Windows + Flutter); diğerleri HAYIR. Karar izi + skor kartı sayısal kaldı, eğilim grafiksiz görülmez; öneri motoru ancak eğilim görülünce anlamlı.",
+  "live_allowed": false
+}

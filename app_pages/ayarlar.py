@@ -18,8 +18,9 @@ from ui.help_texts import h
 from ui.insights import PROFILES
 from ui.notify import (
     detect_chat_id, new_topic, save_credentials, save_secrets_section,
-    send_email, send_ntfy, send_telegram,
+    test_notification,
 )
+
 
 
 settings = st.session_state.settings
@@ -272,7 +273,8 @@ if st.button(
     st.success("Telegram bilgileri kaydedildi (değerler gösterilmez).", icon=":material/check:")
 
 if st.button("Telegram test bildirimi", icon=":material/send:", key="test_telegram", help=h("telegram")):
-    ok, msg = send_telegram("HSC Borsa Analiz test bildirimi ✅", settings)
+    # Merkezi kanal kontrolü: kapalı kanalda AĞA ÇIKMAZ.
+    ok, msg = test_notification("telegram", settings)
     (st.success if ok else st.error)(msg, icon=":material/check:" if ok else ":material/error:")
 
 # ---- ntfy (Telegram alternatifi) ----
@@ -305,7 +307,8 @@ with st.expander("Alternatif 1: ntfy.sh push bildirimi (hesapsız)", icon=":mate
         save_secrets_section("alerts", {"ntfy_topic": ntfy_topic})
         st.success("ntfy konusu kaydedildi.", icon=":material/check:")
     if st.button("ntfy test bildirimi", icon=":material/send:", key="test_ntfy"):
-        ok, msg = send_ntfy("HSC Borsa Analiz ntfy test ✅", ntfy_topic)
+        # Merkezi kanal kontrolü: kapalıysa 'ntfy kapalı' döner, gönderim yapılmaz.
+        ok, msg = test_notification("ntfy", settings, topic=ntfy_topic)
         (st.success if ok else st.error)(msg, icon=":material/check:" if ok else ":material/error:")
 
 # ---- E-posta ----
@@ -328,12 +331,16 @@ with st.expander("Alternatif 2: e-posta bildirimi (Gmail)", icon=":material/mail
         })
         st.success("E-posta ayarları kaydedildi.", icon=":material/check:")
     if st.button("E-posta test bildirimi", icon=":material/send:", key="test_mail"):
-        ok, msg = send_email("HSC Borsa Analiz e-posta testi ✅", settings)
+        # Merkezi kanal kontrolü: kapalı kanalda AĞA ÇIKMAZ.
+        ok, msg = test_notification("email", settings)
         (st.success if ok else st.error)(msg, icon=":material/check:" if ok else ":material/error:")
 
 st.container(height=1, border=False)
 with st.container(horizontal=True):
     if st.button("Ayarları kaydet", type="primary", icon=":material/save:", key="save_settings", help=h("save_settings")):
+        if st.session_state.get("guest_read_only"):
+            st.warning("Misafir modu salt okunur — ayarlar kaydedilemez.", icon=":material/lock:")
+            st.stop()
         if not st.session_state.set_symbols:
             st.error("En az bir hisse sembolü seçmelisiniz.", icon=":material/error:")
         else:

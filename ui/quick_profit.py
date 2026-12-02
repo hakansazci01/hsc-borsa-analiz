@@ -5,11 +5,13 @@ Kurallar:
   AL  : 1s en düşüğe yakın + RSI(1s)<35 + Bollinger alt bandına yakın/altında
   SAT : kâr %1.5  |  RSI>70  |  ATR stop
   DCA : %1 düşüşte %10'luk ek alım, en fazla 3 kademe
-  KORUMA: günlük %10, trailing %15, kâr kilidi +50 TL, 3 ardışık zarar (ortak modüller)
+  KORUMA: günlük %3, trailing %8, kâr kilidi +50 TL, 3 ardışık zarar (ortak modüller)
   KOMİSYON: %1.5 hedef = çift yön %0.2 komisyonun 7.5 katı, asla %0.5 altına inmez
 """
 
 from __future__ import annotations
+
+import time  # cycle() içindeki time.time() çağrıları için (eksik import hatası)
 
 from typing import Any
 
@@ -55,6 +57,63 @@ GRID_BUY_PCT = 0.05                   # her katmanın HEDEF büyüklüğü (baki
 COIN_HARD_CAP = 0.07                  # coin başına SABİT üst limit %7 (değişmez)
 
 
+# ------------------------------------- KESİN SİSTEM Bölüm 4 — zararda büyütme YOK
+def martingale_disabled() -> bool:
+    """config.strategy.martingale=false → DCA/ladder/kurtarma kademeleri KAPALI.
+
+    Anahtar yoksa veya config okunamazsa YASAK kabul edilir (fail-closed).
+    """
+    try:
+        from ui import strategy_mode as sm
+        strategy = sm._load_cfg().get("strategy") or {}
+        if not isinstance(strategy, dict):
+            return True
+        return not bool(strategy.get("martingale", True))
+    except Exception:
+        return True
+
+
+def martingale_add_allowed(avg_entry: float, price: float) -> tuple[bool, str]:
+    """Zarardaki pozisyona ek alım izni — martingale kapalıysa asla yok.
+
+    Kârdaki (fiyat ≥ ortalama) grid girişleri korunur; sadece zararda
+    pozisyon büyütme engellenir. Saf fonksiyondur (ağ/emir yok).
+    """
+    avg = float(avg_entry or 0)
+    px = float(price or 0)
+    if avg <= 0:
+        return True, "giriş fiyatı yok — ek alım kapısı yok"
+    if px < avg and martingale_disabled():
+        return False, (f"MARTINGALE YOK: zararda ek alım engellendi "
+                       f"(ort. {avg:.8f} > fiyat {px:.8f}); TP/stop bekleniyor")
+    return True, "ek alım izinli"
+
+
+def _grid_add_gate(pos: dict[str, Any], price: float, tag: str) -> tuple[bool, str]:
+    """Tek-parite kontratı + martingale + grid aralığı kapısı (salt okunur)."""
+    try:
+        from ui import strategy_mode as sm
+        contract = sm.grid_contract()
+        if not contract.get("go"):
+            return False, (f"{tag} ENGEL: grid kontratı ihlal — "
+                           f"{contract.get('reason') or 'go=False'}; ek alım yapılmadı")
+        avg = float(pos.get("avg_entry", pos.get("entry", 0)) or 0)
+        ok, why = martingale_add_allowed(avg, price)
+        if not ok:
+            return False, f"{tag} ENGEL: {why}"
+        gap = float(contract.get("gap_pct", 0) or 0)
+        anchor = float(pos.get("grid_anchor", pos.get("entry", 0)) or 0)
+        if gap > 0 and anchor > 0:
+            drop = (anchor - float(price)) / anchor
+            if drop < gap:
+                return False, (f"{tag} ENGEL: grid aralığı %{gap*100:.2f} sağlanmadı "
+                               f"(düşüş %{drop*100:.2f}) — ek alım yapılmadı")
+    except Exception as exc:
+        return False, (f"{tag} ENGEL: kontrat okunamadı "
+                       f"({type(exc).__name__}) — ek alım yapılmadı")
+    return True, f"{tag}: ek alım izinli"
+
+
 def grid_anchor_update(st: dict[str, Any], symbol: str, price: float) -> tuple[dict[str, Any], float]:
     """Coin'in grid referansını (izleyen zirve) güncelle."""
     anchors = dict(st.get("grid_anchors", {}) or {})
@@ -71,6 +130,10 @@ def grid_decision(pos: dict[str, Any], price: float) -> tuple[str, str]:
     layers = int(pos.get("grid_layers", 1) or 1)
     if anchor <= 0:
         return "HOLD", "grid referansı yok"
+    avg = float(pos.get("avg_entry", pos.get("entry", 0)) or 0)
+    _ok, _why = martingale_add_allowed(avg, price)
+    if not _ok:
+        return "HOLD", _why          # zararda katman ekleme = martingale — yasak
     if layers >= GRID_LAYERS:
         return "HOLD", f"{GRID_LAYERS} katman dolu — 4. alım yok, TP satışı bekleniyor"
     threshold = GRID_STEPS[layers]
@@ -148,7 +211,7 @@ BB_PERIOD, BB_STD = 20, 2.0
 DCA_DROP = 0.01         # %1 düşüşte kademe (mevcut grid kademesi)
 MAX_LADDERS = 3
 # YENİ PORTFÖY MODU — sınırsız işlem, 5 eşzamanlı pozisyon, %5 boyut
-MAX_POSITIONS = 5
+MAX_POSITIONS = 2  # merkezi state_store politikası ile aynı (Bölüm 11)
 POS_PCT = 0.05
 DIRECTIONAL_BUDGET = 2426.0   # Motor 2 — ayrı kasa (AMM ₺3000'den ayrı)
 MIN_SCORE = 30.0     # backtest'te kârlı bölgeyle uyumlu skor eşiği
@@ -573,6 +636,11 @@ def _scan_new() -> list[str]:
                        "emir atılmadı (TP ≥ %1.5 gerekir)"]
     _flt = t._filters(sym)
     qty = max(_qty(cap, best["price"], _flt["step"] or 0.00000001), _flt["min_qty"])
+    # MUST-HAVE Bölüm 11: merkezi pozisyon sayacı EMİRDEN ÖNCE kontrol edilir.
+    from ui import state_store as _ss
+
+    if _ss.central_position_count() >= MAX_POSITIONS:
+        return logs + [f"PORTFÖY DOLU (merkezi sayaç) — {sym} için emir atılmadı"]
     res = _eng.place_buy(sym, _chosen or _motor, cap, price_limit=None)
     qty = float(res.get("qty") or qty)
     if not res.get("ok"):
@@ -580,8 +648,6 @@ def _scan_new() -> list[str]:
     body = ((res.get("data") or {}).get("data") or {})
     _cur = t._load()
     _poss = _cur.get("positions", [])
-    if len(_poss) >= MAX_POSITIONS:
-        return logs + [f"PORTFÖY DOLU: {len(_poss)}/{MAX_POSITIONS} — yeni pozisyon açılmadı"]
     _poss.append({
         "symbol": sym, "qty": qty, "entry": best["price"], "avg_entry": best["price"],
         "entry_ts": __import__("time").time(),
@@ -834,6 +900,11 @@ def cycle() -> list[str]:
         gdec, gnote = _me.micro_grid_decision(pos, ind["price"])
         logs.append(f"GRID: {sym} — {gnote}")
         if gdec == "ADD":
+            # Bölüm 4: zararda pozisyon büyütme (DCA/martingale) YOK;
+            # grid aralığı kontrattan gelmezse de ek alım yapılmaz.
+            _add_ok, _add_why = _grid_add_gate(pos, ind["price"], "MİKRO GRID")
+            if not _add_ok:
+                return logs + [_add_why]
             _wr_ok, _wr_msg = safety_guards.win_rate_allowed()
             if not _wr_ok:
                 return logs + [_wr_msg]
@@ -881,6 +952,10 @@ def cycle() -> list[str]:
         if act == "ADD" and int(pos.get("grid_layers", 1) or 1) >= GRID_LAYERS:
             logs.append(f"KURTARMA ATLANDI: 3 grid katmanı dolu — 4. alım yok, TP bekleniyor")
         elif act == "ADD":
+            # Bölüm 4: DCA kurtarma = zararda pozisyon büyütme = martingale — yasak.
+            _add_ok, _add_why = _grid_add_gate(pos, ind["price"], "DCA KURTARMA")
+            if not _add_ok:
+                return logs + [_add_why]
             _vpct, _vnot = volatility_position(ind["atr_pct"])
             _bal = t.available_try()
             cap = min(t.position_size_try(_bal, sym), _bal * _vpct, _bal * POS_PCT / 2) \
@@ -963,7 +1038,10 @@ def backtest(days: int = 30, symbols: list[str] | tuple[str, ...] | None = None)
                                "ladders": pos["ladders"]})
                 pos = None
                 continue
-            if pos["ladders"] < MAX_LADDERS and px <= pos["last"] * (1 - DCA_DROP):
+            # Bölüm 4: config'de martingale=false iken ladder/DCA ek alımı YOK.
+            # Yeni kârlı girişler ve TP çıkışları aynen korunur.
+            if (pos["ladders"] < MAX_LADDERS and px <= pos["last"] * (1 - DCA_DROP)
+                    and not martingale_disabled()):
                 e = pos["entry"] * pos["units"] + px * (1 + SLIPPAGE)
                 pos["units"] += 1
                 pos["entry"] = e / pos["units"]

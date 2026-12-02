@@ -2,13 +2,20 @@
 
 > Borsa İstanbul (BIST) hisseleri için gerçek veriyle çalışan, açıklanabilir ve risk odaklı alım/satım karar destek paneli.
 
+> **DURUM: PAPER-ONLY / GERÇEK PARA YOK.** Bu depo yapılandırma gereği yalnızca
+> analiz ve kurgusal (paper) işlem yapar. Kodda gerçek Binance TR emir yolları
+> mevcut olsa bile tüm yazma istekleri merkezi kapı `ui/order_gate.py` ve
+> `config.yaml → security.allow_real_orders: false` (+ `HSC_ALLOW_REAL_ORDERS=YES`
+> ortam değişkeni) ile hard-blocked'dır. **Hiçbir gerçek emir gönderilmez.**
+> Strateji için doğrulanmış bir edge yoktur; gerçek para için onay verilmemiştir.
+
 HSC Borsa Analiz; bir komut satırı sinyal botundan evrilen, tarayıcıdan kullanılan bir **Streamlit** uygulamasıdır. Canlı fiyat (WebSocket), KAP bildirimleri, teknik göstergeler, piyasa rejimi ve istatistiksel doğrulama araçlarını tek çatı altında toplar.
 
 ![Logo](docs/screenshots/logo.png)
 
 ## Öne çıkanlar
 
-- **Akıllı Panel:** Açılışta sade 3 adım — piyasa durumu, tek net karar (AL/BEKLE/SAT + sade gerekçe), kurgusal portföy. BIST 100 rejimine göre *hangi yöntemin kullanılacağını* önerir. 16 sayfanın tamamı her zaman açık sol menüde düz butonlar olarak görünür; açılır "daha fazla" menüsü yoktur.
+- **Akıllı Panel:** Açılışta sade 3 adım — piyasa durumu, tek net karar (AL/BEKLE/SAT + sade gerekçe), kurgusal portföy. BIST 100 rejimine göre *hangi yöntemin kullanılacağını* önerir. 26 sayfanın tamamı her zaman açık sol menüde düz butonlar olarak görünür; açılır "daha fazla" menüsü yoktur.
 - **Sade dil sözlüğü:** RSI, MACD, Monte Carlo, R çarpanı gibi 20 teknik terimin panelde tek tıkla açıklaması
 - **Fail-closed veri kapısı:** Her sinyal gösterilmeden önce fiyat geçerliliği, kaynak, tazelik ve anomali kontrollerinden geçer. Doğrulanamayan veride AL/SAT **bastırılır** ve BEKLE'ye çekilir. Yan menüdeki **kill switch** ile tüm sinyaller anında kapatılabilir.
 - **Fiyat verisi bütünlüğü / karantina:** Bedelsiz-bedelli-temettü kaynaklı düzeltilmemiş olabilecek fiyat sıçramaları, oran ve hacim olmak üzere **iki bağımsız sinyal**le aranır. Şüphe tespit edilirse hisse **karantinaya alınır**, sinyal ve backtest bastırılır; kullanıcıya nedeni açıkça gösterilir. Kaynak doğrulanmadan otomatik düzeltme yapılmaz (çift düzeltme riski).
@@ -20,7 +27,7 @@ HSC Borsa Analiz; bir komut satırı sinyal botundan evrilen, tarayıcıdan kull
 - **Türkçe finans biçimlendirme:** Para, yüzde ve R değerleri `1.234,50 ₺`, `+%1,26`, `+2,15R` biçiminde gösterilir. BIST seans fazları (açılış açık artırma, 1./2. seans, öğle arası, kapanış sonrası) ayrıca gösterilir; öğle arasında yönlü işlem önerisi verilmez.
 - **İnsan odaklı AI asistanı:** Hisse analizinin ötesine geçer — *"Portföyümü incele"*, *"Neden bu sinyal?"*, *"Riskim ne?"*, *"Verinin kaynağı nedir?"* sorularını anlar; lehte/aleyhte kanıt ve geçersizleştirici koşullar üretir; emir/kesinlik/canlı fiyat/tahmin isteklerini reddeder; her yanıttan sonra bağlamlı takip soruları önerir. Gemini anahtarı yoksa deterministik yerel özet devreye girer.
 - **Yönlendirici yardım:** Giriş ekranında ve her sayfada küçük açılır paneller ("Bilgileri nereye gireceğim?", "Nasıl kullanılır?"), 5 adımlı animasyonlu rehber penceresi ve hisse seçildiğinde görünen kısa onay animasyonu
-- **Görsel güven katmanı:** İki panelli giriş ekranı; solda animasyonlu marka paneli, **gerçek BIST 100 (XU100) günlük verisinden** üretilen animasyonlu mum grafiği (borsapy; veri yoksa grafik gösterilmez, sahte veri üretilmez), 4 istatistik kartı (804 hisse / 16 araç / 1 dk canlı mum / 0 gerçek emir), dürüst "Neden HSC?" övgü metinleri ve Material ikonlu güven rozetleri (şifre korumalı, canlı veri, rejim analizi, paper-only)
+- **Görsel güven katmanı:** İki panelli giriş ekranı; solda animasyonlu marka paneli, **gerçek BIST 100 (XU100) günlük verisinden** üretilen animasyonlu mum grafiği (borsapy; veri yoksa grafik gösterilmez, sahte veri üretilmez), 4 istatistik kartı (804 hisse / 18 araç / 1 dk canlı mum / 0 gerçek emir), dürüst "Neden HSC?" övgü metinleri ve Material ikonlu güven rozetleri (şifre korumalı, canlı veri, rejim analizi, paper-only)
 - **Anlık işlem terminali:** Tek ekranda net **ŞİMDİ AL / BEKLE (~dk) / ŞİMDİ SAT** kartı. 1 dakikalık canlı mumlardan 5m/15m EMA9/20, VWAP, RSI7 ve hacim tetikleyicileri; seans/KAP filtreleri; oynaklık ve tetikleyici mesafesinden **bekleme aralığı**; açık kurgusal pozisyon için **SAT uyarıları**; karar değişince tek seferlik bildirim. Seans dışında ve veri doğrulanamazsa süre tahmini üretilmez, işlem önerisi bastırılır.
 - **Fiyat seviyesi alarmları:** Kullanıcı "THYAO ₺X üzerine çıkarsa / altına inerse" kuralı kurar; koşul gerçekleşince mevcut kanallardan **tek seferlik, gecikmeli veri uyarısı** gider. Alarm bir işlem sinyali değildir; kullanıcı başına yerel JSON'da saklanır ve veri sıfırlanınca temizlenir.
 - **Kurgusal takip stop (trailing stop):** Açık pozisyonun girişinden bu yana görülen tepe fiyat üzerinden ATR/oryansal takip stop hesaplanır; stop, hedef veya takip stop tetiklenirse **SAT önerisi ve nedeni** gösterilir. Tamamen simülasyondur, otomatik satış yapılmaz.
@@ -61,6 +68,15 @@ HSC Borsa Analiz; bir komut satırı sinyal botundan evrilen, tarayıcıdan kull
 | Hisse detayı | Fiyat/EMA/SMA/Bollinger, hacim, RSI, MACD, backtest |
 | Portföy ve test | Dağılım önerisi ve getiri karşılaştırması |
 | Ayarlar | Semboller, eşikler, ağırlıklar, risk, bildirimler, koruma kuralları |
+| Olasılık Portföyü | Olasılığa göre parçalı dağıtım; yükselişte tut, düşüş öngörüsünde sat (kağıt mod, NO-GO) |
+| SİSTEM DURUMU | Çalışıyor mu / ne test edildi / ne edilmedi / her menü ne yapıyor — kullanıcıya net bilgi |
+| Kullanıcı Kararı | Analizlere rağmen gerçek para isteyen kullanıcı için bilinçli karar kaydı (kapıyı açmaz) |
+| Akıllı Yaptırımlar | Coin bazlı net beklenti, güven aralığı, drawdown ve kademeli kısıt kararları |
+| Kurallarım | Kullanıcı koşullu al/sat/bekle kuralları, limitler ve tetiklenme hatırlatmaları |
+| Grid & Arbitraj | Izgara stratejisi ve borsalar arası fiyat farkı tarayıcısı (kağıt, NO-GO) |
+| Sermaye Rotasyonu | Gerçek hesap bakiyesi ve gerçek fiyatlarla parçalı hedef dağılım planı |
+| Kapsamlı Tarama | Tüm coinlerin gerçek verisiyle taranması (düşük hacimli adaylar dahil, NO-GO) |
+| Acil Denetim | Kâr/zarar panosu, 72s rapor ve HERŞEYİ SAT / TRY'YE GEÇ acil düğmesi |
 
 ## Kurulum
 
@@ -84,7 +100,7 @@ streamlit run streamlit_app.py
 
 İlk açılışta **Kayıt ol** sekmesinden bir kullanıcı oluşturun. Şifreler PBKDF2-HMAC-SHA256 ile tuzlanarak saklanır; düz metin tutulmaz. Harici API anahtarı **gerekmez**; canlı veri için internet bağlantısı gerekir. İlk girişte sistemin sınırlarını anlatan bilgilendirme penceresi açılır; "Anladım" ile kabul edilen durum denetim kaydına işlenir.
 
-**Geliştirme / test kurulumu:** `pip install -r requirements-dev.txt` (pytest dahil). Testleri `python tests/run_all.py` (hızlı birim/kontrat testleri) ve `python -m pytest tests/test_app_flow.py -q` (giriş + 16 sayfa AppTest) ile çalıştırabilirsiniz. `.github/workflows/ci.yml` her push'ta derleme, testleri ve gizli anahtar taramasını çalıştırır.
+**Geliştirme / test kurulumu:** `pip install -r requirements-dev.txt` (pytest dahil). Testleri `python tests/run_all.py` (hızlı birim/kontrat testleri) ve `python -m pytest tests/test_app_flow.py -q` (giriş + 26 sayfa AppTest) ile çalıştırabilirsiniz. `.github/workflows/ci.yml` her push'ta derleme, içe aktarma (import) çözümlemesi, testleri, **26 sayfanın tamamı için AppTest** ve genişletilmiş gizli anahtar taramasını çalıştırır. Test sayısı sabit değildir; güncel sayıyı `python tests/run_all.py` çıktısından okuyun.
 
 ### API anahtarları (opsiyonel)
 
@@ -148,7 +164,7 @@ Açılış sayfası **Akıllı Panel**'dir. Amaç teknik karmaşıklığı kulla
 2. **Tek net karar:** Seçilen hisse için AL / BEKLE / SAT, güven skoru, 2 cümlelik sade gerekçe ve giriş/stop/hedef seviyeleri tek kartta toplanır. "Bugün ne yapmalı?" önerisi izleme listesinin tamamını tarayıp tek aday çıkarır; aday yoksa açıkça **BEKLE** der.
 3. **Kurgusal portföy:** Açık pozisyon, açık K/Z, kapanan sinyal ve net R birlikte görünür.
 
-Sol menü **varsayılan olarak açık** gelir ve **16 sayfanın tamamı** gruplandırılmadan dikey butonlarla listelenir (Akıllı Panel'den Portföy ve test'e kadar); "Gelişmiş analizler" veya "N sayfa daha" gibi bir açılır grup yoktur. Pencere genişliğinden bağımsız olarak tüm sayfalar erişilebilir. **Hiçbir sayfa kaldırılmadı.** Panelin altındaki **"Teknik terimler sade dille"** bölümü 20 terimi günlük dille açıklar.
+Sol menü **varsayılan olarak açık** gelir ve **26 sayfanın tamamı** gruplandırılmadan dikey butonlarla listelenir (Akıllı Panel'den Portföy ve test'e kadar); "Gelişmiş analizler" veya "N sayfa daha" gibi bir açılır grup yoktur. Pencere genişliğinden bağımsız olarak tüm sayfalar erişilebilir. **Hiçbir sayfa kaldırılmadı.** Panelin altındaki **"Teknik terimler sade dille"** bölümü 20 terimi günlük dille açıklar.
 
 ### Yönlendirici yardım ve animasyonlar
 
@@ -178,7 +194,7 @@ Fintech arayüz ilkeleri (güven sinyalleri, okunabilir büyük rakamlar, tutarl
 | Fiyat/sinyal gelmiyor | İnternet bağlantısını ve seans durumunu kontrol edin. Ücretsiz veri ~15 dk gecikmelidir. |
 | Bildirim gelmiyor | ntfy için konuya abone olunduğundan ve Ayarlar'da kanalın açık olduğundan emin olun. Bildirim yalnızca karar değiştiğinde gönderilir. |
 | API anahtarı şart mı? | Hayır. Tüm servisler opsiyoneldir; anahtarsız da çalışır. |
-| Gerçek emir veriliyor mu? | Hayır. Sistem yalnızca kurgusal (paper) işlem yapar, aracı kuruma bağlanmaz. |
+| Gerçek emir veriliyor mu? | **Hayır — PAPER-ONLY.** Sistem yapılandırma gereği yalnızca analiz ve kurgusal işlem yapar. Kodda gerçek Binance TR **emir yolları mevcuttur**; ancak merkezi kapı `ui/order_gate.py` her yazma isteğini `config.yaml → security.allow_real_orders: false` ve `HSC_ALLOW_REAL_ORDERS=YES` ortam değişkenine göre kontrol eder. İkisi birden açılmadığı sürece (varsayılan durum) hiçbir emir ağa çıkmaz. |
 | İlk açılışta bir bilgilendirme penceresi çıkıyor | Sistem paper-only olduğunu, verinin ~15 dk gecikmeli olduğunu, yatırım tavsiyesi vermediğini ve bekleme sürelerinin tahmin olduğunu açıklar. "Anladım" ile kabul edince bir daha çıkmaz ve denetim kaydına işlenir. |
 | BIST seans fazları neler? | Açılış açık artırma (09:55–10:00), 1. sürekli işlem (10:00–13:00), öğle arası (13:00–14:00), 2. sürekli işlem (14:00–18:00), kapanış sonrası. Öğle arasında ve açık artırmada yönlü işlem önerisi bastırılır. |
 | Fiyat verisi neden karantinaya alındı? | Bedelsiz/bedelli/temettü kaynaklı olabilecek bir fiyat sıçraması, hem oran hem hacim sinyaliyle tespit edildi. Kaynağı KAP'tan doğrulayıncaya kadar o hisse için sinyal ve backtest bastırılır. Bu, yanlış düzeltmeyle tüm istatistikleri bozmamak için alınmış temkinli bir önlemdir. |
@@ -187,14 +203,14 @@ Fintech arayüz ilkeleri (güven sinyalleri, okunabilir büyük rakamlar, tutarl
 | Sinyalleri nasıl kapatırım? | Sol yan menüdeki **Sinyalleri kapat (kill switch)** anahtarını açın; tüm panellerde kararlar BEKLE'ye çekilir, veri kaybı olmaz. |
 | Denetim kaydı nerede? | Akıllı Panel'in altındaki **Karar denetim kaydı** bölümü son kararları, doğrulama seviyesini ve kaynağı gösterir. Kayıtlar `users/<kullanici>/hsc_audit.jsonl` dosyasındadır. |
 | Fiyat alarmı ile işlem sinyali aynı mı? | Hayır. Fiyat alarmı yalnızca "şu seviyeye ulaşıldı" bilgisidir, yön önermez ve veri gecikmelidir. İşlem sinyali ise göstergelerin birleşiminden üretilir; ikisi birbirinden ayrıdır. |
-| Takip stop otomatik satar mı? | Hayır. Takip stop seviyesi kurgusal olarak hesaplanıp gösterilir; tetiklenirse **SAT önerisi** çıkar. Satışa karar verip uygulamak tamamen kullanıcıdadır, gerçek emir gönderilmez. |
+| Takip stop otomatik satar mı? | Hayır. Takip stop seviyesi kurgusal olarak hesaplanıp gösterilir; tetiklenirse **SAT önerisi** çıkar. Satışa karar verip uygulamak tamamen kullanıcıdadır; merkezi emir kapısı nedeniyle gerçek emir gönderilmez (paper-only). |
 | Anlık işlem terminali ne gösterir? | Seçtiğin hisse için **ŞİMDİ AL**, **BEKLE (yaklaşık dakika aralığı)** veya **ŞİMDİ SAT** der. Hangi tetikleyicinin eksik olduğunu ve ne kadar uzakta olduğunu gösterir. Açık kurgusal pozisyonun için stop/hedef/takip stop/sinyal tersine dönmesi durumunda **SAT uyarısı** çıkar. Karar değiştiğinde (kanallar açıksa) bildirim gider. |
 | Bekleme süresi garanti mi? | Hayır. Fiyatın tetikleyici seviyeye uzaklığı ve son dakikalık oynaklıkla hesaplanan **yaklaşık bir aralıktır**. 1 dakikalık mum oluşmakta olabilir; 5m/15m mum kapanmadan koşullar değişebilir. Seans dışında tahmin üretilmez. |
 | Bot'a ne sorabilirim? | Hisse sembolü yanında *"Portföyümü incele"*, *"THYAO neden AL?"*, *"Risk profilime uygun muyum?"*, *"Bugün ne değişti?"*, *"BIST 100'a göre nasıl?"*, *"Verinin kaynağı nedir?"* sorularını sorabilirsiniz. Her yanıtın altında bağlamlı takip önerileri çıkar. |
 | Bot bana emir veya kesin sinyal verir mi? | Hayır. Emir, kesinlik, canlı fiyat ve yarın tahmini isteyen sorular açıkça reddedilir; bot sizi onaylamak için değil riskleri göstermek için çalışır. |
 | Rehberi nereden açarım? | Giriş yaptıktan sonra üstteki **Rehber** düğmesiyle 5 adımlı turu açın; İleri/Geri ile gezinin. |
 | Bir düğmenin ne yaptığını bilmiyorum | Akıllı Panel'deki *"Nasıl kullanılır?"* ve Ayarlar'daki *"Nereye ne yazmalı?"* popup'larına tıklayın; her adımın yanında açıklama var. |
-| Diğer analiz sayfalarına nasıl ulaşırım? | Sol menüdeki butonlara tıklayın; 16 sayfanın tamamı açılır menü olmadan, her ekran genişliğinde doğrudan görünür. |
+| Diğer analiz sayfalarına nasıl ulaşırım? | Sol menüdeki butonlara tıklayın; 26 sayfanın tamamı açılır menü olmadan, her ekran genişliğinde doğrudan görünür. |
 | Teknik terimleri anlamıyorum | Akıllı Panel'in en altındaki **"Teknik terimler sade dille"** bölümüne bakın; RSI'dan Monte Carlo'ya 20 terim günlük dille açıklanır. |
 | R çarpanı nedir? | Kâr/zararın alınan riske (stop mesafesine) oranı. Detaylı anlatım **Sinyal performansı** sayfasındaki "R çarpanı nasıl hesaplanıyor?" bölümünde. |
 | Sonuç defteri nerede saklanıyor? | `users/<kullanici>/performance.jsonl`. Hesabı silince veya veriler sıfırlanınca kaldırılır. |
@@ -206,7 +222,7 @@ Fintech arayüz ilkeleri (güven sinyalleri, okunabilir büyük rakamlar, tutarl
 ```
 borsa_bot/     # Sinyal, gösterge, backtest, veri, koruma motoru
 ui/            # Streamlit katmanı: güven kapısı, denetim kaydı, hareket sistemi, akıllı rehber, sade dil sözlüğü, ajan, terminal, intraday, risk, performans defteri, doğrulama
-app_pages/     # 16 sayfa (Akıllı Panel + 15 analiz aracı)
+app_pages/     # 26 sayfa (Akıllı Panel + 24 analiz/denetim aracı)
 docs/          # Denetim raporu, araç planı, anahtar döndürme politikası, görseller
 tests/         # Kontrat, golden fixture, invarians ve AppTest testleri
 .github/       # CI workflow
@@ -216,9 +232,9 @@ assets/        # Logo
 ## Test ve doğrulama
 
 - `python -m compileall` ile tüm modüller derlenir
-- `tests/run_all.py`: veri şeması kontratları, golden fixture regresyonu, OHLC/fiyat invariansları, günlük temizleme/rotasyon, güven kapısı, fiyat alarmı ve takip stop (14 test)
-- `tests/test_app_flow.py`: AppTest ile giriş + 16 sayfa + etkileşimler
-- `.github/workflows/ci.yml`: her push'ta derleme + testler + gizli anahtar taraması
+- `tests/run_all.py`: veri şeması kontratları, golden fixture regresyonu, OHLC/fiyat invariansları, güven kapısı, fiyat alarmı ve takip stop (test sayısı sabit tutulmaz; çıktıyı okuyun)
+- `tests/test_app_flow.py`: AppTest ile giriş + 26 sayfa + etkileşimler
+- `.github/workflows/ci.yml`: her push'ta derleme + import çözümlemesi + testler + **26 sayfanın tamamı AppTest** + geniş gizli anahtar taraması
 - Günlük kayıtlar `ui/log_store.py` ile temizlenir, kilitlenir ve 2 MB'ı geçince döndürülür (3 yedek)
 - Anahtar döndürme politikası: `docs/SECRET_ROTATION.md` · Denetim sayfasında takip
 - Kaynak doğrulama: resmi ücretsiz API olmayan VBTS/KAP/temettü için elle attestation (Denetim sayfası)
@@ -226,8 +242,20 @@ assets/        # Logo
 - Denetim raporu: `docs/AUDIT_REPORT.md`
 - Gerçek para geçişi için gereksinimler ve eksiklik analizi: `docs/GERCEK_PARA_YOL_HARITASI.md` (uygulama **paper-only** ve gerçek para için **onaylanmamıştır**)
 - **Strateji doğrulama sonucu:** `docs/STRATEJI_ARASTIRMA_SONUCU.md` — 7 gerçek çift, 228 kombinasyon, komisyon sonrası **0 pozitif expectancy**; mevcut sinyal ailesi kârlı değildir, canlı işlem durdurulmuştur. Yatırma yapmadan önce okuyun.
-- Gerçek emir kodu yolu **varsayılan olarak kilitlidir** (`ui/live_guard.py`): `live_trading.enabled` + `HSC_LIVE_ARMED` ortam değişkeni + arayüz onay ifadesi + oturum onayı + canlı broker anahtarı + kill switch kapalı olmalı. Kilitler açılmadan hiçbir emir gönderilmez; **bu bir hazırlık iskeletidir, canlı kullanım onayı değildir**.
-- **Borsa botları:** `ui/exchange_probe.py` hangi borsa API'sinin erişilebilir olduğunu test eder (fiyat verileri **gerçek** borsa verisidir). `ui/gateio_bot.py` (testnet), `ui/binance_bot.py` (global) ve **`ui/binance_tr_bot.py`** (Binance TR — ayrı borsa) mevcuttur. Binance TR API anahtarı imzalı `/open/v1/account/spot` sorgusunda **doğrulandı** (`code 0`); gerçek fiyat, gerçek mum ve gerçek hesap sorgusu çalışır. **Emir yine çoklu kilit ile blokludur**: `binance_tr.enabled` + yerel/ortam kilidi + onay ifadesi `HSC-BINANCE-TR-ARM` + oturum onayı + `HSC_BINANCE_TR_LIVE=YES` + tutar/sembol sınırı. Kurulum ve kilit listesi: `docs/GERCEK_PARA_YOL_HARITASI.md`. API anahtarını **sohbete değil** panelden veya `.streamlit/secrets.toml` içine yazın.
+- **Gerçek emir yolu MERKEZİ OLARAK KAPALIDIR:** `ui/order_gate.py` tüm yazma/order isteklerini tek noktada kontrol eder. İki koşul birden sağlanmadığı sürece fail-closed reddedilir: `config.yaml → security.allow_real_orders: true` **ve** `HSC_ALLOW_REAL_ORDERS=YES` ortam değişkeni. Varsayılan yapılandırmada (`false` / ayarlı değil) **hiçbir gerçek emir gönderilmez**. Eski `ui/live_guard.py`, `live_trading.enabled`, `HSC_LIVE_ARMED` gibi kilitlemler yalnızca hazırlık iskeletidir; **canlı kullanım onayı değildir**.
+- **Borsa adaptörleri (salt okuma amaçlı):** `ui/exchange_probe.py` hangi borsa API'sinin erişilebilir olduğunu test eder; `ui/binance_tr_bot.py` Binance TR için gerçek fiyat/mum ve hesap (salt okuma) sorguları içerir. Fiyat verileri gerçek borsa verisidir, fakat **bu adaptörlerden çıkan hiçbir emir merkezi kapıyı aşamaz**. Ayrıntılar: `docs/GERCEK_PARA_YOL_HARITASI.md`. API anahtarını **sohbete değil** panelden veya `.streamlit/secrets.toml` içine yazın.
+
+## Akıllı Üretim (2026-11-25)
+
+Meta ile ortak, onaylı ve tek seferde düzeltme prensibiyle yapılan son iyileştirmeler:
+
+- **Windows ↔ Android aynası:** `ui/mirror_sequence.py` komutları artık GERÇEK etki uygular; etki başarısızsa `done` yazılmaz (fail-closed, idempotent, `pending → seen → done`). `navigate` gerçek sayfa geçişi, `status_request` yanıt defteri, `pause_monitor` gerçek duraklatma, `focus_page` odaklama. Çevrimdışı kuyrukta komut kaybolmaz; yeniden bağlanınca tam bir kez uygulanır.
+- **KÂR MERKEZİ kanıt bloğu:** `audit()` fonksiyonlarının düşürdüğü sözleşme alanları düzeltildi (`expected`, `projected_100_verify_min`, `after`, `cost_before_tl`, `before/after_controls`) ve eksik atama/importlar eklendi. Hata caption'ı artık gerçek tip/mesaj/satır gösterir; panel 90 → 141 caption olarak tam çiziliyor.
+- **Yedekleme:** ANA PANEL'deki **Yedek Al** butonu gerçek `create_backup()` çağırır (SHA256 manifest); geri yükleme tatbikatında 4/4 dosya doğrulandı.
+- **Ortam:** `requirements.lock.txt` — `pip freeze` ile 97 sabit sürüm (tekrar üretilebilir kurulum).
+- **Alarm:** `ui/notify.py` içinde ağa çıkmayan `test alarm drill'i` — kanal hazırlığı + gizlilik kontrolü, append-only iz; gerçek bildirim gönderilmez.
+- **Doğrulama kanıtı:** `pytest 965 passed` · `run_all 70/70` · `dogrula.py 14/14 PASS` · 28 sayfa AppTest · `health ok` · replay parmak izi `cae56ff454e8`. Performans bütçesinde 7 kayıt / 0 aşım; gerçek verify 216–219 sn (300 sn bütçe).
+- **Durum:** Değer/maliyet oranı 0.883 → 1.199, TCO ₺100.800 → ₺74.200. Bütün denetimler **NO-GO**; canlı işlem kapalı, gerçek emir YOK.
 
 ## ⚠️ Yasal uyarı
 

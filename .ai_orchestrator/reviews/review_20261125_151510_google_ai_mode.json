@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:15:10",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: run geçmişi grafiği mi, öneri motoru mu, fiziksel cihaz rehberi mi, QR mı?",
+  "response": "Google Gemini: Run-history chart of net + NO-GO reasons wins — zero architectural churn, reads existing audit trail; immediate strategy feedback; cross-platform parity. Keep read-only, reuse existing FastAPI endpoints.",
+  "live_allowed": false
+}

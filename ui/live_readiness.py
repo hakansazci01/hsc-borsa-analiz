@@ -115,7 +115,7 @@ def render() -> None:
         st.dataframe(
             pd.DataFrame(data),
             hide_index=True,
-            use_container_width=True,
+            width='stretch',
             alt="Gerçek para geçişi için kimin ne yapacağını gösteren hazırlık kontrol listesi",
         )
         done = sum(1 for i in data if i["Durum"] in ("VAR", "AÇIK", "DOĞRULANDI"))

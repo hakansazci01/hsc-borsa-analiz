@@ -11,6 +11,7 @@ from ui.help_texts import h
 from ui.screener import HELP_TEXT, PRESETS, scan_all, symbol_signal
 
 
+
 if "screener_selected" not in st.session_state:
     st.session_state.screener_selected = []
 

@@ -102,6 +102,13 @@ def _score(
 
     # ---- OBV (hacim onay) ----
     obv_rising = bool(last.get("OBV_Rising", False))
+    # OBV_Falling bayrağı varsa "düz OBV" (ne artan ne azalan) tarafsız sayılır;
+    # yoksa eski davranış (artmıyorsa azalıyor) korunur — backward compatibility.
+    obv_falling = (
+        bool(last.get("OBV_Falling", False))
+        if "OBV_Falling" in last.index
+        else (not obv_rising)
+    )
     price_up = (
         close > float(prev["Close"])
         if has_prev and prev is not None and pd.notna(prev.get("Close"))
@@ -111,10 +118,12 @@ def _score(
     if obv_rising and price_up:
         score += w
         details["OBV"] = "Hacim artisli yelis -> Onay"
-    elif (not obv_rising) and (not price_up):
+    elif obv_falling and (not price_up):
         score -= w
         details["OBV"] = "Hacim azalisli dusus -> Onay"
     else:
+        # OBV düz seyrediyorsa hacim onayı yoktur; fiyat düşüşünü cezalandırmak
+        # haksız bir SAT baskısı yaratırdı.
         details["OBV"] = "Hacim onayi yetersiz"
 
     # ---- VWAP (kaydirilmali 20 gun; kumulatif VWAP cok yavas oldugu icin) ----
@@ -136,6 +145,26 @@ def _score(
     return score, details
 
 
+# _score'un kullandığı ağırlıklar ve maksimum katkı katsayıları. VWAP'ın katkısı
+# w*0.5 olduğu için divisor hardcoded sum(weights)=7.0 değil GERÇEK en yüksek
+# katkı (varsayılan ağırlıklarla 6.75) olmalı; aksi halde ±5'e hiç ulaşılamaz.
+_WEIGHT_DEFAULTS: dict[str, float] = {
+    "rsi": 1.5, "macd": 1.5, "trend": 1.0, "bollinger": 1.0,
+    "stochastic": 1.0, "obv": 0.5, "vwap": 0.5,
+}
+_WEIGHT_FACTORS: dict[str, float] = {key: 1.0 for key in _WEIGHT_DEFAULTS}
+_WEIGHT_FACTORS["vwap"] = 0.5
+
+
+def max_abs_score(weights: dict[str, float]) -> float:
+    """_score'un üretebileceği en yüksek mutlak puan (ağırlıklara göre)."""
+    return sum(
+        float(weights.get(key, default)) * _WEIGHT_FACTORS[key]
+        for key, default in _WEIGHT_DEFAULTS.items()
+        if float(weights.get(key, default)) > 0
+    )
+
+
 def score_to_signal(
     raw_score: float,
     weights: dict[str, float],
@@ -146,7 +175,7 @@ def score_to_signal(
     Backtest ve canlı sinyal üretimi bu tek fonksiyonu kullanır; böylece
     iki katman arasında eşik farkı oluşmaz.
     """
-    max_possible = sum(float(v) for v in weights.values())
+    max_possible = max_abs_score(weights)
     score = raw_score
     if max_possible > 0:
         score = max(-5.0, min(5.0, (raw_score / max_possible) * 5.0))

@@ -1,0 +1,58 @@
+# Anayasa v1.0 — ADIM 1 iskeleti. Secret .env içinde, repoda YOK.
+services:
+  api:
+    image: python:3.12-slim
+    working_dir: /app
+    command: >
+      sh -c "pip install --no-cache-dir -r backend/requirements.txt &&
+             uvicorn backend.app.main:app --host 0.0.0.0 --port 8000"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      TIMESCALE_DSN: ${TIMESCALE_DSN:-}
+      REDIS_URL: ${REDIS_URL:-}
+    depends_on:
+      - timescaledb
+      - redis
+    restart: unless-stopped
+
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hsc}
+      POSTGRES_USER: ${POSTGRES_USER:-hsc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hsc_local_only}
+    ports:
+      - "5433:5432"
+    volumes:
+      - timescale_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  worker:
+    image: python:3.12-slim
+    working_dir: /app
+    command: sh -c "echo 'outbox worker — ADIM 2' && sleep infinity"
+    volumes:
+      - .:/app
+    environment:
+      TIMESCALE_DSN: ${TIMESCALE_DSN:-}
+      REDIS_URL: ${REDIS_URL:-}
+    depends_on:
+      - timescaledb
+      - redis
+    restart: unless-stopped
+
+volumes:
+  timescale_data:
+  redis_data:

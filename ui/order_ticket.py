@@ -48,7 +48,9 @@ def build_ticket(
     from ui.market_session import status as session_status
 
     market = session_status()
-    session = market["label"]
+    # "label" Türkçe görüntü metnidir ("Seans açık"); karşılaştırma için
+    # market_session.status() anahtarını ("open"/"lunch"/...) kullan.
+    session = market["key"]
     quote_session = str(info.get("session") or "unknown")
     quote_time = info.get("quote_time") or "—"
     confidence = int(decision.get("confidence", 0))

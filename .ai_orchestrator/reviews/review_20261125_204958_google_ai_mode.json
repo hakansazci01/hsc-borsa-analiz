@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T20:49:58",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "DEV38: siradaki TEK modul?",
+  "response": "Google Gemini: One-tap audit report copy wins - pure UI-layer addition, zero backend churn. Defer archiving, quick actions (idempotency/sync edge cases), QR image.",
+  "live_allowed": false
+}

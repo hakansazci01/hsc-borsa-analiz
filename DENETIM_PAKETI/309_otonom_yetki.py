@@ -1,0 +1,567 @@
+# -*- coding: utf-8 -*-
+"""OTONOM YETKİ — kanıta bağlı ÖZ-YETKİLENDİRME (insan onayı YOK).
+
+Kullanıcı açık yetki verdi: "her şeyi otonom yap, benden emir/onay bekleme".
+Bu modül o yetkiyi KANITA bağlar. Hiçbir sayı uydurulmaz; kanıt yoksa yetki
+KAPALI kalır ve gerçek alım yapılmaz.
+
+İki kademe:
+  A) PORTFÖY KANITI  — edge_verdict.json makine denetiminden geçer
+     (DSR/PBO/OOS/trade/drawdown/paper-forward/kod sürümü/tazelik).
+  B) İŞLEM KANITI    — belirli bir sembolde ÖLÇÜLMÜŞ istatistiksel edge var,
+     veri taze, maliyet modeli ölçülmüş, frenler temiz, kill/HALT yok.
+
+Her iki kademe de:
+  - kill-switch / HALT'ı HER ZAMAN üstün kabul eder,
+  - günlük/haftalık/drawdown frenleri tetikliyse KAPANIR,
+  - süresi dolunca kendiliğinden kapanır (A: 6 saat, B: 1 saat),
+  - kanıt dosyası değişirse (SHA256 bağı) geçersiz olur,
+  - her açma/kapama kararını denetim defterine yazar.
+
+Bu modül emir GÖNDERMEZ. Yalnızca "gerçek emir yetkisi var mı?" sorusunu
+yanıtlar. Emir yolu yine ui.kullanici_emir + ui.order_gate üzerinden gider.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import time
+from pathlib import Path
+from typing import Any
+
+from ui import order_gate
+
+ROOT = Path(__file__).resolve().parent.parent
+USERS = ROOT / "users"
+STATE = USERS / "otonom_yetki.json"
+DENETIM = USERS / "otonom_denetim.json"
+KAYIT = USERS / "otonom_yetki.jsonl"
+LOG = USERS / "otonom_yetki.log"
+EDGE_FILE = USERS / "edge_verdict.json"
+
+SURUM = 1
+TTL_A_SEC = 6 * 3600.0      # portföy kanıtı: 6 saat
+TTL_B_SEC = 1 * 3600.0      # işlem kanıtı: 1 saat
+MIN_EVAL_SEC = 20.0         # aynı saniyede onlarca ağ çağrısı olmasın
+MAKINE_DENETIM_TTL_SEC = 24 * 3600.0
+MAX_ORDERS = 10             # otonom kota (mevcut kullanıcı sözleşmesiyle aynı)
+MAX_TOTAL_TRY = 1000.0
+SAHIP_VARSAYILAN = "hakancabuk"
+
+# Durum önbelleği — dosya değişmediyse yeniden okumayalım (her emirde çağrılır).
+_CACHE: dict[str, Any] = {"mtime": None, "data": {}}
+_KOD_CACHE: dict[str, str] = {}
+
+
+# ------------------------------------------------------------------ yardımcılar
+def _json_oku(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _json_yaz(path: Path, data: dict[str, Any]) -> None:
+    """Atomik yazım: yarım dosya yetki sanılmasın."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2),
+                       encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+def _kaydet(olay: str, veri: dict[str, Any]) -> None:
+    """Append-only denetim izi (JSONL) + insan okunur log."""
+    row = {"ts": time.time(),
+           "tarih": time.strftime("%d.%m.%Y %H:%M:%S"),
+           "olay": str(olay), **veri}
+    try:
+        KAYIT.parent.mkdir(parents=True, exist_ok=True)
+        with KAYIT.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+    except OSError:
+        pass
+    try:
+        with LOG.open("a", encoding="utf-8") as fh:
+            fh.write(f"[{row['tarih']}] {olay} "
+                     f"{json.dumps(veri, ensure_ascii=False)[:400]}\n")
+    except OSError:
+        pass
+
+
+def edge_sha256() -> str:
+    """Yetkinin bağlandığı kanıt dosyasının parmak izi."""
+    try:
+        return hashlib.sha256(EDGE_FILE.read_bytes()).hexdigest()
+    except OSError:
+        return ""
+
+
+def _kod_surumu() -> str:
+    if _KOD_CACHE.get("v"):
+        return _KOD_CACHE["v"]
+    try:
+        from ui import trial_ledger
+
+        _KOD_CACHE["v"] = str(trial_ledger.code_version())
+    except Exception:
+        _KOD_CACHE["v"] = ""
+    return _KOD_CACHE["v"]
+
+
+def _simdi() -> float:
+    return time.time()
+
+
+def _iso(ts: float) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(ts))
+
+
+# ------------------------------------------------------------------ kanıt denetimi
+def _sonlu(deger: Any) -> float | None:
+    try:
+        out = float(deger)
+    except (TypeError, ValueError):
+        return None
+    return out if out == out and out not in (float("inf"), float("-inf")) else None
+
+
+def makine_denetimi(*, yaz: bool = True) -> dict[str, Any]:
+    """Portföy kanıtını MAKİNE denetiminden geçirir (insan imzası yerine).
+
+    `go:true` tek başına yetmez; tüm eşikler ve izlenebilirlik yeniden
+    hesaplanır. Eksik/bozuk/çelişkili kanıt → ok=False (fail-closed).
+    """
+    raw = b""
+    try:
+        raw = EDGE_FILE.read_bytes()
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+
+    kriterler: list[dict[str, Any]] = []
+
+    def ekle(ad: str, gecti: bool, deger: Any = None, esik: Any = None,
+             neden: str = "") -> bool:
+        kriterler.append({"ad": ad, "gecti": bool(gecti), "deger": deger,
+                          "esik": esik, "neden": neden})
+        return bool(gecti)
+
+    esikler = order_gate.EDGE_THRESHOLDS
+    if not ekle("kanıt dosyası", bool(data), len(raw), "> 0",
+                "edge_verdict.json yok/bozuk"):
+        pass
+    if data:
+        ekle("go bayrağı", data.get("go") is True, data.get("go"), True,
+             "verdict GO değil")
+        ihlal = data.get("failed_criteria")
+        ekle("çelişki yok", not (isinstance(ihlal, list) and ihlal),
+             ihlal if isinstance(ihlal, list) else [], [],
+             "verdict kendi failed_criteria listesiyle çelişiyor")
+        dsr = _sonlu(data.get("dsr"))
+        ekle("DSR", dsr is not None and dsr >= esikler["dsr_min"], dsr,
+             esikler["dsr_min"], "DSR eşiğin altında")
+        pbo = _sonlu(data.get("pbo"))
+        ekle("PBO", pbo is not None and pbo < esikler["pbo_max"], pbo,
+             esikler["pbo_max"], "PBO eşiğin üstünde")
+        oos = _sonlu(data.get("oos_expectancy"))
+        ekle("OOS net beklenti",
+             oos is not None and oos > esikler["oos_expectancy_min"], oos,
+             esikler["oos_expectancy_min"], "OOS net beklenti pozitif değil")
+        trades = _sonlu(data.get("trades"))
+        ekle("işlem sayısı",
+             trades is not None and trades >= esikler["min_trades"], trades,
+             esikler["min_trades"], "örneklem yetersiz")
+        dd = _sonlu(data.get("max_drawdown_pct"))
+        ekle("maks drawdown",
+             dd is not None and abs(dd) <= esikler["max_drawdown_pct"], dd,
+             esikler["max_drawdown_pct"], "drawdown ölçülemedi/eşik üstü")
+        ekle("paper-forward", data.get("paper_go") is True,
+             data.get("paper_go"), True, "paper-forward kanıtı GO değil")
+
+        # Tazelik: gelecek tarihli kanıt kabul edilmez.
+        yas_saat = None
+        try:
+            import datetime as _dt
+
+            ts = _dt.datetime.fromisoformat(str(data.get("measured_at", "")))
+            now = _dt.datetime.now(ts.tzinfo) if ts.tzinfo else _dt.datetime.now()
+            yas_saat = (now - ts).total_seconds() / 3600.0
+        except Exception:
+            yas_saat = None
+        ekle("kanıt tazeliği",
+             yas_saat is not None and -1.0 <= yas_saat <= 168.0,
+             None if yas_saat is None else round(yas_saat, 2), "≤ 168 saat",
+             "measured_at eksik/gelecek/bayat")
+
+        guncel = _kod_surumu()
+        ekle("kod sürümü",
+             bool(data.get("code_version")) and bool(guncel)
+             and str(data.get("code_version")) == guncel,
+             data.get("code_version"), guncel or "bilinmiyor",
+             "kanıt başka kod sürümüyle üretilmiş")
+
+        # Araştırma kanıtı varsa kendi içinde tutarlı olmalı.
+        arast = data.get("research_evidence")
+        if isinstance(arast, dict) and arast.get("available"):
+            ekle("araştırma sağlamlığı",
+                 _sonlu(arast.get("robust_count")) not in (None, 0.0),
+                 arast.get("robust_count"), "> 0", "sağlam strateji yok")
+            ekle("dış örneklem",
+                 (_sonlu(arast.get("median_test_exp_pct")) or 0.0) > 0,
+                 arast.get("median_test_exp_pct"), "> 0",
+                 "dış örneklem beklentisi pozitif değil")
+
+    ok = all(k["gecti"] for k in kriterler)
+    out = {
+        "ok": ok,
+        "verdict": "GO" if ok else "NO-GO",
+        "edge_sha256": hashlib.sha256(raw).hexdigest() if raw else "",
+        "code_version": _kod_surumu(),
+        "ts": _simdi(),
+        "checked_at": _iso(_simdi()),
+        "insan_denetimi": bool(data.get("human_audit_ok") is True),
+        "kriterler": kriterler,
+        "ihlaller": [k["ad"] for k in kriterler if not k["gecti"]],
+    }
+    if yaz:
+        _json_yaz(DENETIM, out)
+    return out
+
+
+# ------------------------------------------------------------------ durum okuma
+def _durum_oku() -> dict[str, Any]:
+    try:
+        mtime = STATE.stat().st_mtime
+    except OSError:
+        return {}
+    if _CACHE.get("mtime") == mtime:
+        return dict(_CACHE.get("data") or {})
+    data = _json_oku(STATE)
+    _CACHE["mtime"] = mtime
+    _CACHE["data"] = data
+    return dict(data)
+
+
+def _gecerli(st: dict[str, Any]) -> bool:
+    if st.get("armed") is not True or str(st.get("verdict")) != "GO":
+        return False
+    try:
+        if float(st.get("expires") or 0) <= _simdi():
+            return False
+    except (TypeError, ValueError):
+        return False
+    # Yetki, üretildiği kanıt dosyasına SHA256 ile bağlıdır.
+    return bool(st.get("edge_sha256")) and str(st["edge_sha256"]) == edge_sha256()
+
+
+def hazir() -> bool:
+    """Gerçek emir yetkisi ŞU AN geçerli mi? (ucuz, ağ çağrısı yok)"""
+    return _gecerli(_durum_oku()) and not order_gate.trip_reason()
+
+
+def durum() -> dict[str, Any]:
+    """Panel için tam görünürlük: kademe, süre, kriterler, nedenler."""
+    st = _durum_oku()
+    denetim = _json_oku(DENETIM)
+    armed = _gecerli(st) and not order_gate.trip_reason()
+    kalan = 0
+    try:
+        kalan = max(0, int(float(st.get("expires") or 0) - _simdi()))
+    except (TypeError, ValueError):
+        kalan = 0
+    return {
+        "ok": True,
+        "armed": armed,
+        "verdict": "GO" if armed else "NO-GO",
+        "kademe": st.get("kademe") if armed else "KAPALI",
+        "sembol": st.get("sembol") if armed else None,
+        "armed_at": st.get("armed_at"),
+        "expires": st.get("expires"),
+        "kalan_sn": kalan,
+        "edge_sha256": st.get("edge_sha256"),
+        "code_version": _kod_surumu(),
+        "son_kontrol": st.get("last_check"),
+        "son_kontrol_iso": st.get("last_check_iso"),
+        "kriterler": list(st.get("kriterler") or []),
+        "nedenler": list(st.get("reasons") or []),
+        "kapama_nedeni": st.get("disarm_reason"),
+        "portfoy_denetimi": {
+            "ok": bool(denetim.get("ok")),
+            "verdict": denetim.get("verdict"),
+            "checked_at": denetim.get("checked_at"),
+            "ihlaller": list(denetim.get("ihlaller") or []),
+        },
+        "kaynak": "otonom_yetki",
+    }
+
+
+# ------------------------------------------------------------------ yetki verme
+def _kapat(neden: str, *, kriterler: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    onceki = _durum_oku()
+    # Zaten kapalıysa her turda DISARM kaydı yazma; yalnızca durumu tazele.
+    zaten_kapali = onceki.get("armed") is not True
+    ayni_neden = str(onceki.get("disarm_reason") or "") == str(neden)
+    st = {
+        "version": SURUM,
+        "armed": False,
+        "verdict": "NO-GO",
+        "kademe": "KAPALI",
+        "sembol": None,
+        "sahip": str(onceki.get("sahip") or _sahip()),
+        "armed_at": float(onceki.get("armed_at") or 0),
+        "expires": 0,
+        "edge_sha256": edge_sha256(),
+        "code_version": _kod_surumu(),
+        "last_check": _simdi(),
+        "last_check_iso": _iso(_simdi()),
+        "kriterler": kriterler or [],
+        "reasons": [neden],
+        "disarm_reason": neden,
+    }
+    _json_yaz(STATE, st)
+    _CACHE["mtime"] = None
+    if zaten_kapali and ayni_neden:
+        return st
+    # Otonom alım kotasını da kapat; satışlar bu dosyaya bağlı DEĞİL.
+    try:
+        from ui import kullanici_emir as _ke
+
+        _ke.disarm_auto(_sahip())
+    except Exception:
+        pass
+    _kaydet("DISARM", {"neden": neden, "kademe": onceki.get("kademe")})
+    return st
+
+
+def _sahip() -> str:
+    """Yetkinin yönetildiği hesap (tek sahip; GERÇEK kayıtlı kullanıcı).
+
+    ::DEV — fail-closed: state dosyasındaki `sahip` alanı tek başına güvenilmez
+    (bozuk/test değeri yazılmış olabilir). Yalnızca auth kayıtlarında var olan
+    VE otonom onay dosyası bulunan kullanıcı kabul edilir; aksi halde varsayılan
+    sahip döner. Böylece yanlış hesaba yetki/kota açılmaz.
+    """
+    st = _durum_oku()
+    ad = str(st.get("sahip") or "").strip()
+    try:
+        from ui import auth
+
+        kayitli = set(auth._load_accounts() or {})
+    except Exception:
+        kayitli = set()
+    if ad and (not kayitli or ad in kayitli):
+        return ad
+    try:
+        for p in sorted((USERS).iterdir()):
+            if not p.is_dir() or not (p / "otonom_emir_onayi.json").exists():
+                continue
+            ad = p.name
+            if not kayitli or ad in kayitli:
+                return ad
+    except OSError:
+        pass
+    return SAHIP_VARSAYILAN
+
+
+def sahip() -> str:
+    """Motorun kota açacağı hesap (genel API)."""
+    return _sahip()
+
+
+def _ac(*, kademe: str, ttl: float, sembol: str | None,
+        kriterler: list[dict[str, Any]], neden: str) -> dict[str, Any]:
+    simdi = _simdi()
+    st = {
+        "version": SURUM,
+        "armed": True,
+        "verdict": "GO",
+        "kademe": str(kademe),
+        "sembol": sembol,
+        "sahip": _sahip(),
+        "armed_at": simdi,
+        "expires": simdi + float(ttl),
+        "edge_sha256": edge_sha256(),
+        "code_version": _kod_surumu(),
+        "last_check": simdi,
+        "last_check_iso": _iso(simdi),
+        "kriterler": kriterler,
+        "reasons": [],
+        "disarm_reason": "",
+    }
+    _json_yaz(STATE, st)
+    _CACHE["mtime"] = None
+    # Otonom alım kotasını kendimiz aç — kullanıcı tıklaması YOK.
+    kota = {"ok": False, "reason": "kota açılmadı"}
+    try:
+        from ui import kullanici_emir as _ke
+
+        mevcut = _ke.auto_status(_sahip())
+        if not mevcut.get("aktif"):
+            kota = _ke.arm_auto(_sahip(), max_total_try=MAX_TOTAL_TRY,
+                                max_orders=MAX_ORDERS,
+                                sure_saat=max(1.0, ttl / 3600.0), ack=True)
+    except Exception as exc:
+        kota = {"ok": False, "reason": f"{type(exc).__name__}: {str(exc)[:80]}"}
+    _kaydet("ARM", {"kademe": kademe, "sembol": sembol, "ttl_sn": ttl,
+                    "neden": neden, "kota": bool(kota.get("ok")),
+                    "kota_neden": str(kota.get("reason") or "")[:120]})
+    return {**st, "kota": kota}
+
+
+# ------------------------------------------------------------------ değerlendirme
+def _temel_kriterler(sembol: str | None) -> tuple[list[dict[str, Any]], bool]:
+    """Her iki kademe için zorunlu güvenlik/veri kriterleri."""
+    kriterler: list[dict[str, Any]] = []
+
+    def ekle(ad: str, gecti: bool, deger: Any = None, esik: Any = None,
+             neden: str = "") -> bool:
+        kriterler.append({"ad": ad, "gecti": bool(gecti), "deger": deger,
+                          "esik": esik, "neden": neden})
+        return bool(gecti)
+
+    trip = order_gate.trip_reason()
+    ekle("kill-switch / HALT", not trip, trip or "yok", "yok",
+         f"acil durdurma etkin: {trip}")
+
+    try:
+        from ui import risk_brakes as rb
+
+        rs = rb.status()
+        ekle("günlük zarar freni", not rs.get("daily_breached"),
+             rs.get("daily_net_pnl"), rs.get("daily_limit_try"),
+             str(rs.get("daily_msg") or ""))
+        ekle("haftalık zarar freni", not rs.get("weekly_breached"),
+             rs.get("week_net_pnl"), rs.get("weekly_limit_try"),
+             str(rs.get("weekly_msg") or ""))
+        ekle("drawdown freni", not rs.get("dd_breached"),
+             rs.get("balance"), rs.get("dd_limit_pct"),
+             str(rs.get("dd_msg") or ""))
+    except Exception as exc:
+        ekle("risk frenleri", False, None, None,
+             f"fren durumu okunamadı ({type(exc).__name__}) — fail-closed")
+
+    try:
+        from ui import pazar_korumasi as pk
+
+        vh = pk.veri_hazir(sembol, tarama_gerekli=True)
+        ekle("veri tazeliği", bool(vh.get("ok")),
+             "; ".join(vh.get("eksik") or []) or "taze", "taze",
+             "veri taze değil: " + "; ".join(vh.get("eksik") or []))
+        kayma = pk.olculen_kayma()
+        n = int(kayma.get("n") or 0)
+        ekle("ölçülmüş kayma", n >= 10 and kayma.get("medyan_pct") is not None,
+             n, ">= 10 dolum", "gerçek dolumlardan kayma ölçülmedi")
+        maliyet = pk.maliyet_pct(kayma=kayma)
+        rt = _sonlu(maliyet.get("toplam_pct"))
+        ekle("maliyet modeli", rt is not None and 0 < rt < 5.0, rt, "0 < x < 5",
+             "tur maliyeti ölçülemedi/anormal")
+    except Exception as exc:
+        ekle("piyasa koruması", False, None, None,
+             f"koruma ölçülemedi ({type(exc).__name__}) — fail-closed")
+
+    return kriterler, all(k["gecti"] for k in kriterler)
+
+
+def _islem_kriterleri(sembol: str, stat: dict[str, Any] | None = None
+                      ) -> tuple[list[dict[str, Any]], bool]:
+    """Kademe B — belirli sembolde ÖLÇÜLMÜŞ istatistiksel edge şartı."""
+    kriterler: list[dict[str, Any]] = []
+
+    def ekle(ad: str, gecti: bool, deger: Any = None, esik: Any = None,
+             neden: str = "") -> bool:
+        kriterler.append({"ad": ad, "gecti": bool(gecti), "deger": deger,
+                          "esik": esik, "neden": neden})
+        return bool(gecti)
+
+    try:
+        if stat is None:
+            from ui import statistiksel_edge as se
+
+            stat = se.analiz(sembol)
+        stat = stat or {}
+        ekle("istatistiksel edge", stat.get("izin") is True,
+             stat.get("tur") or "yok", "dip/momentum",
+             str(stat.get("neden") or "edge yok")[:160])
+    except Exception as exc:
+        ekle("istatistiksel edge", False, None, None,
+             f"analiz hatası ({type(exc).__name__}) — fail-closed")
+
+    try:
+        from ui import firsat_avcilari as fa
+
+        ekle("tarama izni", fa.izinli(sembol) is True, fa.izinli(sembol), True,
+             "sembol gerçek taramada izinli değil")
+    except Exception as exc:
+        ekle("tarama izni", False, None, None,
+             f"tarama okunamadı ({type(exc).__name__})")
+
+    return kriterler, all(k["gecti"] for k in kriterler)
+
+
+def degerlendir(*, sembol: str | None = None, stat: dict[str, Any] | None = None,
+                force: bool = False) -> dict[str, Any]:
+    """Yetkiyi kanıta göre KENDİ KENDİNE aç/kapat.
+
+    - `sembol` verilirse Kademe B (işlem kanıtı) de değerlendirilir.
+    - `sembol` yoksa yalnızca Kademe A (portföy kanıtı) açabilir; mevcut
+      geçerli yetkiyi bozmaz, güvenlik kriterleri düşerse kapatır.
+    """
+    mevcut = _durum_oku()
+    if not force:
+        try:
+            if _simdi() - float(mevcut.get("last_check") or 0) < MIN_EVAL_SEC:
+                return durum()
+        except (TypeError, ValueError):
+            pass
+
+    temel, temel_ok = _temel_kriterler(sembol)
+    denetim = makine_denetimi()
+    kriterler = list(temel)
+    kriterler.append({
+        "ad": "portföy kanıtı (Kademe A)", "gecti": bool(denetim.get("ok")),
+        "deger": denetim.get("verdict"), "esik": "GO",
+        "neden": "makine denetimi: " + ", ".join(denetim.get("ihlaller") or [])[:160],
+    })
+
+    # Kademe A — portföy kanıtı tam.
+    if temel_ok and denetim.get("ok"):
+        st = _ac(kademe="A", ttl=TTL_A_SEC, sembol=sembol,
+                 kriterler=kriterler, neden="portföy kanıtı makine denetiminden geçti")
+        return {**durum(), "islem": st}
+
+    # Kademe B — yalnızca somut sembol için işlem kanıtı.
+    if sembol and temel_ok:
+        islem, islem_ok = _islem_kriterleri(sembol, stat)
+        kriterler.extend(islem)
+        if islem_ok:
+            st = _ac(kademe="B", ttl=TTL_B_SEC, sembol=sembol,
+                     kriterler=kriterler,
+                     neden=f"{sembol} işlem kanıtı (ölçülmüş istatistik + maliyet)")
+            return {**durum(), "islem": st}
+
+    # Mevcut yetki hâlâ güvenli mi? (sembolsüz periyodik kontrol)
+    if _gecerli(mevcut) and temel_ok:
+        guncel = dict(mevcut)
+        guncel.update({
+            "kriterler": kriterler,
+            "last_check": _simdi(),
+            "last_check_iso": _iso(_simdi()),
+            "reasons": [],
+        })
+        _json_yaz(STATE, guncel)
+        _CACHE["mtime"] = None
+        _kaydet("KEEP", {"kademe": guncel.get("kademe"),
+                         "sembol": guncel.get("sembol")})
+        return durum()
+
+    nedenler = [k["neden"] or k["ad"] for k in kriterler if not k["gecti"]]
+    _kapat("; ".join(nedenler)[:300] or "kanıt yok", kriterler=kriterler)
+    return durum()

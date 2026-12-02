@@ -21,7 +21,7 @@ from typing import Any
 from ui import auth, tr_scalper as t
 
 STATE = auth.USERS_DIR / "engine_state.json"
-MAX_POSITIONS = 5
+MAX_POSITIONS = 2  # merkezi state_store politikası ile aynı (Bölüm 11)
 MIN_NET_PCT = 0.0
 MOTOR_ORDER = ("CRASH_BID", "OBI_VWAP", "MICRO_GRID", "FIRSAT")
 
@@ -68,8 +68,10 @@ def preflight(symbol: str, gross_gain_pct: float, day_dd_pct: float,
         return (False, f"Net kâr yok (%{net['gross_pct']:.3f} - komisyon "
                        f"%{net['commission_pct']:.3f} = %{net['net_pct']:.3f}) — emir atılmadı")
     poss = open_positions if open_positions is not None else (t._load().get("positions") or [])
-    if len(poss) >= MAX_POSITIONS:
-        return False, f"MAX 5 POZİSYON: {len(poss)}/{MAX_POSITIONS} — emir atılmadı"
+    from ui import state_store as _ss
+    _central = _ss.central_position_count()
+    if len(poss) >= MAX_POSITIONS or _central >= MAX_POSITIONS:
+        return False, f"MAX {MAX_POSITIONS} POZİSYON (merkezi={_central}) — emir atılmadı"
     active = _active()
     for motor in MOTOR_ORDER:
         key = f"{symbol}:{motor}"

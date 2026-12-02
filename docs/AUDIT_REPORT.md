@@ -1,12 +1,22 @@
 # HSC Borsa Analiz — Detaylı Denetim Raporu
 
-Tarih: 18.11.2026
-Kapsam: `borsa_bot/` (12 modül), `ui/` (46 modül), `app_pages/` (16 sayfa), `streamlit_app.py`, `config.yaml`.
+> **GÜNCEL DURUM (bu raporun üstüne eklenmiştir): PAPER-ONLY / GERÇEK PARA YOK.**
+> Bu belge **18.11.2026 tarihli eski bir denetimin kaydıdır**; içindeki commit/branch
+> ve modül sayıları artık güncel değildir (bkz. `git rev-parse HEAD` ve `git status`).
+> Bugün geçerli garanti şudur: kodda gerçek Binance TR emir yolları bulunsa da **tüm
+> yazma istekleri merkezi kapı `ui/order_gate.py` tarafından, `config.yaml →
+> security.allow_real_orders: false` ve `HSC_ALLOW_REAL_ORDERS=YES` ortam değişkeni
+> birlikte açılmadığı sürece reddedilir**. Başlatıcılar (`launch_all.py`,
+> `launch_app.py`) yalnızca analiz/arayüz süreçlerini yönetir; emir döngüsü başlatmaz.
+> **Hiçbir gerçek emir gönderilmez ve strateji gerçek para için onaylı değildir.**
+
+Tarih: 18.11.2026 (arşiv — güncel durum yukarıdadır)
+Kapsam: `borsa_bot/` (12 modül), `ui/` (46 modül), `app_pages/` (26 sayfa), `streamlit_app.py`, `config.yaml`.
 
 Yöntem:
 1. Tüm dosyaların satır satır statik incelemesi (iki bağımsız denetim turu)
 2. `compileall` + tüm modüllerin temiz Python sürecinde import edilmesi
-3. AppTest ile 16 sayfa ve 40+ etkileşim (buton, seçim, kaydet/sıfırlama, bot, indirme)
+3. AppTest ile 26 sayfa ve 40+ etkileşim (buton, seçim, kaydet/sıfırlama, bot, indirme); CI artık `app_pages/` altındaki **26 sayfanın tamamını** ayrıca AppTest ile çalıştırır
 4. Uç durum testleri: boş izleme listesi, 800+ sembol havuzundan seçim, BIST100
 5. Çalışan uygulamada Agent API ile tüm sayfalar + konsol uyarı takibi
 6. Widget anahtarı çakışması taraması (30 anahtar, 0 çakışma)
@@ -110,7 +120,7 @@ Performans: backtest sinyal hesabı O(n²)'den O(n)'e indirildi (5 backtest: ~3,
 |---|---|
 | `compileall` (tüm paketler) | ✅ |
 | 46 modülün temiz import'u | ✅ |
-| 16 sayfa + 40+ etkileşim (AppTest) | ✅ 0 istisna |
+| 26 sayfa + 40+ etkileşim (AppTest); CI'da 26 sayfa | ✅ 0 istisna |
 | Uç durumlar (boş liste, 800+ sembol, BIST100) | ✅ |
 | Widget anahtar çakışması (30 anahtar) | ✅ 0 |
 | Agent API — tüm sayfalar + bot | ✅ `ready`, 0 exception |
@@ -119,4 +129,8 @@ Performans: backtest sinyal hesabı O(n²)'den O(n)'e indirildi (5 backtest: ~3,
 | JSON `allow_nan=False` | ✅ |
 | Varsayılan ayarlar dosyası | ✅ temiz (kullanıcı ayarı yok) |
 
-**Sonuç:** Bilinen çalışma zamanı hatası yok. Bu, stratejinin doğru veya kârlı olduğu anlamına **gelmez**; Denetim sayfasının 9 maddelik kontrol listesi hâlâ **"GERÇEK PARA İÇİN ONAYLANMADI"** diyor.
+**Sonuç (arşiv):** Bilinen çalışma zamanı hatası yok. Bu, stratejinin doğru veya kârlı olduğu anlamına **gelmez**; Denetim sayfasının 9 maddelik kontrol listesi hâlâ **"GERÇEK PARA İÇİN ONAYLANMADI"** diyor.
+
+**Güncel sonuç:** Sistem PAPER-ONLY'dir; merkezi emir kapısı (`ui/order_gate.py`)
+gerçek emirleri varsayılan olarak engeller. Doğrulanmış bir kârlılık edge'i yoktur
+(bkz. `docs/STRATEJI_ARASTIRMA_SONUCU.md`); gerçek para için onay **verilmemiştir**.

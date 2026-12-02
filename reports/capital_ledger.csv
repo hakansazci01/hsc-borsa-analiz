@@ -1,0 +1,10 @@
+tarih,olay,tutar,kanit,durum
+2026-W47,HAFTALIK BAŞLANGIÇ BAKİYESİ,506.33,performance_summary.csv | satır 2 | Başlangıç Bakiye,DOĞRULANDI
+2026-W47,HAFTALIK BİTİŞ BAKİYESİ,506.26,performance_summary.csv | satır 2 | Bitiş Bakiye,DOĞRULANDI
+2026-W48,HAFTALIK BAŞLANGIÇ BAKİYESİ,5525.35,performance_summary.csv | satır 3 | Başlangıç Bakiye,DOĞRULANDI
+2026-W48,HAFTALIK BİTİŞ BAKİYESİ,5525.28,performance_summary.csv | satır 3 | Bitiş Bakiye,DOĞRULANDI
+2026-11-23 11:22:43,GÜNLÜK RAPOR BAKİYESİ,5175.17,users/daily_report.json | balance | day=2026-11-23,DOĞRULANDI
+2026-11-22 07:14:45,ELLE ALIM TRY (bakiyeden tespit),5000.0,"manual_log.csv | satır 44 | bakiye değişimi ile tespit edildi (bot emri yok)",MANUEL_MUDAHALE
+2026-11-22 04:20:09,ELLE SATIM TRY (bakiyeden tespit),30.45442,"manual_log.csv | satır 5 | bakiye değişimi ile tespit edildi (bot emri yok)",MANUEL_MUDAHALE
+2026-W47 -> 2026-W48,AÇIKLANAMAYAN SERMAYE SIRAÇI,5019.09,"performance_summary.csv | W47 Bitiş 506.26 -> W48 Başlangıç 5525.35; manual_log.csv satır 44'te 5000 TRY elle alım kaydı var ancak 5019.09 farkı tam kapatmıyor",ACIKLANAMADI
+2026-11-23,GÜNLÜK RAPOR İLE W48 BAŞLANGIÇ FARKI,350.18,"users/daily_report.json balance 5175.17 (11:22:43) vs performance_summary.csv W48 Başlangıç 5525.35 — zaman/kaynak farkı doğrulanmadı",ACIKLANAMADI

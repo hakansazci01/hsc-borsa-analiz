@@ -79,10 +79,22 @@ def _rotate(path: Path, keep: int) -> None:
     path.rename(first)
 
 
+def _backup_files(path: Path, keep: int = DEFAULT_KEEP) -> list[Path]:
+    """Yedekleri EN ESKİDEN EN YENİYE doğru döndürür (.3, .2, .1).
+
+    _rotate() aktif dosyayı .1'e, .1'i .2'ye, .2'yi .3'e taşır; yani
+    .1 en yeni yedek, .3 en eski yedektir.
+    """
+    return [path.with_suffix(path.suffix + f".{i}") for i in range(keep, 0, -1)]
+
+
 def read(path: Path, limit: int = 200) -> list[dict[str, Any]]:
-    """Son kayıtları döndürür (önce aktif dosya, sonra en yeni yedek)."""
-    files = [path] + [path.with_suffix(path.suffix + f".{i}")
-                      for i in range(DEFAULT_KEEP, 0, -1)]
+    """Son `limit` kaydı en eskiden en yeniye doğru döndürür.
+
+    Dosyalar kronolojik sırayla (en eski yedek → ... → en yeni yedek → aktif)
+    birleştirilir; böylece `rows[-limit:]` gerçekten en yeni kayıtları verir.
+    """
+    files = _backup_files(path) + [path]
     rows: list[str] = []
     for file in files:
         if not file.exists():

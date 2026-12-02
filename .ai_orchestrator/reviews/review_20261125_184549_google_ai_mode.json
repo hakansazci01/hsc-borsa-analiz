@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T18:45:49",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: QR mı, sihirbaz mı, arşivleme mi, PDF/HTML denetim raporu mu?",
+  "response": "Google Gemini: Read-only PDF/HTML audit report wins — turns decision journal, risk and audit data into portable proof of NO-GO discipline, lowest churn. Defer archiving until logs grow, QR pairing, wizard.",
+  "live_allowed": false
+}

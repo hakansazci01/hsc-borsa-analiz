@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T15:08:20",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: run grafiği mi, akıllı öneri motoru mu, uçtan uca iki cihaz hata testi mi, QR mı?",
+  "response": "Meta ::DEV12: EVET (c) uçtan uca iki cihaz senaryo testi — WS kopma + offline kuyruk + TTL + replay + sync zinciri; diğerleri HAYIR. Tek tek modüller geçse de zincir birlikte kırılabilir; grafik ve öneri motoru ancak zincir kanıtlanınca anlamlı.",
+  "live_allowed": false
+}

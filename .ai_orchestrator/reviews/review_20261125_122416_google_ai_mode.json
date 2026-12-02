@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T12:24:16",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Cross-device companion tasarım: kalıcı cihaz rozeti, pending/onaylandı ayrımı, son doğrulanan zaman damgası, cihaz başına cursor, fan-out+catch-up. Onaylıyor musun?",
+  "response": "Google Gemini: Risks: simultaneous conflicting actions need deterministic resolution (lock/fencing); echo loops on catch-up need origin-device tagging and ignoring own events; cursor compaction needs snapshot hydration; local device badge alone confuses target vs source - add explicit active target indicator ('On Mobile • Controlling Desktop'); silent disconnection needs presence/heartbeat; pending failures must show rollback clearly.",
+  "live_allowed": false
+}

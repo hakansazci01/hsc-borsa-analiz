@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T20:32:32",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "DEV36: siradaki TEK modul?",
+  "response": "Google Gemini: NO-GO + last NET badge wins - read-only UI on existing state, zero backend churn; fail-closed to NO-GO/N/A when disconnected or stale. Defer report share, QR image, archiving.",
+  "live_allowed": false
+}

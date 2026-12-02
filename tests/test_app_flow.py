@@ -1,7 +1,11 @@
-"""AppTest: giriş + 16 sayfanın tamamı (CI için)."""
+"""AppTest: giriş + app_pages/ altındaki TÜM sayfalar (CI için).
+
+Sayfa listesi sabitlenmez; her yeni sayfa otomatik dahil edilir (şu an 26).
+"""
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -11,12 +15,11 @@ from ui.core import default_settings
 
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = [
-    "akilli_panel", "ajans", "anlik", "terminal", "tarayici", "bot", "canli",
-    "hesabim", "performans", "risk", "laboratuvar", "denetim", "piyasa",
-    "hisse", "portfoy", "ayarlar",
-]
-USER = "ci_test"
+PAGES = [p.stem for p in sorted((ROOT / "app_pages").glob("*.py"))
+         if not p.name.startswith("__")]
+# ::DEV189 — xdist worker'ları aynı accounts.json'a yazıyordu; süreç bazlı
+# benzersiz kullanıcı ile silme/kayıt yarışı kalkar.
+USER = f"ci_test_{os.getpid()}"
 
 
 def _setup() -> dict:

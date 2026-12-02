@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T11:20:52",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Profesyonel UX eksikleri: (1) gecikme etiketi fiyatın yanında + market durumu + eksik veri N/A, (2) empty/loading/error/retry, (3) WS reconnect görünür göstergesi + fallback polling, (4) backtest skor kartı benchmark+önceki run, (5) execution log. Hangisi önce?",
+  "response": "Meta AI ::UX1 - Önce (1) gecikme etiketi + market durumu + eksik veri N/A (0 değil) ve (3) WS reconnect görünür göstergesi + fallback polling. En tehlikeli hata 0'ı fiyat sanmak ve kopukken bağlı sanmaktır; ikisi de yanlış karar üretir. (2),(4),(5) sonra.",
+  "live_allowed": false
+}

@@ -11,7 +11,7 @@ Kurallar:
     çok az yaptıysa (<= 2 kademe) -> -0.3 (1.0 -> 0.7)
   Korelasyon eşiği: 0.85 SABİT, değiştirilmez (raporda gösterilir).
 
-LIMITLER DEĞİŞMEZ: dinamik %10, günlük %10, trailing %15.
+LIMITLER DEĞİŞMEZ: dinamik %10, günlük %3, trailing %8.
 """
 
 from __future__ import annotations

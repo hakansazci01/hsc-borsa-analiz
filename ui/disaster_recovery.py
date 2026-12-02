@@ -43,8 +43,12 @@ def backup(reason: str = "işlem sonrası") -> dict[str, Any]:
  # son 30 günden eski yedekleri sil
  from datetime import datetime, timedelta
  cutoff = datetime.now() - timedelta(days=30)
- for f in BACKUPS.glob("*_trades.csv"):
+ # MUST-HAVE B?l?m 11: T?M yedek t?rleri 30 g?nde temizlenir
+ # (eski kod yaln?zca *_trades.csv siliyordu; config/state yedekleri kal?yordu).
+ for f in BACKUPS.iterdir():
   try:
+   if not f.is_file():
+    continue
    if datetime.strptime(f.name[:8], "%Y%m%d") < cutoff:
     f.unlink()
   except Exception:

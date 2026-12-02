@@ -38,6 +38,7 @@ def render_once(username: str) -> None:
 - Koşullar uymuyorsa sistem **BEKLE** der; sizi harekete geçirmek için sinyal uydurmaz.
 - Bekleme süreleri oynaklık temelli **yaklaşık aralıklardır**, garanti değildir.
 - Geçmiş performans ve backtest sonuçları **gelecek getiriyi göstermez**.
+- **Kurgusal sonuçlar gerçek hesapta aynen tekrarlanmaz**; simüle dolumlar gerçek koşullardan daha iyi olabilir.
 - Tüm kararlar, kullanılan veri ve doğrulama sonucuyla birlikte yerel denetim kaydına yazılır.
 
 Kabul ederek bu sınırları okuduğunuzu ve anladığınızı bildiriyorsunuz.

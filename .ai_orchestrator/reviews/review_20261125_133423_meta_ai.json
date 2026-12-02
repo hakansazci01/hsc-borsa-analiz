@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T13:34:23",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: (a) NO-GO negatif güvenlik + catch-up buffer soak, (b) WS latency bütçesi, (c) backtest skor kartı, (d) UX empty/loading/retry?",
+  "response": "Meta ::DEV5: EVET (a) NO-GO negatif güvenlik testi + catch-up buffer soak testi; diğerleri HAYIR. Gerekçe: offline kuyruk+gap-recovery sonrası en büyük risk bayat komutun tekrar oynatılması ve NO-GO'nun delinmesi; soak testi olmadan gecikme/backtest ölçümü güvenli değil.",
+  "live_allowed": false
+}

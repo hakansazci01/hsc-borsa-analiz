@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T20:18:47",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV35: siradaki TEK modul?",
+  "response": "Meta DEV35: EVET (a) QR ile IP aktarma (kamera izni YOK, metin kodu fallback), digerleri HAYIR. Fiziksel telefonda IPyi elle yazmak hata uretir; kod aktarimi sihirbazIN devamidir.",
+  "live_allowed": false
+}

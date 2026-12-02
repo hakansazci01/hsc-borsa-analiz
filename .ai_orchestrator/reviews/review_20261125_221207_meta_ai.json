@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T22:12:07",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV46: siradaki TEK modul?",
+  "response": "Meta DEV46: EVET (a) kanit defteri ve GO acik hesap entegrasyonu - girilen kanitlar ilgili esigi kanit girildi/dogrulanmadi olarak isaretler, go=False sabit, hicbir otomatik GO; digerleri HAYIR. Kanit defteri GO raporuna baglanmazsa iki ayri gercek olur, entegrasyon tek gercegi korur.",
+  "live_allowed": false
+}

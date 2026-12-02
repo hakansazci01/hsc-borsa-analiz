@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-26T10:08:04",
+  "provider": "meta_ai",
+  "source": "browser",
+  "prompt": "DEV71: siradaki TEK modul?",
+  "response": "Meta DEV71: EVET (a) Capraz platform uyum denetimi - Flutter client endpoint yollari/JSON alanlari ile backend yanitlarini karsilastir, NO-GO/paper_only/device/tazelik sozlesmesinin iki platformda ayni oldugunu test et, uyusmazligi kok neden + farkli yontemle duzelt.",
+  "live_allowed": false
+}

@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-25T16:54:08",
+  "provider": "google_ai_mode",
+  "source": "browser",
+  "prompt": "Sıradaki TEK modül: haftalık özet mi, QR mı, sihirbaz mı, parametre sürümleme mi?",
+  "response": "Google Gemini: Strategy parameter versioning and rollback (paper-only) wins — closes safety loop by tying drawdown/NO-GO spikes to exact parameter tweaks; immutable snapshot hash + POST rollback; weekly summary is runner-up.",
+  "live_allowed": false
+}
