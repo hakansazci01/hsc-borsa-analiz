@@ -134,6 +134,55 @@ def test_kanit_gecince_otonom_kendi_acar(monkeypatch, tmp_path):
     assert oy.hazir() is True
 
 
+def test_kademe_c_kar_merkezli_kesif_yetkisi(monkeypatch, tmp_path):
+    """::DEV — FDR reddetse bile etki büyüklüğü maliyetin katlarıysa,
+    yalnızca %0.25 riskle ve 30 dk'lık kendi yetkisiyle gerçek alım açılır.
+    Kademe A geçemez (makine denetimi yok), Kademe B de geçemez
+    (FDR izni yok), Kademe C AÇAR.
+    """
+    _guc_oluştur(tmp_path, monkeypatch)
+    _temel_gecerli(monkeypatch)
+    from ui import firsat_avcilari as fa
+
+    # Kademe A ve B'yi devre dışı bırak: makine denetimi ok=False.
+    (tmp_path / "otonom_denetim.json").write_text(
+        json.dumps({"ok": False, "ts": 0, "edge_sha256": "",
+                    "code_version": "", "ihlaller": ["test: denetim yok"]}),
+        encoding="utf-8")
+    monkeypatch.setattr(oy, "makine_denetimi",
+                       lambda: {"ok": False, "verdict": "NO-GO",
+                                "ihlaller": ["test: denetim yok"]})
+
+    monkeypatch.setattr(fa, "izinli", lambda s: False)
+    monkeypatch.setattr(fa, "_yukle", lambda: {
+        "detaylar": [{"sembol": "VANA_TRY", "likidite_usd": 735000.0}]})
+    stat = {"izin": True, "tur": "momentum", "neden": "test",
+            "holdout_ort_pct": 4.55, "maliyet_pct": 0.7,
+            "mom_olay": 14, "p_value": 0.271, "atr_pct": 7.5}
+    res = oy.degerlendir(sembol="VANA_TRY", stat=stat, force=True)
+    assert res["armed"] is True
+    assert res["kademe"] == "C"
+    assert oy.hazir() is True
+    assert og.otonom_armed() is True
+    assert og.status()["go"] is True
+
+
+def test_kademe_c_zayif_edge_red(monkeypatch, tmp_path):
+    _guc_oluştur(tmp_path, monkeypatch)
+    _temel_gecerli(monkeypatch)
+    from ui import firsat_avcilari as fa
+
+    monkeypatch.setattr(oy, "makine_denetimi",
+                       lambda: {"ok": False, "verdict": "NO-GO",
+                                "ihlaller": ["test"]})
+    monkeypatch.setattr(fa, "izinli", lambda s: False)
+    stat = {"izin": True, "tur": "momentum", "neden": "test",
+            "holdout_ort_pct": 0.2, "maliyet_pct": 0.7,
+            "mom_olay": 14, "p_value": 0.9, "atr_pct": 1.0}
+    res = oy.degerlendir(sembol="SKY_TRY", stat=stat, force=True)
+    assert res["armed"] is False
+
+
 def test_kanal_dusunce_aninda_kapanir(monkeypatch, tmp_path):
     _guc_oluştur(tmp_path, monkeypatch)
     _temel_gecerli(monkeypatch)

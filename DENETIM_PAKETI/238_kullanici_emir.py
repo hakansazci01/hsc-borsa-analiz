@@ -314,6 +314,20 @@ def place_auto(user: str, *, symbol: str, side: str, qty: float,
     except Exception:
         sembol_izinli = str(symbol).upper() in OTONOM_SEMBOLLER
     if not sembol_izinli:
+        # ::DEV — Kademe C: sistemin kendi keşif yetkisi geçerliyse tarama
+        # izni (FDR) reddi BU emir için geçersizdir. Yetki 30 dk ve tek sembol.
+        try:
+            from ui import otonom_yetki as _oy
+
+            st = _oy._durum_oku()
+            sembol_izinli = bool(
+                st.get("armed") is True
+                and str(st.get("kademe") or "") == "C"
+                and str(st.get("sembol") or "").upper() == str(symbol).upper()
+                and float(st.get("expires") or 0) > time.time())
+        except Exception:
+            pass
+    if not sembol_izinli:
         return {"ok": False, "reason": "Sembol gerçek taramada izinli değil",
                 "verdict": "NO-GO"}
     tutar = float(qty) * float(price)

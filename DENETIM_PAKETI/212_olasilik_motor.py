@@ -446,6 +446,12 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                     from ui import firsat_avcilari as _fa3
 
                     _sembol_izinli = _fa3.izinli(_try)
+                    if not _sembol_izinli:
+                        # ::DEV — Kademe C keşif: FDR izni yoksa bile sistemin
+                        # kendi kanıtı geçtiyse bu sembol ALINABİLİR.
+                        from ui import otonom_yetki as _oyc
+
+                        _sembol_izinli = _oyc.kesif_uygun(_try)
                 except Exception:
                     _sembol_izinli = _try in ke.OTONOM_SEMBOLLER
                 if not _sembol_izinli or _s not in series:
@@ -534,6 +540,17 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                         _nakit, _fiyat, float(_akilli_detay.get("atr_pct") or 0))
                 except Exception:
                     _risk_try, _stop_pct = 0.0, 0.0
+                # ::DEV — Kademe C keşifte risk ÇEYREĞE indirilir: kanıt zayıf
+                # olduğundan asimetrinin korunması şart; yanlış olsa bile
+                # sermaye erimesi ölçülemez düzeyde kalır.
+                try:
+                    from ui import otonom_yetki as _oyk
+
+                    _kdm = str(_oyk._durum_oku().get("kademe") or "")
+                    if _kdm == "C":
+                        _risk_try *= _oyk.KESIF_RISK_PAYI
+                except Exception:
+                    pass
                 _cevre = (float(_st["config"].get("max_total_try", 100))
                            / max(1, int(_st["config"].get("max_orders", 2)))
                            if _rot_izin else 1e12)
