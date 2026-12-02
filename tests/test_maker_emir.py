@@ -79,7 +79,7 @@ def test_baglanti():
     root = Path(__file__).resolve().parent.parent
     ke = (root / "ui" / "kullanici_emir.py").read_text(encoding="utf-8")
     motor = (root / "ui" / "olasilik_motor.py").read_text(encoding="utf-8")
-    assert "post_only=False" in ke  # yeni emirler anlık dolum
+    assert "post_only=True" in ke  # maker emir: 1 tick iyi fiyata yerleş, dolmazsa iptal
     assert "maker_emir as _mk0" in motor and "suresi_gecenleri_iptal_et" in motor
     assert "sync_fills()" in motor and "confirm_fill" in ke
-    assert "post_only=False" in ke  # anlık dolum tercihi
+    assert "post_only=True" in ke  # maker komisyon avantajı

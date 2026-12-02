@@ -339,22 +339,47 @@ def place_auto(user: str, *, symbol: str, side: str, qty: float,
         phrase_ok=True, ack_ok=True)
     if not ok:
         return {"ok": False, "reason": why, "verdict": "NO-GO"}
-    # ::DEV — KULLANICI TERCİHİ: ANLIK DOLUM. Maker emir deftere yatıp
-    # dolmadığında sermaye kilitli kalıyordu (ölçüldü: ₺98, 5 dk boyunca 0 dolum).
-    # %0.1 komisyon tasarrufu, girilmeyen pozisyona değmez. Limit/emir anlık
-    # eşleşir; komisyon yine gerçek maker/taker oranıyla deftere yazılır.
-    _mpx = price
+    # ::DEV — MAKER GİRİŞİ: limit emir, fiyatı bir tick üstten (BUY: bid+1tick)
+    # koyarak maker komisyonunu yakalar (taker 0.2% → maker 0.1%).
+    # Dolum riski yönetimi: post-only emir deftere yatar; 15 sn içinde
+    # dolmazsa İPTAL edilir (sermaye kilitlenmez). Dolarsa bir sonraki
+    # tur yeniden denenir. Dolursa pozisyon açılır.
+    _maker_px = price
+    try:
+        from ui import tr_scalper as _ts_mkr
+        _flt_m = _ts_mkr._filters(symbol)
+        _tick_m = float(_flt_m.get("tick", 0) or 0)
+        if _tick_m > 0:
+            if side == "BUY":
+                _maker_px = price + _tick_m  # bid tarafına yerleş
+            else:
+                _maker_px = price - _tick_m
+    except Exception:
+        _maker_px = price
     result = place(user, symbol=symbol, side=side, qty=qty,
-                   price=_mpx, post_only=False)
+                   price=_maker_px, post_only=True)
     cfg = st["config"]
     if result.get("ok"):
         try:
-            gercek_qty, gercek_px = _dolum_coz(symbol, qty, _mpx, result)
-            add_real_position(user, symbol=symbol, qty=gercek_qty, price=gercek_px)
-            cfg["kullanilan"] = int(cfg.get("kullanilan", 0)) + 1
-            cfg["toplam_try"] = float(cfg.get("toplam_try", 0)) + tutar
-            _auto_yolu(user).write_text(json.dumps(cfg, ensure_ascii=False),
-                                        encoding="utf-8")
+            gercek_qty, gercek_px = _dolum_coz(symbol, qty, _maker_px, result)
+            if gercek_qty > 0:
+                add_real_position(user, symbol=symbol, qty=gercek_qty, price=gercek_px)
+                cfg["kullanilan"] = int(cfg.get("kullanilan", 0)) + 1
+                cfg["toplam_try"] = float(cfg.get("toplam_try", 0)) + tutar
+                _auto_yolu(user).write_text(json.dumps(cfg, ensure_ascii=False),
+                                             encoding="utf-8")
+            else:
+                # Dolum yok — emir deftere yatmış; 15 sn sonra iptal (kilitli
+                # sermaye kalmasın). Dolarsa bir sonraki tur yeniden dener.
+                import time as _t_mkr
+                _t_mkr.sleep(15)
+                try:
+                    from ui import tr_scalper as _ts_cancel
+                    _oid = result.get("order_id") or result.get("orderId")
+                    if _oid:
+                        _ts_cancel.cancel_order(order_id=_oid)
+                except Exception:
+                    pass
         except OSError:
             pass
     return {**result, "auto": True}

@@ -566,6 +566,11 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                     _tavan_try = _sermaye * _tavan_pct / 100.0
                     if _risk_try > _tavan_try > 0:
                         _risk_try = _tavan_try
+                    # Kademe C keşif bütçesi: en fazla ₺50 harcanır
+                    if _tavan_pct < 0.50:
+                        _kesif_b = 50.0
+                        if _risk_try > _kesif_b > 0:
+                            _risk_try = _kesif_b
                 except Exception:
                     pass
                 _cevre = (float(_st["config"].get("max_total_try", 100))

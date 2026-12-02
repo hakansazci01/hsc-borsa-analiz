@@ -189,10 +189,23 @@ def hizli_kontrol(sembol_usdt: str) -> tuple[bool, str, dict[str, Any]]:
 
 
 def pozisyon_try(equity: float, entry: float, atr_pct: float) -> tuple[float, float]:
-    """Risksal boyut: %0,5 risk, stop=1.5*ATR, azami %25 sermaye."""
+    """Risksal boyut: %0,5 risk, stop=1.5*ATR, azami %25 sermaye.
+
+    ::DEV — Volatilite hedefi: hedef günlük getiri %2 (ATR bazlı).
+    ATR > hedefse pozisyon küçültülür, düşükse büyütülür — böylece
+    her pozisyon yaklaşık aynı $ risk taşır (volatilite hedefi).
+    Tavan: %0,5 risk ve %25 sermaye.
+    """
     equity = max(0.0, float(equity))
     stop_pct = max(MIN_STOP_PCT, ATR_MULT * float(atr_pct) / 100.0)
     risk = equity * RISK_PER_TRADE
+    # Volatilite hedefi: günlük hedef getiri %2. ATR bu hedefin üzerine
+    # çıkarsa riskal boyut orantılı küçülür (target-vol scaling).
+    TARGET_VOL_PCT = 2.0
+    atr_d = float(atr_pct) / 100.0
+    if atr_d > 0:
+        scale = min(1.0, TARGET_VOL_PCT / 100.0 / atr_d)
+        risk *= scale
     qty_by_risk = risk / (entry * stop_pct) if entry > 0 and stop_pct > 0 else 0.0
     cap = equity * MAX_POSITION_FRACTION / entry if entry > 0 else 0.0
     return round(min(qty_by_risk, cap) * entry, 2), round(stop_pct, 5)

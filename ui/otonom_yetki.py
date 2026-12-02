@@ -58,6 +58,10 @@ KESIF_EDGE_CAT = 3.0
 KESIF_LIKIDITE_MIN_USD = 100000.0
 KESIF_RISK_PAYI = 0.25        # normal riskin çeyreği
 KESIF_MIN_OLAY = 10
+KESIF_BUTCE_TRY = 50.0        # keşif bütçesi: normal otonom kotadan BAĞIMSIZ
+                              # en fazla ₺50 keşif harcanır; sermayenin küçük bir
+                              # dilimiyle sınırlı — yanlış keşif sermayeyi eritmez.
+KESIF_MAX_PUAN = 1            # keşif emri sayısı tavanı (1 sembol, 1 emir)
 
 # Durum önbelleği — dosya değişmediyse yeniden okumayalım (her emirde çağrılır).
 _CACHE: dict[str, Any] = {"mtime": None, "data": {}}
