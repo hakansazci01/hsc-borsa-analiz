@@ -168,7 +168,17 @@ def otonom_armed() -> bool:
     kanit = str(st.get("edge_sha256") or "")
     if not (kanit and kanit == _dosya_sha(EDGE_FILE)):
         return False
-    # Makine denetimi: edge dosyası + 24 saat tazelik + aynı kod sürümü.
+    # Kademe C (kâr merkezli keşif) portföy denetimine BAĞLI DEĞİL; kendi
+    # sembol kanıtı + kod sürümü + hash + TTL zinciriyle yetkilidir.
+    if str(st.get("kademe") or "") == "C":
+        try:
+            from ui import trial_ledger
+
+            return str(st.get("code_version") or "") == str(
+                trial_ledger.code_version())
+        except Exception:
+            return False
+    # A/B için makine denetimi zorunlu: edge dosyası + 24 saat tazelik + kod.
     data = _edge_data()
     return bool(data) and _makine_denetim_gecti(data)
 

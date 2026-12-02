@@ -246,6 +246,22 @@ def _sembol_izinli_mi(sym: str, side: str, d: dict[str, Any]) -> bool:
                 return True
         except Exception:
             pass
+    if str(side).upper() == "BUY":
+        # ::DEV — Kademe C keşif yetkisi: FDR reddetse bile etki/maliyet oranı
+        # yüksek aday, yalnızca sistemin KENDİ 30 dk'lık yetkisiyle ALINABİLİR.
+        # Kalıcı muafiyet değildir; yetki düşünce kapı anında kapanır.
+        try:
+            from ui import otonom_yetki as _oy
+
+            st = _oy._durum_oku()
+            if (st.get("armed") is True
+                    and str(st.get("kademe") or "") == "C"
+                    and str(st.get("sembol") or "").upper().replace("-", "_") == sym
+                    and float(st.get("expires") or 0) > time.time()
+                    and str(st.get("edge_sha256") or "") == _oy.edge_sha256()):
+                return True
+        except Exception:
+            pass
     if str(side).upper() == "SELL":
         try:
             from ui import kullanici_emir as _ke

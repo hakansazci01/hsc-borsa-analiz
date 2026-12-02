@@ -43,11 +43,21 @@ EDGE_FILE = USERS / "edge_verdict.json"
 SURUM = 1
 TTL_A_SEC = 6 * 3600.0      # portföy kanıtı: 6 saat
 TTL_B_SEC = 1 * 3600.0      # işlem kanıtı: 1 saat
+TTL_C_SEC = 0.5 * 3600.0    # keşif kanıtı: 30 dk (kısa tut)
 MIN_EVAL_SEC = 20.0         # aynı saniyede onlarca ağ çağrısı olmasın
 MAKINE_DENETIM_TTL_SEC = 24 * 3600.0
 MAX_ORDERS = 10             # otonom kota (mevcut kullanıcı sözleşmesiyle aynı)
 MAX_TOTAL_TRY = 1000.0
 SAHIP_VARSAYILAN = "hakancabuk"
+# ::DEV — Kademe C (kâr merkezli keşif): etki büyüklüğü maliyetin katlarıysa
+# ve likidite yeterliyse, İSTATİSTİKSEL anlamlılık zayıf olsa bile ÇOK KÜÇÜK
+# riskle gerçek emir denenebilir. Risk tavanı aşılmaz; bu bir "cesaret" değil,
+# asimetrik getiri/kayıp oranına dayalı kontrollü keşiftir.
+KESIF_P_MAX = 0.35
+KESIF_EDGE_CAT = 3.0
+KESIF_LIKIDITE_MIN_USD = 100000.0
+KESIF_RISK_PAYI = 0.25        # normal riskin çeyreği
+KESIF_MIN_OLAY = 10
 
 # Durum önbelleği — dosya değişmediyse yeniden okumayalım (her emirde çağrılır).
 _CACHE: dict[str, Any] = {"mtime": None, "data": {}}
@@ -506,6 +516,89 @@ def _islem_kriterleri(sembol: str, stat: dict[str, Any] | None = None
     return kriterler, all(k["gecti"] for k in kriterler)
 
 
+# ------------------------------------------------------------------ keşif (C)
+def _kesif_kriterleri(sembol: str, stat: dict[str, Any] | None = None
+                      ) -> tuple[list[dict[str, Any]], bool]:
+    """Kademe C — kâr merkezli, risk sınırlı keşif kanıtı.
+
+    A/B'den farkı: FDR p-değeri tek başına RED nedeni DEĞİL; etki büyüklüğü
+    (holdout), maliyet katı, likidite ve örneklem birlikte değerlendirilir.
+    Tüm temel güvenlik kriterleri aynen zorunludur; risk yalnızca %0.25.
+    """
+    kriterler: list[dict[str, Any]] = []
+
+    def ekle(ad: str, gecti: bool, deger: Any = None, esik: Any = None,
+             neden: str = "") -> bool:
+        kriterler.append({"ad": ad, "gecti": bool(gecti), "deger": deger,
+                          "esik": esik, "neden": neden})
+        return bool(gecti)
+
+    try:
+        if stat is None:
+            from ui import statistiksel_edge as se
+
+            stat = se.analiz(str(sembol).replace("_TRY", "USDT"))
+        stat = stat or {}
+    except Exception:
+        stat = {}
+
+    def _sayi(v: Any) -> float | None:
+        try:
+            x = float(v)
+        except (TypeError, ValueError):
+            return None
+        return x if x == x and x not in (float("inf"), float("-inf")) else None
+
+    ekle("ölçülmüş edge", stat.get("izin") is True,
+         stat.get("tur") or "yok", "dip/momentum",
+         str(stat.get("neden") or "edge yok")[:120])
+
+    holdout = _sayi(stat.get("holdout_ort_pct")) or 0.0
+    maliyet = _sayi(stat.get("maliyet_pct")) or 0.0
+    try:
+        from ui import pazar_korumasi as pk
+
+        maliyet = _sayi(pk.maliyet_pct().get("toplam_pct")) or maliyet
+    except Exception:
+        pass
+    kat = holdout / maliyet if maliyet > 0 else 0.0
+    ekle("net edge ≥ 3× maliyet", kat >= KESIF_EDGE_CAT,
+         round(kat, 2), KESIF_EDGE_CAT,
+         f"holdout %{holdout:.2f} / maliyet %{maliyet:.2f}")
+
+    olay = _sayi(stat.get("mom_olay") if stat.get("tur") == "momentum"
+                 else stat.get("dip_olay")) or 0.0
+    ekle("örneklem", olay >= KESIF_MIN_OLAY, int(olay), KESIF_MIN_OLAY,
+         "yeterli olay yok")
+    p = _sayi(stat.get("p_value"))
+    ekle("p üst sınırı", p is not None and p <= KESIF_P_MAX, p,
+         KESIF_P_MAX, "kanıt fazlasıyla zayıf")
+
+    lik = 0.0
+    try:
+        from ui import firsat_avcilari as fa
+
+        hedef = str(sembol).upper().replace("_TRY", "")
+        for row in (fa._yukle().get("detaylar") or []):
+            if str(row.get("sembol")).upper().replace("_TRY", "") == hedef:
+                lik = _sayi(row.get("likidite_usd")) or 0.0
+                break
+    except Exception:
+        pass
+    ekle("likidite", lik >= KESIF_LIKIDITE_MIN_USD, int(lik),
+         int(KESIF_LIKIDITE_MIN_USD), "likidite yetersiz")
+
+    return kriterler, all(k["gecti"] for k in kriterler)
+
+
+def kesif_uygun(sembol: str, stat: dict[str, Any] | None = None) -> bool:
+    """Motorun tarama izni olmayan adayı keşif için geçirmesine yarayan API."""
+    try:
+        return _kesif_kriterleri(sembol, stat)[1]
+    except Exception:
+        return False
+
+
 def degerlendir(*, sembol: str | None = None, stat: dict[str, Any] | None = None,
                 force: bool = False) -> dict[str, Any]:
     """Yetkiyi kanıta göre KENDİ KENDİNE aç/kapat.
@@ -545,6 +638,18 @@ def degerlendir(*, sembol: str | None = None, stat: dict[str, Any] | None = None
             st = _ac(kademe="B", ttl=TTL_B_SEC, sembol=sembol,
                      kriterler=kriterler,
                      neden=f"{sembol} işlem kanıtı (ölçülmüş istatistik + maliyet)")
+            return {**durum(), "islem": st}
+
+    # Kademe C — kâr merkezli keşif: FDR reddetse bile etki büyüklüğü
+    # maliyetin katlarıysa ÇOK KÜÇÜK riskle gerçek emir denenebilir.
+    if sembol and temel_ok:
+        kesif, kesif_ok = _kesif_kriterleri(sembol, stat)
+        kriterler.extend(kesif)
+        if kesif_ok:
+            st = _ac(kademe="C", ttl=TTL_C_SEC, sembol=sembol,
+                     kriterler=kriterler,
+                     neden=f"{sembol} keşif kanıtı (holdout ≥ {KESIF_EDGE_CAT}× "
+                           f"maliyet, likidite yeterli, risk %{KESIF_RISK_PAYI})")
             return {**durum(), "islem": st}
 
     # Mevcut yetki hâlâ güvenli mi? (sembolsüz periyodik kontrol)

@@ -7,6 +7,8 @@ yönlendirilir; canlı users/ dosyalarına dokunulmaz.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 PHRASE = "CANLI-EMIR-ONAYLIYORUM"
@@ -132,6 +134,32 @@ def test_held_small_coin_sell_allowed_but_buy_rejected(armed, monkeypatch) -> No
     assert sat[1] == "gateway_ok", sat
     al = _guard({"symbol": "HEI_TRY", "side": "BUY"})
     assert (al[0], al[1]) == (False, "symbol_not_allowed")
+
+
+def test_kademe_c_alim_whitelist_muafiyeti(armed, monkeypatch) -> None:
+    """::DEV — Kademe C yetkisi geçerliyken FDR izni olmayan aday ALINABİLİR;
+    yetki düşünce muafiyet anında kalkar."""
+    from ui import firsat_avcilari as fa, otonom_yetki as oy, order_gateway as og
+
+    monkeypatch.setattr(og, "limits", lambda: _limits(
+        symbol_whitelist=[], max_notional_try=200.0))
+    monkeypatch.setattr(fa, "izinli", lambda s: False)
+    import time as _t
+
+    sha = "test_sha"
+    state = {"armed": True, "verdict": "GO", "kademe": "C",
+             "sembol": "VANA_TRY", "expires": _t.time() + 1800,
+             "code_version": "", "edge_sha256": sha}
+    monkeypatch.setattr(oy, "_durum_oku", lambda: state)
+    monkeypatch.setattr(oy, "edge_sha256", lambda: sha)
+    ok, code, _ = _guard({"symbol": "VANA_TRY", "side": "BUY",
+                          "qty": 3.0, "price": 4.0, "reference_price": 4.0})
+    assert code == "gateway_ok", (ok, code)
+
+    state["expires"] = _t.time() - 1
+    ok, code, _ = _guard({"symbol": "VANA_TRY", "side": "BUY",
+                          "qty": 3.0, "price": 4.0, "reference_price": 4.0})
+    assert (ok, code) == (False, "symbol_not_allowed")
 
 
 def test_unheld_small_coin_sell_still_rejected(armed, monkeypatch) -> None:
