@@ -767,6 +767,39 @@ def tick(fetch: Any = None) -> dict[str, Any]:
             _peak = max(float(_pos.get("peak", _px)), _px)
             _entry = float(_pos.get("entry", _px))
             _stop = pozisyon_stopu(_entry, _peak, _px, _atr)
+            # ::DEV — KISMİ KÂR ALIMI: %5+ kârda pozisyonun %50'si satılır
+            # (sadece NORMAL mod, bir kez). tr_scalper.partial_profit ile
+            # aynı mantık; kâr cebe konur, kalan trailing stop ile devam eder.
+            _kari_pct = ((_px - _entry) / _entry * 100.0
+                         if _entry > 0 and _px > 0 else 0.0)
+            if (_kari_pct >= 5.0 and not _pos.get("partial_done")
+                    and not _pos.get("grid")):
+                _full_qty = float(_pos.get("qty", 0))
+                _sell_qty = round(_full_qty * 0.50, 8)
+                _adim_pp = float(_ts._filters(_try).get("step") or 0)
+                if _adim_pp > 0:
+                    _sell_qty = round(int((_sell_qty + 1e-12) / _adim_pp) * _adim_pp, 8)
+                _sell_qty = min(_sell_qty, _full_qty)
+                if _sell_qty > 0:
+                    _kar_cep = (_px - _entry) * _sell_qty
+                    _pos["partial_done"] = True
+                    _pos["partial_profit"] = round(
+                        float(_pos.get("partial_profit", 0)) + _kar_cep, 4)
+                    # Partial satış emri (kalan pozisyon reduce ile düşürülür,
+                    # tam silinmez — kilitli sermaye korunur).
+                    _rs_pp = ke.place_auto_sell(
+                        _kul, symbol=_try, qty=_sell_qty, price=_px,
+                        reason=f"kismi_kar_alimi ({_kari_pct:.1f}% kâr, %50)",
+                        probability=_prob)
+                    if _rs_pp.get("ok"):
+                        ke.reduce_real_position(_try, _sell_qty)
+                        _kalan_pp = float(ke.real_positions().get(_try, {}).get("qty", 0))
+                        _log(f"KISMİ KÂR ALIMI {_try}: {_sell_qty} adet sat @{_px:.4f} "
+                             f"({_kari_pct:.1f}% kâr, cebe {_kar_cep:.2f} ₺, "
+                             f"kalan {_kalan_pp} adet trailing ile)")
+                    else:
+                        _log(f"KISMİ KÂR ALIMI RED {_try}: "
+                             f"{str(_rs_pp.get('reason'))[:80]}")
             _timeout = (time.time() - float(_pos.get("ts", time.time()))
                         > float(cfg.get("max_hold_sec", 21600)))
             _prob = float(probs[_s][-1]) if _s in probs else 0.0

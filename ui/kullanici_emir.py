@@ -450,6 +450,24 @@ def remove_real_position(symbol: str) -> None:
         _save_real_pos(data)
 
 
+def reduce_real_position(symbol: str, qty: float) -> float:
+    """Pozisyon miktarını azaltır; kalan miktar döner. Kısmi satış sonrası
+    tam pozisyon KALIR (remove_real_position değil — kilitli sermaye korunur)."""
+    data = _real_pos()
+    pos = data.get(symbol)
+    if not isinstance(pos, dict):
+        return 0.0
+    eski_qty = float(pos.get("qty", 0) or 0)
+    kalan = round(max(0.0, eski_qty - float(qty or 0)), 8)
+    if kalan <= 0:
+        del data[symbol]
+    else:
+        pos["qty"] = kalan
+        data[symbol] = pos
+    _save_real_pos(data)
+    return kalan
+
+
 def place_auto_sell(user: str, *, symbol: str, qty: float, price: float,
                     reason: str = "düşüş_öngörüsü",
                     probability: float = 0.0) -> dict[str, Any]:
