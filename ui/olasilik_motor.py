@@ -609,6 +609,38 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                 _miktar = _odenecek / _fiyat if _fiyat > 0 else 0
                 if _miktar <= 0:
                     continue
+                # ::DEV — MAKER FİYATINA GÖRE MINNOTIONAL: emir maker fiyatından
+                # (BUY: px-1tick, daha düşük) dolacağı için notional risk fiyatına
+                # göre ₺10'un altına düşebilir (ölçüldü: QTUM 0.309×32.05=₺9.97,
+                # CHIP 7.28×1.3741=₺9.99 → 8x notional_limit ret'i). Maker
+                # fiyatına göre minNotional'ı SAKLI tutan en küçük adedi seç.
+                try:
+                    from ui import maker_emir as _mk_n
+                    _mk_fiyat = _mk_n.fiyat(_try, "BUY", _fiyat) or _fiyat
+                    if _mk_fiyat > 0 and _mk_fiyat < _fiyat:
+                        _minnot_now = _minnot if _minnot > 0 else 0.0
+                        if _minnot_now > 0:
+                            _gerekli_qty = _minnot_now / _mk_fiyat
+                            if _miktar * _mk_fiyat < _minnot_now:
+                                _miktar = max(_miktar, _gerekli_qty)
+                    # Step'e aşağı yuvarlama notionalı tekrar düşürür
+                    # (ölçüldü: CHIP 7.28→7.0 step → 7.0×1.3741=₺9.62).
+                    # Step yuvarlamanın ardından da minNotional'ı sağla.
+                    try:
+                        from ui import tr_scalper as _ts_step
+                        _step_v = float(_ts_step._filters(_try).get("step", 0) or 0)
+                    except Exception:
+                        _step_v = 0.0
+                    if _step_v > 0 and _minnot > 0:
+                        _efektif_mk = _mk_n.fiyat(_try, "BUY", _fiyat) or _fiyat
+                        if _efektif_mk > 0:
+                            _yuvarlak = int((_miktar + 1e-12) / _step_v) * _step_v
+                            if _yuvarlak * _efektif_mk < _minnot:
+                                _yuvarlak = (int(_minnot / _efektif_mk / _step_v) + 1) * _step_v
+                                if _yuvarlak * _efektif_mk >= _minnot:
+                                    _miktar = _yuvarlak
+                except Exception:
+                    pass
                 # ::DEV — aynı sembol stop ile satıldıysa hemen geri almayarak
                 # çift taraflı komisyon erimesini önle (kenar filtresi).
                 try:
