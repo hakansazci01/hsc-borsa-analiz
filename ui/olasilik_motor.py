@@ -890,6 +890,19 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                     else:
                         _log(f"KISMİ KÂR ALIMI RED {_try}: "
                              f"{str(_rs_pp.get('reason'))[:80]}")
+                    # ::DEV — kısmi kâr işaretleme/düzenlemesi deftere yazılır;
+                    # aksi halde _pos yalnızca bellekte kaldı ve her turda
+                    # yeniden tetiklenirdi (çift kısmi satış).
+                    try:
+                        _tum_poz_bilgi = ke._real_pos()
+                        if _try in _tum_poz_bilgi and isinstance(
+                                _tum_poz_bilgi[_try], dict):
+                            _tum_poz_bilgi[_try]["partial_done"] = True
+                            _tum_poz_bilgi[_try]["partial_profit"] = _pos[
+                                "partial_profit"]
+                            ke._save_real_pos(_tum_poz_bilgi)
+                    except Exception:
+                        pass
             _timeout = (time.time() - float(_pos.get("ts", time.time()))
                         > float(cfg.get("max_hold_sec", 21600)))
             _prob = float(probs[_s][-1]) if _s in probs else 0.0
