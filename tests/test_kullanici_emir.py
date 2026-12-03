@@ -122,9 +122,12 @@ def test_auto_place_requires_caps_and_whitelist(monkeypatch, tmp_path):
     r2 = ke.place_auto("u", symbol="BTC_TRY", side="BUY", qty=0.001,
                        price=1000)
     assert r2["ok"] is True and r2["auto"] is True and len(calls) == 1
+    # ::DEV — maker disiplini: emir deftere yattıysa (executedQty=0) kota
+    # DOLUMLA düşer, yerleşimle değil. Bu testte mock anında dolum
+    # döndürdüğü için kota düşer; dolmazsa maker_emir yuvası bekler.
     r3 = ke.place_auto("u", symbol="BTC_TRY", side="BUY", qty=0.001,
                        price=1000)
-    assert r3["ok"] is False  # emir sayısı doldu
+    assert r3["ok"] is False  # emir sayısı doldu (anında dolum mock)
     ke.disarm_auto("u")
     assert ke.auto_status("u")["aktif"] is False
 

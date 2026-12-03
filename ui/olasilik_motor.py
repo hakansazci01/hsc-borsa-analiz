@@ -456,6 +456,15 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                     _sembol_izinli = _try in ke.OTONOM_SEMBOLLER
                 if not _sembol_izinli or _s not in series:
                     continue
+                # ::DEV — MAKER YUVA DOLU: aynı sembolde bekleyen maker emir
+                # varsa YENİ emir açılmaz (çift emir / kilitli sermaye).
+                try:
+                    from ui import maker_emir as _mk_g
+                    if not _mk_g.izin(_try):
+                        _log(f"ALIM ATLANDI (maker emir bekliyor): {_try}")
+                        continue
+                except Exception:
+                    pass
                 # ::DEV — İSTATİSTİKSEL KÂR OLASILIĞI: boş beklemek yerine
                 # gerçek kapanmış mumlardan ölçülen dip dönüşü / momentum edge.
                 _akilli_detay: dict[str, Any] = {}
@@ -578,6 +587,25 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                            if _rot_izin else 1e12)
                 _odenecek = min(float(_st.get("kalan_try", 0)), _nakit,
                                 _cevre, _risk_try if _risk_try > 0 else 1e12)
+                # ::DEV — BORSANIN MINNOTIONAL TAVANI: ₺10 altı emir borsada
+                # ret edilir (ölçüldü: SENT yeniden alımı ~₺8 → 8x GATEWAY RED
+                # notional_limit, sermaye erimesi + log gürültüsü). Ödeme
+                # miktarını minNotional'a YUKARI yuvarla; tavanları aşarsa
+                # emir YOK (fail-closed).
+                try:
+                    from ui import tr_scalper as _ts_min
+                    _minnot = float(_ts_min._filters(_try).get("min_notional", 0) or 0)
+                except Exception:
+                    _minnot = 0.0
+                if _minnot > 0 and 0 < _odenecek < _minnot:
+                    _odenecek = _minnot
+                if (_odenecek > float(_st.get("kalan_try", 0))
+                        or _odenecek > _nakit
+                        or _odenecek > _cevre):
+                    _log(f"ALIM ATLANDI (minNotional tavani asar): {_try} "
+                         f"risk ₺{_risk_try:.2f} < minNotional ₺{_minnot:.0f} "
+                         f"ve tavan aşımı")
+                    continue
                 _miktar = _odenecek / _fiyat if _fiyat > 0 else 0
                 if _miktar <= 0:
                     continue
