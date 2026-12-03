@@ -40,8 +40,44 @@ def app_alive() -> bool:
     return False
 
 
+def _kis_yanlis_surecleri() -> int:
+    """::DEV — global Python streamlit / dashboard.py ghost süreçlerini öldür.
+
+    Ölçüldü: global Python312/Scripts/streamlit.exe run dashboard.py port 8501
+    işgal ediyor; .venv streamlit_app.py başlatılamıyor (port conflict).
+    """
+    n = 0
+    me = os.getpid()
+    for p in psutil.process_iter(["pid", "cmdline"]):
+        pid = p.info.get("pid") or 0
+        if pid == me:
+            continue
+        cmd = " ".join(p.info.get("cmdline") or [])
+        # dashboard.py ile çalışan streamlit (yanlış dosya)
+        if "streamlit" in cmd and "dashboard.py" in cmd:
+            try:
+                p.terminate()
+                n += 1
+            except Exception:
+                pass
+        # global Python'un streamlit.exe'si (venv değil)
+        if ("streamlit.exe" in cmd and "dashboard" in cmd
+                and ".venv" not in cmd):
+            try:
+                p.terminate()
+                n += 1
+            except Exception:
+                pass
+    return n
+
+
 def main() -> None:
     try:
+        # ::DEV — önce yanlış ghost süreçleri temizle (dashboard.py, global streamlit)
+        kisli = _kis_yanlis_surecleri()
+        if kisli:
+            _log(f"{kisli} yanlış streamlit süreci kapatıldı (dashboard.py / global)")
+            time.sleep(2)
         if app_alive():
             _log("Streamlit zaten ayakta — yeni süreç başlatılmadı")
             return

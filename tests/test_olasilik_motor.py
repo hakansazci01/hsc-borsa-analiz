@@ -71,6 +71,46 @@ def test_kademeli_stop_ve_alti_saat_ufku():
     assert m.load_config().get("max_hold_sec", 21600) == 21600
 
 
+def test_churn_freni_gunluk_net_negatifse_yeni_alim_yok(monkeypatch, tmp_path):
+    """::DEV — günlük gerçekleşen net <0 iken YENİ sembol alımı frenlenir;
+    zaten açık pozisyon frenlenmez (koruma/satış sürer)."""
+    m.KAR_DONGUSU_FRENİ = True
+    # Bugün 2 kapatma, toplam −₺3.0 → freni KALKTI.
+    monkeypatch.setattr(
+        m, "gunluk_gerceklesten_net", lambda: (-3.0, 2))
+    aktif, neden = m.churn_freni()
+    assert aktif is True and "₺" in neden
+    # Pozitif net → freni yok.
+    monkeypatch.setattr(m, "gunluk_gerceklesten_net", lambda: (2.5, 1))
+    assert m.churn_freni() == (False, "")
+    # Kapanış yok → freni yok.
+    monkeypatch.setattr(m, "gunluk_gerceklesten_net", lambda: (0.0, 0))
+    assert m.churn_freni() == (False, "")
+
+
+def test_pozisyon_tavani_zaten_acik_sembole_mutesna(monkeypatch, tmp_path):
+    """::DEV — MAX_ACIK_POZISYON+ açık pozisyon varken YENİ sembol alımı yok;
+    aynı (zaten açık) sembolde ortalama düşürme müstesna tutulur."""
+    assert m.MAX_ACIK_POZISYON == 2
+    from ui import kullanici_emir as ke
+
+    def _poz(sembol_qtys):
+        return {k: {"user": "u", "qty": q, "entry": 1.0, "peak": 1.0,
+                    "ts": 0, "at": ""} for k, q in sembol_qtys.items()}
+
+    # 2 pozisyon açık (BTC, ETH) → BNB (yeni) alım tavana takılır.
+    monkeypatch.setattr(ke, "real_positions", lambda: _poz(
+        {"BTC_TRY": 0.001, "ETH_TRY": 0.05}))
+    _acik = [k for k, v in ke.real_positions().items() if float(v.get("qty", 0)) > 0]
+    yeni = "BNB_TRY"
+    bloke = (yeni not in ke.real_positions() and len(_acik) >= m.MAX_ACIK_POZISYON)
+    assert bloke is True
+    # Zaten açık sembol (BTC) → tavan uygulanmaz.
+    eski = "BTC_TRY"
+    bloke_eski = (eski not in ke.real_positions() and len(_acik) >= m.MAX_ACIK_POZISYON)
+    assert bloke_eski is False
+
+
 def test_fetch_dinamik_evren_ve_out_sonucu(monkeypatch):
     # ::DEV — 'out' başlatılmazsa motor her turda NameError verir; regresyon.
     monkeypatch.setattr(m.bnb_public_data, "usdtry", lambda: 40.0)

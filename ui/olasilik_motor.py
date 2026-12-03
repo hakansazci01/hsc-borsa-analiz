@@ -58,6 +58,64 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "max_hold_sec": 7200,  # 2 saat: pozisyon sonsuza dek açık kalmaz
 }
 
+# ::DEV — GÜNLÜK KÂR DÖNGÜSÜ FRENİ: ölçüldü — 03.12'de 99 ALIM, 0 KAPATMA,
+# bakiye ₺1569→₺1051. Çeşitli sembolde art arda alım, komisyon kanaması
+# üretiyor (edge değil). Gün içinde gerçekleşen NET (maliyet sonrası) toplamı
+# negatifken YENİ sembol alımı durur; yalnızca açık pozisyon korunur/satılır.
+# Sermaye erimesi biter; kâr hedeflenir. Fren yalnızca ALIMI engeller,
+# KORUMA (stop/kâr alımı/zarar kesimi) asla frenlenmez.
+KAR_DONGUSU_FRENİ = True
+
+# ::DEV — AÇIK POZİSYON TAVANI: en fazla 2 gerçek pozisyon aynı anda açık.
+# Ölçüldü: çeşitlendirme kılıfıyla 10+ sembolde art arda alım → komisyon
+# kanaması (03.12: 99 ALIM, net −₺12). Sermaye tek yere toplanmaz; tavan,
+# churn'i ve kilitli sermayeyi sınırlar. Kâr odaklı, disiplinli.
+MAX_ACIK_POZISYON = 2
+
+
+def gunluk_gerceklesten_net() -> tuple[float, int]:
+    """Bugün kapatılmış gerçek emirlerin net TRY toplamı + işlem adedi."""
+    import json as _json
+
+    bugun = time.strftime("%d.%m.%Y")
+    toplam = 0.0
+    n = 0
+    try:
+        from ui import kullanici_emir as _kem
+        yol = _kem.LEDGER
+        with yol.open(encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    r = _json.loads(line)
+                except Exception:
+                    continue
+                if str(r.get("kind")) != "ORDER":
+                    continue
+                if str(r.get("date")) != bugun:
+                    continue
+                if str(r.get("side")) != "SELL":
+                    continue
+                res = r.get("result") or {}
+                if res.get("ok") and res.get("net") is not None:
+                    toplam += float(res.get("net"))
+                    n += 1
+    except (OSError, ValueError):
+        pass
+    return toplam, n
+
+
+def churn_freni() -> tuple[bool, str]:
+    """Günlük kâr döngüsü freni aktif mi? (aktif, gerekçe)."""
+    if not KAR_DONGUSU_FRENİ:
+        return False, ""
+    net, n = gunluk_gerceklesten_net()
+    if n > 0 and net < 0.0:
+        return True, (f"günlük net {net:+.2f} ₺ ({n} kapatma) — yeni alım yok")
+    return False, ""
+
 
 def _log(msg: str) -> None:
     try:
@@ -462,6 +520,30 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                     from ui import maker_emir as _mk_g
                     if not _mk_g.izin(_try):
                         _log(f"ALIM ATLANDI (maker emir bekliyor): {_try}")
+                        continue
+                except Exception:
+                    pass
+                # ::DEV — GÜNLÜK KÂR DÖNGÜSÜ FRENİ: bugün gerçekleşen net <0
+                # iken YENİ sembol alımı YOK. Yalnızca zaten açık pozisyon
+                # koruması (satış/stop/kâr alımı) sürer. Bakiye erimesi biter.
+                try:
+                    _fren, _fren_neden = churn_freni()
+                    if _fren and not ke.real_positions().get(_try):
+                        _log(f"ALIM ATLANDI (kâr döngüsü freni): {_try} — "
+                             f"{_fren_neden}")
+                        continue
+                except Exception:
+                    pass
+                # ::DEV — AÇIK POZİSYON TAVANI: MAX_ACIK_POZISYON+ pozisyon
+                # açıkken YENİ sembole giriş yok (çift emir / kilitli sermaye).
+                # Zaten açık sembolde ortalama düşürme (aynı coin) müstesna.
+                try:
+                    _acik = [k for k, v in ke.real_positions().items()
+                             if float(v.get("qty", 0)) > 0]
+                    if _try not in ke.real_positions() and \
+                            len(_acik) >= MAX_ACIK_POZISYON:
+                        _log(f"ALIM ATLANDI (pozisyon tavani {MAX_ACIK_POZISYON}): "
+                             f"{_try} — açık {', '.join(_acik[:4])}")
                         continue
                 except Exception:
                     pass
