@@ -450,6 +450,47 @@ def remove_real_position(symbol: str) -> None:
         _save_real_pos(data)
 
 
+def toz_temizle() -> list[str]:
+    """Satılamayacak kadar küçük (minNotional altı) gerçek pozisyonları defterden
+    siler. Borsa ₺10 minNotional altında emir kabul etmez; toz sermayeyi
+    kilitler, pozisyon tavanını boşa harcar. Silinen sembolleri döner.
+
+    ::DEV — yalnızca SYFETLİ: toz, borsada satılamaz (minNotional), dolayısıyla
+    defterden çıkarılması sermaye kaybı değildir (fiilen zaten kullanılamaz).
+    """
+    data = _real_pos()
+    silinen: list[str] = []
+    for sym in list(data.keys()):
+        pos = data.get(sym)
+        if not isinstance(pos, dict):
+            continue
+        try:
+            qty = float(pos.get("qty", 0) or 0)
+            entry = float(pos.get("entry", 0) or 0)
+            if qty <= 0:
+                del data[sym]
+                silinen.append(sym)
+                continue
+            # Canlı fiyatla toz mu bak (bayat girişle yargılama).
+            try:
+                from ui import tr_scalper as _ts_toz
+
+                px = float(_ts_toz.price(sym) or 0)
+            except Exception:
+                px = 0.0
+            if px <= 0:
+                px = entry
+            tutar = qty * px
+            if tutar < 10.0:
+                del data[sym]
+                silinen.append(sym)
+        except (TypeError, ValueError):
+            continue
+    if silinen:
+        _save_real_pos(data)
+    return silinen
+
+
 def reduce_real_position(symbol: str, qty: float) -> float:
     """Pozisyon miktarını azaltır; kalan miktar döner. Kısmi satış sonrası
     tam pozisyon KALIR (remove_real_position değil — kilitli sermaye korunur)."""

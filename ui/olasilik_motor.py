@@ -364,6 +364,14 @@ def tick(fetch: Any = None) -> dict[str, Any]:
     series = _ileri_paper_serileri(series)
     if len(series) < 2:
         return {"ok": True, "ran": False, "reason": "fiyat verisi yok"}
+    # ::DEV — TOZ TEMİZLİĞİ: minNotional altı gerçek pozisyonlar (satılamaz)
+    # defterdan silinir; pozisyon tavanını boşa harcamazlar.
+    try:
+        _silinen = ke.toz_temizle()
+        if _silinen:
+            _log(f"TOZ TEMİZLİK: {', '.join(_silinen)} (minNotional altı, satılamaz)")
+    except Exception:
+        pass
     # ::DEV234 — akıllı yaptırım: istatistiksel olarak DURDUR kararı
     # verilen sembol yeni kurgusal parça açamaz (gerçek emir kapısı ayrı).
     try:

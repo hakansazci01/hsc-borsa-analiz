@@ -32,7 +32,29 @@ def test_dolum_coz_sifir_fiyati_kabul_etmez(monkeypatch):
     assert ke._dolum_coz("OPG_TRY", 11.6, 8.55, sonuc2) == (11.5, 8.54)
 
 
-def test_wrong_phrase_and_missing_acks_fail():
+def test_toz_temizle_minnotional_altini_siler(monkeypatch, tmp_path):
+    """::DEV — minNotional (₺10) altı gerçek pozisyon defterden silinir;
+    satılabilir (≥₺10) pozisyon KALIR. Toz, pozisyon tavanını boşa harcamaz."""
+    import json as _json
+
+    monkeypatch.setattr(ke, "REAL_POS_FILE", tmp_path / "pos.json")
+    # BTC toz: 1e-05 × 3,000,000 = ₺30 → SATILABİLİR, kalır.
+    # XRP toz: 0.0002 × 47 = ₺0.0094 → satılamaz, silinir.
+    (tmp_path / "pos.json").write_text(_json.dumps({
+        "BTC_TRY": {"user": "u", "qty": 1e-05, "entry": 3000000,
+                    "peak": 3000000, "ts": 0, "at": ""},
+        "XRP_TRY": {"user": "u", "qty": 0.0002, "entry": 47.0,
+                    "peak": 47.0, "ts": 0, "at": ""},
+    }), encoding="utf-8")
+    # Canlı fiyat: tr_scalper.price → toz için 47.0, BTC için 3,000,000.
+    monkeypatch.setattr(
+        "ui.tr_scalper.price",
+        lambda sym: 47.0 if "XRP" in str(sym) else 3000000.0)
+    silinen = ke.toz_temizle()
+    kalan = ke.real_positions()
+    assert "XRP_TRY" in silinen            # ₺0.0094 < ₺10 → sil
+    assert "BTC_TRY" not in silinen        # ₺30 ≥ ₺10 → kal
+    assert "BTC_TRY" in kalan and "XRP_TRY" not in kalan
     r = ke.arm("u", symbol="BTC_TRY", side="BUY", qty=0.0001, price=3000000,
                phrase="YANLIŞ", acks=ACKS)
     assert r["ok"] is False and r["verdict"] == "NO-GO"
