@@ -549,16 +549,9 @@ def bakiye_sync() -> dict[str, float]:
         # Ledger'a yaz (yeni veya mevcut)
         mevcut = ledger.get(sym)
         if mevcut and isinstance(mevcut, dict):
-            # Mevcut pozisyon: bakiyeyi güncelle (ledger'dakinden küçükse)
-            mevcut_qty = float(mevcut.get("qty", 0) or 0)
-            # Borsadaki gerçek bakiye + ledger'daki miktar → hangisi küçük?
-            # Gerçek = borsadaki free (kullanıcı alım-satım yaptığında değişir)
-            # Ledger = sistemin açtığı pozisyon
-            # En güvenli: ikisinin EN BÜYÜK olanı (satışta en az bu kadar var)
-            yeni_qty = max(mevcut_qty, free)
-            mevcut["qty"] = yeni_qty
-            # Bakiye ledger'dan küçükse (kullanıcı satmış), ledger'daki de düşer
-            # ama asla borsadakinden küçük tutulmaz
+            # Mevcut pozisyon: borsadaki GERÇEK bakiyeyi kullan
+            # (satış sonrası ledger'daki eski değer bayat kalır)
+            mevcut["qty"] = free
             ledger[sym] = mevcut
             eklenen[sym] = free
         else:

@@ -945,8 +945,20 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                 _miktar = round(int((_miktar + 1e-12) / _adim) * _adim, 8)
             if _miktar <= 0:
                 continue
+            # ::DEV — TAM POZİSYON KAPATMA: stop/zaman aşımı tetiklenmişse
+            # tüm satılabilir bakiyeyi TEK emirle sat. Art arda 4 parçalı
+            # stop-loss satışı ölçüldü (BTC ₺−40.37, her satışta stop yeniden
+            # hesaplanıyordu → churn). Tek emir = temiz kapanış, no bleed.
             _sebep = ("düşüş_öngörüsü" if _down else
                       "izleyen_atr_stop" if _px <= _stop else "zaman_aşımı")
+            if _sebep in ("izleyen_atr_stop", "zaman_aşımı"):
+                # Tüm bakiyeyi sat (step'e yuvarlanmış)
+                _miktar = _bal
+                _adim2 = float(_ts._filters(_try).get("step") or 0)
+                if _adim2 > 0:
+                    _miktar = round(int((_miktar + 1e-12) / _adim2) * _adim2, 8)
+                if _miktar <= 0:
+                    continue
             # ::DEV — İsteğe bağlı satışta geçici TR iskontosuna satma.
             # Koruyucu çıkışlar (stop / zaman aşımı) kapıdan muaftır.
             if _sebep == "düşüş_öngörüsü":
