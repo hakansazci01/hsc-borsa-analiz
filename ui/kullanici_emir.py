@@ -551,7 +551,13 @@ def bakiye_sync() -> dict[str, float]:
         if mevcut and isinstance(mevcut, dict):
             # Mevcut pozisyon: borsadaki GERÇEK bakiyeyi kullan
             # (satış sonrası ledger'daki eski değer bayat kalır)
-            mevcut["qty"] = free
+            eski_qty = float(mevcut.get("qty", 0) or 0)
+            if free < eski_qty:
+                # Borsada satılmış (miktar azaldı) → qty'yi güncelle
+                # ts/entry/peak'ı KORU (zaman aşımı stopu bozulmasın)
+                mevcut["qty"] = free
+                mevcut["at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+            # free >= eski_qty → kullanıcı elden almış → dokunma (ts bozulmasın)
             ledger[sym] = mevcut
             eklenen[sym] = free
         else:
