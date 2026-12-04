@@ -364,12 +364,33 @@ def tick(fetch: Any = None) -> dict[str, Any]:
     series = _ileri_paper_serileri(series)
     if len(series) < 2:
         return {"ok": True, "ran": False, "reason": "fiyat verisi yok"}
-    # ::DEV — TOZ TEMİZLİĞİ: minNotional altı gerçek pozisyonlar (satılamaz)
-    # defterdan silinir; pozisyon tavanını boşa harcamazlar.
+    # ::DEV — BAKİYE SENKRONİZASYONU: borsadaki GERÇEK varlıkları ledger'a yaz.
+    # 1) minNotional ≥ ₺10 + step ≥ satılabilir miktar olan her varlık ledger'a eklenir/güncellenir.
+    # 2) Ledger'da olan ama borsada 0 free balance olan varlıklar silinir (satılmış).
+    # 3) Eski toz_temizle() mantığı da içinde çalışır (minNotional/step altı ledger pozisyonları).
     try:
-        _silinen = ke.toz_temizle()
-        if _silinen:
-            _log(f"TOZ TEMİZLİK: {', '.join(_silinen)} (minNotional altı, satılamaz)")
+        from ui import kullanici_emir as _ke_sync
+
+        _eklenen = _ke_sync.bakiye_sync()
+        if _eklenen:
+            _log(f"BAKİYE SYNC EKLENDİ: {', '.join(_eklenen.keys())}")
+    except Exception:
+        pass
+    try:
+        from ui import kullanici_emir as _ke_sync2
+
+        _silinen_sync = _ke_sync2.bakiye_sync_cagirt()
+        if _silinen_sync:
+            _log(f"BAKİYE SYNC SİLİNDİ (borsada 0): {', '.join(_silinen_sync)}")
+    except Exception:
+        pass
+    # Eski toz temizleme (ledger'daki minNotional/step altı pozisyonlar)
+    try:
+        from ui import kullanici_emir as _ke_sync3
+
+        _silinen_toz = _ke_sync3.toz_temizle()
+        if _silinen_toz:
+            _log(f"TOZ TEMİZLİK: {', '.join(_silinen_toz)} (minNotional/step altı, satılamaz)")
     except Exception:
         pass
     # ::DEV234 — akıllı yaptırım: istatistiksel olarak DURDUR kararı

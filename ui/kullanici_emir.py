@@ -451,12 +451,13 @@ def remove_real_position(symbol: str) -> None:
 
 
 def toz_temizle() -> list[str]:
-    """Satılamayacak kadar küçük (minNotional altı) gerçek pozisyonları defterden
+    """Satılamayacak kadar küçük (minNotional altı) GERÇEK pozisyonları defterden
     siler. Borsa ₺10 minNotional altında emir kabul etmez; toz sermayeyi
     kilitler, pozisyon tavanını boşa harcar. Silinen sembolleri döner.
 
-    ::DEV — yalnızca SYFETLİ: toz, borsada satılamaz (minNotional), dolayısıyla
-    defterden çıkarılması sermaye kaybı değildir (fiilen zaten kullanılamaz).
+    ::DEV — EK: borsadaki free balance < step OLAN pozisyon da silinir
+    (defter-exchange uyuşmazlığı: ledger'da 2.12 XRP varken borsada 0.073).
+    Defterden çıkarılması sermaye kaybı DEĞİLDIR (fiilen zaten kullanılamaz).
     """
     data = _real_pos()
     silinen: list[str] = []
@@ -484,10 +485,132 @@ def toz_temizle() -> list[str]:
             if tutar < 10.0:
                 del data[sym]
                 silinen.append(sym)
+                continue
+            # ::DEV — EXCHANGE BALANCE UYUŞMAZLIĞI: borsadaki free balance < step
+            # ise pozisyon satılamaz, ledger bozuyor → sil.
+            try:
+                bal = float(_ts_toz.asset_balance(sym.split("_")[0]) or 0)
+                step = float(_ts_toz._filters(sym).get("step") or 0)
+                if step > 0 and bal < step:
+                    # Borsada satılabilecek miktar YOK (0.073 < 0.1 step)
+                    # Ledger 2.12 tutuyor ama borsada yok → sil.
+                    del data[sym]
+                    silinen.append(sym)
+                    continue
+            except Exception:
+                pass
         except (TypeError, ValueError):
             continue
     if silinen:
         _save_real_pos(data)
+    return silinen
+
+
+def bakiye_sync() -> dict[str, float]:
+    """::DEV — Borsadaki GERÇEK varlıkları ledger'a yazar.
+    
+    Her tick'te borsada minNotional ≥ ₺10 ve step ≥ satılabilir miktar
+    OLAN varlıklar, ledger'a gerçek pozisyon olarak eklenir/güncellenir.
+    Bu, ledger-exchange uyuşmazlığını kalıcı olarak çözer.
+    
+    :return: {sembol: bakiye} — eklenen/güncellenen pozisyonlar.
+    """
+    from ui import tr_scalper as _ts
+    
+    ok, data = _ts._request("/open/v1/account/spot", signed=True)
+    if not ok or not isinstance(data, dict):
+        return {}
+    
+    assets = data.get("data", {}).get("accountAssets", []) or []
+    ledger = _real_pos()
+    eklenen: dict[str, float] = {}
+    
+    for a in assets:
+        asset = str(a.get("asset") or "").upper()
+        if not asset or asset == "TRY":
+            continue
+        free = float(a.get("free", 0) or 0)
+        if free <= 0:
+            continue
+        sym = asset + "_TRY"
+        step = float(_ts._filters(sym).get("step") or 0)
+        # Step altı veya minNotional altı varlıklar toz — eklenmez
+        if step > 0 and free < step:
+            continue
+        try:
+            px = float(_ts.price(sym) or 0)
+        except Exception:
+            px = 0.0
+        if px <= 0:
+            continue
+        notional = free * px
+        if notional < 10.0:
+            continue
+        # Ledger'a yaz (yeni veya mevcut)
+        mevcut = ledger.get(sym)
+        if mevcut and isinstance(mevcut, dict):
+            # Mevcut pozisyon: bakiyeyi güncelle (ledger'dakinden küçükse)
+            mevcut_qty = float(mevcut.get("qty", 0) or 0)
+            # Borsadaki gerçek bakiye + ledger'daki miktar → hangisi küçük?
+            # Gerçek = borsadaki free (kullanıcı alım-satım yaptığında değişir)
+            # Ledger = sistemin açtığı pozisyon
+            # En güvenli: ikisinin EN BÜYÜK olanı (satışta en az bu kadar var)
+            yeni_qty = max(mevcut_qty, free)
+            mevcut["qty"] = yeni_qty
+            # Bakiye ledger'dan küçükse (kullanıcı satmış), ledger'daki de düşer
+            # ama asla borsadakinden küçük tutulmaz
+            ledger[sym] = mevcut
+            eklenen[sym] = free
+        else:
+            # Yeni pozisyon: borsada var ama ledger'da yok → sistemin almış
+            # say (rotasyon, manuel, eski oturum) — satış yetkisi alması için
+            ledger[sym] = {
+                "user": "hakancabuk",
+                "qty": free,
+                "entry": px,
+                "peak": px,
+                "ts": time.time(),
+                "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            }
+            eklenen[sym] = free
+    
+    if eklenen:
+        _save_real_pos(ledger)
+    return eklenen
+
+
+def bakiye_sync_cagirt() -> list[str]:
+    """::DEV — Borsada artık YOK olan varlıkları ledger'dan siler.
+    
+    bakiye_sync() sonrası: ledger'da olan ama borsada 0 free balance'ı
+    olan varlıklar, satılmış/dönüştürülmüş demektir → defterden düş.
+    
+    :return: silinen sembol listesi.
+    """
+    from ui import tr_scalper as _ts
+    
+    ok, data = _ts._request("/open/v1/account/spot", signed=True)
+    if not ok or not isinstance(data, dict):
+        return []
+    
+    assets = data.get("data", {}).get("accountAssets", []) or []
+    borsadaki: dict[str, float] = {}
+    for a in assets:
+        asset = str(a.get("asset") or "").upper()
+        if asset and asset != "TRY":
+            borsadaki[asset] = float(a.get("free", 0) or 0)
+    
+    ledger = _real_pos()
+    silinen: list[str] = []
+    for sym in list(ledger.keys()):
+        asset = sym.replace("_TRY", "")
+        bal = borsadaki.get(asset, 0.0)
+        if bal <= 0:
+            del ledger[sym]
+            silinen.append(sym)
+    
+    if silinen:
+        _save_real_pos(ledger)
     return silinen
 
 

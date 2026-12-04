@@ -50,6 +50,15 @@ def test_toz_temizle_minnotional_altini_siler(monkeypatch, tmp_path):
     monkeypatch.setattr(
         "ui.tr_scalper.price",
         lambda sym: 47.0 if "XRP" in str(sym) else 3000000.0)
+    # Mock asset_balance and _request to return no assets (test isolation)
+    monkeypatch.setattr(
+        "ui.tr_scalper.asset_balance",
+        lambda asset: 1e-05 if asset == "BTC" else (0.0002 if asset == "XRP" else 0.0)
+    )
+    monkeypatch.setattr(
+        "ui.tr_scalper._request",
+        lambda path, **kw: (True, {"code": 0, "data": {"accountAssets": []}})
+    )
     silinen = ke.toz_temizle()
     kalan = ke.real_positions()
     assert "XRP_TRY" in silinen            # ₺0.0094 < ₺10 → sil
