@@ -18,9 +18,7 @@ import os
 from typing import Any
 
 from borsa_bot.config import Config
-
 from ui import auth, broker, log_store
-
 
 ORDERS_FILE = "hsc_live_orders.jsonl"
 
@@ -92,7 +90,17 @@ def check(
         reasons.append("Sembol izin listesinde yok (allowed_symbols)")
 
     max_order = float(cfg.get("max_order_tl", 5000) or 5000)
-    if qty <= 0 or price <= 0 or qty * price > max_order:
+    try:
+        _qty = float(qty)
+        _price = float(price)
+    except (TypeError, ValueError):
+        reasons.append("Emir miktarı/fiyatı sayısal değil")
+        _qty, _price = 0.0, 0.0
+    import math
+
+    if not math.isfinite(_qty) or not math.isfinite(_price):
+        reasons.append("Emir miktarı/fiyatı sonlu sayı olmalı")
+    elif _qty <= 0 or _price <= 0 or _qty * _price > max_order:
         reasons.append(f"Emir tutarı sınırı aşıyor (≤ {max_order:,.0f} ₺)")
 
     max_daily = int(cfg.get("max_daily_orders", 3) or 3)

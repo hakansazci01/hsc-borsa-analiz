@@ -140,24 +140,46 @@ def place_live_order(
     """GERÇEK PARA emri — merkezi kapı kapalıyken asla ağa çıkmaz."""
     from ui import order_gate
 
-    allowed, why = order_gate.guard("POST", "/orders")
+    import math
+
+    symbol_s = str(symbol).upper()
+    try:
+        qty_f = float(qty)
+    except (TypeError, ValueError):
+        return {"ok": False, "reason": "Geçersiz miktar (sayısal değil)."}
+    if not math.isfinite(qty_f) or qty_f <= 0:
+        return {"ok": False, "reason": "Geçersiz miktar (sonlu pozitif sayı olmalı)."}
+    side_s = str(side).lower()
+    if side_s not in ("buy", "sell"):
+        return {"ok": False, "reason": "Geçersiz emir yönü."}
+
+    # F2 — armed token'ın symbol/side/qty ile actual emri eşleşmesini
+    # order_gate zorunlu kıl; kill/HALT + real-order + edge yeniden kontrol.
+    intent = {"symbol": symbol_s,
+              "side": 0 if side_s == "buy" else 1,
+              "qty": qty_f}
+    allowed, why = order_gate.guard("POST", "/orders", intent=intent)
     if not allowed:
         return {"ok": False, "reason": why}
     if not live_configured():
         return {"ok": False, "reason": "Canlı anahtar yok; emir gönderilmedi."}
     if "paper-api" in live_base_url():
         return {"ok": False, "reason": "Paper endpoint canlı emir için kullanılamaz."}
-    if side not in ("buy", "sell"):
-        return {"ok": False, "reason": "Geçersiz emir yönü."}
     if not client_order_id:
         return {"ok": False, "reason": "Idempotency anahtarı (client_order_id) zorunlu."}
     payload: dict[str, Any] = {
-        "symbol": symbol.upper(), "qty": str(qty), "side": side,
+        "symbol": symbol_s, "qty": str(qty_f), "side": side_s,
         "type": "limit" if limit_price else "market", "time_in_force": "day",
         "client_order_id": client_order_id[:48],
     }
     if limit_price:
-        payload["limit_price"] = str(limit_price)
+        try:
+            lp = float(limit_price)
+        except (TypeError, ValueError):
+            return {"ok": False, "reason": "Geçersiz limit fiyatı."}
+        if not math.isfinite(lp) or lp <= 0:
+            return {"ok": False, "reason": "Geçersiz limit fiyatı."}
+        payload["limit_price"] = str(lp)
     try:
         req = urllib.request.Request(
             live_base_url() + "/orders",
