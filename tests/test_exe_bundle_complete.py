@@ -26,15 +26,23 @@ GEREKLI_IMPORTLAR = (
 
 def test_spec_bundles_streamlit_static_data():
     text = SPEC.read_text(encoding="utf-8")
-    assert 'collect_data_files("streamlit")' in text, (
-        "spec Streamlit static/ verisini paketlemiyor; sunucu açılmaz"
-    )
+    # collect_all('streamlit') collect_data_files'in üst kümesidir (veri +
+    # ikili + alt modüller); iki biçim de static/ paketlediğini doğrular.
+    assert (
+        'collect_data_files("streamlit")' in text
+        or "collect_data_files('streamlit')" in text
+        or 'collect_all("streamlit")' in text
+        or "collect_all('streamlit')" in text
+    ), "spec Streamlit static/ verisini paketlemiyor; sunucu açılmaz"
     assert 'copy_metadata("streamlit")' in text or "copy_metadata" in text
 
 
 def test_spec_declares_ui_third_party_imports():
     text = SPEC.read_text(encoding="utf-8")
-    eksik = [m for m in GEREKLI_IMPORTLAR if f'"{m}"' not in text]
+    eksik = [
+        m for m in GEREKLI_IMPORTLAR
+        if f'"{m}"' not in text and f"'{m}'" not in text
+    ]
     assert not eksik, f"spec şu importları içermiyor: {eksik}"
 
 
@@ -51,7 +59,14 @@ def test_build_script_matches_spec():
 def test_spec_collects_streamlit_submodules():
     """::DEV120 — dinamik import edilen alt modüller eksik kalırsa sayfa çöker."""
     text = SPEC.read_text(encoding="utf-8")
-    assert 'collect_submodules("streamlit")' in text, (
+    # collect_all('streamlit') alt modülleri hiddenimports olarak toplar;
+    # collect_submodules(...) da aynı işi ayrıca yapar — ikisi de geçerli.
+    assert (
+        'collect_submodules("streamlit")' in text
+        or "collect_submodules('streamlit')" in text
+        or "collect_all('streamlit')" in text
+        or 'collect_all("streamlit")' in text
+    ), (
         "spec Streamlit alt modüllerini toplamıyor; "
         "streamlit.runtime.scriptrunner.magic_funcs bulunamaz"
     )
@@ -83,7 +98,11 @@ def test_spec_bundles_assets_for_logo():
     """streamlit_app.py her sayfada st.logo("assets/logo.png") çağırıyor."""
     spec = SPEC.read_text(encoding="utf-8")
     ps1 = PS1.read_text(encoding="utf-8")
-    assert '"/assets", "assets"' in spec, "spec assets/ klasörünü paketlemiyor"
+    assert (
+        '"/assets", "assets"' in spec
+        or "assets', 'assets'" in spec
+        or 'assets", "assets"' in spec
+    ), "spec assets/ klasörünü paketlemiyor"
     assert "assets;assets" in ps1, "derleme betiği assets/ klasörünü paketlemiyor"
 
 

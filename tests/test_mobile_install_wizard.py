@@ -175,6 +175,9 @@ def test_panel_copy_button_reports_result(tmp_path, monkeypatch):
     from ui import install_bridge as ib
 
     monkeypatch.setattr(ib.auth, "USERS_DIR", tmp_path)
+    # Kalıcı (süresiz) bağlantı bölümü repo APK'sının varlığına bağlıdır;
+    # bu test tek-kullanımlık akışın kopya düğmesini ölçer — bölümü kapat.
+    monkeypatch.setattr(ib, "permanent_link", lambda *a, **k: {"ok": False})
     a = AppTest.from_file(str(_write_app(tmp_path, True, True)),
                           default_timeout=60)
     a.run()

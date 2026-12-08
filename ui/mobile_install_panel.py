@@ -58,7 +58,7 @@ def render(prefix: str = "entry") -> None:
             st.code(dogrudan["url"], language=None)
             dcol, qcol = st.columns([3, 1])
             with dcol:
-                if st.button("Bağlantıyı kopyala",
+                if st.button("Süresiz bağlantıyı kopyala",
                              key=f"{prefix}_direct_copy",
                              use_container_width=True):
                     st.session_state[f"{prefix}_direct_copied"] = clip.copy_text(
