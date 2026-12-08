@@ -18,7 +18,7 @@ HSC Borsa Analiz; bir komut satırı sinyal botundan evrilen, tarayıcıdan kull
 
 ## Öne çıkanlar
 
-- **Akıllı Panel:** Açılışta sade 3 adım — piyasa durumu, tek net karar (AL/BEKLE/SAT + sade gerekçe), kurgusal portföy. BIST 100 rejimine göre *hangi yöntemin kullanılacağını* önerir. 26 sayfanın tamamı her zaman açık sol menüde düz butonlar olarak görünür; açılır "daha fazla" menüsü yoktur.
+- **Akıllı Panel:** Açılışta sade 3 adım — piyasa durumu, tek net karar (AL/BEKLE/SAT + sade gerekçe), kurgusal portföy. BIST 100 rejimine göre *hangi yöntemin kullanılacağını* önerir. 45+1 sayfanın tamamı her zaman açık sol menüde düz butonlar olarak görünür; açılır "daha fazla" menüsü yoktur.
 - **Sade dil sözlüğü:** RSI, MACD, Monte Carlo, R çarpanı gibi 20 teknik terimin panelde tek tıkla açıklaması
 - **Fail-closed veri kapısı:** Her sinyal gösterilmeden önce fiyat geçerliliği, kaynak, tazelik ve anomali kontrollerinden geçer. Doğrulanamayan veride AL/SAT **bastırılır** ve BEKLE'ye çekilir. Yan menüdeki **kill switch** ile tüm sinyaller anında kapatılabilir.
 - **Fiyat verisi bütünlüğü / karantina:** Bedelsiz-bedelli-temettü kaynaklı düzeltilmemiş olabilecek fiyat sıçramaları, oran ve hacim olmak üzere **iki bağımsız sinyal**le aranır. Şüphe tespit edilirse hisse **karantinaya alınır**, sinyal ve backtest bastırılır; kullanıcıya nedeni açıkça gösterilir. Kaynak doğrulanmadan otomatik düzeltme yapılmaz (çift düzeltme riski).
@@ -103,7 +103,7 @@ streamlit run streamlit_app.py
 
 İlk açılışta **Kayıt ol** sekmesinden bir kullanıcı oluşturun. Şifreler PBKDF2-HMAC-SHA256 ile tuzlanarak saklanır; düz metin tutulmaz. Harici API anahtarı **gerekmez**; canlı veri için internet bağlantısı gerekir. İlk girişte sistemin sınırlarını anlatan bilgilendirme penceresi açılır; "Anladım" ile kabul edilen durum denetim kaydına işlenir.
 
-**Geliştirme / test kurulumu:** `pip install -r requirements-dev.txt` (pytest dahil). Testleri `python tests/run_all.py` (hızlı birim/kontrat testleri) ve `python -m pytest tests/test_app_flow.py -q` (giriş + 26 sayfa AppTest) ile çalıştırabilirsiniz. `.github/workflows/ci.yml` her push'ta derleme, içe aktarma (import) çözümlemesi, testleri, **26 sayfanın tamamı için AppTest** ve genişletilmiş gizli anahtar taramasını çalıştırır. Test sayısı sabit değildir; güncel sayıyı `python tests/run_all.py` çıktısından okuyun.
+**Geliştirme / test kurulumu:** `pip install -r requirements-dev.txt` (pytest dahil). Testleri `python tests/run_all.py` (hızlı birim/kontrat testleri) ve `python -m pytest tests/test_app_flow.py -q` (giriş + 45+1 sayfa AppTest) ile çalıştırabilirsiniz. `.github/workflows/ci.yml` her push'ta derleme, içe aktarma (import) çözümlemesi, testleri, **45+1 sayfanın tamamı için AppTest** ve genişletilmiş gizli anahtar taramasını çalıştırır. Test sayısı sabit değildir; güncel sayıyı `python tests/run_all.py` çıktısından okuyun.
 
 ### API anahtarları (opsiyonel)
 
@@ -167,7 +167,7 @@ Açılış sayfası **Akıllı Panel**'dir. Amaç teknik karmaşıklığı kulla
 2. **Tek net karar:** Seçilen hisse için AL / BEKLE / SAT, güven skoru, 2 cümlelik sade gerekçe ve giriş/stop/hedef seviyeleri tek kartta toplanır. "Bugün ne yapmalı?" önerisi izleme listesinin tamamını tarayıp tek aday çıkarır; aday yoksa açıkça **BEKLE** der.
 3. **Kurgusal portföy:** Açık pozisyon, açık K/Z, kapanan sinyal ve net R birlikte görünür.
 
-Sol menü **varsayılan olarak açık** gelir ve **26 sayfanın tamamı** gruplandırılmadan dikey butonlarla listelenir (Akıllı Panel'den Portföy ve test'e kadar); "Gelişmiş analizler" veya "N sayfa daha" gibi bir açılır grup yoktur. Pencere genişliğinden bağımsız olarak tüm sayfalar erişilebilir. **Hiçbir sayfa kaldırılmadı.** Panelin altındaki **"Teknik terimler sade dille"** bölümü 20 terimi günlük dille açıklar.
+Sol menü **varsayılan olarak açık** gelir ve **45+1 sayfanın tamamı** gruplandırılmadan dikey butonlarla listelenir (Akıllı Panel'den Portföy ve test'e kadar); "Gelişmiş analizler" veya "N sayfa daha" gibi bir açılır grup yoktur. Pencere genişliğinden bağımsız olarak tüm sayfalar erişilebilir. **Hiçbir sayfa kaldırılmadı.** Panelin altındaki **"Teknik terimler sade dille"** bölümü 20 terimi günlük dille açıklar.
 
 ### Yönlendirici yardım ve animasyonlar
 
@@ -213,7 +213,7 @@ Fintech arayüz ilkeleri (güven sinyalleri, okunabilir büyük rakamlar, tutarl
 | Bot bana emir veya kesin sinyal verir mi? | Hayır. Emir, kesinlik, canlı fiyat ve yarın tahmini isteyen sorular açıkça reddedilir; bot sizi onaylamak için değil riskleri göstermek için çalışır. |
 | Rehberi nereden açarım? | Giriş yaptıktan sonra üstteki **Rehber** düğmesiyle 5 adımlı turu açın; İleri/Geri ile gezinin. |
 | Bir düğmenin ne yaptığını bilmiyorum | Akıllı Panel'deki *"Nasıl kullanılır?"* ve Ayarlar'daki *"Nereye ne yazmalı?"* popup'larına tıklayın; her adımın yanında açıklama var. |
-| Diğer analiz sayfalarına nasıl ulaşırım? | Sol menüdeki butonlara tıklayın; 26 sayfanın tamamı açılır menü olmadan, her ekran genişliğinde doğrudan görünür. |
+| Diğer analiz sayfalarına nasıl ulaşırım? | Sol menüdeki butonlara tıklayın; 45+1 sayfanın tamamı açılır menü olmadan, her ekran genişliğinde doğrudan görünür. |
 | Teknik terimleri anlamıyorum | Akıllı Panel'in en altındaki **"Teknik terimler sade dille"** bölümüne bakın; RSI'dan Monte Carlo'ya 20 terim günlük dille açıklanır. |
 | R çarpanı nedir? | Kâr/zararın alınan riske (stop mesafesine) oranı. Detaylı anlatım **Sinyal performansı** sayfasındaki "R çarpanı nasıl hesaplanıyor?" bölümünde. |
 | Sonuç defteri nerede saklanıyor? | `users/<kullanici>/performance.jsonl`. Hesabı silince veya veriler sıfırlanınca kaldırılır. |
@@ -225,7 +225,7 @@ Fintech arayüz ilkeleri (güven sinyalleri, okunabilir büyük rakamlar, tutarl
 ```
 borsa_bot/     # Sinyal, gösterge, backtest, veri, koruma motoru
 ui/            # Streamlit katmanı: güven kapısı, denetim kaydı, hareket sistemi, akıllı rehber, sade dil sözlüğü, ajan, terminal, intraday, risk, performans defteri, doğrulama
-app_pages/     # 26 sayfa (Akıllı Panel + 24 analiz/denetim aracı)
+app_pages/     # 45+1 sayfa (Akıllı Panel + 44 analiz/denetim aracı)
 docs/          # Denetim raporu, araç planı, anahtar döndürme politikası, görseller
 tests/         # Kontrat, golden fixture, invarians ve AppTest testleri
 .github/       # CI workflow
@@ -236,8 +236,8 @@ assets/        # Logo
 
 - `python -m compileall` ile tüm modüller derlenir
 - `tests/run_all.py`: veri şeması kontratları, golden fixture regresyonu, OHLC/fiyat invariansları, güven kapısı, fiyat alarmı ve takip stop (test sayısı sabit tutulmaz; çıktıyı okuyun)
-- `tests/test_app_flow.py`: AppTest ile giriş + 26 sayfa + etkileşimler
-- `.github/workflows/ci.yml`: her push'ta derleme + import çözümlemesi + testler + **26 sayfanın tamamı AppTest** + geniş gizli anahtar taraması
+- `tests/test_app_flow.py`: AppTest ile giriş + 45+1 sayfa + etkileşimler
+- `.github/workflows/ci.yml`: her push'ta derleme + import çözümlemesi + testler + **45+1 sayfanın tamamı AppTest** + geniş gizli anahtar taraması
 - Günlük kayıtlar `ui/log_store.py` ile temizlenir, kilitlenir ve 2 MB'ı geçince döndürülür (3 yedek)
 - Anahtar döndürme politikası: `docs/SECRET_ROTATION.md` · Denetim sayfasında takip
 - Kaynak doğrulama: resmi ücretsiz API olmayan VBTS/KAP/temettü için elle attestation (Denetim sayfası)
