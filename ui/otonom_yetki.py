@@ -634,8 +634,8 @@ def _kapat(neden: str, *, kriterler: list[dict[str, Any]] | None = None) -> dict
         from ui import kullanici_emir as _ke
 
         _ke.disarm_auto(_sahip())
-    except Exception:
-        pass
+    except Exception as e:
+        _kaydet("DISARM_KOTA_HATA", {"hata": str(e)[:200]})
     _kaydet("DISARM", {"neden": neden, "kademe": onceki.get("kademe")})
     return st
 

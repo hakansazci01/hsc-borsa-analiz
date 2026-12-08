@@ -544,11 +544,25 @@ def evaluate_edge(metrics: dict[str, Any] | None = None, **kwargs: Any) -> dict[
     if values.get("walk_forward_verified") is not True:
         failed.append("doğrulanmış walk-forward yok (tek pencere kabul edilmez)")
 
+    # Eşikler TEK kaynaktan (order_gate.EDGE_THRESHOLDS) — kopya literal yok.
+    try:
+        from ui import order_gate as _og
+
+        _th = _og.EDGE_THRESHOLDS
+        thresholds = {
+            "dsr_min": _th["dsr_min"],
+            "pbo_max": _th["pbo_max"],
+            "min_trades": _th["min_trades"],
+            "test_expectancy_min": _th["oos_expectancy_min"],
+        }
+    except Exception:
+        thresholds = {"dsr_min": 0.95, "pbo_max": 0.10,
+                      "min_trades": 30, "test_expectancy_min": 0.0}
+
     return _EdgeVerdict(
         edge_found=not failed,
         failed_reasons=failed,
-        thresholds={"dsr_min": 0.95, "pbo_max": 0.10,
-                    "min_trades": 30, "test_expectancy_min": 0.0},
+        thresholds=thresholds,
         measured={
             "test_net_expectancy_pct": exp, "dsr": dsr, "pbo": pbo,
             "trades": int(trades) if trades is not None else None,

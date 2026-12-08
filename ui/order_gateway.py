@@ -737,8 +737,13 @@ def cancel(order_id: int | str | None = None, *, client_order_id: str | None = N
                 if hedef and str(kayit.get("client_order_id") or "") == hedef:
                     ed.guncelle(key, "iptal", client_order_id=hedef)
                     break
-        except Exception:
-            pass
+        except Exception as e:
+            try:
+                from ui import autonomous_ops as ops
+
+                ops._log(f"İPTAL DEFTER GÜNCELLEME HATA: {e} (sembol={symbol})")
+            except Exception:
+                pass
     _cancel_audit(status, {"reason_code": reason_code, "symbol": str(symbol or "")})
     return {"ok": bool(success), "status": status, "reason_code": reason_code,
             "sent": not not_sent, "data": data}

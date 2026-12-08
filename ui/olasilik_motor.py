@@ -374,16 +374,16 @@ def tick(fetch: Any = None) -> dict[str, Any]:
         _eklenen = _ke_sync.bakiye_sync()
         if _eklenen:
             _log(f"BAKİYE SYNC EKLENDİ: {', '.join(_eklenen.keys())}")
-    except Exception:
-        pass
+    except Exception as e:
+        _log(f"BAKİYE SYNC HATA (ekle): {e}")
     try:
         from ui import kullanici_emir as _ke_sync2
 
         _silinen_sync = _ke_sync2.bakiye_sync_cagirt()
         if _silinen_sync:
             _log(f"BAKİYE SYNC SİLİNDİ (borsada 0): {', '.join(_silinen_sync)}")
-    except Exception:
-        pass
+    except Exception as e:
+        _log(f"BAKİYE SYNC HATA (sil): {e}")
     # Eski toz temizleme (ledger'daki minNotional/step altı pozisyonlar)
     try:
         from ui import kullanici_emir as _ke_sync3
@@ -391,8 +391,8 @@ def tick(fetch: Any = None) -> dict[str, Any]:
         _silinen_toz = _ke_sync3.toz_temizle()
         if _silinen_toz:
             _log(f"TOZ TEMİZLİK: {', '.join(_silinen_toz)} (minNotional/step altı, satılamaz)")
-    except Exception:
-        pass
+    except Exception as e:
+        _log(f"TOZ TEMİZLİK HATA: {e}")
     # ::DEV234 — akıllı yaptırım: istatistiksel olarak DURDUR kararı
     # verilen sembol yeni kurgusal parça açamaz (gerçek emir kapısı ayrı).
     try:

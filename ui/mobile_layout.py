@@ -39,6 +39,21 @@ BASE_CSS = """
   [data-testid="stDataFrame"] { overflow-x: auto !important; }
   .stButton button, .stLinkButton a {
     min-height: 44px !important; min-width: 44px !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important; word-break: break-word !important;
+    hyphens: auto !important;
+  }
+  /* L6/L7 — button içi metin taşması önle */
+  .stButton p, .stButton span, .stLinkButton p, .stLinkButton span,
+  .stDownloadButton p, .stDownloadButton span,
+  .stFormSubmitButton p, .stFormSubmitButton span {
+    overflow-wrap: anywhere !important; word-break: break-word !important;
+    min-width: 0 !important; max-width: 100% !important;
+    margin: 0 !important; padding: 0 !important;
+  }
+  .stButton button span.stMarkdownEllipsis,
+  .stButton button div.stMarkdownEllipsis {
+    max-width: 100% !important; overflow-wrap: anywhere !important;
   }
   .hsc-mobile-toggle button {
     min-width: 56px !important; min-height: 44px !important;
