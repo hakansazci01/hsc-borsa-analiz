@@ -21,6 +21,7 @@ def test_series_contract_and_trend(tmp_path, monkeypatch):
 
 def test_history_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

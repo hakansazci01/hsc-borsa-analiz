@@ -32,6 +32,7 @@ def _drain(ws, n):
 
 def test_two_device_failure_chain(_fresh_backend):
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Meta + Gemini ::DEV81 — anlık veri: zaman dilimi tazeliği + güvenli yeniden deneme."""
 from __future__ import annotations
 
@@ -53,6 +52,7 @@ def test_retry_fails_closed_and_caps_delay():
 
 def test_endpoints():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV211 — başarı analizi; gerçek emir YOK."""
 from __future__ import annotations
 

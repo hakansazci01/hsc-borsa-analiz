@@ -14,7 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from ui import auth, autonomous_scheduler as sched, equity_report, state_store, weekly_audit
+from ui import auth, equity_report, state_store, weekly_audit
+from ui import autonomous_scheduler as sched
 
 ROOT = Path(__file__).resolve().parent.parent
 

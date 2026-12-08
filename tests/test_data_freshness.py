@@ -30,6 +30,7 @@ def test_missing_feed_is_fail_closed(tmp_path, monkeypatch):
 
 def test_freshness_endpoint(monkeypatch):
     from fastapi.testclient import TestClient
+
     import backend.app.core.data_freshness as bf
     from backend.app.main import app
 

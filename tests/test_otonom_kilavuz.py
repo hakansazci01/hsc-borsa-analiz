@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Otonom çalışma anlatımı kullanıcıya açık ve eksiksiz olmalı."""
 from __future__ import annotations
 

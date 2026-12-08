@@ -81,7 +81,7 @@ def _run_tests() -> tuple[bool, str]:
     r = subprocess.run(
         [sys.executable, "-m", "pytest", "tests/test_p0_musthave.py", "-q",
          "--disable-warnings", "-p", "no:cacheprovider"],
-        cwd=str(ROOT), capture_output=True, text=True, timeout=180,
+        cwd=str(ROOT), capture_output=True, text=True, timeout=180, check=False,
     )
     return r.returncode == 0, (r.stdout + r.stderr)[-3000:]
 
@@ -131,7 +131,7 @@ def main() -> int:
     (ROOT / "docs" / "P0_TESLIM.md").write_text("\n".join(table) + "\n", encoding="utf-8")
 
     print(f"P0_TESLIM: {'PASS' if passed else 'FAIL'}")
-    print(f"Raporlar: reports/P0_KANIT.md, reports/P0_LOG.txt, docs/P0_TESLIM.md")
+    print("Raporlar: reports/P0_KANIT.md, reports/P0_LOG.txt, docs/P0_TESLIM.md")
     return 0 if passed else 1
 
 

@@ -1,4 +1,4 @@
-"""TEST İZOLE STATE — tüm testler canlı users/ state'inden koparılır.
+﻿"""TEST İZOLE STATE — tüm testler canlı users/ state'inden koparılır.
 
 Autouse fixture her test öncesi modül STATE yollarını tmp_path'e yönlendirir.
 Böylece hiçbir test tr_daily_state.json / safety_guards.json / backups/ vb.
@@ -8,6 +8,7 @@ karşılaştırarak "dokunulmadı" iddiasını GERÇEKTEN doğrular (sadece log 
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import importlib
 import os
@@ -221,12 +222,12 @@ def _live_processes() -> list[str]:
 @pytest.fixture(scope="session", autouse=True)
 def isolation_session():
     _reset_sandbox_proof()
-    live = _live_processes()
-    before = _snapshot() if not live else {}
+    live_at_start = _live_processes()
+    before = _snapshot() if not live_at_start else {}
     inventory = _path_inventory()
     _proof("TEST OTURUMU BAŞLADI — POZİTİF SANDBOX KANITI AKTİF: "
            f"{len(inventory)} Path alanı envanterde, doğrulama her testte yapılacak"
-           + (f" (canlı süreçler: {', '.join(live)})" if live else ""))
+           + (f" (canlı süreçler: {', '.join(live_at_start)})" if live_at_start else ""))
     yield
 
     # OTURUM SONU — pozitif kanıtı topla ve doğrula. Arka plan süreçleri aktif
@@ -246,12 +247,16 @@ def isolation_session():
            f"{len(_SANDBOX_PROOF['attrs'])} farklı alan geçici dizinde ✅ "
            f"(oturum sonu tekrar kontrolü: {verified} kayıt)")
 
-    if live:
+    # Check for live processes at the END of the session too
+    # (tests may have started background processes during the session)
+    live_at_end = _live_processes()
+    if live_at_start or live_at_end:
         # Hash karşılaştırması bu ortamda anlamsızdır: değişimi testler değil
         # arka plan süreçleri üretir. Pozitif sandbox yolu kanıtı geçerlidir.
         _proof("Not: canlı süreçler aktif; hash karşılaştırması atlandı, "
                "pozitif sandbox yolu kanıtı geçerli ✅ "
-               f"({', '.join(live)})")
+               f"(başlangıç: {', '.join(live_at_start) if live_at_start else 'yok'}, "
+               f"bitiş: {', '.join(live_at_end) if live_at_end else 'yok'})")
         return
     after = _snapshot()
     changed = sorted(set(before) | set(after))
@@ -278,10 +283,8 @@ def isolate_live_state(tmp_path, monkeypatch):
     for name in READ_THROUGH_FILES:
         src, dst = USERS / name, sandbox / name
         if src.exists() and not dst.exists():
-            try:
+            with contextlib.suppress(OSError):
                 shutil.copy2(src, dst)
-            except OSError:
-                pass
 
     # Pozitif kanıt için yönlendirilen alanları kaydet (yalnızca Path'ler).
     patched: list[tuple[str, str]] = []
@@ -291,7 +294,7 @@ def isolate_live_state(tmp_path, monkeypatch):
         patched.append((mod.__name__, attr))
 
     # 1) auth tabanlı tüm kullanıcı dosyaları (user_dir, accounts, ...)
-    import ui.auth as auth
+    from ui import auth
 
     _patch(auth, "USERS_DIR", sandbox)
     _patch(auth, "ACCOUNTS_FILE", sandbox / "accounts.json")
@@ -347,6 +350,21 @@ def isolate_live_state(tmp_path, monkeypatch):
                           "KILL_FILE", "HALT_FILE", "CONFIG_FILE",
                           "LEGACY_KILL_FILES"],
         "ui.kullanici_emir": ["REAL_POS_FILE", "LEDGER", "AUTO_FILE"],
+        # F0/F1 — tek doğruluk manifest'i ve HMAC onay anahtarı ASLA canlıya yazılmaz.
+        "ui.truth_engine": ["MANIFEST_FILE"],
+        "ui.consent_guard": ["SECRET_FILE", "USED_FILE"],
+        # P0-10 — edge kanıtı imza sırrı da canlı users/ dışında tutulur.
+        "ui.edge_sign": ["SECRET_FILE"],
+        # P0-13 — tek P&L kaynağı: defter ve arşiv defteri sandbox karşılığı.
+        "ui.pnl_source": ["STATE", "LEGACY"],
+        # P0-14 — SQL trades defteri ve kuyruk asla canlıya yazmaz.
+        "ui.trade_repo": ["DB_PATH", "PENDING"],
+        # P0-16 — kalıcı emir niyeti defteri sandbox'ta tutulur.
+        "ui.emir_defteri": ["PENDING_ORDERS"],
+        # P0-17 — OCO/bracket defteri de sandbox'ta tutulur.
+        "ui.oco": ["BRACKETS"],
+        # P0-18 — yedek kökü de sandbox'ta: sırlar canlı users/backups'a gitmez.
+        "ui.backup_recovery": ["BACKUP_ROOT"],
     }
     for mod_name, attrs in targets.items():
         try:
@@ -373,6 +391,12 @@ def isolate_live_state(tmp_path, monkeypatch):
             elif attr == "CFG" and mod_name == "ui.strategy_mode":
                 # strategy_mode.set() bu dosyaya yazar; stub mevcut olmalı.
                 _patch(mod, attr, sandbox / "config.yaml")
+            elif mod_name == "ui.pnl_source":
+                # Gerçek dosya adları korunur: sandbox kopyaları
+                # (tr_daily_state.json stub + tr_scalper_state.json kopyası)
+                # okunur, canlı users/ dosyalarına dokunulmaz.
+                ad = "tr_daily_state.json" if attr == "STATE" else "tr_scalper_state.json"
+                _patch(mod, attr, sandbox / ad)
             elif mod_name == "ui.tr_scalper" and attr == "PHRASE_FILE":
                 # Canlı users/tr_phrase_armed.json birebir sandbox'da karşılığını bulsun.
                 _patch(mod, attr, sandbox / "tr_phrase_armed.json")
@@ -408,7 +432,7 @@ def isolate_live_state(tmp_path, monkeypatch):
     #    ROOT / CONFIG_PATH / SECRETS_PATH kaynak dosyalardır; dokunulmaz.
     keep = {"ROOT", "CONFIG_PATH", "CONFIG_FILE", "SECRETS_PATH", "SECRETS_FILE",
             "BASE", "KLINES_BASE", "WS_BASE", "TRADES_CSV"}
-    already_patched = {(m, a) for m, a in patched}
+    already_patched = set(patched)
     for mod_name, mod in list(sys.modules.items()):
         if not mod_name.startswith("ui."):
             continue
@@ -425,6 +449,17 @@ def isolate_live_state(tmp_path, monkeypatch):
             if isinstance(value, Path):
                 _patch(mod, attr, sandbox / f"{mod_name.split('.')[-1]}_{attr}")
 
+    # P0-10 — edge imza sırrı: test ortamında deterministik SAHTE anahtar
+    # (canlı users/consent_secret okunmaz/yazılmaz).
+    try:
+        import ui.edge_sign as _es
+
+        _es.SECRET_FILE.parent.mkdir(parents=True, exist_ok=True)
+        if not _es.SECRET_FILE.exists():
+            _es.SECRET_FILE.write_bytes(b"test-edge-sign-key" * 2)
+    except Exception:
+        pass
+
     # POZİTİF KANIT — yönlendirilen her alanın bu testin sandbox'ında olduğunu
     # doğrula. Kanlı dosya hash'i yerine yol hedefi kontrol edilir; arka plan
     # süreçleri canlı dosyalara yazsa bile bu kontrol asla yanlış alarm vermez.
@@ -439,6 +474,16 @@ def isolate_live_state(tmp_path, monkeypatch):
     try:
         import ui.check_gate as cg
         monkeypatch.setattr(cg, "save", lambda *a, **k: None)
+    except Exception:
+        pass
+    # P0-8 — order_gateway durum yolu import anında SABİT DEĞİL (fonksiyon içinde
+    # ROOT/users hesaplanır), bu yüzden sandbox'a taşınamıyordu: hız-limiti
+    # sayacı canlı users/gateway_state.json'a yazılıyor ve aynı dakikadaki ikinci
+    # koşu rate_limit'e düşüyordu. Oku/yaz burada geçici belleğe alınır.
+    try:
+        import ui.order_gateway as gw
+        monkeypatch.setattr(gw, "_state", lambda: {"arrivals": []})
+        monkeypatch.setattr(gw, "_save_state", lambda d: None)
     except Exception:
         pass
     yield
@@ -457,3 +502,4 @@ def offline_external_io(monkeypatch):
 
     fakes.apply_offline_patches(monkeypatch.setattr)
     yield
+

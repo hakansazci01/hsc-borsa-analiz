@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -73,7 +73,7 @@ def test_trust_gate_shape() -> None:
         "quote_source": "test",
         "info": {
             "price": 100.0, "change_pct": 1.0, "bid": 99.9, "ask": 100.1,
-            "quote_time": datetime.now(timezone.utc).isoformat(),
+            "quote_time": datetime.now(UTC).isoformat(),
         },
     }
     gate = trust_gate.evaluate("THYAO", {"decision": "AL", "confidence": 70}, snap)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV214 — maliyet farkındalıklı tahmin filtresi; emir YOK."""
 from __future__ import annotations
 

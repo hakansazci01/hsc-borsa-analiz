@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """DAĞITIM SMOKE KONTROLÜ — Meta ::DEV15 + Gemini.
 
 Gerçek cihaz/kurulum doğrulaması: paket dosyaları, HTTP endpoint'leri,
@@ -13,7 +12,10 @@ import subprocess
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 DEFAULT_URL = "http://127.0.0.1:8010"
 ARTIFACTS = (

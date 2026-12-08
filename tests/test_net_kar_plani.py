@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV182 — net kâr hedefinden geriye doğru plan; gerçek emir YOK."""
 from __future__ import annotations
 

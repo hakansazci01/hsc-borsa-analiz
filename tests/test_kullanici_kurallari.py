@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
 """::DEV236 — kullanıcı koşullu kuralları; sinyal var, otomatik emir yok."""
 from __future__ import annotations
 
-import json
-
-from ui import kullanici_kurallari as kk, order_gate
+from ui import kullanici_kurallari as kk
+from ui import order_gate
 
 
 def _isolate(monkeypatch, tmp_path):

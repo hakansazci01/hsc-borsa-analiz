@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import numpy as np
-
-
 _RISK = {
     "commission_pct": 0.0015,
     "slippage_pct": 0.0010,
@@ -106,7 +103,7 @@ def test_ledger_deduplicates_repeated_research_trials(tmp_path) -> None:
     p = tmp_path / "ledger.jsonl"
     kw = {"strategy": "research:pullback", "params": {"symbol": "AAA_TRY", "p": [50]},
           "data_range": {"rows": 500}, "path": p}
-    a = ledger.record(**kw)
+    ledger.record(**kw)
     b = ledger.record(**kw)
     assert b.get("duplicate") is True
     assert len(p.read_text(encoding="utf-8").splitlines()) == 1

@@ -62,6 +62,7 @@ def test_no_config_write_capability():
 
 def test_param_endpoints(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
+
     import ui.param_versions as pvimod
     from backend.app.main import app
 

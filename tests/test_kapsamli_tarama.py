@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """::DEV242 — tüm coin kataloğunun gerçek veriyle taranması."""
 from __future__ import annotations
 
 import math
 
-from ui import kapsamli_tarama as kt, order_gate
+from ui import kapsamli_tarama as kt
+from ui import order_gate
 
 
 def _fetch(symbol, interval="1h", total=200):

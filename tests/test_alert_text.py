@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV112 — alarm metinleri kullanıcıya sade Türkçe, teknik veri denetimde."""
 from __future__ import annotations
 

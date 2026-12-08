@@ -7,6 +7,7 @@ eksik OHLC invariantları, deneme defteri sayısı ve EDGE fail-closed davranı�
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 
@@ -40,11 +41,10 @@ def test_purged_folds_nonoverlapping_and_purge_ge_maxhold() -> None:
 
     folds = purged_folds(1200, 4, purge_bars=20, embargo_bars=5)  # 20 < 90 gelmesine rağmen
     assert len(folds) == 4
-    purge = None
     for (tr_s, tr_e, te_s, te_e) in folds:
         assert 0 <= tr_s < tr_e < te_s < te_e <= 1200
         assert te_s - tr_e >= MAXHOLD + 5  # purge >= maxhold + embargo
-    for a, b in zip(folds, folds[1:]):
+    for a, b in itertools.pairwise(folds):
         assert b[0] >= a[3], "fold'lar çakışıyor: sonraki eğitim önceki testin içinde"
     # Aynı fonksiyon purge'u yukarı yuvarlamalı
     assert purged_folds(1200, 4, purge_bars=1)[0][2] - purged_folds(1200, 4, purge_bars=1)[0][1] >= MAXHOLD
@@ -197,7 +197,12 @@ def test_data_quality_ohlc_invariants() -> None:
 
 def test_ledger_records_every_variant_and_counts_all(tmp_path) -> None:
     from ui.trial_ledger import (
-        all_trials, effective_n_trials, record as rec, summary,
+        all_trials,
+        effective_n_trials,
+        summary,
+    )
+    from ui.trial_ledger import (
+        record as rec,
     )
 
     p = tmp_path / "ledger.jsonl"
@@ -263,7 +268,7 @@ def test_edge_verdict_atomic_write_and_fail_closed(tmp_path, monkeypatch) -> Non
     v = write_edge_verdict(good)
     assert v["go"] is True and read_edge_verdict()["go"] is True
     assert og.edge_status()["go"] is True
-    assert set(("dsr", "pbo", "oos_expectancy", "trades", "max_drawdown_pct")) <= set(v)
+    assert {"dsr", "pbo", "oos_expectancy", "trades", "max_drawdown_pct"} <= set(v)
 
     bad = {**good, "pbo": 0.20, "trades": 10, "max_drawdown_pct": 25.0}
     v = write_edge_verdict(bad)
@@ -289,7 +294,6 @@ def test_edge_verdict_atomic_write_and_fail_closed(tmp_path, monkeypatch) -> Non
     else:
         raise AssertionError("write_edge_verdict go= override'ı engellenmedi")
     # NaN/Inf alanelli fail-closed.
-    import json
 
     path.write_text(json.dumps({**good, "go": True, "dsr": float("nan")}), encoding="utf-8")
     assert og.edge_status()["go"] is False

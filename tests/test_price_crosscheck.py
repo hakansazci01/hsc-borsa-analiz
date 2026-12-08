@@ -43,9 +43,41 @@ def test_secondary_url_and_endpoint():
     assert "BTCTRY" in seen["url"] and "binance.tr" in seen["url"]
 
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:
         r = c.get("/price/check?symbol=ETH_TRY")
     assert r.status_code == 200 and r.json()["ok"] is True
     assert r.json()["live_allowed"] is False and r.json()["symbol"] == "ETH_TRY"
+
+
+def test_bybit_parse_ve_crosscheck_kaynagi():
+    # Bybit gövdesi: USDT fiyat × kur → TRY
+    data = {"result": {"list": [{"symbol": "BTCUSDT", "lastPrice": "100000"}]}}
+    assert pc._parse_bybit_ticker(data) == 100000.0
+    assert pc._parse_bybit_ticker({"result": {"list": []}}) is None
+    assert pc._parse_bybit_ticker({"price": "5"}) is None
+
+    def fake(url):
+        if "bybit" in url:
+            assert "BTCUSDT" in url and "category=spot" in url
+            return data
+        raise AssertionError("Bybit varken Binance TR'ye düşülmemeli")
+
+    r = pc.crosscheck("BTC_TRY", primary=lambda *_a: 5_100_000.0,
+                      getter=fake, rate_getter=lambda: 51.0)
+    assert r["status"] == "OK" and r["secondary_source"] == "bybit"
+    assert r["secondary"] == 5_100_000.0 and r["deviation_pct"] == 0.0
+    assert r["live_allowed"] is False
+
+
+def test_crosscheck_bybit_yoksa_binance_fallback():
+    def fake(url):
+        if "bybit" in url:
+            return {"result": {"list": []}}
+        return {"price": "100.1"}
+
+    r = pc.crosscheck("BTC_TRY", primary=lambda *_a: 100.0, getter=fake,
+                      rate_getter=lambda: 51.0)
+    assert r["secondary_source"] == "binance_tr" and r["status"] == "OK"

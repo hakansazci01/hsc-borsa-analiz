@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Meta + Gemini ::DEV79 — TÜM uç noktalarda GO/live/armed sözleşmesi.
 
 Hiçbir uç nokta (GET veya POST), hiçbir yanıt derinliğinde `go`, `live`,

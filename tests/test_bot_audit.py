@@ -17,6 +17,7 @@ def test_no_live_order_leak():
 
 def test_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

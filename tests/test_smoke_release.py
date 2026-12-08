@@ -1,7 +1,6 @@
 """Meta ::DEV15 — dağıtım smoke kontrolü testleri. Fail-closed, canlı emir YOK."""
 from __future__ import annotations
 
-import subprocess
 from types import SimpleNamespace
 
 from tests import smoke_release as sr
@@ -27,7 +26,7 @@ def test_endpoints_and_no_go_fail_closed():
                     "live_allowed": False}
         if url.endswith("/state"):
             return {"events": 0, "confirmed": {}, "live_allowed": False}
-        if url.endswith("/decisions") or url.endswith("/history"):
+        if url.endswith(("/decisions", "/history")):
             return {"ok": True, "verdict": "NO-GO", "points": []}
         if url.endswith("/suggestions"):
             return {"ok": True, "applied_any": False, "suggestions": [
@@ -86,7 +85,7 @@ def test_run_smoke_aggregation(tmp_path):
                     "live_allowed": False}
         if url.endswith("/state"):
             return {"events": 0, "confirmed": {}, "live_allowed": False}
-        if url.endswith("/decisions") or url.endswith("/history"):
+        if url.endswith(("/decisions", "/history")):
             return {"ok": True, "verdict": "NO-GO", "points": []}
         return {"ok": True, "live_allowed": False, "applied_any": False,
                 "suggestions": []}

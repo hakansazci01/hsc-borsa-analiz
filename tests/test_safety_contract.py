@@ -10,9 +10,9 @@ import os
 from typing import Any
 
 import yaml
+from fastapi.testclient import TestClient
 
 from backend.app.main import ALLOWED_ACTIONS, app
-from fastapi.testclient import TestClient
 
 FORBIDDEN_TRUE = ("go", "live_allowed", "armed", "live", "auto_run",
                   "executable", "paper_go")

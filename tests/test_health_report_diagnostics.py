@@ -1,9 +1,7 @@
-# -*- coding: utf-8 -*-
 """Meta + Gemini ::DEV79/#29 — bildirim hatası artık NEDENİYLE kayıtlı."""
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from ui import autonomous_ops as ao
 from ui import health_report as hr

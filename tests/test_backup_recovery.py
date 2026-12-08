@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import json
-
 from ui import backup_recovery as br
 
 
@@ -29,7 +27,7 @@ def test_restore_accepts_single_backup_dir(tmp_path):
     src.mkdir()
     (src / "decision_ledger.jsonl").write_text('{"decision":"grid"}\n', encoding="utf-8")
     root = tmp_path / "backups"
-    b = br.create_backup(user_dir=src, root=root)
+    br.create_backup(user_dir=src, root=root)
     single = br.verify_backup(root)["path"]
     v = br.verify_backup(single)
     assert v["ok"] is True and v["valid"] is True

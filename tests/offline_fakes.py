@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import hashlib
 import importlib
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 def _symbol_noise(symbol: str, n: int) -> np.ndarray:
@@ -68,6 +71,16 @@ def clean_read(path: str, params: Any = None, **kwargs: Any):
     return True, {"code": 0, "data": {}}
 
 
+def _offline_takvim(setattr):
+    """P0-11 — ekonomik takvim ağa çıkmasın: boş + OKUNMUŞ kabul edilir."""
+    try:
+        from ui import economic_calendar as ec
+
+        setattr(ec, "today_events_checked", lambda: ([], None))
+    except Exception:
+        pass
+
+
 def apply_offline_patches(setattr_fn: Callable[[Any, str, Any], None]) -> None:
     """Tüm ağ bağımlılıklarını taklitlerle değiştirir.
 
@@ -83,6 +96,9 @@ def apply_offline_patches(setattr_fn: Callable[[Any, str, Any], None]) -> None:
             return
         if hasattr(mod, attr):
             setattr_fn(mod, attr, value)
+
+    # P0-11 — ekonomik takvim ağa çıkmasın (boş + "okundu" kabul edilir).
+    _offline_takvim(setattr_fn)
 
     patch("ui.quant_lab", "fetch", fake_fetch)
 

@@ -7,9 +7,9 @@ from __future__ import annotations
 import math
 
 import pandas as pd
-import pytest
 
-from ui import portfolio as pf, portfolio_feed as feed
+from ui import portfolio as pf
+from ui import portfolio_feed as feed
 
 
 def _frame():
@@ -51,6 +51,7 @@ def test_refresh_all_and_fail_closed(tmp_path, monkeypatch):
 
 def test_refresh_endpoint(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
+
     import ui.portfolio_feed as pfmod
     from backend.app.main import app
 

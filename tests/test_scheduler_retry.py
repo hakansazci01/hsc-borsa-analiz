@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV87 — zamanlayıcı işi YAPMADAN 'tamamlandı' demesin."""
 from __future__ import annotations
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV222 — keepalive arayüzü de izler; launcher+worker çifti korunur."""
 from __future__ import annotations
 

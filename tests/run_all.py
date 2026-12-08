@@ -12,11 +12,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from tests import (  # noqa: E402
-    test_bot_features, test_contracts, test_golden, test_invariants, test_live_guard,
-)
-from tests import offline_fakes  # noqa: E402
+import contextlib
 
+from tests import (
+    offline_fakes,
+    test_bot_features,
+    test_contracts,
+    test_golden,
+    test_invariants,
+    test_live_guard,
+)
 
 MODULES = (test_contracts, test_golden, test_invariants, test_bot_features, test_live_guard)
 USERS = ROOT / "users"
@@ -75,10 +80,8 @@ def _isolate_live_state(patch: _Monkeypatch, sandbox: Path) -> None:
     for name in READ_THROUGH_FILES:
         src, dst = USERS / name, sandbox / name
         if src.exists() and not dst.exists():
-            try:
+            with contextlib.suppress(OSError):
                 shutil.copy2(src, dst)
-            except OSError:
-                pass
 
     # auth tabanlı kullanıcı dosyaları
     auth = importlib.import_module("ui.auth")

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from ui import cost_deviation_guard as cdg, grid_state_machine as gsm
+from ui import cost_deviation_guard as cdg
+from ui import grid_state_machine as gsm
 
 
 def test_within_tolerance_is_run():

@@ -30,6 +30,7 @@ def test_setup_code_snapshot_and_endpoint():
         assert sc.decode(s["code"])["value"] == f"{s['host']}:{s['port']}"
 
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

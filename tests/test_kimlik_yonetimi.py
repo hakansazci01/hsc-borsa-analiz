@@ -1,11 +1,11 @@
-# -*- coding: utf-8 -*-
 """::DEV — kimlik görünümü, güvenli şifre sıfırlama, mobil yetkiler, WAN rehberi."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from ui import auth, kimlik_yonetimi as ky, setup_code
+from ui import auth, setup_code
+from ui import kimlik_yonetimi as ky
 
 
 def test_hesaplar_sifreyi_aciga_cikarmaz(monkeypatch, tmp_path):
@@ -28,7 +28,7 @@ def test_sifre_sifirla_eski_sifreyi_gecer(monkeypatch, tmp_path):
     assert auth.login("ahmet", "yeni-sifre-67890") == "ahmet"
     try:
         auth.login("ahmet", "eski-sifre-12345")
-        assert False, "eski şifre hâlâ geçerli"
+        raise AssertionError("eski şifre hâlâ geçerli")
     except ValueError:
         pass
     assert ky.sifre_sifirla("ahmet", "kisa")["ok"] is False

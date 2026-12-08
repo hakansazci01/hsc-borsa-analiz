@@ -30,6 +30,7 @@ def test_audit_and_ranking(tmp_path, monkeypatch):
 
 def test_health_panel_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

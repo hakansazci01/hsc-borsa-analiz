@@ -61,8 +61,8 @@ def test_ping_fail_closed(monkeypatch):
 
 def test_compose_and_lockfile():
     compose = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
-    assert set(compose["services"]) == {"api", "timescaledb", "redis", "worker"}
+    assert set(compose["services"]) == {"api", "streamlit", "timescaledb", "redis", "worker"}
     lines = [x.strip() for x in (ROOT / "requirements.lock.txt").read_text(
-        encoding="utf-8").splitlines() if x.strip() and not x.startswith("#")]
+        encoding="utf-8").splitlines() if x.strip() and not x.strip().startswith("#")]
     assert len(lines) > 50
     assert all("==" in x and ">=" not in x for x in lines)

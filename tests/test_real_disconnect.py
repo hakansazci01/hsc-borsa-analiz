@@ -79,7 +79,7 @@ def test_real_disconnect_and_catch_up():
             for _ in range(16):
                 try:
                     msg = json.loads(await asyncio.wait_for(m2.recv(), 0.5))
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     break  # catch-up kuyruğu bitti
                 if msg.get("type") == "broadcast":
                     got.append(msg["seq"])

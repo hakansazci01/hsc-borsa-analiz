@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — Piyasa koruması kapıları: sermaye erimesini önleyen testler."""
 from __future__ import annotations
 

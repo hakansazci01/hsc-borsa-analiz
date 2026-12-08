@@ -68,9 +68,7 @@ def test_p1_no_global_binance_market_url() -> None:
         for i, line in enumerate((ROOT / rel).read_text(encoding="utf-8").splitlines(), 1):
             # api.binance.me Binance TR'nin RESMİTR piyasa (depth) endpointidir;
             # yalnızca DEPTH_BASE sabitinde bulunmasına izin verilir.
-            if "api.binance.com" in line:
-                hits.append(f"{rel}:{i}")
-            elif ("api.binance.me" in line
+            if "api.binance.com" in line or ("api.binance.me" in line
                   and not line.strip().startswith("DEPTH_BASE")
                   and not line.strip().startswith("#")):
                 hits.append(f"{rel}:{i}")
@@ -88,7 +86,8 @@ def test_p1_all_data_modules_use_single_base(monkeypatch, isolated_config) -> No
     """quant_lab/micro_engine/order_flow aynı KLINES_BASE'i kullansın."""
     import importlib
 
-    from ui import binance_tr_bot as b, micro_engine as me
+    from ui import binance_tr_bot as b
+    from ui import micro_engine as me
 
     # conftest.in offline_fakes bu iki fonksiyonu taklit eder; gerçek gövdeyi
     # doğrulamak için modülleri yeniden yükleriz (monkeypatch teardown geri alır).
@@ -126,7 +125,7 @@ def test_p1_all_data_modules_use_single_base(monkeypatch, isolated_config) -> No
     assert depth["ok"] is True
 
     # depth hariç tüm veri tek kaynaktan; depth Binance TR api.binance.me üzerinden.
-    assert seen and all(u.startswith(b.KLINES_BASE) or u.startswith(b.DEPTH_BASE)
+    assert seen and all(u.startswith((b.KLINES_BASE, b.DEPTH_BASE))
                         for u in seen), seen
 
 
@@ -172,7 +171,8 @@ def test_p1_data_freshness_uses_config_limit(monkeypatch, isolated_config) -> No
 # ------------------------------------------------ 3) 429 -> HALT, RETRY YOK
 def test_p1_429_halts_and_never_retries(monkeypatch, isolated_config) -> None:
     """429 gelince kill_switch.halt('reject_burst') çağrılır, retry YOK."""
-    from ui import binance_tr_bot as b, kill_switch
+    from ui import binance_tr_bot as b
+    from ui import kill_switch
 
     calls: list[Any] = []
 

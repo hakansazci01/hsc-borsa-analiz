@@ -2,20 +2,18 @@
 
 from __future__ import annotations
 
+import contextlib
 from unittest.mock import patch
 
 from ui import auth, paper, price_alerts
 from ui.core import default_settings
 
-
 USER = "bot_feature_test"
 
 
 def _clean() -> None:
-    try:
+    with contextlib.suppress(Exception):
         auth.delete_account(USER)
-    except Exception:
-        pass
 
 
 def test_price_alert_lifecycle() -> None:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — gece boyunca TRY'siz kalmayı önleyen kontrollü fonlama."""
 from __future__ import annotations
 
@@ -45,7 +44,9 @@ def test_dusuk_try_ve_bnb_donusumu(monkeypatch, tmp_path):
     assert r["ok"] is True
     d = of._durum()
     assert d["adet"] == 1 and d["sonuc"] is True
-    assert arm["max_total_try"] == 500.0 and arm["max_orders"] == 5
+    # F1: ensure_quota artık KENDİLİĞİNDEN arm_auto ÇAĞIRMAZ.
+    # Bu test, fonlama (BNB→TRY) çalıştığını doğrular; kota yenileme ayrı akış.
+    assert arm == {}  # ensure() convert çağırır, arm_auto YOK
 
 
 def test_gunluk_limit_YOK_ve_kucuk_bnb_step_kontrolu(monkeypatch, tmp_path):

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV85 — şerit ve kurulum paneli YALNIZCA ana sayfada görünür.
 
 Ana betik (streamlit_app.py) Streamlit'te HER sayfadan önce çalışır; bu yüzden

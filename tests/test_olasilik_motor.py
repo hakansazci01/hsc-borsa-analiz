@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV223 — canlı kağıt olasılık motoru; gerçek emir YOK."""
 from __future__ import annotations
 
@@ -9,7 +8,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from ui import olasilik_motor as m, order_gate
+from ui import olasilik_motor as m
+from ui import order_gate
 
 _GERCEK_ILERI_SERILERI = m._ileri_paper_serileri
 
@@ -27,9 +27,10 @@ def _isolate(monkeypatch, tmp_path):
     monkeypatch.setattr(m, "LOCK", tmp_path / "lock")
     monkeypatch.setattr(m, "LOG", tmp_path / "log.txt")
     # Canlı otonom onay dosyaları teste sızmasın — paper testi saf kalsın.
-    from ui import kullanici_emir as ke, akilli_yaptirim as ay
+    from ui import akilli_yaptirim as ay
+    from ui import kullanici_emir as ke
 
-    monkeypatch.setattr(ke, "auto_aktif_kullanicilar", lambda: [])
+    monkeypatch.setattr(ke, "auto_aktif_kullanicilar", list)
     monkeypatch.setattr(ay, "filtered_symbols", lambda syms: list(syms))
 
 
@@ -140,8 +141,10 @@ def test_gercek_emir_yolu_risk_boyutu_uretir(monkeypatch, tmp_path):
     monkeypatch.setattr(order_gate, "status",
                         lambda: {"paper_only": True, "live_allowed": False,
                                  "verdict": "NO-GO"})
-    from ui import statistiksel_edge as se, kullanici_emir as ke
-    from ui import akilli_giris as ay, tr_scalper as _ts
+    from ui import akilli_giris as ay
+    from ui import kullanici_emir as ke
+    from ui import statistiksel_edge as se
+    from ui import tr_scalper as _ts
 
     monkeypatch.setattr(se, "analiz", lambda s: {
         "izin": True, "tur": "dip_donusu", "neden": "test", "atr_pct": 1.0})
@@ -159,9 +162,19 @@ def test_gercek_emir_yolu_risk_boyutu_uretir(monkeypatch, tmp_path):
     monkeypatch.setattr(ke, "auto_status", lambda u: {
         "aktif": True, "kalan_emir": 10, "kalan_try": 1000.0,
         "config": {"max_total_try": 1000.0, "max_orders": 10}})
+    # F1: otonom gerçek emir yolu yalnızca maliyet sonrası edge GO iken açıktır;
+    # bu testin odağı risk boyutu üretimi — edge kapısını GO tutuyoruz.
+    from ui import net_edge as _ne
+    monkeypatch.setattr(_ne, "karar", lambda: (
+        True, "test edge GO", {"n": 10, "mean_pct": 0.5, "ci_low_pct": 0.1}))
     monkeypatch.setattr(m, "_fetch", _series)
     probs = {s: np.full(150, 0.8) for s in _series()}
     monkeypatch.setattr(m.op, "probabilities", lambda *a, **k: probs)
+    # ::DEV — KÂR PLANLAMASI: komisyon karşılanıyorsa alım uygun.
+    from ui import kar_planlamasi as kp
+    monkeypatch.setattr(kp, "kar_planlamasi", lambda sym, bal: {
+        "ok": True, "neden": "kar_imali", "alim": True, "satlim": False,
+        "boyut_try": 500.0})
     calls = []
     monkeypatch.setattr(ke, "place_auto",
                         lambda u, **kw: calls.append(kw) or {"ok": True})
@@ -169,7 +182,7 @@ def test_gercek_emir_yolu_risk_boyutu_uretir(monkeypatch, tmp_path):
     m.save_config(True, "Yükselişte tut", "Atak")
     r = m.tick()
     assert len(calls) == 1                       # turda tek gerçek emir
-    assert 0 < calls[0]["qty"] and calls[0]["side"] == "BUY"
+    assert calls[0]["qty"] > 0 and calls[0]["side"] == "BUY"
     assert calls[0]["symbol"].endswith("_TRY")
     assert r["ran"] is True
 
@@ -184,8 +197,10 @@ def test_acik_pozisyonlu_coin_tekrar_alinmaz(monkeypatch, tmp_path):
     monkeypatch.setattr(order_gate, "status",
                         lambda: {"paper_only": True, "live_allowed": False,
                                  "verdict": "NO-GO"})
-    from ui import statistiksel_edge as se, kullanici_emir as ke
-    from ui import akilli_giris as ay, tr_scalper as _ts
+    from ui import akilli_giris as ay
+    from ui import kullanici_emir as ke
+    from ui import statistiksel_edge as se
+    from ui import tr_scalper as _ts
 
     monkeypatch.setattr(se, "analiz", lambda s: {
         "izin": True, "tur": "dip_donusu", "neden": "test", "atr_pct": 1.0})
@@ -212,6 +227,15 @@ def test_acik_pozisyonlu_coin_tekrar_alinmaz(monkeypatch, tmp_path):
     monkeypatch.setattr(ke, "real_positions",
                         lambda u=None: {"BTC_TRY": {"user": "test", "qty": 1.0,
                                                     "entry": 99.0}})
+    # F1: edge GO — bu test dağılım kuralını ölçer, edge kapısı açık kalmalı.
+    from ui import net_edge as _ne2
+    monkeypatch.setattr(_ne2, "karar", lambda: (
+        True, "test edge GO", {"n": 10, "mean_pct": 0.5, "ci_low_pct": 0.1}))
+    # ::DEV — KÂR PLANLAMASI: komisyon karşılanıyorsa alım uygun.
+    from ui import kar_planlamasi as kp
+    monkeypatch.setattr(kp, "kar_planlamasi", lambda sym, bal: {
+        "ok": True, "neden": "kar_imali", "alim": True, "satlim": False,
+        "boyut_try": 500.0})
     monkeypatch.setattr(m, "_fetch", _series)
     probs = {s: np.full(150, 0.8) for s in _series()}
     monkeypatch.setattr(m.op, "probabilities", lambda *a, **k: probs)
@@ -231,7 +255,8 @@ def test_kapali_islem_kanit_defterine_kopru(monkeypatch, tmp_path):
     m.save_config(True, "Parçalı rotasyon", "Atak")
     monkeypatch.setattr(m.op, "probabilities",
                         lambda *a, **k: {s: np.full(150, 0.8) for s in _series()})
-    from ui import paper_forward as pf, statistiksel_edge as se
+    from ui import paper_forward as pf
+    from ui import statistiksel_edge as se
 
     kanit = tmp_path / "kanit.jsonl"
     monkeypatch.setattr(pf, "LEDGER_PATH", kanit)
@@ -293,7 +318,8 @@ def test_ileri_paper_serileri_kucuk_coinleri_ekler(monkeypatch):
     Gerçek emir YOK: yalnızca seri eklenir; alım yolu yine tarama iznine
     bağlıdır. Ağ çağrısı testte taklit edilir.
     """
-    from ui import firsat_avcilari as fa, public_klines as pk
+    from ui import firsat_avcilari as fa
+    from ui import public_klines as pk
 
     monkeypatch.setattr(fa, "_yukle", lambda: {
         "detaylar": [{"sembol": "VANA_TRY"}, {"sembol": "SKY_TRY"}]})
@@ -315,7 +341,9 @@ def test_ayni_turda_al_sat_churn_yok(monkeypatch):
 
 
 def test_real_fiyat_canli_tr_fiyatini_kullanir(monkeypatch):
-    from ui import tr_book, tr_scalper as ts, sembol_katalogu as kat
+    from ui import sembol_katalogu as kat
+    from ui import tr_book
+    from ui import tr_scalper as ts
 
     # ::DEV — Sıra: gerçek TR emir defteri → tr_scalper → katalog → fallback.
     monkeypatch.setattr(tr_book, "mid", lambda s, **k: 3571.0)

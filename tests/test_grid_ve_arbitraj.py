@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV237/238 — grid ve arbitraj kağıt modülleri; emir YOK."""
 from __future__ import annotations
 

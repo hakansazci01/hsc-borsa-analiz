@@ -68,6 +68,7 @@ def test_evidence_template_and_validation():
 
 def test_experiment_plan_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

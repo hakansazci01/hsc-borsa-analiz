@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV84 — F5/yenilemede oturum korunur, kullanıcı sayfasında kalır."""
 from __future__ import annotations
 

@@ -51,6 +51,7 @@ async def test_retry_gives_up_and_koptu():
 
 def test_resilient_health_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

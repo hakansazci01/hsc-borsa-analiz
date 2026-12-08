@@ -21,8 +21,6 @@ import json
 import urllib.error
 from typing import Any
 
-import pytest
-
 CONFIRM = "CANLI-EMIR-ONAYLIYORUM"
 FILTERS = {"minQty": 0.001, "step": 0.001, "tick": 0.01, "minNotional": 5.0}
 
@@ -40,8 +38,10 @@ def _armed_gateway(monkeypatch, tmp_path) -> list[tuple[tuple[Any, ...], dict[st
 
     Dönen liste, `_request` çağrılarını kaydeder; boş kalması "emir yok" kanıtıdır.
     """
-    from ui import binance_tr_bot as b, kill_switch as ks
-    from ui import order_gateway as og, order_integrity as oi
+    from ui import binance_tr_bot as b
+    from ui import kill_switch as ks
+    from ui import order_gateway as og
+    from ui import order_integrity as oi
 
     monkeypatch.setattr(og, "limits", lambda: {
         "live": True, "armed": True,
@@ -92,7 +92,9 @@ def _base_order(**overrides) -> dict[str, Any]:
 # ------------------------------------------------------------------ DRILL 1
 def test_drill_1_kill_switch_gateway_red_watchdog_idle(monkeypatch, tmp_path) -> None:
     """engage → gateway RED, check #3 RED, watchdog hiçbir modülü başlatmaz."""
-    from ui import autonomous_ops as ops, check_gate, kill_switch as ks
+    from ui import autonomous_ops as ops
+    from ui import check_gate
+    from ui import kill_switch as ks
     from ui import order_gateway as og
 
     calls = _armed_gateway(monkeypatch, tmp_path)
@@ -125,7 +127,8 @@ def test_drill_1_kill_switch_gateway_red_watchdog_idle(monkeypatch, tmp_path) ->
 # ------------------------------------------------------------------ DRILL 2
 def test_drill_2_data_outage_blocks_entry(monkeypatch, tmp_path) -> None:
     """data_freshness False → alım engelli (stale_data) + data_outage HALT."""
-    from ui import binance_tr_bot as b, kill_switch as ks
+    from ui import binance_tr_bot as b
+    from ui import kill_switch as ks
     from ui import order_gateway as og
 
     calls = _armed_gateway(monkeypatch, tmp_path)
@@ -150,7 +153,8 @@ def test_drill_3_http_429_5xx_halt_no_retry(monkeypatch, tmp_path) -> None:
     """429 → HALT(reject_burst) + retry YOK; 5xx → BELİRSİZ, retry YOK."""
     import urllib.request
 
-    from ui import binance_tr_bot as b, kill_switch as ks
+    from ui import binance_tr_bot as b
+    from ui import kill_switch as ks
     from ui import order_gate
 
     values = {"data_max_age_sec": 10.0, "halt_on_429": True}
@@ -194,8 +198,10 @@ def test_drill_3_http_429_5xx_halt_no_retry(monkeypatch, tmp_path) -> None:
 # ------------------------------------------------------------------ DRILL 4
 def test_drill_4_timeout_unknown_no_new_order_reconciliation(monkeypatch, tmp_path) -> None:
     """UNKNOWN sonrası yeni emir yok; aynı intent + reconciliation şart."""
-    from ui import binance_tr_bot as b, kill_switch as ks
-    from ui import order_gateway as og, order_integrity as oi
+    from ui import binance_tr_bot as b
+    from ui import kill_switch as ks
+    from ui import order_gateway as og
+    from ui import order_integrity as oi
 
     _armed_gateway(monkeypatch, tmp_path)
     sent: list[Any] = []
@@ -231,8 +237,9 @@ def test_drill_4_timeout_unknown_no_new_order_reconciliation(monkeypatch, tmp_pa
 # ------------------------------------------------------------------ DRILL 5
 def test_drill_5_restart_requires_open_order_and_state_verification(monkeypatch, tmp_path) -> None:
     """Yeniden başlatma: state doğrulanmadan emir yok, aynı intent korunur."""
-    from ui import binance_tr_bot as b, kill_switch as ks
-    from ui import order_gateway as og, order_integrity as oi
+    from ui import kill_switch as ks
+    from ui import order_gateway as og
+    from ui import order_integrity as oi
 
     calls = _armed_gateway(monkeypatch, tmp_path)
 

@@ -52,7 +52,8 @@ def test_audit_never_go():
 
 
 def test_real_btc_try_labels():
-    from ui import tr_candles, meta_labeling_audit as ml
+    from ui import meta_labeling_audit as ml
+    from ui import tr_candles
     f = tr_candles.fetch("BTC_TRY", "4h", 200)
     if f is None or f.empty:
         return

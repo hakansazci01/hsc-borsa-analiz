@@ -13,7 +13,9 @@ from typing import Any
 import pytest
 import yaml
 
-from ui import compliance, quick_profit as q, strategy_mode as sm
+from ui import compliance
+from ui import quick_profit as q
+from ui import strategy_mode as sm
 
 ROOT = Path(__file__).resolve().parent.parent
 REAL_CONFIG = ROOT / "config.yaml"
@@ -232,8 +234,16 @@ def test_martingale_disabled_blocks_dca_ladder(real_cfg: Path) -> None:
 
 def test_cycle_blocks_losing_grid_add_without_order(real_cfg: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Canlı turda zarardaki grid katmanı eklenmeden önce durur, emir çıkmaz."""
-    from ui import engine, hard_stop, market_regime, micro_engine, risk_reward
-    from ui import safety_guards, strategy_mode as sm, tr_scalper as t
+    from ui import (
+        engine,
+        hard_stop,
+        market_regime,
+        micro_engine,
+        risk_reward,
+        safety_guards,
+    )
+    from ui import strategy_mode as sm
+    from ui import tr_scalper as t
 
     now = __import__("time").time()
     pos = {"symbol": "BTC_TRY", "qty": 1.0, "entry": 100.0, "avg_entry": 100.0,
@@ -250,7 +260,7 @@ def test_cycle_blocks_losing_grid_add_without_order(real_cfg: Path, monkeypatch:
 
     monkeypatch.setattr(t, "_order", _no_order)
     monkeypatch.setattr(t, "sell", _no_order)
-    monkeypatch.setattr(q, "_scan_new", lambda: [])
+    monkeypatch.setattr(q, "_scan_new", list)
     monkeypatch.setattr(q, "indicators", lambda s: {
         "price": 98.0, "rsi": 35.0, "atr_pct": 1.0, "low1h": 98.0, "lower": 90.0})
     monkeypatch.setattr(q, "sell_decision", lambda *a, **k: ("HOLD", 0.0, "", 0.0))

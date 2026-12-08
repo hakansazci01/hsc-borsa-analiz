@@ -119,7 +119,9 @@ def test_daily_loss_breach_calls_kill_switch_halt(monkeypatch) -> None:
 # ---------------------------------------------------------------- 5) GEÇMİŞ KIRPILMASI
 def test_full_history_used_no_50_truncation(monkeypatch) -> None:
     """60 eski işlem + yeni satış = 61 kayıt; risk hepsini görür."""
-    from ui import autonomous_ops, risk_brakes as rb, tr_scalper as t
+    from ui import autonomous_ops
+    from ui import risk_brakes as rb
+    from ui import tr_scalper as t
 
     old = [{"net_pnl": 1.0, "exit_time": "2026-01-01 00:00:00"} for _ in range(60)]
     state = {
@@ -149,7 +151,8 @@ def test_full_history_used_no_50_truncation(monkeypatch) -> None:
 
 def test_portfoy_yeni_coin_fiyat_fallback(monkeypatch):
     # ::DEV — ticker boş dönen yeni coinler portföyü eksik göstermesin.
-    from ui import risk_brakes as _rb, sembol_katalogu as _sk
+    from ui import risk_brakes as _rb
+    from ui import sembol_katalogu as _sk
 
     monkeypatch.setattr(_rb.tr_scalper, "available_try", lambda: 100.0)
     monkeypatch.setattr(_rb.tr_scalper, "_request", lambda *a, **k: (
@@ -167,7 +170,9 @@ def test_satis_giris_fiyati_gercek_pozisyondan_alinir(monkeypatch, tmp_path):
     # ::DEV — state boşken giriş=çıkış sanılır, K/Z yalnızca komisyon yazılırdı.
     import json as _json
 
-    from ui import autonomous_ops as _ao, kullanici_emir as _ke, tr_scalper as _t
+    from ui import autonomous_ops as _ao
+    from ui import kullanici_emir as _ke
+    from ui import tr_scalper as _t
 
     state = {"history": []}
     saved: dict = {}
@@ -191,7 +196,8 @@ def test_satis_giris_fiyati_gercek_pozisyondan_alinir(monkeypatch, tmp_path):
 # ---------------------------------------------------------------- 6) ÇÖKÜŞ FAIL-CLOSED
 def test_crash_detected_with_no_data_is_blocked(monkeypatch) -> None:
     """Mum verisi yoksa 'çöküş yok' DENMEZ; alım engellenir."""
-    from ui import risk_brakes as rb, tr_scalper as t
+    from ui import risk_brakes as rb
+    from ui import tr_scalper as t
 
     monkeypatch.setattr(t, "klines", lambda *a, **k: None)
     verdict = rb.crash_detected("BTC_TRY")
@@ -204,7 +210,8 @@ def test_crash_detected_with_no_data_is_blocked(monkeypatch) -> None:
 
 def test_crash_detected_with_stale_data_is_blocked(monkeypatch) -> None:
     """Veri trading.data_max_age_sec'ten eskiyse alım engellenir."""
-    from ui import risk_brakes as rb, tr_scalper as t
+    from ui import risk_brakes as rb
+    from ui import tr_scalper as t
 
     frame = pd.DataFrame({"Close": [100.0, 100.0, 100.0]})
     frame.attrs["fetched_at"] = time.time() - (rb.DATA_MAX_AGE_SEC + 50)
@@ -218,7 +225,8 @@ def test_crash_detected_with_stale_data_is_blocked(monkeypatch) -> None:
 
 def test_crash_detected_with_fresh_flat_data_is_not_blocked(monkeypatch) -> None:
     """Taze ve düşüşsüz veri gerçekten 'çöküş yok' dönebilir."""
-    from ui import risk_brakes as rb, tr_scalper as t
+    from ui import risk_brakes as rb
+    from ui import tr_scalper as t
 
     frame = pd.DataFrame({"Close": [100.0, 100.0, 100.0]})
     frame.attrs["fetched_at"] = time.time()
@@ -278,7 +286,8 @@ def test_klines_uses_binance_tr_bot_constant(monkeypatch) -> None:
     """klines artık tek TR kaynağı ui/tr_candles (borsapy/BTCTurk) üzerinden okur."""
     import pandas as pd
 
-    from ui import tr_candles, tr_scalper as t
+    from ui import tr_candles
+    from ui import tr_scalper as t
 
     seen: list[tuple[str, str, int]] = []
 

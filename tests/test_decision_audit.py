@@ -31,7 +31,7 @@ def test_audit_is_no_go(tmp_path, monkeypatch):
 
 def test_decisions_endpoint(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
-    import backend.app.core.decision_audit as bda
+
     from backend.app.main import app
 
     ledger = tmp_path / "decisions.jsonl"

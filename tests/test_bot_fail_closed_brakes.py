@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV87 — bot frenleri istisnada FAIL-CLOSED (asla emir geçmez)."""
 from __future__ import annotations
 
@@ -29,7 +28,7 @@ def test_kill_switch_fail_closed(monkeypatch):
     import ui.risk_brakes as rb
 
     monkeypatch.setattr(t, "stop_requested", lambda: False)
-    monkeypatch.setattr(t, "config_gate", lambda: [])
+    monkeypatch.setattr(t, "config_gate", list)
     monkeypatch.setattr(t, "_load", lambda: {"history": []})
     monkeypatch.setattr(rb, "update_from_history", lambda h: None)
 

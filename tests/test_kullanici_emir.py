@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """::DEV233 — kullanıcı onaylı tek emir; varsayılan kapı kapalı kalır."""
 from __future__ import annotations
 
 import pytest
 
-from ui import kullanici_emir as ke, order_gate
+from ui import kullanici_emir as ke
+from ui import order_gate
 
 ACKS = {"net": True, "stats": True, "risk": True, "self": True}
 
@@ -117,6 +117,8 @@ def test_autonomous_consent_caps_and_expiry(monkeypatch, tmp_path):
     monkeypatch.setattr(order_gate, "status", lambda: {
         "paper_only": True, "live_allowed": False})
     monkeypatch.setattr(order_gate, "trip_reason", lambda: "")
+    # P0-12: kota artık canlı yetki olmadan açılamaz — insan kilidi taklit edilir.
+    monkeypatch.setattr(order_gate, "insan_kilidi", lambda: True)
     assert ke.arm_auto("u", max_total_try=100, max_orders=2,
                        sure_saat=24, ack=False)["ok"] is False
     r = ke.arm_auto("u", max_total_try=100000, max_orders=99,
@@ -138,6 +140,10 @@ def test_auto_place_requires_caps_and_whitelist(monkeypatch, tmp_path):
     monkeypatch.setattr(order_gate, "status", lambda: {
         "paper_only": True, "live_allowed": False})
     monkeypatch.setattr(order_gate, "trip_reason", lambda: "")
+    # F1: otonom emir yalnızca maliyet sonrası edge kanıtı GO iken geçer.
+    monkeypatch.setattr(order_gate, "edge_status", lambda: {
+        "go": True, "reasons": []})
+    monkeypatch.setattr(order_gate, "insan_kilidi", lambda: True)
     calls = []
     monkeypatch.setattr(ke, "place", lambda user, **kw: (
         calls.append(kw) or {"ok": True, "reason": "test",

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV116 — EXE, dağıtılan güncel kaynağı gerçekten içeriyor mu?"""
 from __future__ import annotations
 

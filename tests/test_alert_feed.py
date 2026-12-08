@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV106 — çok sembollü, zaman bütçeli, tek seferlik alarm kanıtları."""
 from __future__ import annotations
 

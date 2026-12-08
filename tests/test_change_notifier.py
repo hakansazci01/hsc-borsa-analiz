@@ -33,6 +33,7 @@ def test_detect_change_and_no_go(tmp_path, monkeypatch):
 
 def test_changes_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

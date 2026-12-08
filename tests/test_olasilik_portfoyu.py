@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV221 — kullanıcıya açık olasılık özelliği; güvenlik kilidi korunur."""
 from __future__ import annotations
 

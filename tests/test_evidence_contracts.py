@@ -6,9 +6,12 @@ düşürürse sayfanın tamamı 'Kanıt paneli yüklenemedi' ile çöker.
 
 from __future__ import annotations
 
-from ui import (decision_ledger as dl, post_merge_scale as pms, scalability as sca,
-                post_merge_errors as pme, post_merge_tco as pmtc,
-                post_merge_value as pmv)
+from ui import decision_ledger as dl
+from ui import post_merge_errors as pme
+from ui import post_merge_scale as pms
+from ui import post_merge_tco as pmtc
+from ui import post_merge_value as pmv
+from ui import scalability as sca
 
 
 def test_decision_ledger_exposes_coverage_fields(tmp_path, monkeypatch):

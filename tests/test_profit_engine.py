@@ -17,9 +17,9 @@ import pandas as pd
 import pytest
 
 from borsa_bot import backtest as bt
-from ui import binance_tr_bot, grid_research as gr
-from ui import order_gate, profit_engine as pe, trial_ledger
-from ui import weekly_audit
+from ui import binance_tr_bot, order_gate, trial_ledger, weekly_audit
+from ui import grid_research as gr
+from ui import profit_engine as pe
 
 ROOT = Path(__file__).resolve().parent.parent
 

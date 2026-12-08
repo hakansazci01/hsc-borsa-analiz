@@ -1,8 +1,6 @@
-# -*- coding: utf-8 -*-
 """::DEV — istatistiksel kâr olasılığı: dip dönüşü / momentum, look-ahead yok."""
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 from ui import statistiksel_edge as se

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — maker emir fiyatlaması ve TTL iptali (komisyon yarıya iner)."""
 from __future__ import annotations
 
@@ -6,7 +5,8 @@ import json
 import time
 from pathlib import Path
 
-from ui import maker_emir as mk, tr_scalper as ts
+from ui import maker_emir as mk
+from ui import tr_scalper as ts
 
 
 def test_maker_fiyat_al_ve_sat(monkeypatch, tmp_path):
@@ -46,8 +46,13 @@ def test_maker_deftere_yatis_beklenenemir_kaydi(monkeypatch, tmp_path):
     kaydedilir, pozisyon ANAĞIR açılmaz, kota düşülmez; dolum
     confirm_fill ile işlenir."""
     from ui import kullanici_emir as ke
+    from ui import order_gate as og
 
     monkeypatch.setattr(ke, "REAL_POS_FILE", tmp_path / "pos.json")
+    # P0-12: kota canlı yetki olmadan arm edilmez — insan kilidi taklit edilir.
+    monkeypatch.setattr(og, "insan_kilidi", lambda: True)
+    # F1: otonom emir yalnızca maliyet sonrası edge kanıtı GO iken geçer.
+    monkeypatch.setattr(og, "edge_status", lambda: {"go": True, "reasons": []})
     monkeypatch.setattr(ke, "_write", lambda r: r)
     yol = tmp_path / "onay.json"
     monkeypatch.setattr(ke, "_auto_yolu", lambda u: yol)
@@ -75,6 +80,7 @@ def test_dolum_sonrasi_pozisyon_ve_kota(monkeypatch, tmp_path):
     from ui import kullanici_emir as ke
 
     monkeypatch.setattr(ke, "REAL_POS_FILE", tmp_path / "pos.json")
+    monkeypatch.setattr(ke.order_gate, "insan_kilidi", lambda: True)
     yol = tmp_path / "onay.json"
     monkeypatch.setattr(ke, "_auto_yolu", lambda u: yol)
     ke.arm_auto("u", max_total_try=1000, max_orders=10, sure_saat=168,

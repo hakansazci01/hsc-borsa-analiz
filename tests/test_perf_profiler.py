@@ -16,6 +16,7 @@ def test_cache_probe_and_report(monkeypatch):
     # AĞ YOK: tr_candles.fetch gerçek borsapy çağrısını taklit et; TTL cache
     # mekanizması bu taklit üzerinden deterministik ölçülsün.
     import borsapy
+
     from tests import offline_fakes as fakes
 
     class _FakeCrypto:

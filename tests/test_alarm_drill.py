@@ -21,6 +21,6 @@ def test_lockfile_pinned():
     lock = Path(__file__).resolve().parent.parent / "requirements.lock.txt"
     assert lock.exists()
     lines = [x.strip() for x in lock.read_text(encoding="utf-8").splitlines()
-             if x.strip() and not x.startswith("#")]
+             if x.strip() and not x.strip().startswith("#")]
     assert len(lines) > 50
     assert all("==" in x and ">=" not in x for x in lines)

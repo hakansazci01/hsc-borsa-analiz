@@ -1,11 +1,8 @@
-# -*- coding: utf-8 -*-
 """::DEV — MD şartnamesi: kapalı mum, rejim filtresi, risk bazlı boyut."""
 from __future__ import annotations
 
 import time
 from pathlib import Path
-
-import pytest
 
 from ui import akilli_giris as ag
 

@@ -30,6 +30,7 @@ def test_text_report_includes_modules():
 
 def test_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

@@ -14,6 +14,7 @@ def test_digest_contract():
 
 def test_digest_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

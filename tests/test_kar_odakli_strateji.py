@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — kâr odaklı taktik: geniş evren, maliyet, kâr kilidi, rotasyon."""
 from __future__ import annotations
 

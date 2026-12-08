@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """::DEV220 — olasılıkla gir / yükselişte tut / düşüşte sat; emir YOK."""
 from __future__ import annotations
 
 import random
 
-from ui import order_gate, yukselis_takibi as yt
+from ui import order_gate
+from ui import yukselis_takibi as yt
 
 
 def _momentum(n: int, base: float, phi: float, seed: int) -> list[float]:

@@ -7,10 +7,7 @@ HARD RULES: gerçek emir YOK, secret okunmaz, finansal bilgi loglanmaz.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -30,7 +27,8 @@ def test_p0_1_single_order_gateway_literal() -> None:
 
 def test_p0_1_gateway_rejects_when_not_armed(monkeypatch) -> None:
     """LIVE=false iken her yoldan emir denemesi RED, ağ çağrısı YOK."""
-    from ui import binance_tr_bot as b, order_gateway as og
+    from ui import binance_tr_bot as b
+    from ui import order_gateway as og
 
     def boom(*a, **k):
         raise AssertionError("AĞA EMİR GİTTİ!")
@@ -45,7 +43,9 @@ def test_p0_1_gateway_rejects_when_not_armed(monkeypatch) -> None:
 # ---------------------------------------------------------- 2) PRE-TRADE LIMIT
 def _armed(monkeypatch, tmp_path) -> None:
     """Test için iki kilit + insan onayı TAKLİT EDİLİR (yalnızca tmp state)."""
-    from ui import kill_switch as ks, order_gateway as og, order_integrity as oi
+    from ui import kill_switch as ks
+    from ui import order_gateway as og
+    from ui import order_integrity as oi
 
     monkeypatch.setattr(og, "limits", lambda: {
         "live": True, "armed": True,
@@ -73,24 +73,24 @@ def test_p0_2_pretrade_reason_codes(monkeypatch, tmp_path) -> None:
     from ui import order_gateway as og
 
     _armed(monkeypatch, tmp_path)
-    base = dict(symbol="BTC_TRY", side="BUY", qty=0.4,
-                price=100.0, reference_price=100.0, reference_age_sec=1,
-                session_armed=True, phrase="CANLI-EMIR-ONAYLIYORUM",
-                filters={"minQty": 0.001, "step": 0.001,
-                         "tick": 0.01, "minNotional": 5.0})
+    base = {"symbol": "BTC_TRY", "side": "BUY", "qty": 0.4,
+                "price": 100.0, "reference_price": 100.0, "reference_age_sec": 1,
+                "session_armed": True, "phrase": "CANLI-EMIR-ONAYLIYORUM",
+                "filters": {"minQty": 0.001, "step": 0.001,
+                         "tick": 0.01, "minNotional": 5.0}}
     ok, code, _ = og.guard_order(**base)
     assert (ok, code) == (True, "gateway_ok")
 
     cases = [
-        (dict(symbol="BTC_USDT"), "symbol_not_allowed"),
-        (dict(qty=1.0), "notional_limit"),
-        (dict(reference_price=None), "no_reference_price"),
-        (dict(reference_age_sec=999), "stale_data"),
-        (dict(price=120.0), "price_collar"),
-        (dict(qty=float("nan")), "invalid_number"),
-        (dict(open_positions=1), "position_limit"),
-        (dict(exposure_pct=50), "exposure_limit"),
-        (dict(phrase="YANLIS"), "no_human_approval"),
+        ({"symbol": "BTC_USDT"}, "symbol_not_allowed"),
+        ({"qty": 1.0}, "notional_limit"),
+        ({"reference_price": None}, "no_reference_price"),
+        ({"reference_age_sec": 999}, "stale_data"),
+        ({"price": 120.0}, "price_collar"),
+        ({"qty": float("nan")}, "invalid_number"),
+        ({"open_positions": 1}, "position_limit"),
+        ({"exposure_pct": 50}, "exposure_limit"),
+        ({"phrase": "YANLIS"}, "no_human_approval"),
     ]
     for override, expected in cases:
         kw = {**base, **override}
@@ -121,7 +121,9 @@ def test_p0_3_two_step_human_approval(monkeypatch, tmp_path) -> None:
 # ------------------------------------------------ 4) KILL-SWITCH + DEVRE KESİCİ
 def test_p0_4_kill_switch_and_breakers(monkeypatch, tmp_path) -> None:
     """Kill-switch 5 sn içinde etkili; devre kesiciler neden kodu üretir."""
-    from ui import autonomous_ops as ops, check_gate, kill_switch as ks
+    from ui import autonomous_ops as ops
+    from ui import check_gate
+    from ui import kill_switch as ks
 
     monkeypatch.setattr(ks, "FILE", tmp_path / "KILL_SWITCH")
     monkeypatch.setattr(ks, "HALT_FILE", tmp_path / "HALT_STATE")
@@ -156,7 +158,6 @@ def test_p0_4_kill_switch_and_breakers(monkeypatch, tmp_path) -> None:
 # -------------------------------------------------- 5) EMİR BÜTÜNLÜĞÜ
 def test_p0_5_order_integrity() -> None:
     """intent_id deterministik, durum makinesi, dolum ve mutabakat."""
-    import math
 
     from ui import order_integrity as oi
 

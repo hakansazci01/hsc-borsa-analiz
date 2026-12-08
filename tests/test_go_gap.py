@@ -18,9 +18,22 @@ def test_report_never_go():
 
 def test_evidence_link_does_not_close_gap(tmp_path, monkeypatch):
     """Meta ::DEV48 — kanıt girildi işareti eşiği DOĞRULAMAZ, GO sabit kalır."""
-    from ui import experiment_log as elog, experiment_plan as ep
+    from ui import experiment_log as elog
+    from ui import experiment_plan as ep
 
     monkeypatch.setattr(elog.auth, "USERS_DIR", tmp_path)
+    # ::DEV — edge_verdict.json'u kontrol altında tut: DSR=0.5 (eşik altı)
+    # ki "kanıt girildi ama eşik başarısız" senaryosu ölçülebilsin.
+    from ui import go_gap as gg2
+    edge_file = tmp_path / "edge_verdict.json"
+    import json as _json
+    edge_file.write_text(_json.dumps({
+        "go": False, "dsr": 0.5, "pbo": 0.02, "oos_expectancy": 0.5,
+        "trades": 50, "max_drawdown_pct": 5.0,
+        "paper_go": False, "human_audit_ok": False,
+        "failed_criteria": ["DSR düşük"],
+    }), encoding="utf-8")
+    monkeypatch.setattr(gg2, "ROOT", tmp_path)
     ev = {k: (dict(v) if isinstance(v, dict) else v)
           for k, v in ep.EVIDENCE_TEMPLATE.items()}
     ev.update({"run_id": "dsr-run", "at": "2026-11-25T23:30:00",
@@ -43,6 +56,7 @@ def test_evidence_link_does_not_close_gap(tmp_path, monkeypatch):
 
 def test_go_gap_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

@@ -6,11 +6,12 @@ from __future__ import annotations
 
 import asyncio
 
-from backend.app.core.idempotency import (MemoryIdempotencyStore,
-                                          RedisIdempotencyStore,
-                                          client_order_id)
-from backend.app.core.lock import (DistributedLock, MemoryLockBackend,
-                                   RedisLockBackend)
+from backend.app.core.idempotency import (
+    MemoryIdempotencyStore,
+    RedisIdempotencyStore,
+    client_order_id,
+)
+from backend.app.core.lock import DistributedLock, MemoryLockBackend, RedisLockBackend
 
 
 def test_client_order_id_deterministic():

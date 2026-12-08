@@ -10,10 +10,10 @@ def _fp(n=500):
 
 
 def _reg(registry, hid="P1", fp=None, **kw):
-    args = dict(hid=hid, hypothesis="ADX gate 40 korur",
-                parameter="regime_gate=40", expected_net_pct=0.3,
-                falsifier="net<=0 veya 30 islem alti ise RED",
-                fingerprint=fp or _fp())
+    args = {"hid": hid, "hypothesis": "ADX gate 40 korur",
+                "parameter": "regime_gate=40", "expected_net_pct": 0.3,
+                "falsifier": "net<=0 veya 30 islem alti ise RED",
+                "fingerprint": fp or _fp()}
     args.update(kw)
     return pr.preregister(registry, **args)
 

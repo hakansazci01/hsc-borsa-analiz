@@ -239,8 +239,7 @@ def test_oos_params_never_retuned_on_test_data() -> None:
 # ---------------------------------------------------------------- 8) TEK MOTOR DELEGASYONU
 def test_quant_lab_and_validation_share_single_engine(monkeypatch: pytest.MonkeyPatch) -> None:
     import borsa_bot.backtest as engine
-    from ui import quant_lab
-    from ui import validation
+    from ui import quant_lab, validation
 
     # validation doğrudan aynı fonksiyon nesnesini kullanıyor (ikinci motor yok).
     assert validation.run_backtest is engine.run_backtest

@@ -1,7 +1,7 @@
-# -*- coding: utf-8 -*-
 """::DEV156 — denetim günlüğü süreçler arası kilitli ve idempotent."""
 from __future__ import annotations
 
+import contextlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -12,10 +12,8 @@ USER = "qa_audit_lock"
 
 
 def test_audit_append_is_idempotent_and_concurrent_safe():
-    try:
+    with contextlib.suppress(Exception):
         auth.register(USER, "AuditLock123")
-    except Exception:
-        pass
     path = audit_log._path(USER)
     if path.exists():
         path.unlink()
@@ -32,14 +30,12 @@ def test_audit_append_is_idempotent_and_concurrent_safe():
                 lambda i: audit_log.append(USER, "TEST",
                                            {"idempotency_key": f"k{i}"}),
                 range(20)))
-        rows = [r for r in audit_log.recent(USER, 100)]
+        rows = list(audit_log.recent(USER, 100))
         keys = {r.get("idempotency_key") for r in rows}
         assert {f"k{i}" for i in range(20)} <= keys
     finally:
-        try:
+        with contextlib.suppress(Exception):
             auth.delete_account(USER)
-        except Exception:
-            pass
 
 
 def test_cross_lock_is_fail_closed():

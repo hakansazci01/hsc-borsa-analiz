@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import math
-
 from ui import signal_quality as sq
 
 

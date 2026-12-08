@@ -1,18 +1,17 @@
-# -*- coding: utf-8 -*-
 """::DEV193 — gerçek geçmiş fiyatla kanıt biriktirme, emir YOK."""
 from __future__ import annotations
 
 import pandas as pd
-import pytest
 
-from ui import auth, kanit_biriktirme as kb
-from ui import order_gate
+from ui import auth, order_gate
+from ui import kanit_biriktirme as kb
 
 
 def test_record_writes_jsonl_and_never_goes(tmp_path, monkeypatch):
     monkeypatch.setattr(auth, "USERS_DIR", tmp_path)
     frame = pd.DataFrame({"Close": [100.0 + i * 0.5 for i in range(40)]})
-    src = lambda *_a, **_k: frame
+    def src(*_a, **_k):
+        return frame
 
     out = kb.record(symbols=["BTC_TRY"], sessions=3, price_source=src)
     assert out["ok"] is True and out["verdict"] == "NO-GO"

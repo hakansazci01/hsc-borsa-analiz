@@ -56,6 +56,7 @@ def test_no_write_capability():
 
 def test_export_endpoint(ledgers):
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

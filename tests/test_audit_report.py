@@ -32,6 +32,7 @@ def test_html_escapes_and_no_write():
 
 def test_report_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

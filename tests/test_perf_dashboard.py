@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import time
 
 import pytest
 
@@ -46,6 +45,7 @@ def test_empty_fail_closed(tmp_path, monkeypatch):
 
 def test_perf_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

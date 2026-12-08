@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Meta + Gemini ::DEV79 — kayıtlı parametre çözümünde eval kaldırıldı (#28)."""
 from __future__ import annotations
 

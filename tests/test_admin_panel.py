@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV88 — yönetici, kullanıcıların ne yaptığını ve yetkilerini görür."""
 from __future__ import annotations
 

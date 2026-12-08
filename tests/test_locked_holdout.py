@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from ui import locked_holdout as lh
 
 

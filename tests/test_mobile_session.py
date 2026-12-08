@@ -1,10 +1,7 @@
-# -*- coding: utf-8 -*-
 """::DEV93 — kullanıcı adı/şifre ile imzalı mobil oturum (Android↔Windows)."""
 from __future__ import annotations
 
 from pathlib import Path
-
-import pytest
 
 from ui import mobile_session as ms
 
@@ -52,6 +49,7 @@ def test_login_failure_fail_closed(tmp_path, monkeypatch):
 
 def test_endpoints(monkeypatch):
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     monkeypatch.setattr(ms, "SECRET_FILE", Path("users/test_mobile_secret"))

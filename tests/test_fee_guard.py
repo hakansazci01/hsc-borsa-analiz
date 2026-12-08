@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — gerçek komisyon ölçümü ve sat→al churn filtresi."""
 from __future__ import annotations
 
@@ -48,7 +47,7 @@ def test_gercek_satis_komisyon_frenine_bildirilir():
     ke = (root / "ui" / "kullanici_emir.py").read_text(encoding="utf-8")
     motor = (root / "ui" / "olasilik_motor.py").read_text(encoding="utf-8")
     assert "_fg.record_sell(symbol, probability)" in ke
-    assert "probability=_prob" in motor
+    assert "record_sell(_try, _prob)" in motor
     assert fg.COOLDOWN_SEC >= 1800
 
 

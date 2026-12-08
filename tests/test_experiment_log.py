@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import json
 
-from ui import experiment_log as el, experiment_plan as ep
+from ui import experiment_log as el
+from ui import experiment_plan as ep
 
 
 def _valid(**over):
@@ -71,6 +72,7 @@ def test_only_template_fields_stored(tmp_path, monkeypatch):
 
 def test_endpoints():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

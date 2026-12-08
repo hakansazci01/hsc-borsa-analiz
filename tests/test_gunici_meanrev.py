@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """::DEV227 — gün içi mean-reversion; kağıt sinyal, emir YOK."""
 from __future__ import annotations
 
 import random
 
-from ui import gunici_meanrev as gm, order_gate
+from ui import gunici_meanrev as gm
+from ui import order_gate
 
 
 def _seri(n: int = 500) -> list[float]:

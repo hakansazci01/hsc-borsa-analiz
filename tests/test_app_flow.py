@@ -5,6 +5,7 @@ Sayfa listesi sabitlenmez; her yeni sayfa otomatik dahil edilir (şu an 26).
 
 from __future__ import annotations
 
+import contextlib
 import os
 from pathlib import Path
 
@@ -12,7 +13,6 @@ from streamlit.testing.v1 import AppTest
 
 from ui import auth
 from ui.core import default_settings
-
 
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = [p.stem for p in sorted((ROOT / "app_pages").glob("*.py"))
@@ -23,19 +23,15 @@ USER = f"ci_test_{os.getpid()}"
 
 
 def _setup() -> dict:
-    try:
+    with contextlib.suppress(Exception):
         auth.delete_account(USER)
-    except Exception:
-        pass
     auth.register(USER, "CiPass12345")
     return default_settings()
 
 
 def _teardown() -> None:
-    try:
+    with contextlib.suppress(Exception):
         auth.delete_account(USER)
-    except Exception:
-        pass
 
 
 def test_all_pages() -> None:

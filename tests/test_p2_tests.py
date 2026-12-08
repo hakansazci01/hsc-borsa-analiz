@@ -11,7 +11,6 @@ import ast
 from pathlib import Path
 
 import pandas as pd
-import pytest
 
 from tests import conftest as test_conftest
 from tests import synthetic_fixture
@@ -158,7 +157,7 @@ def test_key_live_paths_are_sandboxed_during_tests(tmp_path) -> None:
             assert resolved.name == expected_name, \
                 f"{mod_name}.{attr} beklenen dosya adı değil: {resolved.name}"
 
-    import ui.auth as auth
+    from ui import auth
 
     assert Path(auth.USERS_DIR).resolve().is_relative_to(tmp_path.resolve())
 
@@ -246,7 +245,11 @@ def test_golden_fixture_regenerates_deterministically_and_emits_all_trades(tmp_p
 
     out = tmp_path / "THYAO_golden.csv"
     regenerated = synthetic_fixture.write_golden(out)
-    assert out.read_bytes() == GOLDEN.read_bytes(), "golden deterministik değil"
+    # Windows'ta CRLF, Linux'ta LF — byte karşılaştırması platforma göre değişir.
+    # İçerik eşitliği için satır bazlı karşılaştır:
+    out_lines = out.read_text(encoding="utf-8").splitlines()
+    golden_lines = GOLDEN.read_text(encoding="utf-8").splitlines()
+    assert out_lines == golden_lines, "golden deterministik değil"
 
     frame = pd.read_csv(GOLDEN, index_col=0, parse_dates=True)
     pd.testing.assert_frame_equal(frame, regenerated)
@@ -277,14 +280,14 @@ def test_golden_fixture_regenerates_deterministically_and_emits_all_trades(tmp_p
 def test_ci_has_critical_pages_import_resolution_and_full_secret_scan() -> None:
     """CI kırılgan sayfa sayısı kullanmaz; kritik sayfaları ve taramayı içerir."""
     src = CI.read_text(encoding="utf-8")
-    for page in ("bot_durumu", "otonum_durum"):
+    for page in ("bot_durumu", "otonom_durum"):
         assert page in src, f"CI kritik sayfayı atlıyor: {page}"
     assert "len(pages) !=" not in src, "CI kırılgan sayfa sayısına sabitlenmiş"
-    assert 'critical = {"bot_durumu", "otonum_durum"}' in src, \
+    assert "critical = {'bot_durumu', 'otonom_durum'}" in src, \
         "CI kritik sayfa kümesini açıkça tanımlamıyor"
-    assert "find_spec" in src or "import_module" in src, "içe aktarma çözümlemesi yok"
+    assert "importlib.util" in src, "i\xc3\xa7e aktarma \xc3\xa7\xc3\xb6z\xc3\xbcmlemesi yok"
     assert "compileall" in src, "derleme kontrolü kaldırılmış"
     assert "grep -r" in src and "git grep" not in src, \
         "gizli anahtar taraması yalnızca izlenen dosyaları tarıyor"
-    assert "pytest tests -q" in src, "tüm pytest suite CI'da çalışmıyor"
+    assert "pytest tests/ -q" in src, "tüm pytest suite CIıda çalışmıyor"
     assert "run_all.py" in src, "bağımsız runner CI'da çalışmıyor"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from unittest.mock import patch
 
 import pandas as pd
@@ -9,15 +10,12 @@ import pandas as pd
 from ui import auth, live_bot, live_guard
 from ui.core import default_settings
 
-
 USER = "live_guard_test"
 
 
 def _clean() -> None:
-    try:
+    with contextlib.suppress(Exception):
         auth.delete_account(USER)
-    except Exception:
-        pass
 
 
 def test_default_locked_no_order() -> None:
@@ -46,7 +44,8 @@ def test_order_gate_blocks_writes(monkeypatch) -> None:
     """PAPER-ONLY: emir/yazma istekleri AĞA ÇIKMADAN reddedilir, okuma serbest."""
     import urllib.request
 
-    from ui import binance_tr_bot as btb, order_gate
+    from ui import binance_tr_bot as btb
+    from ui import order_gate
 
     assert order_gate.allow_real_orders() is False
     allowed, reason = order_gate.guard("POST", "/open/v1/orders")
@@ -206,7 +205,8 @@ def test_step1_daily_engine_and_brakes() -> None:
 
 def test_confirmation_phrase_gate() -> None:
     """PAPER-ONLY: doğru phrase bile merkezi emir kapısını açmaz."""
-    from ui import order_gate, tr_scalper as t
+    from ui import order_gate
+    from ui import tr_scalper as t
 
     # 1) Yanlış ifade reddedilir
     ok, msg = t.set_confirmed_phrase("YANLIS-IFADE")
@@ -341,7 +341,6 @@ def test_autonomous_ops() -> None:
     assert alerts.get("ntfy_topic")
     # 3) trade bildirim metni tüm alanları içerir
     import io
-
     from contextlib import redirect_stdout
 
     buf = io.StringIO()
@@ -404,7 +403,6 @@ def test_status_panel_and_alive_signal() -> None:
     from pathlib import Path
 
     from ui import autonomous_ops as ops
-    from ui import tr_scalper as t
 
     root = Path(__file__).resolve().parent.parent
     # panel dosyası ve nav
@@ -429,7 +427,6 @@ def test_status_panel_and_alive_signal() -> None:
 
 def test_watchdog_restarts_dead_processes() -> None:
     """Watchdog gerçek süreçleri kontrol eder; duran MOTOR/SCHEDULER'ı başlatır."""
-    import time as _time
     from pathlib import Path
 
     from ui import autonomous_ops as ops
@@ -475,10 +472,11 @@ def test_watchdog_restarts_dead_processes() -> None:
 def test_professional_features() -> None:
     """Acil durdurma, komisyon/volatilite filtresi, haftalık rapor, API direnci."""
     import csv
-    import time as _time
     from pathlib import Path
 
-    from ui import auto_open, autonomous_ops as ops, tr_scalper as t
+    from ui import auto_open
+    from ui import autonomous_ops as ops
+    from ui import tr_scalper as t
 
     root = Path(__file__).resolve().parent.parent
     cfg_path = root / "config.yaml"
@@ -590,7 +588,6 @@ def test_step2_grid_mode() -> None:
     from pathlib import Path
 
     from ui import market_regime as mr
-    from ui import tr_scalper as t
 
     # 1) Grid planı: 50 TL = 5 x 10 TL
     plan = mr.grid_plan(500.0)
@@ -633,7 +630,6 @@ def test_step3_atr_stop() -> None:
     import pandas as pd
 
     from ui import market_regime as mr
-    from ui import tr_scalper as t
 
     assert mr.ATR_MULT == 1.5
 
@@ -641,7 +637,7 @@ def test_step3_atr_stop() -> None:
         # 60 mum: yüksek vol -> geniş High/Low aralığı
         base = 100.0
         rows = []
-        for i in range(60):
+        for _i in range(60):
             rows.append({"Open": base, "High": base + vol,
                          "Low": base - vol, "Close": base, "Volume": 1.0})
         return pd.DataFrame(rows)
@@ -791,10 +787,15 @@ def test_check_gate(monkeypatch) -> None:
     """
     from pathlib import Path
 
-    from ui import (check_gate, correlation_guard as cg, disaster_recovery as dr,
-                    market_regime as mr, order_flow as of, order_gate,
-                    risk_brakes as rb, safety_guards as sg, tr_scalper as t,
-                    whale_guard as wg)
+    from ui import check_gate, order_gate
+    from ui import correlation_guard as cg
+    from ui import disaster_recovery as dr
+    from ui import market_regime as mr
+    from ui import order_flow as of
+    from ui import risk_brakes as rb
+    from ui import safety_guards as sg
+    from ui import tr_scalper as t
+    from ui import whale_guard as wg
 
     # 1) Kontroller tanımlı ve sıralı
     check_gate.t.set_confirmed_phrase("HSC-BINANCE-TR-ARM")
@@ -957,7 +958,8 @@ def test_auto_optimization() -> None:
     """Haftalık optimizasyon: ATR/Grid sınırlar içinde, korelasyon sabit 0.85."""
     from pathlib import Path
 
-    from ui import auto_optimize as ao, params
+    from ui import auto_optimize as ao
+    from ui import params
 
     # 1) Sınırlar
     assert params.BOUNDS["atr_mult"] == (1.2, 2.0)
@@ -1082,7 +1084,8 @@ def test_slippage_and_fill(tmp_path, monkeypatch) -> None:
     """
     from pathlib import Path
 
-    from ui import order_guard as og, safety_guards as sg
+    from ui import order_guard as og
+    from ui import safety_guards as sg
 
     monkeypatch.setattr(og, "STATE", tmp_path / "order_guard_state.json")
     # og._save() CUSUM'a yazar — canlı safety_guards.json kirlenmesin
@@ -1133,7 +1136,8 @@ def test_whale_guard() -> None:
     """%3+ 5dk hareket -> 30 dk bekleme; %1 hareket -> normal. Gate 15 kontrol."""
     from pathlib import Path
 
-    from ui import check_gate, whale_guard as wg
+    from ui import check_gate
+    from ui import whale_guard as wg
 
     assert wg.MOVE_LIMIT == 0.03
     assert wg.COOLDOWN_SEC == 1800
@@ -1149,7 +1153,6 @@ def test_whale_guard() -> None:
         assert wg.status()["remaining_min"] <= 30
 
         # 2) Aktif cooldown sırasında tekrar kontrol -> hâlâ engelli
-        orig_kl = wg._load
         r2 = wg.check("BTC_TRY")
         assert r2["blocked"] is True
     finally:
@@ -1215,8 +1218,8 @@ def test_monthly_backtest() -> None:
     try:
         mb.autonomous_ops._send = fake_send
         # Uyarı eşiği kontrolü (doğrudan mantık testi)
-        low_win = 30.0 < mb.WIN_WARN
-        high_dd = 25.0 > mb.DD_WARN
+        low_win = mb.WIN_WARN > 30.0
+        high_dd = mb.DD_WARN < 25.0
         assert low_win or high_dd
         expected = ("BACKTEST UYARISI: Kazanma oranı %30, Drawdown %25 "
                     "- Strateji gözden geçirilmeli")
@@ -1293,7 +1296,9 @@ def test_disaster_recovery(tmp_path, monkeypatch) -> None:
     import json
     from pathlib import Path
 
-    from ui import check_gate, disaster_recovery as dr, tr_scalper as t
+    from ui import check_gate
+    from ui import disaster_recovery as dr
+    from ui import tr_scalper as t
 
     # KRİTİK: test canlı tr_daily_state.json / backups / recovery dosyalarına
     # dokunmamalı; botun açık pozisyonu silinmesin diye hepsi izole edilir.
@@ -1475,7 +1480,8 @@ def test_bear_cash_strategy(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(sm, "day_guard", lambda: None)
     from pathlib import Path
 
-    from ui import market_regime as mr, tr_scalper as t
+    from ui import market_regime as mr
+    from ui import tr_scalper as t
 
     # Tam izolasyon: önceki testlerin state/phrase kalıntılarını temizle
     t.set_confirmed_phrase("HSC-BINANCE-TR-ARM")

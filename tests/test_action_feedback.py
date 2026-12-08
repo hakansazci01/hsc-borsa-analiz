@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Meta + Gemini ::DEV80 — her işlem için dört alanlı geri bildirim sözleşmesi."""
 from __future__ import annotations
 
@@ -51,6 +50,7 @@ def test_windows_render(tmp_path):
 
 def test_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

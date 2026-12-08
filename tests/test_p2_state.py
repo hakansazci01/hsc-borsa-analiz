@@ -14,8 +14,6 @@ import threading
 import time
 from pathlib import Path
 
-import pytest
-
 from ui import auth, strategy_mode
 from ui import state_store as ss
 

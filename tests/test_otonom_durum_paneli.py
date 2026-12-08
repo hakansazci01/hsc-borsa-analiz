@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — otonom gerçek emir durum paneli: tek bakışta doğru durum."""
 from __future__ import annotations
 
@@ -132,6 +131,8 @@ def test_red_edilen_emir_kotayi_tuketmez(monkeypatch, tmp_path):
                 "kalan_try": float(cf["max_total_try"]) - float(cf["toplam_try"])}
 
     monkeypatch.setattr(ke, "auto_status", _gercek_durum)
+    # P0-12: kota canlı yetki olmadan arm edilmez — insan kilidi taklit edilir.
+    monkeypatch.setattr(ke.order_gate, "insan_kilidi", lambda: True)
     ke.arm_auto("misafir", max_total_try=500.0, max_orders=5,
                 sure_saat=72.0, ack=True, phrase="")
     r = ke.place_auto("misafir", symbol="XRP_TRY", side="BUY",
@@ -143,7 +144,8 @@ def test_red_edilen_emir_kotayi_tuketmez(monkeypatch, tmp_path):
 
 
 def test_gercek_pozisyon_satisi_ve_temizligi(monkeypatch, tmp_path):
-    from ui import kullanici_emir as ke, tr_scalper as ts
+    from ui import kullanici_emir as ke
+    from ui import tr_scalper as ts
 
     _fake(monkeypatch)
     monkeypatch.setattr(ke, "REAL_POS_FILE", tmp_path / "pos.json")
@@ -168,8 +170,10 @@ def test_kullanici_onayli_emir_p0_kapisindan_gecer(monkeypatch, tmp_path):
     """Onaylı otonom emir not_armed olmadan P0 kapısından ağa ulaşır."""
     from ui import binance_tr_bot as bt
     from ui import kullanici_emir as ke
-    from ui import order_gate, order_gateway as gw, tr_scalper as ts
+    from ui import order_gate
+    from ui import order_gateway as gw
     from ui import order_integrity as oi
+    from ui import tr_scalper as ts
 
     gonderilen = []
 
@@ -186,11 +190,14 @@ def test_kullanici_onayli_emir_p0_kapisindan_gecer(monkeypatch, tmp_path):
     monkeypatch.setattr(gw, "read_query",
                         lambda *a, **k: (True, {"data": {"list": []}}))
     monkeypatch.setattr(order_gate, "trip_reason", lambda: "")
+    # F1: otonom emir yalnızca edge GO iken geçer — bu testin odağı P0 kapısı.
+    monkeypatch.setattr(order_gate, "edge_status", lambda: {"go": True, "reasons": []})
     monkeypatch.setattr(oi, "require_reconciliation", lambda: (True, "test"))
     monkeypatch.setattr(ke, "_write", lambda row: row)
     yol = tmp_path / "otonom.json"
     monkeypatch.setattr(ke, "_auto_yolu", lambda u: yol)
 
+    monkeypatch.setattr(order_gate, "insan_kilidi", lambda: True)
     arm = ke.arm_auto("misafir", max_total_try=300.0, max_orders=1,
                       sure_saat=1.0, ack=True, phrase="")
     assert arm["ok"] is True

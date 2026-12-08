@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV226 — BIST gün içi maliyet modeli; yalnızca hesaplama."""
 from __future__ import annotations
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV186 — Hazırlık analizi okur, gerçek modu açmaz."""
 from __future__ import annotations
 

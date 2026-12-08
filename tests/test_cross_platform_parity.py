@@ -8,8 +8,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from backend.app.main import app
 from fastapi.testclient import TestClient
+
+from backend.app.main import app
 
 ROOT = Path(__file__).resolve().parent.parent
 CORE = ROOT / "app" / "lib" / "core"

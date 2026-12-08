@@ -1,10 +1,7 @@
-# -*- coding: utf-8 -*-
 """::DEV219 — Olasılık sıralamalı parçalı rotasyon; kağıt üstü, emir YOK."""
 from __future__ import annotations
 
 import random
-
-import numpy as np
 
 from ui import olasilik_portfoy as op
 from ui import order_gate

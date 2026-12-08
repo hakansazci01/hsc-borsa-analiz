@@ -4,8 +4,12 @@ from __future__ import annotations
 import asyncio
 from contextlib import asynccontextmanager
 
-from backend.app.workers.outbox import (MemoryOutbox, PostgresOutbox,
-                                        catch_up, publish_pending)
+from backend.app.workers.outbox import (
+    MemoryOutbox,
+    PostgresOutbox,
+    catch_up,
+    publish_pending,
+)
 
 
 def test_outbox_no_loss_on_failure():

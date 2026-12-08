@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV113 — denetim paketi son modüllerin KANITINI da içermeli."""
 from __future__ import annotations
 

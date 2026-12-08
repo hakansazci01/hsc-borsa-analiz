@@ -37,6 +37,7 @@ def test_no_apply_capability():
 
 def test_suggestions_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

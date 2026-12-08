@@ -29,8 +29,8 @@ def test_empty_fail_closed(tmp_path, monkeypatch):
 
 
 def test_portfolio_endpoint(tmp_path, monkeypatch):
-    import backend.app.core.portfolio as bp
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     ledger = tmp_path / "portfolio.jsonl"

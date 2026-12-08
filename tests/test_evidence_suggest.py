@@ -1,7 +1,9 @@
 """Meta ::DEV51 — kanıt formu akıllı doldurma. Önerir, KAYDETMEZ, GO vermez."""
 from __future__ import annotations
 
-from ui import evidence_suggest as es, experiment_log as el, experiment_plan as ep
+from ui import evidence_suggest as es
+from ui import experiment_log as el
+from ui import experiment_plan as ep
 
 
 def test_suggestion_contract(tmp_path, monkeypatch):
@@ -35,6 +37,7 @@ def test_unknown_criterion_fail_closed():
 
 def test_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

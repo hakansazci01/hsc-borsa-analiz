@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — üst düzey yönetici görünümü, şifre kasası, aktivite, yetkiler."""
 from __future__ import annotations
 
@@ -6,7 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from ui import admin_gozlem as ag, auth, sifre_kasasi as kasa
+from ui import admin_gozlem as ag
+from ui import auth
+from ui import sifre_kasasi as kasa
 
 
 @pytest.fixture(autouse=True)

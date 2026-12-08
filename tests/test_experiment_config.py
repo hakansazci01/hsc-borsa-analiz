@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import json
 
-from ui import experiment_config as ec, experiment_plan as ep, auth
+from ui import auth
+from ui import experiment_config as ec
+from ui import experiment_plan as ep
 
 
 def test_build_deterministic_and_safe():
@@ -48,6 +50,7 @@ def test_save_load(tmp_path, monkeypatch):
 
 def test_endpoints(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     monkeypatch.setattr(auth, "USERS_DIR", tmp_path)

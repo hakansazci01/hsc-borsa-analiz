@@ -7,6 +7,10 @@ from ui import install_bridge as ib
 def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(ib.auth, "USERS_DIR", tmp_path)
     monkeypatch.setattr(ib.setup_code, "lan_ip", lambda: "192.168.1.42")
+    # APK dosyası canlı ortamda yok — manifest başarısız olmasın diye dummy.
+    dummy = tmp_path / "dummy.apk"
+    dummy.write_bytes(b"DUMMY_APK_CONTENT" * 100)  # >1000 byte
+    monkeypatch.setattr(ib, "apk_path", lambda: dummy)
     return tmp_path / ib.TOKEN_FILE
 
 
@@ -110,6 +114,7 @@ def test_status_tracking(tmp_path, monkeypatch):
 
 def test_endpoints(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     _setup(tmp_path, monkeypatch)

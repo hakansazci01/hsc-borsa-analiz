@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV95 — Streamlit arayüzü telefonda okunur ve dokunulabilir olmalı."""
 from __future__ import annotations
 

@@ -19,11 +19,11 @@ def _hyp(state, hid="H1", family="grid_geometry", parameter="gap_pct",
 
 
 def _good_result(**overrides):
-    base = dict(
-        hid="H1", decision="KABUL", net_profit_try=12.5, cycles=40,
-        fee_pct=0.6, slippage_pct=0.1, logs_complete=True, gross_claim=False,
-        order_size_try=25.0, min_order_try=5.0, bottleneck="",
-    )
+    base = {
+        "hid": "H1", "decision": "KABUL", "net_profit_try": 12.5, "cycles": 40,
+        "fee_pct": 0.6, "slippage_pct": 0.1, "logs_complete": True, "gross_claim": False,
+        "order_size_try": 25.0, "min_order_try": 5.0, "bottleneck": "",
+    }
     base.update(overrides)
     return base
 

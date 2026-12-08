@@ -7,8 +7,6 @@ yönlendirilir; canlı users/ dosyalarına dokunulmaz.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 
 PHRASE = "CANLI-EMIR-ONAYLIYORUM"
@@ -65,9 +63,9 @@ def _mark_clean(oi) -> None:
 
 
 def _order(**overrides):
-    base = dict(symbol="BTC_TRY", side="BUY", qty=0.4, price=100.0,
-                reference_price=100.0, reference_age_sec=1,
-                session_armed=True, phrase=PHRASE, filters=FILTERS)
+    base = {"symbol": "BTC_TRY", "side": "BUY", "qty": 0.4, "price": 100.0,
+                "reference_price": 100.0, "reference_age_sec": 1,
+                "session_armed": True, "phrase": PHRASE, "filters": FILTERS}
     base.update(overrides)
     return base
 
@@ -122,7 +120,9 @@ def test_held_small_coin_sell_allowed_but_buy_rejected(armed, monkeypatch) -> No
     yalnızca sistemin kayıtlı pozisyonuysa whitelist muafiyeti alır; alım
     taraması filtresi BUY için aynen geçerlidir.
     """
-    from ui import firsat_avcilari as fa, kullanici_emir as ke, order_gateway as og
+    from ui import firsat_avcilari as fa
+    from ui import kullanici_emir as ke
+    from ui import order_gateway as og
 
     monkeypatch.setattr(og, "limits", lambda: _limits(
         symbol_whitelist=["BTC_TRY"], max_notional_try=200.0))
@@ -139,7 +139,9 @@ def test_held_small_coin_sell_allowed_but_buy_rejected(armed, monkeypatch) -> No
 def test_kademe_c_alim_whitelist_muafiyeti(armed, monkeypatch) -> None:
     """::DEV — Kademe C yetkisi geçerliyken FDR izni olmayan aday ALINABİLİR;
     yetki düşünce muafiyet anında kalkar."""
-    from ui import firsat_avcilari as fa, otonom_yetki as oy, order_gateway as og
+    from ui import firsat_avcilari as fa
+    from ui import order_gateway as og
+    from ui import otonom_yetki as oy
 
     monkeypatch.setattr(og, "limits", lambda: _limits(
         symbol_whitelist=[], max_notional_try=200.0))
@@ -164,7 +166,9 @@ def test_kademe_c_alim_whitelist_muafiyeti(armed, monkeypatch) -> None:
 
 def test_unheld_small_coin_sell_still_rejected(armed, monkeypatch) -> None:
     """Muafiyet yalnızca GERÇEK kayıtlı pozisyon içindir — dış varlık satılmaz."""
-    from ui import firsat_avcilari as fa, kullanici_emir as ke, order_gateway as og
+    from ui import firsat_avcilari as fa
+    from ui import kullanici_emir as ke
+    from ui import order_gateway as og
 
     monkeypatch.setattr(og, "limits", lambda: _limits(symbol_whitelist=["BTC_TRY"]))
     monkeypatch.setattr(fa, "izinli", lambda s: False)
@@ -320,6 +324,7 @@ def test_send_payload_forwards_filters_and_open_orders(armed, monkeypatch) -> No
     monkeypatch.setattr(oi, "record", lambda *a, **k: None)
     ok, result = og.send_payload(
         {"symbol": "BTC_TRY", "side": 0, "quantity": "0.4", "price": "100"},
+        path=og.ORDER_PATH, request_fn=lambda *a, **k: (True, {}),
         strategy="test", reference_price=100.0, reference_age_sec=1,
         filters=FILTERS, open_orders=[{"symbol": "ETH_TRY"}],
     )

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV241 — tüm coin kataloğu ve güncel fiyat (gerçek veri)."""
 from __future__ import annotations
 

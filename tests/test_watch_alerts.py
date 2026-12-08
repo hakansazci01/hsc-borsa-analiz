@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Meta + Gemini ::DEV98 — senkron izleme listesi ve fiyat alarmı."""
 from __future__ import annotations
 
@@ -93,6 +92,7 @@ def test_history_and_csv(store):
 
 def test_history_endpoints(monkeypatch):
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
     from ui import mobile_session
 
@@ -126,6 +126,7 @@ def test_validation_messages_are_plain_turkish():
 
 def test_endpoint_rejects_invalid_alert(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
     from ui import mobile_session
 
@@ -192,6 +193,7 @@ def test_update_alert_rearms_and_is_user_scoped(store):
 
 def test_endpoints(monkeypatch):
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
     from ui import mobile_session
 

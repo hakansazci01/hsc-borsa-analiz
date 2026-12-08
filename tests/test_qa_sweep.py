@@ -1,6 +1,7 @@
 """Meta ::DEV63 — QA taramasında bulunan kusurların regresiyon testleri."""
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -25,10 +26,8 @@ def test_lab_page_no_heavy_compute_on_load():
     from ui.auth import delete_account, register
     from ui.core import default_settings
 
-    try:
+    with contextlib.suppress(Exception):
         delete_account("qa_lab_ci")
-    except Exception:
-        pass
     register("qa_lab_ci", "QaLabPass12345")
     settings = default_settings()
     app = AppTest.from_file(str(ROOT / "app_pages" / "laboratuvar.py"),
@@ -39,10 +38,8 @@ def test_lab_page_no_heavy_compute_on_load():
     app.session_state["selected_symbol"] = (
         settings.get("symbols") or ["THYAO"])[0]
     app.run()
-    try:
+    with contextlib.suppress(Exception):
         delete_account("qa_lab_ci")
-    except Exception:
-        pass
     assert not app.exception
     texts = [c.value for c in app.caption]
     assert any("Analiz çalıştırılmadı" in t for t in texts)

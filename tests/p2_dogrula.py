@@ -40,7 +40,7 @@ def main() -> int:
         [sys.executable, "-m", "pytest", "tests/test_p2_backtest.py",
          "tests/test_p2_tests.py", "tests/test_p2_state.py", "tests/test_p2_drills.py", "-q",
          "--disable-warnings", "-p", "no:cacheprovider"],
-        cwd=str(ROOT), capture_output=True, text=True, timeout=180,
+        cwd=str(ROOT), capture_output=True, text=True, timeout=180, check=False,
     )
     ok = r.returncode == 0
     raw = (r.stdout + r.stderr)[-3000:]

@@ -52,6 +52,7 @@ def test_fetch_safe_fail_closed(monkeypatch):
 
 def test_endpoints():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

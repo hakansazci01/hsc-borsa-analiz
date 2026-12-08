@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Meta ::DEV75 — telefon kurulum sihirbazı, her adımı doğrulanır.
 
 Ham URL / yüzde kodlaması kullanıcıya gösterilmez; okunabilir SMS metni,
@@ -69,6 +68,7 @@ def _write_app(tmp_path: Path, prefill: bool,
 
 def test_panel_initial_render(tmp_path, monkeypatch):
     from streamlit.testing.v1 import AppTest
+
     from ui import install_bridge as ib
 
     monkeypatch.setattr(ib.auth, "USERS_DIR", tmp_path)
@@ -99,6 +99,7 @@ def test_panel_heading_level_is_h2(tmp_path, monkeypatch):
 
 def test_panel_result_step_renders_readable_sms_and_copyable_url(tmp_path, monkeypatch):
     from streamlit.testing.v1 import AppTest
+
     from ui import install_bridge as ib
 
     monkeypatch.setattr(ib.auth, "USERS_DIR", tmp_path)
@@ -170,6 +171,7 @@ def test_copy_helper_uses_clip_and_fails_closed(monkeypatch):
 
 def test_panel_copy_button_reports_result(tmp_path, monkeypatch):
     from streamlit.testing.v1 import AppTest
+
     from ui import install_bridge as ib
 
     monkeypatch.setattr(ib.auth, "USERS_DIR", tmp_path)
@@ -191,8 +193,8 @@ def test_panel_copy_button_reports_result(tmp_path, monkeypatch):
                         encoding="utf-8")
     b = AppTest.from_file(str(bad_path), default_timeout=60)
     b.run()
-    cb = [x for x in b.button
-          if "Bağlantıyı kopyala" in str(getattr(x, "label", ""))][0]
+    cb = next(x for x in b.button
+          if "Bağlantıyı kopyala" in str(getattr(x, "label", "")))
     cb.click().run()
     assert not b.exception, b.exception
     assert "Kopyalanamadı" in " ".join(str(x.value) for x in b.caption)

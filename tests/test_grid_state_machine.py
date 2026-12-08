@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import pytest
-
 from ui import grid_state_machine as gsm
 
 
 def _args(**over):
-    base = dict(balance_try=506.0, peak_balance_try=506.0, adx_4h=18.0,
-                data_age_min=15.0, in_band=True, open_orders_known=True,
-                now=1000000.0)
+    base = {"balance_try": 506.0, "peak_balance_try": 506.0, "adx_4h": 18.0,
+                "data_age_min": 15.0, "in_band": True, "open_orders_known": True,
+                "now": 1000000.0}
     base.update(over)
     return base
 

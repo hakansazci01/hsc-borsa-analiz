@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Meta + Gemini ::DEV89 — kilit alarm/log kuralları, spam yok, sızıntı yok."""
 from __future__ import annotations
 
@@ -42,6 +41,7 @@ def test_rules_contract():
 
 def test_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

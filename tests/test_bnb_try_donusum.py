@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — kullanıcı onaylı BNB→TRY dönüşümü: SAT yönü ve yarı miktar."""
 from __future__ import annotations
 

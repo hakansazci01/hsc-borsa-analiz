@@ -14,9 +14,18 @@ from pathlib import Path
 
 import pytest
 
-from ui import (auth, autonomous, autonomous_ops as ops, equity_report,
-                notify, state_store, summary_report, tr_journal, tr_monitor,
-                tr_scalper)
+from ui import (
+    auth,
+    autonomous,
+    equity_report,
+    notify,
+    state_store,
+    summary_report,
+    tr_journal,
+    tr_monitor,
+    tr_scalper,
+)
+from ui import autonomous_ops as ops
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -243,7 +252,7 @@ def test_summary_report_equity_section_uses_equity_report(monkeypatch) -> None:
 
 def test_summary_report_build_adds_equity_when_data_available(monkeypatch) -> None:
     """Açık pozisyon verisi varsa build() Kapı 8 alanlarını ekler; API uyumlu."""
-    monkeypatch.setattr(autonomous, "_load", lambda: {})
+    monkeypatch.setattr(autonomous, "_load", dict)
     monkeypatch.setattr(autonomous, "accuracy", lambda state: {"rate": None, "n": 0})
     monkeypatch.setattr(tr_journal, "recent", lambda limit=500: [])
     monkeypatch.setattr(

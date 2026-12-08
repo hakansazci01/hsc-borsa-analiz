@@ -18,6 +18,7 @@ def test_plain_text_contract():
 
 def test_plain_text_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

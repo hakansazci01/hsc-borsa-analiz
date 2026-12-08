@@ -9,7 +9,11 @@ import time
 import pytest
 
 from backend.app.core.command_ttl import (
-    DEFAULT_TTL_SEC, CommandReplayGuard, age_sec, parse_epoch, ttl_check,
+    DEFAULT_TTL_SEC,
+    CommandReplayGuard,
+    age_sec,
+    parse_epoch,
+    ttl_check,
 )
 
 
@@ -61,35 +65,35 @@ async def test_replay_guard_duplicate_and_expired():
 
 def test_ws_rejects_expired_without_side_effect():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
-    with TestClient(app) as c:
-        with c.websocket_connect("/ws/seq?device=mobil") as ws:
-            for _ in range(c.get("/state").json()["events"]):
-                ws.receive_json()
-            ws.send_json({"type": "command", "seq": 1,
-                          "action": "navigate", "target": "/ana_panel",
-                          "queued_epoch": (time.time() - 9999) * 1e6})
-            r = ws.receive_json()
-            assert r["type"] == "ack" and r["status"] == "rejected"
-            assert r["effect"] == "bayat_komut" and r["live_allowed"] is False
+    with TestClient(app) as c, c.websocket_connect("/ws/seq?device=mobil") as ws:
+        for _ in range(c.get("/state").json()["events"]):
+            ws.receive_json()
+        ws.send_json({"type": "command", "seq": 1,
+                      "action": "navigate", "target": "/ana_panel",
+                      "queued_epoch": (time.time() - 9999) * 1e6})
+        r = ws.receive_json()
+        assert r["type"] == "ack" and r["status"] == "rejected"
+        assert r["effect"] == "bayat_komut" and r["live_allowed"] is False
 
 
 def test_ws_rejects_duplicate_order_id():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     key = "DEV9-WS-DUP-" + str(time.time_ns())
-    with TestClient(app) as c:
-        with c.websocket_connect("/ws/seq?device=mobil") as ws:
-            for _ in range(c.get("/state").json()["events"]):
-                ws.receive_json()
-            payload = {"type": "command", "action": "status_request",
-                       "target": "NO-GO", "client_order_id": key}
-            ws.send_json(payload)
-            assert ws.receive_json()["type"] == "broadcast"
-            assert ws.receive_json()["status"] == "done"
-            ws.send_json(payload)  # aynı id → yan etki YOK
-            r = ws.receive_json()
-            assert r["type"] == "ack" and r["status"] == "rejected"
-            assert r["effect"] == "duplicate_client_order_id"
+    with TestClient(app) as c, c.websocket_connect("/ws/seq?device=mobil") as ws:
+        for _ in range(c.get("/state").json()["events"]):
+            ws.receive_json()
+        payload = {"type": "command", "action": "status_request",
+                   "target": "NO-GO", "client_order_id": key}
+        ws.send_json(payload)
+        assert ws.receive_json()["type"] == "broadcast"
+        assert ws.receive_json()["status"] == "done"
+        ws.send_json(payload)  # aynı id → yan etki YOK
+        r = ws.receive_json()
+        assert r["type"] == "ack" and r["status"] == "rejected"
+        assert r["effect"] == "duplicate_client_order_id"

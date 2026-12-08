@@ -62,13 +62,13 @@ def test_limits_come_from_config_and_match_guards() -> None:
 
     g = dict(Config().get("guards", default={}) or {})
     settings = guards.GuardSettings.from_dict(g)
-    assert rb.DAILY_LOSS_PCT == pytest.approx(float(g["daily_loss_cap_pct"]) / 100)
-    assert rb.DRAWDOWN_TIER1_PCT == pytest.approx(float(g["drawdown_tier1_pct"]))
-    assert rb.DRAWDOWN_TIER2_PCT == pytest.approx(float(g["drawdown_tier2_pct"]))
-    assert rb.DRAWDOWN_HALT_PCT == pytest.approx(float(g["drawdown_halt_pct"]))
-    assert rb.DRAWDOWN_TIER1_PCT == settings.drawdown_tier1_pct
-    assert rb.DRAWDOWN_TIER2_PCT == settings.drawdown_tier2_pct
-    assert rb.DRAWDOWN_HALT_PCT == settings.drawdown_halt_pct
+    assert pytest.approx(float(g["daily_loss_cap_pct"]) / 100) == rb.DAILY_LOSS_PCT
+    assert pytest.approx(float(g["drawdown_tier1_pct"])) == rb.DRAWDOWN_TIER1_PCT
+    assert pytest.approx(float(g["drawdown_tier2_pct"])) == rb.DRAWDOWN_TIER2_PCT
+    assert pytest.approx(float(g["drawdown_halt_pct"])) == rb.DRAWDOWN_HALT_PCT
+    assert settings.drawdown_tier1_pct == rb.DRAWDOWN_TIER1_PCT
+    assert settings.drawdown_tier2_pct == rb.DRAWDOWN_TIER2_PCT
+    assert settings.drawdown_halt_pct == rb.DRAWDOWN_HALT_PCT
     assert rb.MAX_DD_PCT == rb.TRAILING_DD_PCT == settings.drawdown_halt_pct / 100
 
     # 3/5/8 merdiveni davranışı

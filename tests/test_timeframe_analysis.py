@@ -35,6 +35,7 @@ def test_fail_closed_and_endpoint():
     assert tfa.audit()["verdict"] == "NO-GO"
 
     from fastapi.testclient import TestClient
+
     import ui.timeframe_analysis as uitf
     from backend.app.main import app
 

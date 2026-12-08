@@ -1,22 +1,21 @@
-# -*- coding: utf-8 -*-
 """::DEV160 — aynı alarm iki kez eklenmez, kullanıcı sade Türkçe uyarılır."""
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from ui import auth, watch_alerts as wa
+from ui import auth
+from ui import watch_alerts as wa
 
 ROOT = Path(__file__).resolve().parent.parent
 USER = "qa_dup_alert"
 
 
 def test_duplicate_alert_is_rejected():
-    try:
+    with contextlib.suppress(Exception):
         auth.register(USER, "DupAlert123")
-    except Exception:
-        pass
     row = wa._all()
     row.pop(USER, None)
     wa._save(row)
@@ -38,10 +37,8 @@ def test_duplicate_alert_is_rejected():
         assert len(wa.snapshot(USER)["alerts"]) == 1
         assert any("Bu alarm zaten var" in str(w.value) for w in app.warning)
     finally:
-        try:
+        with contextlib.suppress(Exception):
             auth.delete_account(USER)
-        except Exception:
-            pass
         row = wa._all()
         row.pop(USER, None)
         wa._save(row)

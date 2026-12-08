@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Meta + Gemini ::DEV86 — kill-switch/HALT en alt ağ kapısında da otorite.
 
 Araştırma: başarılı paper-trading sistemlerinde kill switch tek otoritedir;
@@ -7,12 +6,19 @@ iki kilit + edge kanıtı açık olsa BİLE tüm yazma emirlerini reddeder.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from ui import order_gate as gate
+
+
+def _imzala(payload: dict) -> dict:
+    """P0-10 — kapı imza ister: test kanıtı imzalanarak yazılır."""
+    from ui import edge_sign
+
+    return edge_sign.imzala(payload)
 
 
 def test_status_contract_is_dynamic(unlocked):
@@ -24,12 +30,12 @@ def test_status_contract_is_dynamic(unlocked):
 
 def _edge_status_with_time(tmp_path, monkeypatch, measured_at):
     edge = tmp_path / "edge_verdict.json"
-    edge.write_text(json.dumps({
+    edge.write_text(json.dumps(_imzala({
         "go": True, "dsr": 1.2, "pbo": 0.02, "oos_expectancy": 0.5,
         "trades": 50, "max_drawdown_pct": 5.0,
         "measured_at": measured_at, "code_version": "test",
         "paper_go": True, "human_audit_ok": True, "failed_criteria": [],
-    }), encoding="utf-8")
+    })), encoding="utf-8")
     monkeypatch.setattr(gate, "EDGE_FILE", edge)
     return gate.edge_status()
 
@@ -37,13 +43,13 @@ def _edge_status_with_time(tmp_path, monkeypatch, measured_at):
 def test_timezone_aware_evidence_is_readable(tmp_path, monkeypatch):
     """::DEV179 — UTC damgalı kanıt yanlış 'eksik/geçersiz' sayılmasın."""
     st = _edge_status_with_time(tmp_path, monkeypatch,
-                                datetime.now(timezone.utc).isoformat())
+                                datetime.now(UTC).isoformat())
     assert st["go"] is True and st["reasons"] == []
 
 
 def test_future_dated_evidence_is_rejected(tmp_path, monkeypatch):
     """::DEV179 — gelecek tarihli kanıt tazelik kontrolünü geçemez."""
-    future = (datetime.now(timezone.utc) + timedelta(hours=48)).isoformat()
+    future = (datetime.now(UTC) + timedelta(hours=48)).isoformat()
     st = _edge_status_with_time(tmp_path, monkeypatch, future)
     assert st["go"] is False
     assert any("gelecek tarihli" in r for r in st["reasons"])
@@ -60,7 +66,8 @@ def test_go_flag_alone_cannot_open_gate(tmp_path, monkeypatch):
     }
 
     def write(**changes):
-        edge.write_text(json.dumps({**base, **changes}), encoding="utf-8")
+        edge.write_text(json.dumps(_imzala({**base, **changes})),
+                        encoding="utf-8")
         return gate.edge_status()
 
     monkeypatch.setattr(gate, "EDGE_FILE", edge)
@@ -76,12 +83,12 @@ def unlocked(tmp_path, monkeypatch):
     cfg = tmp_path / "config.yaml"
     cfg.write_text("security:\n  allow_real_orders: true\n", encoding="utf-8")
     edge = tmp_path / "edge_verdict.json"
-    edge.write_text(json.dumps({
+    edge.write_text(json.dumps(_imzala({
         "go": True, "dsr": 1.2, "pbo": 0.02, "oos_expectancy": 0.5,
         "trades": 50, "max_drawdown_pct": 5.0,
         "measured_at": datetime.now().isoformat(), "code_version": "test",
         "paper_go": True, "human_audit_ok": True, "failed_criteria": [],
-    }), encoding="utf-8")
+    })), encoding="utf-8")
     monkeypatch.setattr(gate, "CONFIG_FILE", cfg)
     monkeypatch.setattr(gate, "EDGE_FILE", edge)
     monkeypatch.setattr(gate, "KILL_FILE", tmp_path / "KILL_SWITCH")
@@ -130,11 +137,21 @@ def test_corrupt_halt_is_fail_closed(unlocked):
 
 
 def test_gate_status_endpoint():
-    from fastapi.testclient import TestClient
-    from backend.app.main import app
+    import sys
+    from pathlib import Path
 
-    with TestClient(app) as c:
-        r = c.get("/gate/status")
+    from fastapi.testclient import TestClient
+
+    # Backend kendi dizininden `app.main` olarak çalışır (bkz. backend/start.bat);
+    # kökten `backend.app.main` importu, Flutter `app/` paketiyle çakışır.
+    _backend_dir = str(Path(__file__).resolve().parent.parent / "backend")
+    if _backend_dir not in sys.path:
+        sys.path.insert(0, _backend_dir)
+    from app.main import app
+
+    # Lifespan yok: uç yalnızca ui.order_gate.status() okur (ağ/servis başlatma yok).
+    c = TestClient(app, raise_server_exceptions=False)
+    r = c.get("/gate/status")
     assert r.status_code == 200
     j = r.json()
     assert j["paper_only"] is True and j["config_flag"] is False

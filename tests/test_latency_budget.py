@@ -9,7 +9,7 @@ def test_percentile_and_budget():
     assert percentile([100, 200, 300], 95) == 200  # nearest-rank
     t = LatencyTracker()
     assert t.report("mobil")["within_budget"] is True
-    for ms in range(100):
+    for _ms in range(100):
         t.add("mobil", 100.0)
     t.add("mobil", 900.0)  # %1'den az — p95 hâlâ bütçe içinde
     r = t.report("mobil")
@@ -20,6 +20,7 @@ def test_percentile_and_budget():
 
 def test_metrics_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     c = TestClient(app)

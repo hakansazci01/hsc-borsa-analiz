@@ -138,8 +138,7 @@ def make_golden_frame(periods: int = 260, seed: int = 7) -> pd.DataFrame:
     frame = _buy_setup(frame)
     frame = _take_profit_shock(frame)
     frame = _buy_setup(frame)
-    frame = _flat_tail(frame)
-    return frame
+    return _flat_tail(frame)
 
 
 # Piyasa serisinde ilk AL sinyali 89. barda üretilir; işlem 90. barda girilir.

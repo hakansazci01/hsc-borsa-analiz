@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV99 — karar/kanıt terimlerinin sade açıklaması (PC + mobil aynı)."""
 from __future__ import annotations
 

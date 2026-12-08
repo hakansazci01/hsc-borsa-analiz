@@ -5,7 +5,8 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from ui import meta_tasks_batch10 as mb10, monitor_loop as ml
+from ui import meta_tasks_batch10 as mb10
+from ui import monitor_loop as ml
 
 ROOT = Path(__file__).resolve().parent.parent
 

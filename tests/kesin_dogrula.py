@@ -77,7 +77,7 @@ def main() -> int:
              "tests/test_kapi_compliance.py", "tests/test_validation_stats.py"]
     r = subprocess.run([sys.executable, "-m", "pytest", *tests, "-q",
                         "--disable-warnings", "-p", "no:cacheprovider"],
-                       cwd=str(ROOT), capture_output=True, text=True, timeout=240)
+                       cwd=str(ROOT), capture_output=True, text=True, timeout=240, check=False)
     ok = r.returncode == 0
     raw = (r.stdout + r.stderr)[-3000:]
     (ROOT / "reports").mkdir(exist_ok=True)

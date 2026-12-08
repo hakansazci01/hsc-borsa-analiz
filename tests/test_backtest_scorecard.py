@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import math
 
-from ui import backtest_scorecard as bs, grid_attribution as ga
+from ui import backtest_scorecard as bs
+from ui import grid_attribution as ga
 
 
 def _data():

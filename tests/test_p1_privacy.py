@@ -11,8 +11,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parent.parent
 
 # Bildirim metninde ASLA bulunmaması gereken finansal belirteçler.
@@ -97,7 +95,8 @@ def test_ntfy_channel_prefers_secrets_topic(monkeypatch) -> None:
 # --------------------------------------------------------- 2) PAYLOAD GİZLİLİĞİ
 def test_notification_text_has_no_financial_keywords() -> None:
     """Bildirim yükleri bakiye/K-Z/adet/fiyat/pozisyon taşımaz, durum korunur."""
-    from ui import autonomous_ops as ops, notify
+    from ui import autonomous_ops as ops
+    from ui import notify
 
     payloads = [
         ops._safe_payload(
@@ -170,7 +169,6 @@ def test_trade_notify_payloads_are_status_only(monkeypatch) -> None:
         lambda text, settings=None: seen.append(text) or [("ntfy", True, "ok")],
     )
     # Bu üst seviye fonksiyonlar settings parametresi almaz; test için enjekte et.
-    settings = {"alerts": {"ntfy_enabled": True}}
     monkeypatch.setattr(trade_notify, "_settings", lambda settings=None: settings or {"alerts": {"ntfy_enabled": True}})
 
     trade_notify.order_alert(
@@ -248,7 +246,7 @@ def test_privacy_status_never_returns_secret_values() -> None:
 # --------------------------------------------------------------- 4) LOG GİZLİLİĞİ
 def test_no_secret_values_in_module_logs(monkeypatch, tmp_path) -> None:
     """Bu modüllerin oluşturduğu loglara gizli değer yazılmaz (tmp_path)."""
-    from ui import autonomous_ops as ops, notify
+    from ui import autonomous_ops as ops
 
     log = tmp_path / "autonomous_ops.log"
     monkeypatch.setattr(ops, "LOG", log)

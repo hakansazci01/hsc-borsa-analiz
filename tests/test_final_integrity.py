@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV133 — teslim öncesi bütünlük taraması (salt okunur kanıt)."""
 from __future__ import annotations
 
@@ -43,7 +42,7 @@ def test_no_hardcoded_secret_patterns():
 
 def test_root_cause_log_is_contiguous():
     text = (ROOT / "HATA_VE_DENETIM_LOGU.md").read_text(encoding="utf-8")
-    nums = [int(n) for n in re.findall(r"^\|\s*(\d+)\s*\|", text, re.M)]
+    nums = [int(n) for n in re.findall(r"^\|\s*(\d+)\s*\|", text, re.MULTILINE)]
     assert nums, "kök neden günlüğü boş"
     assert len(nums) == len(set(nums)), "tekrar eden kök neden numarası"
     assert set(nums) == set(range(min(nums), max(nums) + 1)), "eksik numara"

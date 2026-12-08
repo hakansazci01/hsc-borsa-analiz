@@ -18,7 +18,8 @@ from typing import Any
 import pytest
 import yaml
 
-from ui import compliance, grid_strategy, kill_switch, live_transition as lt
+from ui import compliance, grid_strategy, kill_switch
+from ui import live_transition as lt
 from ui import strategy_mode as sm
 
 ROOT = Path(__file__).resolve().parent.parent

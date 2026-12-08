@@ -25,7 +25,6 @@ from borsa_bot.indicators import add_cross_flags, compute_indicators
 from borsa_bot.signals import generate_signal
 from tests import synthetic_fixture
 
-
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = ROOT / "tests" / "golden" / "THYAO_golden.csv"
 
