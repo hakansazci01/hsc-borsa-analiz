@@ -18,11 +18,9 @@ from typing import Any
 import streamlit as st
 
 from ui import auth
-from ui.audit import wilson_interval
 from ui.bist_universe import load_companies
 from ui.market_session import status as session_status
 from ui.stream import live_quote
-
 
 REC_VALUE = {"STRONG_BUY": 2, "BUY": 1, "NEUTRAL": 0, "SELL": -1, "STRONG_SELL": -2}
 
@@ -55,7 +53,7 @@ def agent_inputs(
 ) -> dict[str, Any] | None:
     import borsapy as bp
 
-    from ui.core import analysis_args, analyze_symbol
+    from ui.core import analyze_symbol
     from ui.risk_engine import detect_regime
 
     sym = symbol.strip().upper()
@@ -263,6 +261,7 @@ def pretrade_checks(plan: dict[str, Any], username: str, settings: dict[str, Any
     if qt:
         try:
             from datetime import datetime
+
             from zoneinfo import ZoneInfo
 
             moment = datetime.strptime(qt, "%d.%m.%Y %H:%M:%S").replace(tzinfo=ZoneInfo("Europe/Istanbul"))
@@ -284,8 +283,8 @@ def pretrade_checks(plan: dict[str, Any], username: str, settings: dict[str, Any
     })
 
     checks.append({
-        "Kontrol": "Yönlü sinyal", "Geçti": plan["decision"] != "BEKLE",
-        "Detay": f"Karar: {plan['decision']}",
+        "Kontrol": "Yönlü sinyal", "Geçti": plan["decision"] == "AL",
+        "Detay": f"Karar: {plan['decision']} (yalnızca AL kurgusal long; SAT/BEKLE kapalı)",
     })
     checks.append({
         "Kontrol": "Güven eşiği (%55)", "Geçti": plan["confidence"] >= 55,

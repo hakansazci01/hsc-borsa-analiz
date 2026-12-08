@@ -5,7 +5,16 @@ from __future__ import annotations
 import altair as alt
 import streamlit as st
 
-from ui import audit_log, data_freshness, event_risk, format_tr as ftr, notify, paper, price_alerts, trust_gate
+from ui import (
+    audit_log,
+    data_freshness,
+    event_risk,
+    notify,
+    paper,
+    price_alerts,
+    trust_gate,
+)
+from ui import format_tr as ftr
 from ui.bist_universe import load_companies, ordered_symbols
 from ui.components import real_money_warning
 from ui.help_texts import h
@@ -230,8 +239,8 @@ def _render() -> None:
                 "Kurgusal pozisyon aç",
                 icon=":material/add_circle:",
                 key="intraday_open",
-                disabled=decision == "BEKLE" or result["session"] != "Seans açık",
-                help="Yalnızca seans içinde ve yönlü sinyalde; gerçek emir gönderilmez.",
+                disabled=decision != "AL" or result["session"] != "Seans açık",
+                help="Yalnızca seans içinde ve AL sinyalinde; gerçek emir gönderilmez.",
             ):
                 risk = settings["risk"]
                 qty = float(risk["initial_capital"]) * float(risk["position_size_pct"]) / price

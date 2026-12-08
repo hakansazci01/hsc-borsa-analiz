@@ -11,8 +11,6 @@ from ui.core import INTERVAL_OPTIONS, PERIOD_OPTIONS, analysis_args, analyze_sym
 from ui.finnhub import is_us_symbol, us_news, us_quote
 from ui.help_texts import h
 
-
-
 settings = st.session_state.settings
 args = analysis_args(settings)
 profile = settings["profile"]
@@ -92,8 +90,10 @@ with insight_col:
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Pozisyon", f"%{rec['size_pct']}", help=h("position_size"))
         c2.metric("Tahsis", f"{rec['amount']:,.0f}", help="Seçilen risk profiline göre bu işleme ayrılan kurgusal tutar.")
-        c3.metric("Stop", f"{rec['stop']:,.2f}", help=h("stop_loss"))
-        c4.metric("Hedef", f"{rec['target']:,.2f}", help=h("take_profit"))
+        _hisse_stop = rec.get("stop")
+        _hisse_target = rec.get("target")
+        c3.metric("Stop", f"{_hisse_stop:,.2f}" if _hisse_stop else "—", help=h("stop_loss"))
+        c4.metric("Hedef", f"{_hisse_target:,.2f}" if _hisse_target else "—", help=h("take_profit"))
 
     with st.container(border=True):
         st.subheader("Gösterge detayları", divider="gray")

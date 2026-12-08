@@ -5,14 +5,12 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from ui import auth, paper
+from ui import paper
 from ui.bist_universe import load_companies
 from ui.components import real_money_warning
-from ui.help_texts import h
-from ui.market_session import now, status as session_status
+from ui.market_session import now
+from ui.market_session import status as session_status
 from ui.signal_feed import detect_and_record, evaluate_watchlist, read_events
-
-
 
 user = st.session_state.user
 settings = st.session_state.settings
@@ -97,7 +95,8 @@ def _terminal() -> None:
     with c2:
         st.metric("Giriş", f"{focused['Fiyat']:,.2f}", icon=":material/login:")
         # BEKLE sinyalinde stop/hedef üretilmez (None); sayfa çökmesin.
-        _price = lambda v: f"{float(v):,.2f}" if isinstance(v, (int, float)) else "—"
+        def _price(v):
+            return f"{float(v):,.2f}" if isinstance(v, (int, float)) else "—"
         st.caption(f"Stop {_price(focused['Stop'])} · Hedef {_price(focused['Hedef'])}")
     with c3:
         st.caption(focused["Gerekçe"])
@@ -108,8 +107,8 @@ def _terminal() -> None:
 
         if st.button(
             "Kurgusal pozisyon aç", icon=":material/add_circle:", key="terminal_open",
-            disabled=not session["in_session"] or focused["Karar"] == "BEKLE",
-            help="Yalnızca seans içinde ve AL/SAT sinyalinde; gerçek emir gönderilmez.",
+            disabled=not session["in_session"] or focused["Karar"] != "AL",
+            help="Yalnızca seans içinde ve AL sinyalinde; gerçek emir gönderilmez.",
         ):
             risk = settings["risk"]
             price = float(focused["Fiyat"])

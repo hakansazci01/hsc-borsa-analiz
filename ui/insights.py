@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 SIGNAL_LABELS = {
     "STRONG_BUY": "Güçlü AL",
     "BUY": "AL",
@@ -173,17 +172,34 @@ def recommendation(
     capital = float(risk.get("initial_capital", 100000))
 
     pros, cons = _factors(info)
+    # L14 — canonical verdict `AL/BEKLE/SAT`; display vs canonical ayrı.
+    _raw_action = action
+    if action == "SAT / UZAK DUR":
+        action = "SAT"
+    elif action == "İZLE":
+        action = "BEKLE"
+    display_label = _raw_action
+    reasons = list(pros) + list(cons)
     return {
         "action": action,
+        "decision": action,
+        "display_label": display_label,
         "tone": tone,
         "headline": headline,
         "rationale": rationale,
+        "reasons": reasons,
+        "reason_codes": [str(x) for x in reasons][:8],
         "confidence": conf,
         "pros": pros,
         "cons": cons,
         "entry": entry,
-        "stop": round(entry * (1 - stop_pct), 2),
-        "target": round(entry * (1 + target_pct), 2),
+        # F14/L13 — stop/target orientation per verdict; BEKLE no executable.
+        "stop": (round(entry * (1 - stop_pct), 2) if action == "AL"
+                 else round(entry * (1 + stop_pct), 2) if action == "SAT"
+                 else None),
+        "target": (round(entry * (1 + target_pct), 2) if action == "AL"
+                   else round(entry * (1 - target_pct), 2) if action == "SAT"
+                   else None),
         "size_pct": round(size_pct * 100, 1),
         "amount": round(capital * size_pct, 2),
         "drawdown": round(drawdown, 2),
@@ -229,7 +245,7 @@ def allocation_plan(
     results: list[dict[str, Any]], profile: str, risk: dict[str, Any]
 ) -> list[dict[str, Any]]:
     """Profile uygun AL sinyallerinden kurgusal (paper) dağılım planı oluşturur."""
-    prof = PROFILES.get(profile, PROFILES["Dengeli"])
+    PROFILES.get(profile, PROFILES["Dengeli"])
     candidates: list[dict[str, Any]] = []
     for r in results:
         if "info" not in r:

@@ -12,7 +12,17 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from ui import autonomous, binance_tr_bot, broker, components, live_bot, live_guard, quant_lab, tr_journal, tr_monitor, tr_scalper
+from ui import (
+    autonomous,
+    binance_tr_bot,
+    broker,
+    live_bot,
+    live_guard,
+    quant_lab,
+    tr_journal,
+    tr_monitor,
+    tr_scalper,
+)
 from ui.bist_universe import load_companies, ordered_symbols, search_symbols
 from ui.components import real_money_warning
 from ui.help_texts import h
@@ -24,8 +34,6 @@ from ui.risk_engine import REGIME_COLORS, adjust_decision_for_regime, detect_reg
 from ui.signal_display import render_signal_panel
 from ui.stream import is_stream_alive
 from ui.trade_engine import build_decision
-
-
 
 settings = st.session_state.settings
 if "live_decisions" not in st.session_state:
@@ -265,8 +273,8 @@ def _render_panel(symbol: str, strategy: str, news_weight: int, risk: dict) -> N
             "Kurgusal pozisyon aç",
             key=f"paper_open_live_{symbol}",
             icon=":material/add_circle:",
-            disabled=not session["in_session"],
-            help="Sinyali kurgusal portföyünüze ekler; gerçek emir gönderilmez. Yalnızca seans içinde.",
+            disabled=not session["in_session"] or decision.get("decision") != "AL",
+            help="Sinyali kurgusal portföyünüze ekler; gerçek emir gönderilmez. Yalnızca seans içinde ve AL sinyalinde.",
         ):
             open_position(
                 st.session_state.user, symbol, ticket["qty"], ticket["price"],
@@ -449,7 +457,8 @@ with st.expander("Binance TR botu (gerçek borsa — emirler kilitli)", icon=":m
 
 # ---- BINANCE TR mikro-alsat motoru (PAPER-ONLY ANALİZ) ----
 with st.expander("CANLI ANALİZ — anlık alım/satım, kâr, süre, zarar (PAPER-ONLY)", icon=":material/analytics:", expanded=True):
-    from ui import autonomous_ops as _ops, order_gate as _gate
+    from ui import autonomous_ops as _ops
+    from ui import order_gate as _gate
 
     st.caption(
         "**PAPER-ONLY — GERÇEK EMİR YOK.** Bu panel yalnızca analiz ve fiyat takibi "

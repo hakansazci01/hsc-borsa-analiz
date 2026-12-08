@@ -12,8 +12,6 @@ from ui.components import real_money_warning
 from ui.help_texts import h
 from ui.scientific import calibration_report
 
-
-
 st.subheader("Akıllı işlem ajansı", divider="gray")
 st.caption(
     "9 zaman dilimi, KAP duyarımı ve BIST 100'e göre göreli güç birleştirilir; "
@@ -75,22 +73,21 @@ else:
                 {"Alan": "Geçersizleme", "Değer": plan["invalidation"]},
             ])
             st.dataframe(plan_df, hide_index=True, alt="Ajan tarafından üretilen işlem planı")
-    with c2:
-        with st.container(border=True):
-            st.subheader("Zaman dilimi katkıları", divider="gray")
-            if plan["confluence"]["contributions"]:
-                st.dataframe(
-                    pd.DataFrame(plan["confluence"]["contributions"]),
-                    hide_index=True,
-                    column_config={
-                        "Katkı": st.column_config.NumberColumn(format="%+.2f"),
-                        "AL": st.column_config.NumberColumn("AL oyu"),
-                        "SAT": st.column_config.NumberColumn("SAT oyu"),
-                    },
-                    alt="Zaman dilimlerinin karara katkısı",
-                )
-            else:
-                st.caption("Yönlü zaman dilimi katkısı yok.")
+    with c2, st.container(border=True):
+        st.subheader("Zaman dilimi katkıları", divider="gray")
+        if plan["confluence"]["contributions"]:
+            st.dataframe(
+                pd.DataFrame(plan["confluence"]["contributions"]),
+                hide_index=True,
+                column_config={
+                    "Katkı": st.column_config.NumberColumn(format="%+.2f"),
+                    "AL": st.column_config.NumberColumn("AL oyu"),
+                    "SAT": st.column_config.NumberColumn("SAT oyu"),
+                },
+                alt="Zaman dilimlerinin karara katkısı",
+            )
+        else:
+            st.caption("Yönlü zaman dilimi katkısı yok.")
 
     with st.container(border=True):
         st.subheader("İşlem öncesi kontroller", divider="gray")

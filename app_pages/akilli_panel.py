@@ -7,16 +7,23 @@ import logging
 import streamlit as st
 
 from ui import (
-    audit_log, data_freshness, glossary, guide_ui, insights, motion, paper,
-    performance, smart_guide, trust_gate, visual,
+    audit_log,
+    data_freshness,
+    glossary,
+    guide_ui,
+    insights,
+    motion,
+    paper,
+    performance,
+    smart_guide,
+    trust_gate,
+    visual,
 )
 from ui.bist_universe import load_companies, ordered_symbols
 from ui.components import real_money_warning
 from ui.core import analysis_args, analyze_symbol
 from ui.help_texts import h
 from ui.market_session import status as session_status
-
-
 
 st.html(
     """
@@ -223,10 +230,57 @@ with st.container(border=True, key="hsc_decision_card"):
         )
         st.caption(smart_guide.plain_summary(rec, info, regime))
 
+        # L15 — moment reason rendering; plain_summary sadeleştirir ama
+        # canonical verdict + reason + rejim + kill + paper + source +
+        # `rationale`, `headline`, `pros`, `cons`, `gated`, `reason_codes`,
+        # `gate checks`, `regime`, `regime_confidence`, `regime_reason`.
+        if rec.get("headline"):
+            st.markdown(f"**{rec['headline']}**")
+        if rec.get("rationale"):
+            st.caption(str(rec["rationale"]))
+        _pros = rec.get("pros") or []
+        _cons = rec.get("cons") or []
+        if _pros or _cons:
+            with st.expander("Gerekçe detayı (lehte/aleyhte)", icon=":material/analytics:"):
+                if _pros:
+                    st.markdown("**Lehte:**")
+                    for _p in _pros:
+                        st.markdown(f"- {_p}")
+                if _cons:
+                    st.markdown("**Aleyhte:**")
+                    for _c in _cons:
+                        st.markdown(f"- {_c}")
+        _reason_codes = rec.get("reason_codes") or []
+        if _reason_codes:
+            st.caption("Gerekçe kodları: " + ", ".join(str(x) for x in _reason_codes[:8]))
+        try:
+            _gate_checks = gate.get("checks") or []
+            _failed = gate.get("failed") or [c for c in _gate_checks if c.get("Geçti") is False]
+            if _failed:
+                with st.expander("Veri kapısı — geçmeyen kontroller", icon=":material/block:"):
+                    for _c in _failed[:8]:
+                        st.markdown(f"- **{_c.get('Kontrol')}:** {_c.get('Detay')}")
+        except Exception:
+            pass
+        try:
+            _rconf = regime.get("confidence")
+            _rreason = regime.get("reasons") or regime.get("reason") or regime.get("why") or regime.get("advice") or ""
+            _kill = bool(st.session_state.get("signals_off"))
+            _mode = "kill-switch" if _kill else "paper-only"
+            st.caption(
+                f"Rejim güveni: %{_rconf if _rconf is not None else '—'} · "
+                f"Rejim gerekçesi: {str(_rreason)[:240] or '—'} · "
+                f"{_mode}"
+            )
+        except Exception:
+            pass
+
         m1, m2, m3, m4 = st.columns(4)
         m1.metric("Giriş", f"{rec['entry']:,.2f} ₺", help="Son analiz fiyatı.")
-        m2.metric("Stop", f"{rec['stop']:,.2f} ₺", help=h("stop_loss"))
-        m3.metric("Hedef", f"{rec['target']:,.2f} ₺", help=h("take_profit"))
+        _stop = rec.get("stop")
+        _target = rec.get("target")
+        m2.metric("Stop", f"{_stop:,.2f} ₺" if _stop else "—", help=h("stop_loss"))
+        m3.metric("Hedef", f"{_target:,.2f} ₺" if _target else "—", help=h("take_profit"))
         m4.metric("Önerilen pay", f"%{rec['size_pct']}", help=h("position_size"))
 
         data_freshness.freshness_badges(symbol)
@@ -244,7 +298,9 @@ with st.container(border=True, key="hsc_decision_card"):
                 qty = float(rec["amount"]) / float(rec["entry"]) if rec["entry"] else 0
                 paper.open_position(
                     user, symbol, round(qty, 2), float(rec["entry"]),
-                    float(rec["stop"]), float(rec["target"]), int(rec["confidence"]),
+                    float(rec["stop"]) if rec.get("stop") else float(rec["entry"]) * 0.95,
+                    float(rec["target"]) if rec.get("target") else float(rec["entry"]) * 1.05,
+                    int(rec["confidence"]),
                     f"Akıllı panel: {rec['action']}",
                 )
                 st.toast(f"{symbol} kurgusal pozisyon açıldı.", icon=":material/check:")
@@ -319,14 +375,14 @@ with st.expander("Gelişmiş analizler — tüm araçlar", icon=":material/tune:
 
 st.markdown("**HSC farkı — güveni gösterir, iddia etmez**")
 motion.stagger([
-    '<div class="hscm-card" style="border:1px solid rgba(52,211,153,.35);border-radius:10px;padding:9px 11px;'
-    'background:rgba(52,211,153,.08);font-size:12px;color:#34D399;font-weight:700">✓ Veri kapısı: taze ve tutarlı veri</div>',
-    '<div class="hscm-card" style="border:1px solid rgba(96,165,250,.35);border-radius:10px;padding:9px 11px;'
-    'background:rgba(96,165,250,.08);font-size:12px;color:#93C5FD;font-weight:700">✓ Maliyet sonrası R hesabı</div>',
-    '<div class="hscm-card" style="border:1px solid rgba(251,146,60,.35);border-radius:10px;padding:9px 11px;'
-    'background:rgba(251,146,60,.08);font-size:12px;color:#FDBA74;font-weight:700">✓ Kaybedenler de defterde</div>',
-    '<div class="hscm-card" style="border:1px solid rgba(167,139,250,.35);border-radius:10px;padding:9px 11px;'
-    'background:rgba(167,139,250,.08);font-size:12px;color:#C4B5FD;font-weight:700">✓ Gerçek emir yok</div>',
+    ('<div class="hscm-card" style="border:1px solid rgba(52,211,153,.35);border-radius:10px;padding:9px 11px;'
+    'background:rgba(52,211,153,.08);font-size:12px;color:#34D399;font-weight:700">✓ Veri kapısı: taze ve tutarlı veri</div>'),
+    ('<div class="hscm-card" style="border:1px solid rgba(96,165,250,.35);border-radius:10px;padding:9px 11px;'
+    'background:rgba(96,165,250,.08);font-size:12px;color:#93C5FD;font-weight:700">✓ Maliyet sonrası R hesabı</div>'),
+    ('<div class="hscm-card" style="border:1px solid rgba(251,146,60,.35);border-radius:10px;padding:9px 11px;'
+    'background:rgba(251,146,60,.08);font-size:12px;color:#FDBA74;font-weight:700">✓ Kaybedenler de defterde</div>'),
+    ('<div class="hscm-card" style="border:1px solid rgba(167,139,250,.35);border-radius:10px;padding:9px 11px;'
+    'background:rgba(167,139,250,.08);font-size:12px;color:#C4B5FD;font-weight:700">✓ Gerçek emir yok</div>'),
 ])
 
 audit_log.render_panel(user)

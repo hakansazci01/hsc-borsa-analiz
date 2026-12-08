@@ -41,19 +41,66 @@ def open_position(
 ) -> dict[str, Any]:
     from ui.market_session import status as session_status
 
+    import math
+
     if not allow_closed and not session_status()["in_session"]:
         raise ValueError("Kurgusal pozisyon yalnızca BIST seansı içinde açılabilir.")
+    # L13 — kurgusal pozisyon açma kısıtları; `disabled` sadece UI,
+    # backend numeric + orientation + session + permission invariantları.
+    try:
+        qty_f = float(qty)
+        price_f = float(price)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Kurgusal pozisyon miktarı/fiyatı sayısal olmalı") from exc
+    if not math.isfinite(qty_f) or qty_f <= 0:
+        raise ValueError("Kurgusal pozisyon miktarı sonlu + pozitif olmalı")
+    if not math.isfinite(price_f) or price_f <= 0:
+        raise ValueError("Kurgusal pozisyon fiyatı sonlu + pozitif olmalı")
+    if stop is not None:
+        try:
+            stop_f = float(stop)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("stop sayısal olmalı") from exc
+        if not math.isfinite(stop_f) or stop_f <= 0:
+            raise ValueError("stop sonlu + pozitif olmalı")
+    if target is not None:
+        try:
+            target_f = float(target)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("target sayısal olmalı") from exc
+        if not math.isfinite(target_f) or target_f <= 0:
+            raise ValueError("target sonlu + pozitif olmalı")
+    # Kurgusal pozisyon **long**; SAT short orientation restricted.
+    if stop is not None and target is not None:
+        if not (float(stop) < price_f < float(target)):
+            raise ValueError(
+                "stop < entry < target olmalı (kurgusal long; SAT short kapalı)")
+    try:
+        _kill = None
+        from ui import kill_switch as _ks
+
+        if _ks.is_active() or _ks.is_halted()[0]:
+            _kill = "kill-switch/HALT aktif"
+        from ui import order_gate as _og
+
+        trip = _og.trip_reason()
+        if trip:
+            _kill = trip
+    except Exception:
+        pass
+    if _kill:
+        raise ValueError(f"Kurgusal pozisyon engellendi (kill switch): {_kill}")
     position = {
         "id": f"{symbol}_{int(datetime.now().timestamp())}",
         "symbol": symbol.upper(),
-        "qty": float(qty),
-        "entry_price": float(price),
+        "qty": qty_f,
+        "entry_price": price_f,
         "stop": float(stop) if stop else None,
         "target": float(target) if target else None,
         "confidence": int(confidence),
         "reason": reason,
         "opened_at": auth._now(),
-        "peak_price": float(price),  # takip stop için girişten itibaren tepe fiyat
+        "peak_price": price_f,  # takip stop için girişten itibaren tepe fiyat
     }
     positions = load_positions(username)
     positions.append(position)

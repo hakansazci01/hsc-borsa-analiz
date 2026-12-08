@@ -380,7 +380,9 @@ render_sidebar_ticker()
 guide_ui.render_global_guide()
 if not _is_main_page():
     # ::DEV117 — NO-GO güvencesi HER sayfada görünsün (ana sayfada zaten var).
-    st.caption("Kurgusal (paper) analiz · Gerçek emir gönderilmez · NO-GO")
+    # L12/L11 — hardcoded `paper-only` iddia yerine `truth_engine` dynamic
+    # `mode`, `kill`, `halt`, `edge`, `paper` + `kill_reason` özeti.
+    _safety()
 
 with st.sidebar:
     if st.session_state.get("mobile_menu_open"):

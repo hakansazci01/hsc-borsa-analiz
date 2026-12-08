@@ -15,12 +15,11 @@ from ui.help_texts import h
 from ui.live_data import get_live_snapshot
 from ui.market_session import status as session_status
 from ui.order_ticket import build_ticket, render_ticket
-from ui.paper import evaluate as paper_evaluate, open_position
+from ui.paper import evaluate as paper_evaluate
+from ui.paper import open_position
 from ui.risk_engine import adjust_decision_for_regime, detect_regime
 from ui.signal_display import render_signal_panel
 from ui.trade_engine import build_decision
-
-
 
 settings = st.session_state.settings
 universe = load_companies()
@@ -347,7 +346,7 @@ def _analyze(symbol: str) -> str:
     st.session_state.ai_comment = None
     try:
         snap = get_live_snapshot(symbol)
-    except Exception as exc:
+    except Exception:
         return (
             f"⚠️ **{symbol}** için güncel veri alınamadı. İnternet bağlantısını ve "
             "seans durumunu kontrol edip birazdan tekrar deneyin. "
@@ -372,11 +371,11 @@ def _analyze(symbol: str) -> str:
         "",
         f"**KARAR: {d}** — güven **%{decision['confidence']}**",
         "",
-        f"- Fiyat: **{info.get('price') or 0:,.2f} ₺** "
-        f"(günlük {decision['change_pct']:+.2f}%)",
-        f"- Kaynak: {snap.get('quote_source', 'borsapy')} · "
+        (f"- Fiyat: **{info.get('price') or 0:,.2f} ₺** "
+        f"(günlük {decision['change_pct']:+.2f}%)"),
+        (f"- Kaynak: {snap.get('quote_source', 'borsapy')} · "
         f"Kotasyon: {info.get('quote_time') or '—'} · "
-        f"Seans: {info.get('session') or '—'}",
+        f"Seans: {info.get('session') or '—'}"),
     ]
     if decision.get("regime"):
         lines.append(f"- Piyasa rejimi: **{decision['regime']}**")
@@ -392,16 +391,16 @@ def _analyze(symbol: str) -> str:
         lines += [
             "",
             "**İşlem parametreleri**",
-            f"- Giriş: {decision['price']:,.2f} · Stop: {decision['stop']:,.2f} · "
-            f"Hedef: {decision['target']:,.2f}",
-            f"- Önerilen pozisyon: %{decision['position_pct']} "
-            f"(≈{decision['amount']:,.0f} ₺)",
+            (f"- Giriş: {decision['price']:,.2f} · Stop: {decision['stop']:,.2f} · "
+            f"Hedef: {decision['target']:,.2f}"),
+            (f"- Önerilen pozisyon: %{decision['position_pct']} "
+            f"(≈{decision['amount']:,.0f} ₺)"),
         ]
 
     lines += [
         "",
-        "⚠️ *Bu analiz teknik veriye dayanır, yatırım tavsiyesi değildir. "
-        "Gerçek işlem öncesi KAP ve güncel fiyatı kontrol edin.*",
+        ("⚠️ *Bu analiz teknik veriye dayanır, yatırım tavsiyesi değildir. "
+        "Gerçek işlem öncesi KAP ve güncel fiyatı kontrol edin.*"),
     ]
     return "\n".join(lines)
 
@@ -594,8 +593,9 @@ if st.session_state.get("bot_last"):
             "Kurgusal pozisyon aç",
             key=f"paper_open_{last['symbol']}",
             icon=":material/add_circle:",
-            disabled=not session["in_session"],
-            help="Sinyali kurgusal portföyünüze ekler; gerçek emir gönderilmez. Yalnızca seans içinde.",
+            disabled=not session["in_session"]
+                or last["decision"]["decision"] != "AL",
+            help="Sinyali kurgusal portföyünüze ekler; gerçek emir gönderilmez. Yalnızca seans içinde ve AL sinyalinde.",
         ):
             open_position(
                 st.session_state.user, last["symbol"], ticket["qty"], ticket["price"],

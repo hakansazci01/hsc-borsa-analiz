@@ -14,11 +14,10 @@ Paper-only uygulamada en büyük risk, bozuk/eskimiş veriden üretilen
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import streamlit as st
-
 
 MAX_AGE_MIN = 30          # 15 dk gecikmeli akış için üst sınır
 MAX_ABS_CHANGE_PCT = 30   # günlük makul fiyat değişim bandı
@@ -30,18 +29,18 @@ def _as_utc(value: Any) -> datetime | None:
         moment = value
     elif isinstance(value, (int, float)) and not isinstance(value, bool):
         try:
-            moment = datetime.fromtimestamp(float(value), tz=timezone.utc)
+            moment = datetime.fromtimestamp(float(value), tz=UTC)
         except (ValueError, OSError, OverflowError):
             return None
     elif isinstance(value, str) and value.strip():
         try:
-            moment = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+            moment = datetime.fromisoformat(value.strip())
         except ValueError:
             return None
     else:
         return None
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
+        moment = moment.replace(tzinfo=UTC)
     return moment
 
 
@@ -49,7 +48,7 @@ def age_minutes(value: Any) -> float | None:
     moment = _as_utc(value)
     if moment is None:
         return None
-    return max(0.0, (datetime.now(timezone.utc) - moment).total_seconds() / 60.0)
+    return max(0.0, (datetime.now(UTC) - moment).total_seconds() / 60.0)
 
 
 def evaluate(
@@ -126,6 +125,36 @@ def evaluate(
 
     if st.session_state.get("signals_off"):
         add("Sinyel anahtarı", False, "Kullanıcı sinyalleri kapattı (kill switch)")
+
+    # L11 — kill switch kapsamı + render. session kill (signals_off),
+    # persistent `users\KILL_SWITCH`, `users\HALT_STATE`, kill-switch bayrakları
+    # her karar ekranı için; fail-closed read.
+    try:
+        from ui import kill_switch as _ks
+
+        if _ks.is_active():
+            add("Kill-switch", False, "Persistent kill-switch açık", blocking=True)
+    except Exception:
+        add("Kill-switch", False, "Kill-switch durumu okunamadı (fail-closed)",
+            blocking=True)
+    try:
+        from ui import kill_switch as _ks
+
+        _halted, _reason = _ks.is_halted()
+        if _halted:
+            add("HALT", False, f"HALT aktif: {_reason or 'kill'}",
+                blocking=True)
+    except Exception:
+        add("HALT", False, "HALT durumu okunamadı (fail-closed)", blocking=True)
+    try:
+        from ui import order_gate as _og
+
+        trip = _og.trip_reason() or ""
+        if trip:
+            add("Kill/HALT trip", False, f"Kill-switch/HALT: {trip}", blocking=True)
+    except Exception:
+        add("Kill/HALT trip", False, "Kill trip okunamadı (fail-closed)",
+            blocking=True)
 
     # Fiyat serisi bütünlüğü: düzeltilmemiş kurumsal işlem varsa fail-closed.
     integrity: dict[str, Any] = {}
