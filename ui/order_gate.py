@@ -81,16 +81,32 @@ def arm_user_order(*, symbol: str, side: str, qty: float,
         return False, "Onay ifadesi veya risk onayları eksik"
     if side not in ("BUY", "SELL"):
         return False, "Yön yalnızca AL veya SAT olabilir"
-    if qty <= 0 or notional_try <= 0:
+    # F10 — sayısal kontroller: NaN/Inf/non-numeric arm-time RED.
+    try:
+        _qty = float(qty)
+        _notional = float(notional_try)
+    except (TypeError, ValueError):
+        return False, "Miktar/tutar sayısal değil"
+    if not math.isfinite(_qty) or not math.isfinite(_notional):
+        return False, "Miktar/tutar sonlu sayı olmalı"
+    if _qty <= 0 or _notional <= 0:
         return False, "Miktar geçersiz"
+    qty = _qty
+    notional_try = _notional
     # Satışta üst tavan UYGULANMAZ: büyüyen pozisyonun satışı engellenmesin.
     if side == "BUY" and notional_try > USER_ORDER_MAX_TRY:
         return False, f"Kullanıcı emir limiti aşıldı (≤ {USER_ORDER_MAX_TRY:.0f} ₺)"
     if trip_reason():
         return False, "Kill-switch / HALT aktif"
     edge_ok = edge_status()["go"]
-    if side == "BUY" and not edge_ok and not override_reason:
-        return False, "GERÇEK ALIM ENGELLENDİ (edge kanıtı yok — verdict NO-GO)"
+    if side == "BUY" and not edge_ok:
+        if not override_reason:
+            return False, "GERÇEK ALIM ENGELLENDİ (edge kanıtı yok — verdict NO-GO)"
+        # F5 — açık per-order NO-GO override yalnızca bilinen insan-kararı
+        # etiketiyle; herhangi boş olmayan string kabul edilmez.
+        if str(override_reason).strip() != "KULLANICI_KARARI":
+            return False, ("GERÇEK ALIM ENGELLENDİ (NO-GO override yalnızca "
+                           "açık KULLANICI_KARARI insan kararıyle; verdict NO-GO)")
     from ui import consent_guard
 
     token = consent_guard.issue(
