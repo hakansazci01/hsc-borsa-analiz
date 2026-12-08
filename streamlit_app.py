@@ -87,6 +87,18 @@ if _MOBILE:
     if st.query_params.get("device") != "mobil":
         st.query_params["device"] = "mobil"  # sayfa gezinmesinde korunur
 
+if not _MOBILE:
+    # L1 — `_MOBILE` cihaz flag'i false olsa bile dar viewport'ta navigasyon
+    # kurtarma. Hamburger her zaman render edilir; wide viewport CSS ile gizlenir.
+    _menu_col, _ = st.columns([1, 5])
+    with _menu_col:
+        if st.button("☰" if not st.session_state.get("mobile_menu_open") else "✕",
+                     key="mobile_menu_toggle_narrow", help="Menüyü aç / kapat",
+                     use_container_width=True):
+            st.session_state.mobile_menu_open = not st.session_state.get(
+                "mobile_menu_open", False)
+            st.rerun()
+
 # ::DEV101 — mobil stilleri görünüm boyutuna göre uygula (media query karar verir).
 _mlayout.inject(bool(st.session_state.get("mobile_menu_open")),
                 float(st.session_state.get("mobile_scale", 1.0)),
@@ -371,7 +383,7 @@ if not _is_main_page():
     st.caption("Kurgusal (paper) analiz · Gerçek emir gönderilmez · NO-GO")
 
 with st.sidebar:
-    if _MOBILE and st.session_state.get("mobile_menu_open"):
+    if st.session_state.get("mobile_menu_open"):
         if st.button("✕ Menüyü kapat", key="mobile_menu_close",
                      use_container_width=True):
             st.session_state.mobile_menu_open = False

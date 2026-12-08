@@ -14,8 +14,11 @@ BASE_CSS = """
 [data-testid="stCaptionContainer"] p,
 [data-testid="stMarkdownContainer"] p { color: #cbd5e1 !important; }
 [data-testid="stSidebar"] { overflow-y: auto !important; }
+/* L1 — telefon-layout'ta hamburger kurtarma; wide viewport'ta gizle. */
+.st-key-mobile_menu_toggle_narrow { display: none !important; }
 __EXTRA__
 @media (max-width: 820px), (max-height: 500px) {
+  .st-key-mobile_menu_toggle_narrow { display: block !important; }
   __SIDEBAR__
   .block-container {
     max-width: 100% !important; padding: 0.6rem 0.7rem 5rem !important;
