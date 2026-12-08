@@ -117,15 +117,20 @@ def edge_sha256() -> str:
 
 
 def _kod_surumu() -> str:
-    if _KOD_CACHE.get("v"):
-        return _KOD_CACHE["v"]
+    cached = _KOD_CACHE.get("v")
+    if cached and cached != "unknown":
+        return cached
     try:
         from ui import trial_ledger
 
-        _KOD_CACHE["v"] = str(trial_ledger.code_version())
+        v = str(trial_ledger.code_version())
     except Exception:
-        _KOD_CACHE["v"] = ""
-    return _KOD_CACHE["v"]
+        v = ""
+    # 'unknown' (git geçici olarak yanıt veremedi) KALICI sanılmaz:
+    # sonraki çağrı yeniden dener; süreç içinde kanıtla tutarlı sürüm oluşur.
+    if v and v != "unknown":
+        _KOD_CACHE["v"] = v
+    return v
 
 
 def _simdi() -> float:
@@ -392,8 +397,10 @@ def canli_yetki(*, audit: bool = True) -> dict[str, Any]:
         else:
             otonom = True
     insan = bool(b.get("insan"))
-    acik = bool(insan or otonom)
-    kaynak = "insan" if insan else ("otonom" if otonom else None)
+    # F6 — kill-switch / HALT her koşulda `acik`'i kapatır; `nedenler`de
+    # görünür olması yetkinin açık olduğu anlamına gelmez.
+    acik = bool(insan or otonom) and not trip
+    kaynak = ("insan" if insan else ("otonom" if otonom else None)) if acik else None
     sonuc: dict[str, Any] = {
         "acik": acik,
         "kaynak": kaynak,
