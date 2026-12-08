@@ -237,11 +237,25 @@ def _request(
                     from ui import kill_switch
                     kill_switch.halt("reject_burst")
                 except Exception:
-                    pass
+                    # F8/F9 — HALT yazılamazsa kill-switch ile koru;
+                    # halt write failure'ı sessizce geçme.
+                    try:
+                        from ui import kill_switch
+                        kill_switch.engage(reason="reject_burst", actor="reject_burst")
+                    except Exception:
+                        import logging as _logging
+                        _logging.getLogger(__name__).warning(
+                            "HALT + kill-switch yazılamadı (429)")
                 return (False, (f"HTTP 429: rate limit — HALT(reject_burst), "
                                f"Retry-After {wait:.0f} sn; retry YOK"))
             if _retry > 0 and exc.code == 429:
                 time.sleep(wait)
+                if not cancel_call:
+                    trip = order_gate.trip_reason()
+                    if trip:
+                        return False, {"code": -1, "sent": False,
+                                       "msg": f"F8 kill recheck on retry: {trip}",
+                                       "sent": False}
                 return _request(path, params, signed=signed, method=method,
                                 _retry=_retry - 1,
                                 gateway_approved=gateway_approved,
@@ -271,6 +285,11 @@ def _request(
                                "emirler bloke"))
             time.sleep(0.3)
             params["timestamp"] = int(time.time() * 1000) + offset
+            if not cancel_call:
+                trip = order_gate.trip_reason()
+                if trip:
+                    return False, {"code": -1, "sent": False,
+                                   "msg": f"F8 kill recheck on retry: {trip}"}
             return _request(path, params, signed=signed, method=method,
                             _retry=_retry - 1,
                             gateway_approved=gateway_approved,

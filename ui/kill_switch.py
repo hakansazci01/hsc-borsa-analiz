@@ -13,6 +13,7 @@ HARD RULES: emir YOK, ağ çağrısı YOK, secret/finansal bilgi log'a YAZILMAZ.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
@@ -20,8 +21,6 @@ import tempfile
 import time
 from pathlib import Path
 from typing import Any
-
-from ui import auth
 
 ROOT = Path(__file__).resolve().parent.parent
 FILE = ROOT / "users" / "KILL_SWITCH"
@@ -74,18 +73,20 @@ def _atomic_write(path: Path, payload: dict[str, Any]) -> None:
             json.dump(payload, fh, ensure_ascii=False, indent=2)
         os.replace(tmp, path)
     except Exception:
-        try:
+        with contextlib.suppress(Exception):
             os.unlink(tmp)
-        except Exception:
-            pass
         raise
 
 
 def is_active() -> bool:
     """Tek kaynak: users/KILL_SWITCH. Eski yollar da okunur (yazılmaz)."""
-    if FILE.exists():
+    try:
+        if FILE.exists():
+            return True
+        return any(p.exists() for p in LEGACY_PATHS)
+    except OSError:
+        # F9 — read/stat error kill-switch için FAIL-CLOSED (kill var sayılır).
         return True
-    return any(p.exists() for p in LEGACY_PATHS)
 
 
 def engage(reason: str = "manual", actor: str = "operator") -> dict[str, Any]:
@@ -101,10 +102,20 @@ def engage(reason: str = "manual", actor: str = "operator") -> dict[str, Any]:
     return {"active": True, "reason": reason, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
 
 
+def _env_confirm() -> str:
+    """P0-12 — canlı onay bayrağı TEK okuyucudan; hata → KAPALI."""
+    try:
+        from ui import order_gate
+
+        return "1" if order_gate.canli_bayraklar()["env"]["live_confirm"] else ""
+    except Exception:
+        return ""
+
+
 def disengage(phrase: str, actor: str = "operator", env_confirm: str | None = None) -> dict[str, Any]:
     """Kaldırma için 2 insan adımı: env onayı + açık ifade. Kısmi onay RED."""
     env_ok = (env_confirm if env_confirm is not None
-              else os.environ.get("BOT_LIVE_CONFIRM", "")) == "1"
+              else _env_confirm()) == "1"
     phrase_ok = str(phrase).strip().upper() == CONFIRM_PHRASE
     if not (env_ok and phrase_ok):
         _log("DISENGAGE_REJECTED", "insan onayı eksik", {"actor": actor})
@@ -120,20 +131,51 @@ def disengage(phrase: str, actor: str = "operator", env_confirm: str | None = No
 
 # ---------------------------------------------------------------- HALT
 def is_halted() -> tuple[bool, str]:
+    """F9 — HALT_STATE okuma hatası / bozuk / eksik `until` FAIL-CLOSED.
+
+    Dosya yoksa HALT yok. Dosya varsa ama şekil/numeric/finite/`until`
+    geçerli değilse veya okuma hatası varsa HALT aktif sayılır. `until`
+    süresi dolmuş + geçerli sayısal `until` ise HALT kapalı.
+    """
+    try:
+        if not HALT_FILE.exists():
+            return False, ""
+    except OSError:
+        return True, "halt_state_okunamadı"
     try:
         d = json.loads(HALT_FILE.read_text(encoding="utf-8"))
-        until = float(d.get("until", 0))
+        if not isinstance(d, dict):
+            return True, "halt_state_okunamadı"
         reason = str(d.get("reason", ""))
+        if "until" not in d:
+            return True, "halt_state_okunamadı"
+        until_raw = d.get("until")
+        if until_raw is None:
+            return True, "halt_state_okunamadı"
+        until = float(until_raw)
+        if not math.isfinite(until):
+            return True, "halt_state_okunamadı"
         if time.time() < until:
             return True, reason
     except Exception:
-        pass
+        return True, "halt_state_okunamadı"
     return False, ""
 
 
 def halt(reason: str, hours: float = 24.0, extra: dict[str, Any] | None = None) -> dict[str, Any]:
-    """HALT state'i atomik yazar; insan onayı olmadan kendiliğinden açılmaz."""
-    until = time.time() + max(float(hours), 0.0) * 3600
+    """HALT state'i atomik yazar; insan onayı olmadan kendiliğinden açılmaz.
+
+    F9 — `hours` sonlu + pozitif sayısal olmalı; NaN/Inf/non-numeric RED.
+    """
+    try:
+        hours_f = float(hours)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"halt hours sayısal olmalı: {hours!r}") from exc
+    if not math.isfinite(hours_f) or hours_f < 0:
+        raise ValueError(f"halt hours sonlu + pozitif olmalı: {hours!r}")
+    until = time.time() + max(hours_f, 0.0) * 3600
+    if not math.isfinite(until):
+        raise ValueError(f"halt until sonlu olmalı (hours çok büyük): {hours!r}")
     _atomic_write(HALT_FILE, {
         "reason": reason,
         "until": until,
@@ -147,7 +189,7 @@ def halt(reason: str, hours: float = 24.0, extra: dict[str, Any] | None = None) 
 def clear_halt(phrase: str, actor: str = "operator", env_confirm: str | None = None) -> dict[str, Any]:
     """HALT kaldırma da 2 insan adımı ister."""
     env_ok = (env_confirm if env_confirm is not None
-              else os.environ.get("BOT_LIVE_CONFIRM", "")) == "1"
+              else _env_confirm()) == "1"
     if not (env_ok and str(phrase).strip().upper() == CONFIRM_PHRASE):
         _log("HALT_CLEAR_REJECTED", "insan onayı eksik", {"actor": actor})
         return {"ok": False, "reason": "two_step_approval_required"}

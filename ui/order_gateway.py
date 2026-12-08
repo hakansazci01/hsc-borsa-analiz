@@ -382,6 +382,28 @@ def guard_order(
         from ui import gate_alerts
         gate_alerts.record_if_new("halt:" + str(hreason), "order_gateway")
         return False, "halted", {"symbol": sym, "reason": hreason}
+    # 3.5) F12 — günlük/haftalık/drawdown risk brakeleri YENİ RİSK için
+    # execution katmanında zorunlu; `check_gate` caller'larına bel bağlanmaz.
+    if not _kapatma:
+        try:
+            from ui import risk_brakes as _rb
+
+            _d = _rb.daily_loss_breached()
+            if _d[0]:
+                return False, "daily_loss", {"symbol": sym, "reason": _d[1]}
+            _w = _rb.weekly_loss_breached()
+            if _w[0]:
+                return False, "weekly_loss", {"symbol": sym, "reason": _w[1]}
+            _bal = _rb.portfolio_balance()
+            _bal_f = float(_bal)
+            if not math.isfinite(_bal_f):
+                raise ValueError("portfolio_balance sonlu değil")
+            _dd = _rb.drawdown_breached(_bal_f)
+            if _dd[0]:
+                return False, "drawdown", {"symbol": sym, "reason": _dd[1]}
+        except Exception as exc:
+            return False, "risk_brakes_unreadable", {
+                "symbol": sym, "reason": type(exc).__name__}
     # 3.6) P0-11 — OLAY BLACKOUT: yeni GİRİŞ emri olay penceresinde RED.
     # Risk AZALTAN işlemler (SATIŞ: pozisyon kapatma/azaltma) ve iptal MUAF.
     if str(side).upper() == "BUY":

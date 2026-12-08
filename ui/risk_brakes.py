@@ -18,7 +18,7 @@ Sanal/paper/dry-run modu YOK. Tüm veri gerçek Binance TR API'sindendir.
 
 from __future__ import annotations
 
-import json
+import contextlib
 import math
 import time
 from datetime import datetime
@@ -26,7 +26,6 @@ from pathlib import Path
 from typing import Any
 
 from borsa_bot.config import Config
-
 from ui import auth, state_store, tr_scalper
 
 STATE = auth.USERS_DIR / "risk_brakes_state.json"
@@ -345,8 +344,8 @@ def _halt_daily_loss() -> bool:
         from ui import kill_switch
 
         base = STATE.parent
-        old_halt = getattr(kill_switch, "HALT_FILE", None)
-        old_log = getattr(kill_switch, "LOG", None)
+        getattr(kill_switch, "HALT_FILE", None)
+        getattr(kill_switch, "LOG", None)
         changed: list[tuple[str, Any]] = []
         try:
             for attr, new_path in (("HALT_FILE", base / "HALT_STATE"),
@@ -378,14 +377,21 @@ def daily_loss_breached() -> tuple[bool, str]:
                       "(limits_unreadable, config.yaml guards.daily_loss_cap_pct) "
                       "— fail-closed: yeni emir YOK")
     try:
-        realized = float(st.get("day_realized_pnl", 0) or 0)
-        unrealized = float(st.get("day_unrealized_pnl", 0) or 0)
+        realized_raw = st.get("day_realized_pnl", 0.0)
+        unrealized_raw = st.get("day_unrealized_pnl", 0.0)
+        if realized_raw is None or realized_raw == "" or unrealized_raw is None or unrealized_raw == "":
+            raise ValueError("PnL missing/empty")
+        realized = float(realized_raw)
+        unrealized = float(unrealized_raw)
     except (TypeError, ValueError):
-        realized, unrealized = 0.0, 0.0
-    if not math.isfinite(realized):
-        realized = 0.0
-    if not math.isfinite(unrealized):
-        unrealized = 0.0
+        # F13 — PnL okuma/conversion hatası = fail-closed HALT + block.
+        _halt_daily_loss()
+        return True, ("günlük PnL okunamadı / geçersiz / eksik — fail-closed: "
+                      "yeni emir YOK")
+    if not math.isfinite(realized) or not math.isfinite(unrealized):
+        _halt_daily_loss()
+        return True, ("günlük PnL sonlu sayı değil (NaN/Inf) — fail-closed: "
+                      "yeni emir YOK")
     pnl = realized + unrealized            # NET gerçekleşen + gerçekleşmemiş
     if pnl <= -limit:
         # Tüm gerçek emir gate'leri bu fonksiyonu çağırır; ihlalde HALT yazılır.
@@ -427,8 +433,8 @@ def _halt_weekly_loss() -> bool:
         from ui import kill_switch
 
         base = STATE.parent
-        old_halt = getattr(kill_switch, "HALT_FILE", None)
-        old_log = getattr(kill_switch, "LOG", None)
+        getattr(kill_switch, "HALT_FILE", None)
+        getattr(kill_switch, "LOG", None)
         changed: list[tuple[str, Any]] = []
         try:
             for attr, new_path in (("HALT_FILE", base / "HALT_STATE"),
@@ -460,14 +466,20 @@ def weekly_loss_breached() -> tuple[bool, str]:
                       "(limits_unreadable, config.yaml guards.weekly_loss_cap_pct) "
                       "— fail-closed: yeni emir YOK")
     try:
-        realized = float(st.get("week_realized_pnl", 0) or 0)
-        unrealized = float(st.get("week_unrealized_pnl", 0) or 0)
+        realized_raw = st.get("week_realized_pnl", 0.0)
+        unrealized_raw = st.get("week_unrealized_pnl", 0.0)
+        if realized_raw is None or realized_raw == "" or unrealized_raw is None or unrealized_raw == "":
+            raise ValueError("PnL missing/empty")
+        realized = float(realized_raw)
+        unrealized = float(unrealized_raw)
     except (TypeError, ValueError):
-        realized, unrealized = 0.0, 0.0
-    if not math.isfinite(realized):
-        realized = 0.0
-    if not math.isfinite(unrealized):
-        unrealized = 0.0
+        _halt_weekly_loss()
+        return True, ("haftalık PnL okunamadı / geçersiz / eksik — fail-closed: "
+                      "yeni emir YOK")
+    if not math.isfinite(realized) or not math.isfinite(unrealized):
+        _halt_weekly_loss()
+        return True, ("haftalık PnL sonlu sayı değil (NaN/Inf) — fail-closed: "
+                      "yeni emir YOK")
     pnl = realized + unrealized
     if pnl <= -limit:
         state_store.audit("HALT", {"source": "risk_brakes",
@@ -500,18 +512,42 @@ def drawdown_tier(balance: float) -> dict[str, Any]:
 
 
 def drawdown_breached(balance: float) -> tuple[bool, str]:
-    """TRAILING drawdown: o günkü zirveden HALT kademesi (%8) düşüşte tam dur."""
-    st = reset_daily_if_needed(balance)
-    peak = max(float(st.get("day_peak_balance", 0) or 0), balance)
+    """TRAILING drawdown: o günkü zirveden HALT kademesi (%8) düşüşte tam dur.
+
+    F13 — `balance`, persisted `day_peak_balance`, `loss`, `stop_at` sonlu
+    olmalı; NaN/Inf/invalid numeric FAIL-CLOSED (no silent no-breach).
+    """
+    try:
+        balance_f = float(balance)
+    except (TypeError, ValueError):
+        return True, ("drawdown balance sayısal değil — fail-closed: yeni emir YOK")
+    if not math.isfinite(balance_f):
+        return True, ("drawdown balance sonlu sayı değil (NaN/Inf) — "
+                      "fail-closed: yeni emir YOK")
+    try:
+        st = reset_daily_if_needed(balance_f)
+        peak_in = st.get("day_peak_balance", 0.0)
+        if peak_in is None or peak_in == "":
+            return True, "persisted day_peak_balance eksik — fail-closed"
+        peak_raw = float(peak_in)
+    except (TypeError, ValueError):
+        return True, "persisted day_peak_balance sayısal değil — fail-closed"
+    except Exception:
+        return True, "drawdown state okunamadı — fail-closed"
+    if not math.isfinite(peak_raw) or peak_raw < 0:
+        return True, "persisted day_peak_balance sonlu + pozitif olmalı — fail-closed"
+    peak = max(peak_raw, balance_f)
     st["day_peak_balance"] = round(peak, 4)
     _save(st)
-    loss = peak - balance
+    loss = peak - balance_f
     stop_at = peak * TRAILING_DD_PCT
+    if not math.isfinite(loss) or not math.isfinite(stop_at):
+        return True, "drawdown hesaplanamadı — fail-closed"
     if peak > 0 and loss >= stop_at:
         state_store.audit("HALT", {"source": "risk_brakes",
                                    "reason": "trailing drawdown HALT kademesi"})
         return True, (f"trailing drawdown {loss:.2f} TL ≥ %{DRAWDOWN_HALT_PCT:.1f} "
-                      f"({stop_at:.2f} TL) — zirve {peak:.2f} TL, şu an {balance:.2f} TL, TAM DUR")
+                      f"({stop_at:.2f} TL) — zirve {peak:.2f} TL, şu an {balance_f:.2f} TL, TAM DUR")
     return False, ""
 
 
@@ -540,10 +576,8 @@ def crash_detected(symbol: str) -> CrashVerdict:
 
     # Tazelik: `klines` veriyi şimdi çektiyse attrs['fetched_at'] doludur.
     fetched_at = 0.0
-    try:
+    with contextlib.suppress(Exception):
         fetched_at = float(frame.attrs.get("fetched_at", 0) or 0)
-    except Exception:
-        pass
     if fetched_at <= 0:
         return CrashVerdict(
             True, f"{symbol}: mum verisinin yaşı doğrulanamadı — alım engelli (fail-closed)",

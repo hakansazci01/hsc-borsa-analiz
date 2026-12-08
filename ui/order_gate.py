@@ -401,7 +401,19 @@ def trip_reason() -> str:
         if not HALT_FILE.exists():
             return ""
         data = json.loads(HALT_FILE.read_text(encoding="utf-8"))
-        if float(data.get("until", 0)) > time.time():
+        # F9 — varsayılan eksik/bozuk `until`, NaN/Inf, `{}`, `null`, invalid
+        # numeric FAIL-CLOSED. Geçerli sayısal `until` + süre dolmuş ise kapalı.
+        if not isinstance(data, dict):
+            return "halt_state_okunamadı"
+        if "until" not in data:
+            return "halt_state_okunamadı"
+        until_raw = data.get("until")
+        if until_raw is None:
+            return "halt_state_okunamadı"
+        until = float(until_raw)
+        if not math.isfinite(until):
+            return "halt_state_okunamadı"
+        if until > time.time():
             return "halt:" + str(data.get("reason") or "")
     except Exception:
         return "halt_state_okunamadı"
