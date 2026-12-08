@@ -84,11 +84,13 @@ if _MOBILE:
                      key="mobile_contrast_toggle", use_container_width=True):
             st.session_state.mobile_contrast = not _contrast
             st.rerun()
-    _mlayout.inject(bool(st.session_state.get("mobile_menu_open")),
-                    _scale, _contrast)
     if st.query_params.get("device") != "mobil":
         st.query_params["device"] = "mobil"  # sayfa gezinmesinde korunur
 
+# ::DEV101 — mobil stilleri görünüm boyutuna göre uygula (media query karar verir).
+_mlayout.inject(bool(st.session_state.get("mobile_menu_open")),
+                float(st.session_state.get("mobile_scale", 1.0)),
+                bool(st.session_state.get("mobile_contrast", False)))
 inject_modern_style()
 
 

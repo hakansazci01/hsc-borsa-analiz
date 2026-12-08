@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """MOBİL DÜZEN — Streamlit arayüzünü telefonda okunur hale getirir.
 
 Streamlit masaüstü için tasarlandığında yan çubuk ekranın yarısını kaplar,
@@ -15,7 +14,7 @@ BASE_CSS = """
 [data-testid="stCaptionContainer"] p,
 [data-testid="stMarkdownContainer"] p { color: #cbd5e1 !important; }
 __EXTRA__
-@media (max-width: 820px) {
+@media (max-width: 820px), (max-height: 500px) {
   __SIDEBAR__
   .block-container {
     max-width: 100% !important; padding: 0.6rem 0.7rem 5rem !important;
