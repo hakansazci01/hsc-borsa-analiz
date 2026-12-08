@@ -443,6 +443,12 @@ except Exception:
 
 nav_pages = [
         st.Page(
+            "app_pages/akilli_panel.py",
+                title="Akıllı Panel",
+                icon=":material/auto_awesome:",
+                help="Sade 3 adımda piyasa durumu, tek net karar ve kurgusal portföy; rejime göre yöntem önerisi.",
+            ),
+        st.Page(
             "app_pages/varliklarim.py",
                 title="VARLIKLARIM",
                 icon=":material/account_balance_wallet:",
@@ -565,14 +571,8 @@ nav_pages = [
                 help="Ne aldım, ne sattım, kâr/zarar, başarı oranları, işlem defteri — 10 sn'de bir yenilenen gerçek veri.",
             ),
         st.Page(
-            "app_pages/akilli_panel.py",
-                title="Akıllı Panel",
-                icon=":material/auto_awesome:",
-                help="Sade 3 adımda piyasa durumu, tek net karar ve kurgusal portföy; rejime göre yöntem önerisi.",
-            ),
-            st.Page(
-                "app_pages/ajans.py",
-                title="İşlem ajansı",
+            "app_pages/ajans.py",
+            title="İşlem ajansı",
                 icon=":material/psychology:",
                 help="Rejime uyarlanmış çoklu zaman dilimi uyumu ile tam işlem planı ve ön kontrol üretir.",
             ),
