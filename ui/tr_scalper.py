@@ -463,8 +463,13 @@ def _order(symbol: str, side: int, qty: float,
     if not ok and "BELİRSİZ" in str(data):
         # 5xx/timeout: emir GİTMİŞ OLABİLİR — clientId ile sorgula, tekrar gönderme.
         try:
-            cid = ((data.get("data") or {}).get("clientId")
-                   if isinstance(data, dict) else None)
+            cid = None
+            if isinstance(data, dict):
+                _inner = data.get("data") or {}
+                if isinstance(_inner, dict):
+                    cid = _inner.get("clientId") or _inner.get("client_id")
+                cid = cid or data.get("client_order_id") or data.get("clientOrderId") \
+                    or data.get("clientId") or data.get("client_id")
             if not cid:
                 raise ValueError("5xx yanıtında clientId yok — tekrar gönderilmez")
             qok, qdata = order_gateway.read_query(order_gateway.QUERY_PATH, {"clientId": cid})
