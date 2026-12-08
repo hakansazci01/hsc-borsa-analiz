@@ -77,16 +77,29 @@ def _json_oku(path: Path) -> dict[str, Any]:
         return {}
 
 
-def _json_yaz(path: Path, data: dict[str, Any]) -> None:
-    """Atomik yazım: yarım dosya yetki sanılmasın."""
+def _json_yaz(path: Path, data: dict[str, Any]) -> bool:
+    """Atomik yazım + readback; yarım dosya yetki sanılmasın. F14.
+
+    Başarı yalnızca temp yazıldı + os.replace + disk readback == data olunca
+    döner. Hata durumunda FALSE döner, geçici dosya temizlenir; caller
+    (arm_canli/_kapat/_oneri vb.) kontrol etmeli.
+    """
+    tmp = path.with_suffix(path.suffix + ".tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(path.suffix + ".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2),
                        encoding="utf-8")
         os.replace(tmp, path)
-    except OSError:
-        pass
+        read_back = json.loads(path.read_text(encoding="utf-8"))
+        return read_back == data
+    except (OSError, ValueError, TypeError):
+        return False
+    finally:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
 
 
 def _kaydet(olay: str, veri: dict[str, Any]) -> None:
@@ -489,7 +502,11 @@ def arm_canli(*, yol: str = "insan_kilidi", user: str = "", phrase: str = "",
         "arm_proof": kanit,
         "oneri": {},
     }
-    _json_yaz(STATE, yeni)
+    # F14 — armed=true ok=true yalnızca disk readback doğrulanırsa.
+    if not _json_yaz(STATE, yeni):
+        _kaydet("ARM_RED", {"yol": yol, "neden": "persist_failed"})
+        return {"ok": False, "verdict": "NO-GO",
+                "reason": "Yetki disk yazımı doğrulanamadı (persist_failed)"}
     _CACHE["mtime"] = None
     _YETKI_SON["imza"] = None
     veri = {"yol": yol, "armed_by": str(user or "operator"),
@@ -529,6 +546,15 @@ def disarm_canli(neden: str, *, user: str = "") -> dict[str, Any]:
             "karar_dosya": "ui/otonom_yetki.py:disarm_canli"})
     except Exception:
         pass
+    # F14 — disk readback ile verify `armed=false`; ok=false if persistence failed.
+    try:
+        _CACHE["mtime"] = None
+        disk = _durum_oku()
+    except Exception:
+        disk = {}
+    if disk.get("armed") is True:
+        return {"ok": False, "armed": True,
+                "reason": "disarm persistence failed", "state": disk}
     return {"ok": True, "armed": False, "state": st}
 
 
@@ -596,8 +622,11 @@ def _kapat(neden: str, *, kriterler: list[dict[str, Any]] | None = None) -> dict
         "reasons": [neden],
         "disarm_reason": neden,
     }
-    _json_yaz(STATE, st)
+    persist_ok = _json_yaz(STATE, st)
     _CACHE["mtime"] = None
+    if not persist_ok:
+        _kaydet("DISARM_FAILED", {"neden": str(neden)[:120],
+                                   "reason": "persist_failed"})
     if zaten_kapali and ayni_neden:
         return st
     # Otonom alım kotasını da kapat; satışlar bu dosyaya bağlı DEĞİL.
@@ -674,7 +703,11 @@ def _oneri(*, kademe: str, ttl: float, sembol: str | None,
                   "neden": neden, "ts": simdi, "ts_iso": _iso(simdi),
                   "kriterler": kriterler},
     }
-    _json_yaz(STATE, st)
+    # F14 — proposal persistence check; disk readback + check + verify.
+    if not _json_yaz(STATE, st):
+        _kaydet("PROPOSE_FAILED", {"kademe": kademe, "sembol": sembol,
+                                    "reason": "persist_failed"})
+        return {}
     _CACHE["mtime"] = None
     _kaydet("PROPOSE", {"kademe": kademe, "sembol": sembol,
                         "ttl_sn": ttl, "neden": neden})
