@@ -678,12 +678,49 @@ def buy(symbol: str, qty_override: float | None = None,
             _stop = float(atr_info.get("stop") or 0)
             _risk = px - _stop
             _hedef = (px + 2 * _risk) if _risk > 0 else px * (1 + TAKE_PROFIT_EXPECTED)
-            _oco.bracket_kur(
+            _bracket = _oco.bracket_kur(
                 symbol, px, _stop, _hedef, float(qty), yon="BUY",
                 mevcut_qty=float(st["position"].get("qty") or qty),
-                filters=_filters(symbol), bar_time=st["position"].get("entry_ts"))
-        except Exception:
-            pass
+                filters=_filters(symbol), bar_time=st["position"].get("entry_ts")) or {}
+        except Exception as _exc:
+            _bracket = {"ok": False, "reason_code": type(_exc).__name__,
+                        "gerekce": str(_exc)[:200], "uyari": ""}
+        # F18 — bracket koruma hatası sessizce yutulmaz; pozisyon korumasız
+        # bırakılamaz: fail kill + alert + kayıt + no new exposure. `MOD_YEREL`
+        # ok=true olsa bile `uyari` kaybedilmez; local monitor MOD_YEREL süreç
+        # koruması sınırı açıkça loglanır (borsa OCO ayrı).
+        if not _bracket.get("ok"):
+            _neden = (_bracket.get("gerekce") or _bracket.get("reason_code")
+                      or _bracket.get("msg") or "bracket_olusturulamadi")[:200]
+            try:
+                from ui import kill_switch as _ks
+
+                _ks.halt("reject_burst", hours=24.0,
+                         extra={"symbol": symbol, "neden": _neden[:120]})
+            except Exception:
+                try:
+                    from ui import kill_switch as _ks
+                    _ks.engage(reason="reject_burst", actor="bracket_failed")
+                except Exception:
+                    pass
+            try:
+                _send("HSC BRACKET HATA — KORUMA KURULAMADI",
+                      f"{symbol} kurgusal/giriş koruma bracket'i kurulamadı: {_neden}. "
+                      f"Kill-switch/HALT etkin; pozisyon manuel kontrol.")  # type: ignore
+            except Exception:
+                try:
+                    from ui.autonomous_ops import _send as _send2
+                    _send2("HSC BRACKET HATA — KORUMA KURULAMADI",
+                           f"{symbol} koruma bracket kurulamadı: {_neden}")  # type: ignore
+                except Exception:
+                    pass
+        elif _bracket.get("uyari"):
+            try:
+                from ui.autonomous_ops import _send as _send_u
+                _send_u("HSC BRACKET UYARI",
+                        f"{symbol} koruma `yerel`/süreç-bağlı: {_bracket.get('uyari')}")  # type: ignore
+            except Exception:
+                pass
         # P0-14 — TEK yazma yolu: dolum SQL `trades` tablosuna yazılır.
         # DB yoksa kayıt kuyruğa düşer (ui.trade_repo), emir yolu DURMAZ.
         try:
