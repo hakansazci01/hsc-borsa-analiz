@@ -890,7 +890,16 @@ def degerlendir(*, sembol: str | None = None, stat: dict[str, Any] | None = None
 
     # Kademe C — kâr merkezli keşif: FDR reddetse bile etki büyüklüğü
     # maliyetin katlarıysa ÇOK KÜÇÜK riskle gerçek emir denenebilir.
-    if sembol and temel_ok:
+    # F3 — Kademe C paper NO-GO + `paper_reason_codes` + `paper_go` +
+    # `failed_criteria` olsa bile kapalı; `makine_denetimi ok=false` tek
+    # neden olamaz ama paper kanıtı temiz olmalı.
+    _paper_neden: list[str] = []
+    try:
+        _paper_neden = list(
+            order_gate._paper_nogo_gerekceleri(order_gate._edge_data()) or [])
+    except Exception:
+        _paper_neden = ["paper_nogo_okunamadı"]
+    if sembol and temel_ok and not _paper_neden:
         kesif, kesif_ok = _kesif_kriterleri(sembol, stat)
         kriterler.extend(kesif)
         if kesif_ok:
