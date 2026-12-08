@@ -19,12 +19,16 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
 import time
 from pathlib import Path
 from typing import Any
 
-from ui import market_regime, quant_lab, state_store
+
+from ui import market_regime, quant_lab, state_store, order_gateway
 from ui.binance_tr_bot import _request
+
+_log = logging.getLogger(__name__)
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -99,7 +103,7 @@ def is_phrase_confirmed() -> bool:
 def config_gate() -> list[str]:
     """config.yaml kilitleri + onay ifadesi + merkezi kapı. BOŞ dönerse geçerli."""
     reasons: list[str] = []
-    from ui import order_gate, order_gateway
+    from ui import order_gate
 
     if not order_gate.allow_real_orders():
         reasons.append(order_gate.BLOCK_MESSAGE)
@@ -402,7 +406,7 @@ def _order(symbol: str, side: int, qty: float,
            price_limit: float | None = None,
            post_only: bool = False) -> dict[str, Any]:
     # PAPER-ONLY — her emir merkezi kapıdan geçmek zorunda.
-    from ui import order_gate, order_gateway
+    from ui import order_gate
 
     # Kullanıcı onayı (otonom/manual) P0 kapısına da iletilir; aksi halde
     # gateway "not_armed" verir ve gerçek emir borsaya hiç gitmez.
@@ -451,7 +455,9 @@ def _order(symbol: str, side: int, qty: float,
     except Exception:
         _open = []
     ok, data = order_gateway.send_payload(
-        payload, strategy="tr_scalper", symbol=symbol, user_consent=_konsant,
+        payload, path=order_gateway.ORDER_PATH,
+        request_fn=order_gateway._tr_venue_request_approved,
+        strategy="tr_scalper", symbol=symbol, user_consent=_konsant,
         reference_price=_ref, reference_age_sec=1.0,
         filters=_filters(symbol), open_orders=_open)
     if not ok and "BELİRSİZ" in str(data):
@@ -507,31 +513,25 @@ def _order(symbol: str, side: int, qty: float,
 
 def cancel_order(order_id: int | str | None = None,
                  client_id: str | None = None) -> dict[str, Any]:
-    """Açık limit emri iptal et (kaydırma / 15 sn TTL için)."""
-    from ui import order_gate, order_gateway
+    """Açık limit emri iptal et (kaydırma / 15 sn TTL / acil durum).
 
-    payload: dict[str, Any] = {}
-    if order_id:
-        payload["orderId"] = order_id
-    elif client_id:
-        payload["clientId"] = client_id
-    else:
-        return {"ok": False, "reason": "orderId veya clientId gerekli"}
-    # İptal, YENİ RİSK değil, RİSK AZALTMAdır: kullanıcı onayı varken
-    # paper-only kapısı yeni emir gibi davranmamalı (kilitli sermaye kalmasın).
-    if not order_gate.user_order_context() and order_gate.trip_reason():
-        return {"ok": False, "reason": "Kill-switch / HALT aktif"}
-    if not order_gate.user_order_context():
-        allowed, why = order_gate.guard("POST", order_gateway.CANCEL_PATH)
-        if not allowed:
-            return {"ok": False, "reason": why}
-    from ui import binance_tr_bot as _b
+    TEK KAPI (P0-4): iptal de ``order_gateway.cancel`` üzerinden geçer; panel,
+    motor (AMM/engine/maker) ve API aynı davranışı görür — kopya kapı yok.
 
-    ok, data = _b._request(order_gateway.CANCEL_PATH, payload, signed=True,
-                           method="POST")
-    if ok and isinstance(data, dict) and data.get("code") in (0, None):
-        return {"ok": True, "data": data}
-    return {"ok": False, "reason": str(data)[:200]}
+    İptal YENİ RİSK üretmez, riski AZALTIR. Bu yüzden kill-switch/HALT, seans,
+    hız limiti, fat-finger, whitelist, collar, çift emir ve mutabakat kontrolleri
+    iptali ENGELLEMEZ (eskiden burada ``trip_reason()`` ve
+    ``order_gate.guard(POST, CANCEL_PATH)`` iptali de kesiyordu). Kalan şartlar:
+    yetki/kimlik (canlı-emir kilidi ya da kullanıcı onayı), geçerli emir kimliği,
+    borsa bağlantısı. Yeni emir gönderme yolu (``_order``/``buy``/``sell``)
+    ``order_gate.guard`` + ``guard_order`` ile kilitli kalır.
+    """
+    res = order_gateway.cancel(order_id or None, client_order_id=client_id,
+                               reason="cancel_order")
+    if not res.get("ok"):
+        # Eski çağrıcılar ``reason`` okur — neden kodu aynen taşınır.
+        res.setdefault("reason", res.get("reason_code") or "iptal reddedildi")
+    return res
 
 
 def order_status(order_id: int | str | None = None,
@@ -663,6 +663,33 @@ def buy(symbol: str, qty_override: float | None = None,
             "regime": market_regime.regime(symbol)["name"],
         }
         _save(st)
+        # P0-17 — GİRİŞ SONRASI BRACKET: stop + hedef TEK adımda kurulur.
+        # Borsa OCO destekliyorsa bacaklar borsada kalır (süreç çökse de koruma
+        # sürer); desteklemiyorsa ya da paper modda yerel izleme açılır ve
+        # `ui.oco.kontrol` stop tetiklenince piyasa emriyle kapatır.
+        try:
+            from ui import oco as _oco
+
+            _stop = float(atr_info.get("stop") or 0)
+            _risk = px - _stop
+            _hedef = (px + 2 * _risk) if _risk > 0 else px * (1 + TAKE_PROFIT_EXPECTED)
+            _oco.bracket_kur(
+                symbol, px, _stop, _hedef, float(qty), yon="BUY",
+                mevcut_qty=float(st["position"].get("qty") or qty),
+                filters=_filters(symbol), bar_time=st["position"].get("entry_ts"))
+        except Exception:
+            pass
+        # P0-14 — TEK yazma yolu: dolum SQL `trades` tablosuna yazılır.
+        # DB yoksa kayıt kuyruğa düşer (ui.trade_repo), emir yolu DURMAZ.
+        try:
+            from ui import trade_repo as _trade_repo
+
+            _trade_repo.record_fill(
+                symbol=symbol, side="BUY", qty=qty, price=px, fee=0.0,
+                client_order_id=str(body.get("orderId") or body.get("id") or "") or None,
+                engine="tr_scalper", mode="paper")
+        except Exception:
+            pass
         try:
             from ui import disaster_recovery
 
@@ -681,7 +708,7 @@ def sell(symbol: str, qty: float, reason: str, partial: bool = False,
     %0.10 ödenir. Dolmazsa pending=True döner, pozisyon state'i değişmez.
     """
     # PAPER-ONLY — satış yolu doğrudan _request çağırdığı için ekstra kilit.
-    from ui import order_gate, order_gateway
+    from ui import order_gate
 
     _konsant = order_gate.user_order_context()
     allowed, why = order_gate.guard("POST", order_gateway.ORDER_PATH)
@@ -725,7 +752,9 @@ def sell(symbol: str, qty: float, reason: str, partial: bool = False,
     except Exception:
         _open = []
     ok, data = order_gateway.send_payload(
-        payload, strategy="tr_scalper", symbol=symbol, user_consent=_konsant,
+        payload, path=order_gateway.ORDER_PATH,
+        request_fn=order_gateway._tr_venue_request_approved,
+        strategy="tr_scalper", symbol=symbol, user_consent=_konsant,
         reference_price=_ref, reference_age_sec=1.0,
         filters=_filters(symbol), open_orders=_open)
     success = bool(ok and isinstance(data, dict) and data.get("code") in (0, None))
@@ -777,13 +806,14 @@ def _record_sell(symbol: str, qty: float, px: float, reason: str,
     fee = (entry + px) * qty * fee_rate
     net = gross - fee
     duration_sec = round(time.time() - float(pos.get("entry_ts", time.time())), 0)
+    _exit_at = time.strftime("%Y-%m-%d %H:%M:%S")
     if pos:
         # Bölüm 6: geçmiş KIRPILMAZ — risk hesabı tüm işlemleri görür.
         # Son 50 kayıtla risk hesabı yapılmaz; eski zarar kaybolmaz.
         st["history"] = st.get("history", []) + [{
             "symbol": symbol, "qty": qty, "entry": entry, "exit": px,
             "gross_pnl": round(gross, 4), "fee": round(fee, 4),
-            "net_pnl": round(net, 4), "exit_time": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "net_pnl": round(net, 4), "exit_time": _exit_at,
             "duration_sec": duration_sec, "reason": reason, "strategy": STRATEGY_NAME,
             "motor": pos.get("motor", "—"),
         }]
@@ -841,8 +871,29 @@ def _record_sell(symbol: str, qty: float, px: float, reason: str,
             trade_notification(symbol, "SAT", qty, entry, px, net, available_try())
         except Exception:
             pass
+        # P0-17 — pozisyon kapandı: bracket kapatılır. Yerel modda defter
+        # kapanır; borsa OCO'sunda açık bacak kalmaz (iptal risk AZALTIR,
+        # kill-switch/HALT iptali engellemez).
+        try:
+            from ui import oco as _oco
+
+            _oco.bracket_iptal(symbol=symbol, reason=f"pozisyon kapandı: {reason}")
+        except Exception:
+            pass
+        # P0-14 — kapanışın TEK SQL yazma noktası (idempotent).
+        try:
+            from ui import trade_repo as _trade_repo
+
+            _trade_repo.record_close(
+                symbol=symbol, entry=entry, exit_price=px, qty=qty,
+                fee=fee, net_pnl=net, exit_time=_exit_at, reason=reason,
+                motor=str(pos.get("motor", "—")),
+                client_order_id=str(pos.get("order_id") or "") or None,
+                engine="tr_scalper", mode="paper")
+        except Exception:
+            pass
         _write_trade_csv({
-            "tarih": time.strftime("%Y-%m-%d %H:%M:%S"), "sembol": symbol,
+            "tarih": _exit_at, "sembol": symbol,
             "alış_fiyatı": round(entry, 6), "satış_fiyatı": round(px, 6),
             "adet": qty, "komisyon": round(fee, 4),
             "komisyon_oranı": fee_rate,
@@ -1135,6 +1186,18 @@ def cycle() -> list[str]:
             pos["locked_sl"] = max(float(pos.get("locked_sl", 0)), locked)
             logs.append(f"KÂR KORUMA: toplam {realized:+.2f} TL ≥ +{PROFIT_LOCK_TRY} TL — "
                         f"stop {locked:.4f} (giriş üstü, zararla kapanmaz)")
+        # P0-17 — YEREL BRACKET İZLEME: bracket stop/hedefi tetiklendiyse
+        # pozisyon piyasa emriyle kapatılır (kapatma emri kill/HALT'tan muaf).
+        # Borsa OCO modunda kararı borsa verir; burada yapılacak iş yoktur.
+        try:
+            from ui import oco as _oco
+
+            _br = _oco.kontrol(sym, px)
+            if _br.get("kapatilan"):
+                logs.append(f"OCO YEREL KORUMA: {sym} stop/hedef tetiklendi — kapatıldı")
+                return logs
+        except Exception:
+            pass
         why = position_exit(pos, px, ma, effective_sl=pos.get("locked_sl"))
         if why:
             res = sell(sym, float(pos["qty"]), why)

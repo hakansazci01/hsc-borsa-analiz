@@ -25,15 +25,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
-from typing import Any
-
-import pandas as pd
+from typing import TYPE_CHECKING, Any
 
 from borsa_bot.config import Config
-
-from ui import audit_log, auth, log_store, live_guard
+from ui import audit_log, auth, live_guard, log_store
 from ui.secrets_access import get
 
+if TYPE_CHECKING:
+    import pandas as pd
 
 ARM_FILE = "binance_tr_armed.json"
 BASE = "https://www.binance.tr"
@@ -169,30 +168,39 @@ def _request(
     method: str = "GET",
     _retry: int = 1,
     gateway_approved: bool = False,
+    is_cancel: bool = False,
 ) -> tuple[bool, Any]:
     global _CLOCK_BLOCKED
     # MERKEZİ EMİR KAPISI — tüm yazma/emir istekleri burada durdurulur.
     # Okuma istekleri (bakiye, fiyat, mum, emir sorgulama) etkilenmez.
     from ui import order_gate
 
-    # gateway_approved yalnızca order_gateway.send_payload tarafından, tüm P0
-    # kontrolleri geçtikten sonra set edilir. Doğrudan çağrılarda kapı sağlamdır.
+    # P0-5 — İPTAL YOLU: risk AZALTAN tek yönlü işlem. Saat bloğu, 429/HALT ve
+    # -1021 retry'ı iptali durduramaz; iptal TEK deneme ile gönderilir.
+    # (order_gateway ile dairesel import olmasın diye yol sonundan tanınır.)
+    cancel_call = bool(is_cancel) or str(path).rstrip("/").endswith("/cancel")
+    # gateway_approved yalnızca order_gateway.send_payload/cancel tarafından,
+    # tüm P0 kontrolleri geçtikten sonra set edilir.
     if not gateway_approved:
         allowed, why = order_gate.guard(method, path)
         if not allowed:
             if "kill_switch" in str(why) or "halt" in str(why):
                 from ui import gate_alerts
                 gate_alerts.record_if_new(str(why)[:120], "network_gate")
-            return False, {"code": -1, "msg": why}
+            return False, {"code": -1, "msg": why, "sent": False}
     # -1021 sonrası saat doğrulanamadıysa sonraki emirler de bloke.
-    if str(method).upper() != "GET" and _CLOCK_BLOCKED:
-        return False, "API -1021: clock senkronizasyonu doğrulanamadı — emirler bloke"
+    # İSTİSNA: acil iptal — açık emri bırakmak saat kaymasından daha büyük risktir.
+    if str(method).upper() != "GET" and _CLOCK_BLOCKED and not cancel_call:
+        return False, {"code": -1, "sent": False,
+                       "msg": "API -1021: clock senkronizasyonu doğrulanamadı — "
+                              "emirler bloke"}
 
     params = dict(params or {})
     headers: dict[str, str] = {"Accept": "application/json"}
     if signed:
         if not configured():
-            return False, "Binance TR anahtarı yok"
+            return False, {"code": -1, "msg": "Binance TR anahtarı yok",
+                           "sent": False}
         params["timestamp"] = int(time.time() * 1000)
         params["recvWindow"] = 5000
         query = urllib.parse.urlencode(params)
@@ -219,6 +227,10 @@ def _request(
             except (TypeError, ValueError):
                 raw_wait = 1.0
             wait = min(max(raw_wait, 0.0), 60.0)
+            # İptal yolu: 429/HALT/retry YOK — acil iptal HALT tetiklemez.
+            if cancel_call:
+                return (False, (f"HTTP {exc.code}: rate limit — iptal TEK deneme, "
+                               f"{wait:.0f} sn sonra elle tekrar denenmeli"))
             if exc.code == 429 and bool(_trading_value("halt_on_429", True)):
                 # 429 patlaması -> HALT. Asla retry YOK (IP ban / spam engeli).
                 try:
@@ -226,13 +238,14 @@ def _request(
                     kill_switch.halt("reject_burst")
                 except Exception:
                     pass
-                return (False, f"HTTP 429: rate limit — HALT(reject_burst), "
-                               f"Retry-After {wait:.0f} sn; retry YOK")
+                return (False, (f"HTTP 429: rate limit — HALT(reject_burst), "
+                               f"Retry-After {wait:.0f} sn; retry YOK"))
             if _retry > 0 and exc.code == 429:
                 time.sleep(wait)
                 return _request(path, params, signed=signed, method=method,
                                 _retry=_retry - 1,
-                                gateway_approved=gateway_approved)
+                                gateway_approved=gateway_approved,
+                                is_cancel=is_cancel)
             return False, f"HTTP {exc.code}: rate limit — {wait:.0f} sn beklenmeli"
         body = exc.read().decode()
         try:
@@ -242,20 +255,26 @@ def _request(
         except Exception:
             code, msg = 0, body[:120]
         if code == -1021:      # timestamp recvWindow dışı — SADECE doğrulanmış saatle retry
+            if cancel_call:
+                # İptal TEK deneme: clock sorgusu ve retry YOK; global saat
+                # bloğu da bu denemeyle DEĞİŞTİRİLMEZ.
+                return (False, ("API -1021: timestamp sapması — iptal TEK deneme "
+                                "(retry yok); saat kayması düzeltilmeli"))
             if not clock_synced() or _retry <= 0:
                 _CLOCK_BLOCKED = True
-                return (False, "API -1021: timestamp sapması — clock sync doğrulanamadı; "
-                               "emirler bloke")
+                return (False, ("API -1021: timestamp sapması — clock sync doğrulanamadı; "
+                               "emirler bloke"))
             offset = clock_offset_ms()
             if offset is None:
                 _CLOCK_BLOCKED = True
-                return (False, "API -1021: timestamp sapması — sunucu saati okunamadı; "
-                               "emirler bloke")
+                return (False, ("API -1021: timestamp sapması — sunucu saati okunamadı; "
+                               "emirler bloke"))
             time.sleep(0.3)
             params["timestamp"] = int(time.time() * 1000) + offset
             return _request(path, params, signed=signed, method=method,
                             _retry=_retry - 1,
-                            gateway_approved=gateway_approved)
+                            gateway_approved=gateway_approved,
+                            is_cancel=is_cancel)
         if code == -1022:      # geçersiz imza — ASLA retry yapma
             return False, "API -1022: geçersiz imza (retry YOK — key/secret kontrol et)"
         if code == -2015:      # key / IP / izin — ASLA retry yapma
@@ -378,7 +397,7 @@ def execute(
     phrase: str = "", session_armed: bool = False,
     settings: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    ok, reasons, config = guard(symbol, qty, price, phrase, session_armed, settings)
+    ok, reasons, _config = guard(symbol, qty, price, phrase, session_armed, settings)
     if not ok:
         audit_log.append(username, "BINANCE_TR_EMIR_ENGELLENDI", {
             "symbol": symbol, "decision": side, "gate": "locked", "source": "binance tr kilidi",
@@ -404,7 +423,10 @@ def execute(
     }
     from ui import order_gateway
 
-    success, data = order_gateway.send_payload(payload, strategy="manual_panel", symbol=sym)
+    success, data = order_gateway.send_payload(
+        payload, path=order_gateway.ORDER_PATH,
+        request_fn=order_gateway._tr_venue_request_approved,
+        strategy="manual_panel", symbol=sym)
     if isinstance(data, dict) and data.get("code") not in (0, None):
         success = False
         data = f"API {data.get('code')}: {data.get('msg')}"
