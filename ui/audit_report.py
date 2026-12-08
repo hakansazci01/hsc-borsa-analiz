@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """SALT OKUNUR DENETİM RAPORU (HTML) — Meta ::DEV29 + Gemini.
 
 Karar defteri + kanıtlar tek, taşınabilir HTML belgesinde. Tarayıcıdan
@@ -12,7 +11,15 @@ import time
 from typing import Any
 
 from ui import (
-    data_freshness as fresh, decision_journal as djn, regression_alerts as rga,
+    data_freshness as fresh,
+)
+from ui import (
+    decision_journal as djn,
+)
+from ui import (
+    regression_alerts as rga,
+)
+from ui import (
     risk_metrics as rm,
 )
 
@@ -40,18 +47,18 @@ def build(limit: int = 100) -> dict[str, Any]:
         "table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;font-size:12px}",
         "th{background:#eee}.no-go{color:#b00;font-weight:bold}</style></head><body>",
         "<h1>HSC Borsa Analiz — Denetim Raporu</h1>",
-        f"<p class='no-go'>KARAR: NO-GO · live_allowed: false</p>",
-        f"<p>Üretim: {_esc(time.strftime('%Y-%m-%dT%H:%M:%S'))} · "
-        f"karar sayısı: {len(rows)}</p>",
+        "<p class='no-go'>KARAR: NO-GO · live_allowed: false</p>",
+        (f"<p>Üretim: {_esc(time.strftime('%Y-%m-%dT%H:%M:%S'))} · "
+        f"karar sayısı: {len(rows)}</p>"),
         "<h2>Kanıt Özeti</h2><ul>",
-        f"<li>Risk: max drawdown ₺{_esc(risk.get('max_drawdown'))} · "
-        f"volatilite {_esc(risk.get('volatility'))}</li>",
+        (f"<li>Risk: max drawdown ₺{_esc(risk.get('max_drawdown'))} · "
+        f"volatilite {_esc(risk.get('volatility'))}</li>"),
         f"<li>Regresyon alarmları: {_esc([a.get('code') for a in regression.get('alerts', [])])}</li>",
-        f"<li>Veri tazeliği: {_esc(freshness.get('evidence'))} · "
-        f"yaş {_esc(freshness.get('age_sec'))} sn</li>",
+        (f"<li>Veri tazeliği: {_esc(freshness.get('evidence'))} · "
+        f"yaş {_esc(freshness.get('age_sec'))} sn</li>"),
         "</ul><h2>Karar Defteri</h2>",
-        "<table><thead><tr><th>Zaman</th><th>ID</th><th>Durum</th>"
-        "<th>Gerekçe</th><th>NET</th><th>Fingerprint</th></tr></thead><tbody>",
+        ("<table><thead><tr><th>Zaman</th><th>ID</th><th>Durum</th>"
+        "<th>Gerekçe</th><th>NET</th><th>Fingerprint</th></tr></thead><tbody>"),
         *rows,
         "</tbody></table>",
         "<p>Bu rapor kanıttır; GO kanıtı değildir. Canlı emir YOK.</p>",

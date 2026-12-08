@@ -11,8 +11,6 @@ tamamen burada çözülür — mikro işlem 30 TL ise net 0.09 TL < 0.20 → ipt
 
 from __future__ import annotations
 
-from typing import Any
-
 TAKER_PCT = 0.15
 MAKER_PCT = 0.10
 ROUND_TRIP_TAKER = 0.30

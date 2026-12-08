@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GÜVEN GÖSTERİMİ — gecikme etiketi, N/A, market durumu, bağlantı rozeti.
 
 Meta ::UX1 + Google AI Mode ortak 1. öncelik: 0'ı fiyat sanmak ve kopukken
@@ -59,7 +58,7 @@ def device_badge(device: str, *, controlling: str = "") -> str:
     """Her ekranda kalıcı kimlik + hedef cihaz (Meta ::DEV3)."""
     raw = str(device or "BİLİNMEYEN").strip().lower()
     dev = "MOBİL" if "mob" in raw else (
-        "MASAÜSTÜ" if "masa" in raw or "desktop" in raw or "pc" == raw
+        "MASAÜSTÜ" if "masa" in raw or "desktop" in raw or raw == "pc"
         else str(device or "BİLİNMEYEN").strip().upper())
     icon = "📱" if dev == "MOBİL" else "🖥️"
     other = "MOBİL" if "MOB" not in dev else "MASAÜSTÜ"

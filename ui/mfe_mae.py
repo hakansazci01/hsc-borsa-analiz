@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """MFE / MAE — işlem başına maksimum lehte / aleyhte hareket.
 
 Meta ::ONAY5 ile onaylandı. Kaynak: QuantMatrix trade analytics ("MFE and MAE
@@ -27,12 +26,12 @@ def excursion(high: Any, low: Any, entry: float, entry_idx: int,
     if e <= 0 or b < a:
         return {"ok": False, "reason": "mfe:aralik_yok", "live_allowed": False}
     h = np.asarray([float(x) for x in (high or []) if _fin(x)], dtype=float)
-    l = np.asarray([float(x) for x in (low or []) if _fin(x)], dtype=float)
-    n = min(len(h), len(l))
+    low = np.asarray([float(x) for x in (low or []) if _fin(x)], dtype=float)
+    n = min(len(h), len(low))
     b = min(b, n - 1)
     if a >= n or b <= a:
         return {"ok": False, "reason": "mfe:bar_yok", "live_allowed": False}
-    seg_h, seg_l = h[a:b + 1], l[a:b + 1]
+    seg_h, seg_l = h[a:b + 1], low[a:b + 1]
     if str(side).lower().startswith("s"):
         fav = (e - float(seg_l.min())) / e * 10000.0
         adv = (float(seg_h.max()) - e) / e * 10000.0
@@ -72,9 +71,9 @@ def real_probe() -> dict[str, Any]:
     f = tr_candles.fetch("BTC_TRY", "4h", 200)
     if f is None or getattr(f, "empty", True) or len(f) < 30:
         return {"ok": False, "reason": "mfe:veri_yok", "live_allowed": False}
-    h, l, c = (f["High"].tolist(), f["Low"].tolist(), f["Close"].tolist())
-    long_r = excursion(h, l, c[0], 0, len(c) - 1, "long")
-    short_r = excursion(h, l, c[0], 0, len(c) - 1, "short")
+    h, low, c = (f["High"].tolist(), f["Low"].tolist(), f["Close"].tolist())
+    long_r = excursion(h, low, c[0], 0, len(c) - 1, "long")
+    short_r = excursion(h, low, c[0], 0, len(c) - 1, "short")
     if not (long_r["ok"] and short_r["ok"]):
         return {"ok": False, "reason": "mfe:hesap_yok", "live_allowed": False}
     s = summarize([long_r, short_r])

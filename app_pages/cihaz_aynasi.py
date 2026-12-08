@@ -15,7 +15,9 @@ from typing import Any
 
 import streamlit as st
 
-from ui import mirror_sequence as ms, session_mirror as sm
+from ui import mirror_sequence as ms
+from ui import session_mirror as sm
+from ui import user_labels as _ul
 
 st.set_page_config(page_title="Cihaz Aynası", page_icon=":material/devices:", layout="wide")
 
@@ -185,6 +187,5 @@ if st.session_state.get("mirror_logged") != f"{device}|cihaz_aynasi":
     sm.log_event(device, "navigate", "cihaz_aynasi", user=st.session_state.get("user", ""))
     st.session_state.mirror_logged = f"{device}|cihaz_aynasi"
 
-from ui import user_labels as _ul
 st.caption(_ul.clean("Kod: ui/mirror_sequence.py (ardışık) · Canlı emir YOK · "
                      "NO-GO onaylı."))

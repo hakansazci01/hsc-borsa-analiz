@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BACKTEST SKOR KARTI — benchmark (HODL) + önceki run karşılaştırması.
 
 Meta ::DEV7 + Gemini önerisi: paper-only sistemin ana işi edge'i doğrulamaktır.
@@ -12,7 +11,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import auth, strategy_comparison as sc
+from ui import auth
+from ui import strategy_comparison as sc
 
 LEDGER = Path(auth.USERS_DIR) / "backtest_runs.jsonl"
 LEDGER_PATH: Path | None = None
@@ -91,7 +91,7 @@ def scorecard(close: Any, high: Any, low: Any, regimes: Any,
             "best": cmp["best"], "best_net": cmp["best_net"],
             "grid_beats_hodl": cmp["grid_beats_hodl"],
             "prior_grid_net": prior_grid, "delta_prior": delta_prior,
-            "improved": True if delta_prior is not None and delta_prior > 0 else False,
+            "improved": bool(delta_prior is not None and delta_prior > 0),
             "positive_net": is_positive_net, "reasons": reasons,
             "reason": ("skor kartı kıyaslamalı kanıttır; NET>0 ve HODL üstünlüğü "
                        "olsa bile tek başına GO kanıtı değildir"),

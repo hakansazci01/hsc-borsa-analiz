@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BAKIM MALİYETİ — 55 kontrolün aylık bakım süresi ve sürdürülebilirlik.
 
 Meta ::HATIRLAT47: emeklilik kriteri 'bakım maliyeti > değer' diyor ama maliyet

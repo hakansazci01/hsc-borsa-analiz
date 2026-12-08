@@ -13,12 +13,12 @@ from typing import Any
 
 from ui import autonomous, equity_report, tr_journal, tr_monitor, tr_scalper
 
-
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "OTONOM_OZET.md"
 
 
-def _equity_from_live(live: dict[str, Any], balance: float) -> dict[str, Any] | None:
+def _equity_from_live(live: dict[str, Any], balance: float,
+                      snap: dict[str, Any] | None = None) -> dict[str, Any] | None:
     """Kapı 8: var olan yerel verilerle öz sermaye hesapla — yeni ağ çağrısı YOK.
 
     Fiyat, zaten `live_metrics()` içinden alınmış olan `position.price` alanıdır;
@@ -28,7 +28,7 @@ def _equity_from_live(live: dict[str, Any], balance: float) -> dict[str, Any] | 
     if not isinstance(pos, dict) or not pos.get("symbol"):
         return None
     try:
-        return equity_report.daily_equity(
+        data = equity_report.daily_equity(
             balance,
             [{"symbol": pos.get("symbol"), "qty": pos.get("qty", 0),
               "entry": pos.get("entry")}],
@@ -38,6 +38,14 @@ def _equity_from_live(live: dict[str, Any], balance: float) -> dict[str, Any] | 
     except Exception:
         # Ölçüm hatası raporun geri kalanını bozmasın; eksik veri açıkça None.
         return None
+    # P0-13: gerçekleşen K/Z ve komisyon TEK kaynaktan (dolum defteri);
+    # equity_report yalnız piyasa değeri/öz sermaye aritmetiğini yapar.
+    if isinstance(snap, dict) and snap.get("ok") and data.get("realized_net_pnl") is not None:
+        data["realized_net_pnl"] = snap["realized"]
+        data["fees"] = snap["fees"]
+        data["total_net_pnl"] = round(snap["realized"] + data["unrealized_pnl"], 4)
+        data["pnl_source"] = snap.get("source")
+    return data
 
 
 def build() -> dict[str, Any]:
@@ -80,7 +88,12 @@ def build() -> dict[str, Any]:
     }
     # Kapı 8 — yalnızca açık pozisyon verisi varsa eklenir; eski çağrıcılar
     # bu anahtarı görmezden gelebilir (API geriye uyumludur).
-    result["equity"] = _equity_from_live(live, result["balance"])
+    from ui import pnl_source
+
+    prices = {pos.get("symbol"): pos.get("price")} if isinstance(pos, dict) and pos.get("symbol") else {}
+    snap = pnl_source.pnl_snapshot(prices=prices or None, balance=result["balance"])
+    result["pnl"] = snap
+    result["equity"] = _equity_from_live(live, result["balance"], snap)
     return result
 
 
@@ -98,8 +111,8 @@ def to_markdown(r: dict[str, Any]) -> str:
         "# Otonom Sistem — Gerçek Durum Özeti",
         "",
         f"**Son güncelleme:** {r['updated']}  ",
-        "**Kaynak:** Yerel karar kayıtları, gerçek Binance TR API ve işlem defteri. "
-        "Tahmin/simülasyon değildir.",
+        ("**Kaynak:** Yerel karar kayıtları, gerçek Binance TR API ve işlem defteri. "
+        "Tahmin/simülasyon değildir."),
         "",
         "## 1. Sistem sağlığı",
         "",
@@ -145,18 +158,18 @@ def to_markdown(r: dict[str, Any]) -> str:
         "",
         "Son kararın gerekçesi: " + ("; ".join(r["last_reasons"]) or "Tüm koşullar sağlandı."),
         "",
-        "Sistem yalnızca **doğrulanmış edge + yukarı rejim** birlikte olduğunda işlem açar. "
-        "Bu koşul sağlanmadığı için para riske atılmaz; bu bir arıza değil, kasıtlı korumadır.",
+        ("Sistem yalnızca **doğrulanmış edge + yukarı rejim** birlikte olduğunda işlem açar. "
+        "Bu koşul sağlanmadığı için para riske atılmaz; bu bir arıza değil, kasıtlı korumadır."),
         "",
         "## 5. Sektör araştırması — karlı botlar ne yapıyor?",
         "",
-        "222M gerçek işlemlik akademik çalışma (2026): karlı botların sırrı doğru "
+        ("222M gerçek işlemlik akademik çalışma (2026): karlı botların sırrı doğru "
         "tahmin değil **doğru giriş fiyatı** (execution). Perakende %51,3 isabetle "
         "kaybederken botlar %49,9 isabetle 133M $ kâr ediyor; ~%70'i erken giriş "
         "ve spread ödememekten (limit emir). Bizim sistemde execution, rejim filtresi, "
         "disiplin ve doğrulanmış backtest **mevcut**. Eksikler: BNB komisyon indirimi "
         "(açılabilir), short/futures (spot long only), kolokasyon (günlük stratejide gerekmez) "
-        "ve sermaye büyüklüğü.",
+        "ve sermaye büyüklüğü."),
         "",
         "## 6. KOD KANITI — son değişiklikler",
         "",
@@ -186,8 +199,8 @@ def to_markdown(r: dict[str, Any]) -> str:
         "",
         "---",
         "",
-        "Bu rapor her otonom analiz turunda otomatik yenilenir "
-        "(`reports/OTONOM_OZET.md`).",
+        ("Bu rapor her otonom analiz turunda otomatik yenilenir "
+        "(`reports/OTONOM_OZET.md`)."),
     ]
     return "\n".join(lines) + "\n"
 

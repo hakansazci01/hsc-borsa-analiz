@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """YÖNETİCİ ŞİFRE KASASI — yerel, doğrulanmış şifreli saklama.
 
 Kullanıcı talebi: üst düzey yönetici girilen şifreleri görebilsin.

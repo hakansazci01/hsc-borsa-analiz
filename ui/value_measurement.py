@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """DEĞER ÖLÇÜMÜ — 70 kontrolün kullanıcı değeri, maliyetle karşılaştırma.
 
 Meta ::HATIRLAT62: TCO ₺96.600 ölçüldü ama değer ölçülmedi; değer maliyetten

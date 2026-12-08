@@ -24,7 +24,6 @@ import streamlit as st
 from ui import secrets_access
 from ui.help_texts import h
 
-
 SECRETS_PATH = Path(__file__).resolve().parent.parent / ".streamlit" / "secrets.toml"
 
 SERVICES: list[dict[str, Any]] = [

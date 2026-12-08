@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KORELASYON / ÇEŞİTLENDİRME — BTC+ETH portföyü riski azaltır mı, edge yaratır mı?
 
 Meta ::HATIRLAT9: sağlamlık matrisi BTC/ETH'yi ayrı gösterdi; portföy etkisi

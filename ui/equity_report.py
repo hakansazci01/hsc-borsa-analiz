@@ -15,9 +15,10 @@ import json
 import math
 import threading
 import time
+from collections.abc import Iterable, Mapping
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 REDACTED_NOTE = "fiyat alınamadı — son bilinen giriş fiyatı kullanıldı"
 
@@ -265,9 +266,9 @@ def report(data: Mapping[str, Any]) -> str:
         basis = ", ".join(d.get("missing_cost_basis", []) or []) or "—"
         lines += [
             "",
-            "> **UYARI — açık zarar gizlenmedi:** fiyat alınamayan pozisyon "
+            ("> **UYARI — açık zarar gizlenmedi:** fiyat alınamayan pozisyon "
             f"({symbols}) son bilinen giriş fiyatıyla değerlendi; "
-            f"maliyet bazı eksik olanlar: {basis}. Değerleme tam değildir.",
+            f"maliyet bazı eksik olanlar: {basis}. Değerleme tam değildir."),
         ]
     lines.append("")
     return "\n".join(lines)
@@ -351,7 +352,7 @@ def _event_counts(day: date, trades: Iterable[Any]) -> tuple[int, int]:
             continue
         status = str(_first(trade, "status", "durum", "event", "state",
                             "reason_code") or "").strip().upper()
-        if "REJECT" in status or status == "REDD" or status == "RED":
+        if "REJECT" in status or status in ("REDD", "RED"):
             rejects += 1
         if "HALT" in status:
             halts += 1
@@ -374,7 +375,7 @@ def _event_counts(day: date, trades: Iterable[Any]) -> tuple[int, int]:
             if not stamp.startswith(day.isoformat()):
                 continue
             event = str(row.get("event") or row.get("type") or "").upper()
-            if "REJECT" in event or event == "REDD" or event == "RED":
+            if "REJECT" in event or event in ("REDD", "RED"):
                 rejects += 1
             if "HALT" in event:
                 halts += 1
@@ -518,11 +519,10 @@ def due_daily(now: Any = None, hour: str = "23:59") -> bool:
         return False
 
     marker = auth.USERS_DIR / "daily_equity_last.json"
-    with _DUE_LOCK:
-        with state_store.locked_json(marker) as state:
-            if state.get("last") == today:
-                return False
-            state["last"] = today
-            state["at"] = moment.strftime("%Y-%m-%dT%H:%M:%S")
-            state["source"] = "equity_report.due_daily"
+    with _DUE_LOCK, state_store.locked_json(marker) as state:
+        if state.get("last") == today:
+            return False
+        state["last"] = today
+        state["at"] = moment.strftime("%Y-%m-%dT%H:%M:%S")
+        state["source"] = "equity_report.due_daily"
     return True

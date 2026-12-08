@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """MUTABAKAT — karar defteri ile paper ledger arasında tutarlılık.
 
 Meta ::ONAY3 ile onaylandı. Kaynak: QuantMatrix go-live checklist
@@ -10,6 +9,7 @@ NO-GO güçlenir; tutarlılık GO kanıtı DEĞİLDİR.
 
 from __future__ import annotations
 
+import itertools
 import json
 from pathlib import Path
 from typing import Any
@@ -67,7 +67,7 @@ def reconcile(*, decisions: Any = None, paper: Any = None,
     # zaman sırası
     for name, rows in (("karar", d), ("paper", p)):
         ts = [float(r.get("ts", 0) or 0) for r in rows]
-        if any(b < a for a, b in zip(ts, ts[1:])):
+        if any(b < a for a, b in itertools.pairwise(ts)):
             problems.append(f"{name}:zaman_sirasi_bozuk")
 
     clean = not problems

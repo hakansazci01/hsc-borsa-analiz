@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from typing import Any
 
-from ui import auth, autonomous_ops, tr_scalper as t
+from ui import auth, autonomous_ops
+from ui import tr_scalper as t
 
 MOVE_LIMIT = 0.03          # %3
 COOLDOWN_SEC = 1800        # 30 dakika

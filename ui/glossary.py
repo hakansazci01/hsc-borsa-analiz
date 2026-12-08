@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import streamlit as st
 
-
 TERMS: dict[str, str] = {
     "AL / BEKLE / SAT": (
         "Sistemin hissenin yönü için verdiği trafik lambası. Yeşil AL alım düşünülebileceği, "

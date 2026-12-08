@@ -16,8 +16,9 @@ False döner ve hiçbir sonuç "edge" olarak yorumlanmaz. Brüt getiri kullanıl
 
 from __future__ import annotations
 
+import itertools
 import math
-from typing import Any, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -112,7 +113,7 @@ def signal_decay(signal: Any, forward_returns: dict[int, Any]) -> dict[str, Any]
     valid = [(int(k), abs(v)) for k, v in curve.items() if v is not None]
     half_life = None
     if len(valid) >= 2 and valid[0][1] > 0:
-        for (h1, v1), (h2, v2) in zip(valid, valid[1:]):
+        for (h1, v1), (h2, v2) in itertools.pairwise(valid):
             if v2 <= v1 / 2.0 and h2 > h1:
                 half_life = h1 + (h2 - h1) * (v1 - v1 / 2.0) / max(1e-12, v1 - v2)
                 break

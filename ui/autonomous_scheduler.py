@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import sys
 import time
 from pathlib import Path
@@ -127,7 +126,8 @@ def run_forever(check_every: int = 30) -> None:
             # F2.3 — günlük ÖZ SERMAYE raporu (nakit + açık pozisyon güncel değeri).
             # Yalnızca YEREL veri kullanılır; ağ/emir çağrısı YOK.
             try:
-                from ui import equity_report, risk_brakes, tr_scalper as _ts
+                from ui import equity_report, risk_brakes
+                from ui import tr_scalper as _ts
 
                 if equity_report.due_daily():
                     _state = _ts._load()
@@ -211,6 +211,21 @@ def run_forever(check_every: int = 30) -> None:
                     monthly_backtest.run()
             except Exception as exc:
                 ops._log(f"zamanlı görev hatası: {type(exc).__name__}: {str(exc)[:120]}")
+            # Gece hiperparametre taraması — öneri üretir, config'e UYGULAMAZ.
+            p = _due("hyperopt", "03:00")
+            if p:
+                try:
+                    from ui import nightly_hyperopt
+
+                    _rep = nightly_hyperopt.run_nightly()
+                    _best = _rep.get("best") or {}
+                    ops._log(
+                        f"gece hiperparametre taraması: en iyi "
+                        f"{_best.get('ad', '?')} net %{float(_best.get('net_pct') or 0):.2f} "
+                        f"({int(_rep.get('evaluated') or len(_rep.get('ranked') or []))} kombinasyon) — öneri, uygulanmadı · NO-GO")
+                    _done("hyperopt", p)
+                except Exception as exc:
+                    ops._log(f"zamanlı görev hatası (hyperopt): {type(exc).__name__}: {str(exc)[:120]}")
             p = _due_hourly("health")
             if p:
                 try:

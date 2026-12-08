@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KULLANICI EYLEM İZİ — hangi butona basıldı, hangi karar onaylandı.
 
 Meta ::HATIRLAT26: karar defteri var ama kullanıcı eylemi yok; kimin neyi

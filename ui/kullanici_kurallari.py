@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV236 — KULLANICI KOŞULLU ALIM/SATIM KURALLARI.
 
 Kullanıcı: "şu kadar olursa al, böyle olursa bekle, öngörü neyi

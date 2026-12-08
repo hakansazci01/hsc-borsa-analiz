@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """VERİ BÜTÜNLÜĞÜ — candle sürekliliği, duplicate, timestamp, symbol mapping.
 
 Meta ::ONAY2 ile onaylandı. Kaynak: TradeJS pre-live checklist ("candle
@@ -61,7 +60,7 @@ def analyze(frame: Any, previous: Any = None) -> dict[str, Any]:
             jump = c.pct_change().abs().max()
             if pd.notna(jump) and float(jump) > 0.20:
                 bad_data = True
-                events.append({"note": "fiyat sıçraması: %s" % round(float(jump), 3)})
+                events.append({"note": f"fiyat sıçraması: {round(float(jump), 3)}"})
     if "Volume" in cols:
         v = pd.to_numeric(frame["Volume"], errors="coerce").dropna()
         med = float(v.median()) if len(v) else 0.0
@@ -96,9 +95,9 @@ def check_frame(frame: Any, symbol: str = "BTC_TRY",
         issues.append(f"sonlu_olmayan:{numeric_bad}")
 
     # 2) OHLC mantığı
-    o, h, l, c = (pd.to_numeric(f[x], errors="coerce")
+    o, h, low, c = (pd.to_numeric(f[x], errors="coerce")
                   for x in ("Open", "High", "Low", "Close"))
-    ohlc_bad = int(((h < o) | (h < c) | (l > o) | (l > c) | (l <= 0) | (c <= 0)).sum())
+    ohlc_bad = int(((h < o) | (h < c) | (low > o) | (low > c) | (low <= 0) | (c <= 0)).sum())
     if ohlc_bad:
         issues.append(f"ohlc_hatali:{ohlc_bad}")
     vol_bad = int((pd.to_numeric(f["Volume"], errors="coerce") < 0).sum())

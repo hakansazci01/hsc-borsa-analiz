@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """VERIFY PARALELLİESTİRME — pytest-xdist ile süre projeksiyonu.
 
 Meta ::HATIRLAT45: 100 kontrolde verify ~18 dk, sınır 15 dk. Paralel workers

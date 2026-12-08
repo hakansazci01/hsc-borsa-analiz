@@ -8,7 +8,6 @@ NO-GO kalır; sahte "+%0,3 kâr" iddiası bu panelde tutmaz.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import streamlit as st
 
@@ -50,7 +49,7 @@ else:
                   if h.get('excess_vs_hodl_pct') is not None else "—")
         verdict = h.get("verdict", "NO-GO")
         if verdict == "NO-GO":
-            st.error(f"**NO-GO** — " + ", ".join(h.get("reasons", [])),
+            st.error("**NO-GO** — " + ", ".join(h.get("reasons", [])),
                      icon=":material/block:")
         else:
             st.success("**GO-ADAYI** — yine de DSR/PBO/walk-forward kapıları zorunlu.")

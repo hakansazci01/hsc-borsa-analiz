@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GERÇEK SEMBOL VERİSİ İLE PORTFÖYÜ YENİLE — Meta ::DEV19.
 
 BTC_TRY + ETH_TRY mum verisini TEK doğru kaynaktan (ui.tr_candles) okur,
@@ -7,10 +6,13 @@ Ağ çağrısı yalnızca OKUMA; emir YOK, secret YOK, NO-GO korunur.
 """
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
-from ui import backtest_scorecard as bs, grid_attribution as ga
-from ui import portfolio as pf, tr_candles
+from ui import backtest_scorecard as bs
+from ui import grid_attribution as ga
+from ui import portfolio as pf
+from ui import tr_candles
 
 Fetcher = Callable[[str, str, int], Any]
 

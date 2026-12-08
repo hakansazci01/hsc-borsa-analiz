@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KARAR DENETİM İZİ — Meta ::DEV10 + Gemini.
 
 Her NO-GO kararı için: neden + maliyet SONRASI NET kanıt + replay fingerprint.
@@ -15,7 +14,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import auth, order_gate, replay_fingerprint as rfp
+from ui import auth, order_gate
+from ui import replay_fingerprint as rfp
 
 LEDGER = Path(auth.USERS_DIR) / "decision_audit.jsonl"
 LEDGER_PATH: Path | None = None

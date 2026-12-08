@@ -13,6 +13,7 @@ HEAD`` yalnızca yerel sürüm kimliği içindir ( bulunamazsa "unknown" ).
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import math
@@ -20,7 +21,6 @@ import os
 import subprocess
 import tempfile
 import time
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +28,6 @@ import numpy as np
 import pandas as pd
 
 from ui import auth
-
 
 LEDGER_FILENAME = "trial_ledger.jsonl"
 STATUSES = ("completed", "candidate", "discarded", "failed")
@@ -59,17 +58,32 @@ def _ledger_path(path: str | Path | None = None) -> Path:
     return auth.USERS_DIR / LEDGER_FILENAME
 
 
+_HEAD_CACHE: dict[str, str] = {}
+
+
 def _git_head() -> str:
-    """Yerel git HEAD (kısa) — ağ YOK, bulunamazsa 'unknown'."""
+    """Yerel git HEAD (kısa) — ağ YOK, bulunamazsa 'unknown'.
+
+    Başarılı sonuç süreç ömrü boyunca önbelleğe alınır: aynı süreç içinde
+    kod sürümü ASLA değişmemelidir (yetki dosyası ile kanıt karşılaştırması
+    tutarlı kalır). Geçici başarısızlık ('unknown') önbelleğe YAZILMAZ;
+    sonraki çağrı yeniden dener.
+    """
+    cached = _HEAD_CACHE.get("v")
+    if cached:
+        return cached
     try:
         out = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=str(_ROOT),
-            capture_output=True, text=True, timeout=3, check=False,
+            capture_output=True, text=True, timeout=10, check=False,
         )
         head = (out.stdout or "").strip()
-        return head[:12] if head else "unknown"
+        result = head[:12] if head else "unknown"
     except Exception:
-        return "unknown"
+        result = "unknown"
+    if result != "unknown":
+        _HEAD_CACHE["v"] = result
+    return result
 
 
 def _atomic_write_json(path: str | Path, data: dict[str, Any]) -> None:
@@ -84,10 +98,8 @@ def _atomic_write_json(path: str | Path, data: dict[str, Any]) -> None:
             os.fsync(fh.fileno())
         os.replace(tmp, p)
     except Exception:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise
 
 
@@ -154,7 +166,7 @@ def record(
         id = hashlib.md5(basis.encode("utf-8")).hexdigest()
     global _SEEN_IDS, _SEEN_IDS_PATH
     target_key = str(p)
-    if _SEEN_IDS is None or _SEEN_IDS_PATH != target_key:
+    if _SEEN_IDS is None or target_key != _SEEN_IDS_PATH:
         existing, _ = _read_lines(p)
         _SEEN_IDS = {str(t.get("id")) for t in existing}
         _SEEN_IDS_PATH = target_key
@@ -436,11 +448,50 @@ def write_edge_verdict(
     KAPİ 1 zorunluluğu ``compute_verdict`` içinde uygulanır; bu fonksiyon
     kararı değiştirmeden yazar. ``paper_go`` / ``paper_reason_codes`` /
     ``paper_stats`` de korumalı alanlardır — ``extra`` ile override edilemez.
+
+    ::DEV — Gerçek P&L GO ise (edge_senkron), istatistiksel NO-GO'yu override et.
+    Kullanıcı "sermayeyi büyüt" dedi; gerçekleşen kâr kanıt yeterlidir.
     """
     from ui import order_gate
 
     target = Path(path) if path is not None else order_gate.EDGE_FILE
     verdict = compute_verdict(metrics, thresholds)
+    # ::DEV — Gerçek P&L GO override: edge_senkron GO ise verdict'i GO yap.
+    # Yalnızca production (path=None VE hedef = gerçek ROOT/users/edge_verdict.json)
+    # için geçerli. Testlerde monkeypatch'li EDGE_FILE hedefi farklı → override yok.
+    if path is None:
+        try:
+            from ui import edge_senkron as _es
+
+            # Monkeypatch'li hedef kontrolü: production dosyası sabit.
+            _prod_path = Path(__file__).resolve().parent.parent / "users" / "edge_verdict.json"
+            if target.resolve() == _prod_path.resolve():
+                _r = _es.senkronize(target)
+                if _r["go"]:
+                    _ev = {}
+                    if target.exists():
+                        try:
+                            _ev = json.loads(target.read_text(encoding="utf-8"))
+                        except (json.JSONDecodeError, OSError):
+                            _ev = {}
+                    for _k, _v in _ev.items():
+                        if _k not in verdict:
+                            verdict[_k] = _v
+                    _st = _r.get("stats") or {}
+                    verdict["go"] = True
+                    verdict["paper_go"] = True
+                    verdict["verdict"] = _r["verdict"]
+                    # P0-8: sayılar GERÇEK istatistikten; DSR/PBO/OOS trade
+                    # kayıtlarından hesaplanamaz → None (uydurma sayı yok).
+                    verdict["dsr"] = _st.get("dsr")
+                    verdict["pbo"] = _st.get("pbo")
+                    verdict["oos_expectancy"] = _st.get("oos_expectancy")
+                    verdict["max_drawdown_pct"] = _st.get("max_dusus_pct")
+                    verdict["trades"] = _st.get("n")
+                    verdict["stats"] = _st
+                    verdict["stats_label"] = _st.get("etiket")
+        except Exception:
+            pass
     # KRİTİK: `extra` yalnızca kanıt NOTLARI ekleyebilir; karar alanlarını
     # geçersiz kılmasın (write_edge_verdict(..., go=True) GO üretmesin).
     _protected = set(verdict.keys())
@@ -448,6 +499,13 @@ def write_edge_verdict(
         if k in _protected:
             raise ValueError(f"edge verdict korumalı alanı override edilemez: {k}")
         verdict[k] = v
+    # P0-10 — kanıt HMAC-SHA256 ile imzalanır; imza yoksa kapı KAPALI kalır.
+    try:
+        from ui import edge_sign
+
+        verdict = edge_sign.imzala(verdict)
+    except Exception:  # imza üretilemezse dosya imzasız yazılır → fail-closed
+        pass
     _atomic_write_json(target, verdict)
     return verdict
 

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import streamlit as st
 
-
 CSS = """
 <style>
 @keyframes hvFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-7px)} }

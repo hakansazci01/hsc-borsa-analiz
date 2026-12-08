@@ -17,7 +17,6 @@ import streamlit as st
 
 from ui.secrets_access import get
 
-
 SYSTEM_INSTRUCTION = (
     "Sen BIST hisseleri için teknik analiz yorumcususun. Sana verilen verileri kullanarak "
     "kısa ve anlaşılır bir Türkçe değerlendirme yaz. Kurallar: "

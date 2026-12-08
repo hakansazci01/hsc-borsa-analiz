@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KAĞIT ÜSTÜ DENEY PLANI — Meta ::DEV44.
 
 GO açık hesap raporundaki (::DEV43) 7 eşiğin her biri için hangi

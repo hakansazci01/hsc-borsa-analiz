@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """İLK EMEKLİLİK SONRASI DEĞER — oran yükseldi mi, bakım düştü mü?
 
 Meta ::HATIRLAT87: emeklilik vaadi tasarruf; ölçülmeden tamam sayılmaz.
@@ -11,7 +10,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import maintenance_cost as mc, post_merge_value as pmv, retirement_apply as ra, tco, value_measurement as vm
+from ui import maintenance_cost as mc
+from ui import post_merge_value as pmv
+from ui import retirement_apply as ra
+from ui import tco
+from ui import value_measurement as vm
 
 
 def measure() -> dict[str, Any]:

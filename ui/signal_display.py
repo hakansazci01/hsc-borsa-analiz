@@ -14,7 +14,6 @@ import streamlit as st
 
 from ui.help_texts import h
 
-
 ZONE_LABELS = {
     "AL": ("● AL", "green", ":material/check_circle:"),
     "BEKLE": ("● BEKLE", "orange", ":material/pause_circle:"),

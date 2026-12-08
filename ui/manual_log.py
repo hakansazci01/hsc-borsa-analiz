@@ -15,10 +15,10 @@ from __future__ import annotations
 import csv
 import json
 import time
-from pathlib import Path
 from typing import Any
 
-from ui import auth, autonomous_ops, tr_scalper as t
+from ui import auth, autonomous_ops
+from ui import tr_scalper as t
 
 CSV_FILE = t.ROOT / "manual_log.csv"
 SNAPSHOT = auth.USERS_DIR / "manual_baseline.json"

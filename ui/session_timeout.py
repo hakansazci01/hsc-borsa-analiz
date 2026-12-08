@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """OTURUM ZAMAN AŞIMI — oturum yaşı, eşik aşımı, otomatik çıkış durumu.
 
 Meta ::ONAY17 ile onaylandı. ui/access_audit oturumları görünür kılar; bu modül
@@ -14,7 +13,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import auth, session_mirror as sm
+from ui import auth
+from ui import session_mirror as sm
 
 SESSION_TIMEOUT_SEC = 1800.0  # 30 dakika
 WARN_AT_SEC = SESSION_TIMEOUT_SEC * 0.8
@@ -70,7 +70,7 @@ def observe(events: Any = None, *, now: Any = None) -> dict[str, Any]:
     for r in rows:
         if r.get("action") not in SESSION_EVENTS:
             continue
-        key = f"{str(r.get('user', '?'))}|{str(r.get('device', '?'))}"
+        key = f"{r.get('user', '?')!s}|{r.get('device', '?')!s}"
         ts = float(r.get("ts", 0) or 0)
         if ts > starts.get(key, 0.0):
             starts[key] = ts

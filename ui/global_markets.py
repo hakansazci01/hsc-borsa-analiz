@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """DÜNYA BORSALARI — Meta ::DEV74 (araştırma destekli).
 
 Yahoo Finance sonekleriyle 30 borsa, bölge → borsa → sembol iç içe yapı.

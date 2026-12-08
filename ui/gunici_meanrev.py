@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV227 — BIST/dünya hisseleri için gün içi ortalama-geri dönüş (kağıt).
 
 Mevcut yapıyı birleştirir:
@@ -16,7 +15,8 @@ from typing import Any
 
 import numpy as np
 
-from ui import bist_maliyet, cost_aware_strategy as cas, order_gate, scientific
+from ui import bist_maliyet, order_gate, scientific
+from ui import cost_aware_strategy as cas
 
 
 def maliyet() -> float:

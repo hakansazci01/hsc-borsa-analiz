@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """İLK KAĞIT ÜSTÜ DENEY YAPILANDIRMASI — Meta ::DEV52.
 
 En yakın GO eşiği için planlanan backtest/walk-forward ayarlarını ve BOŞ
@@ -7,14 +6,19 @@ kullanıcı onaylamadan hiçbir kanıt kaydı oluşmaz.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
 import tempfile
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from ui import auth, experiment_plan as ep, go_gap as gg
+from ui import auth
+from ui import experiment_plan as ep
+from ui import go_gap as gg
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 CONFIG_DIR = "experiment_configs"
 
@@ -89,10 +93,8 @@ def save(criterion: str | None = None) -> dict[str, Any]:
             os.fsync(fh.fileno())
         os.replace(tmp, p)
     except Exception:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise
     return {"ok": True, "go": False, "verdict": "NO-GO",
             "live_allowed": False, "auto_run": False,

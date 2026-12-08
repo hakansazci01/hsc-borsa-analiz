@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KANIT FORMU AKILLI DOLDURMA — Meta ::DEV51.
 
 Seçilen GO eşiği için ilgili alanları önerir; KULLANICI ONAYLAMADAN hiçbir
@@ -9,7 +8,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ui import experiment_plan as ep, go_gap as gg
+from ui import experiment_plan as ep
+from ui import go_gap as gg
 
 _FIELD = {
     "DSR ≥ 0.95": "dsr",

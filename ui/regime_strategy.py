@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV198 — Rejim filtreli, maliyet farkındalıklı strateji adayları.
 
 Yol haritası: yatay piyasada işlem açmamak (mean-reversion maliyeti
@@ -13,7 +12,8 @@ from typing import Any
 
 import numpy as np
 
-from ui import cost_aware_strategy as cas, fee_model, order_gate, scientific
+from ui import cost_aware_strategy as cas
+from ui import fee_model, order_gate, scientific
 
 
 def regime(prices: list[float], window: int = 20) -> list[int]:

@@ -15,7 +15,7 @@ parayı riske atmaz. Hiçbir sayı uydurulmaz; veri yoksa karar KAPALI'dır.
 
 from __future__ import annotations
 
-import json
+import contextlib
 import os
 import subprocess
 import sys
@@ -58,10 +58,8 @@ def heartbeat(extra: dict[str, Any] | None = None) -> None:
     }
     if extra:
         rec.update(extra)
-    try:
+    with contextlib.suppress(OSError):
         state_store.atomic_write_json(HEARTBEAT, rec)
-    except OSError:
-        pass
 
 
 def _log(msg: str) -> None:
@@ -124,7 +122,7 @@ def decide() -> dict[str, Any]:
 
     acc = accuracy({"prediction_tests": tests})
     robust = int(research.get("robust_count", 0))
-    verdict = research.get("verdict", "veri yok")
+    research.get("verdict", "veri yok")
 
     # ADIM 2 — frenler karar seviyesinde de bağlı.
     reasons: list[str] = []
@@ -266,7 +264,7 @@ def run_once() -> dict[str, Any]:
     d = decide()
     apply(d)
     try:
-        from ui import trade_notify, tr_journal
+        from ui import tr_journal, trade_notify
 
         tr_journal.append(
             [f"KARAR={d['decision']} | " + ("; ".join(d.get("reasons", [])) or "edge doğrulandı")],
@@ -288,16 +286,15 @@ def run_once() -> dict[str, Any]:
 def run_forever() -> None:
     # Windows named mutex — süreçler arası tek-instance garantisi (dosya kilidi
     # yerine çekirdek seviyesinde kilit; yarış durumu olmaz).
-    mutex = None
     try:
         import ctypes
 
-        mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "HSCAutonomousGovernor")
+        ctypes.windll.kernel32.CreateMutexW(None, False, "HSCAutonomousGovernor")
         if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
             _log("Zaten çalışan otonom yönetici var (mutex) — çıkıyorum")
             return
     except Exception:
-        mutex = None
+        pass
     LOCK.parent.mkdir(parents=True, exist_ok=True)
     try:
         fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)

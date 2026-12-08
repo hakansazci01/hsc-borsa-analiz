@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Windows tema tercihi — Meta ::DEV56.
 
 Açık/koyu/otomatik; kalıcı, fail-closed. NO-GO rozeti her temada yüksek

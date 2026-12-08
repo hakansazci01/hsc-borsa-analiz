@@ -10,11 +10,14 @@ from ui.core import analysis_args, analyze_symbol
 from ui.help_texts import h
 from ui.live_data import BIST_SYMBOLS
 from ui.risk_engine import (
-    REGIME_COLORS, REGIME_ICONS, adjust_decision_for_regime, detect_regime,
-    kelly_sizing, monte_carlo, portfolio_risk,
+    REGIME_COLORS,
+    REGIME_ICONS,
+    adjust_decision_for_regime,
+    detect_regime,
+    kelly_sizing,
+    monte_carlo,
+    portfolio_risk,
 )
-
-
 
 settings = st.session_state.settings
 universe = load_companies()
@@ -219,7 +222,7 @@ elif section == "Monte Carlo":
 
             simulation_notes(
                 "Monte Carlo metodolojisi — girdiler gerçek",
-                f"{sym} için {args['period']} / {args['interval']} gerçek OHLCV verisinden "
+                f"{symbol} için {args['period']} / {args['interval']} gerçek OHLCV verisinden "
                 "çalıştırılan backtest'in kapanmış işlemleri",
                 f"{mc['trade_count']} gerçek işlem getirisi · {mc['simulations']:,} senaryo · sabit tohum 42 (tekrarlanabilir)",
                 "Geçmiş işlem dağılımı geleceği garanti etmez; kuyruk riski ve veri gecikmesi ayrıca değerlendirilmelidir.",

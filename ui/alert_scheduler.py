@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV141 — SUNUCU TARAFI alarm değerlendirmesi.
 
 Araştırma (2026): iyi uygulamalar alarmları sunucuda kontrol eder; yalnızca
@@ -41,7 +40,8 @@ def run_once() -> dict[str, Any]:
     global _LAST_ERROR, _RUNS, _ERRORS
     _RUNS += 1
     from ui import alert_feed, alert_text, audit_log
-    from ui import mirror_sequence as ms, session_mirror as sm
+    from ui import mirror_sequence as ms
+    from ui import session_mirror as sm
     from ui import watch_alerts as wa
 
     accounts = auth._load_accounts()

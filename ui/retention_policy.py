@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """VERİ SAKLAMA — eski defterler ne kadar durur, ne zaman arşivlenir?
 
 Meta ::HATIRLAT56: append-only defterler birikiyor; saklama politikası yoksa

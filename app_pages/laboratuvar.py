@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import math
 from pathlib import Path
@@ -17,15 +18,24 @@ from ui.components import real_money_warning
 from ui.core import analysis_args, analyze_symbol
 from ui.help_texts import h
 from ui.scientific import (
-    deflated_sharpe, data_quality, pbo_cscv, permutation_test, purged_walk_forward,
+    data_quality,
+    deflated_sharpe,
+    pbo_cscv,
+    permutation_test,
+    purged_walk_forward,
 )
 from ui.trial_ledger import (
-    code_version, compute_verdict, ledger_return_series, record as record_trial,
-    summary as ledger_summary, write_edge_verdict,
+    compute_verdict,
+    ledger_return_series,
+    write_edge_verdict,
+)
+from ui.trial_ledger import (
+    record as record_trial,
+)
+from ui.trial_ledger import (
+    summary as ledger_summary,
 )
 from ui.validation import grid_trials, parameter_sensitivity, summarize, walk_forward
-
-
 
 settings = st.session_state.settings
 args = analysis_args(settings)
@@ -292,8 +302,8 @@ with st.container(border=True):
             cost_model={"commission_pct": risk_cfg.get("commission_pct"),
                         "slippage_pct": risk_cfg.get("slippage_pct")},
             caveats=[
-                "OOS expectancy aynı veri üzerinde seçilen şampiyon için hesaplanmıştır "
-                "(nested CV / dokunulmamış holdout değil) — seçim yanlılığı korunmuştur.",
+                ("OOS expectancy aynı veri üzerinde seçilen şampiyon için hesaplanmıştır "
+                "(nested CV / dokunulmamış holdout değil) — seçim yanlılığı korunmuştur."),
                 "DSR cezası defterdeki TÜM denemelerle ödenir (etkin rank değil, muhafazakâr N).",
             ],
         )
@@ -302,10 +312,8 @@ with st.container(border=True):
         verdict = compute_verdict({})
         verdict["failed_criteria"].insert(0, f"hesaplama hatası: {type(exc).__name__}: {exc}")
         verdict["verdict"] = "NO-GO — " + "; ".join(verdict["failed_criteria"])
-        try:
+        with contextlib.suppress(Exception):
             write_edge_verdict({}, error=str(exc))
-        except Exception:
-            pass
         st.error(f"Bilimsel doğrulama hesaplanamadı: {exc}", icon=":material/error:")
 
     st.subheader("EDGE KAPISI KARARI", divider="gray")
@@ -328,3 +336,9 @@ with st.container(border=True):
     if gate["reasons"]:
         st.caption("Kapı gerekçeleri: " + "; ".join(gate["reasons"]))
 
+    # P0-8 — edge/Sharpe/win-rate yalnızca GERÇEK kapanmış işlemlerden;
+    # her sayının yanında zaman penceresi + kaynak dosya yazar.
+    from ui import edge_senkron as _edge_senkron
+
+    for _satir in _edge_senkron.panel_satirlari():
+        st.caption(_satir)

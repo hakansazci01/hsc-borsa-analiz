@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """PİYASA vs LİMİT EMİR — gerçekte hangisi daha iyi doluyor / az kaydırıyor?
 
 Meta ::HATIRLAT13: kuyruk modeli limit varsaydı; piyasa emri karşılaştırması
@@ -13,7 +12,9 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from ui import cost_regime as cr, queue_fill_model as qf, adverse_selection as adv
+from ui import adverse_selection as adv
+from ui import cost_regime as cr
+from ui import queue_fill_model as qf
 
 
 def _fin(v: Any) -> float | None:

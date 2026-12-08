@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ÇOKLU ENSTRÜMAN / ZAMAN DİLİMİ SAĞLAMLIK MATRİSİ — Meta ::HATIRLAT.
 
 Sorun: 13 kontrol yalnızca BTC_TRY 4h üzerinde. Tek enstrüman sonucu genelleme
@@ -13,8 +12,6 @@ from __future__ import annotations
 
 import math
 from typing import Any
-
-import numpy as np
 
 SYMBOLS = ("BTC_TRY", "ETH_TRY")
 TIMEFRAMES = ("1h", "4h", "1d")
@@ -32,9 +29,13 @@ def _fin(v: Any) -> float | None:
 
 def _cell(symbol: str, timeframe: str, bars: int = 300) -> dict[str, Any]:
     """Tek hücre: veriyi çek, temel denetimleri hesapla, fail-closed raporla."""
-    from ui import (advanced_market as am, tr_candles, meta_labeling_audit as ml,
-                    alpha_decay as ad, cost_regime as cr, grid_attribution as ga,
-                    capital_preservation as cp)
+    from ui import advanced_market as am
+    from ui import alpha_decay as ad
+    from ui import capital_preservation as cp
+    from ui import cost_regime as cr
+    from ui import grid_attribution as ga
+    from ui import meta_labeling_audit as ml
+    from ui import tr_candles
     try:
         f = tr_candles.fetch(symbol, timeframe, bars)
     except Exception as exc:  # veri katmanı hatası → hücre geçersiz, GO değil
@@ -48,18 +49,18 @@ def _cell(symbol: str, timeframe: str, bars: int = 300) -> dict[str, Any]:
     try:
         c = [float(x) for x in f["Close"].tolist()]
         h = [float(x) for x in f["High"].tolist()]
-        l = [float(x) for x in f["Low"].tolist()]
+        low = [float(x) for x in f["Low"].tolist()]
         r = [math.log(c[i] / c[i - 1]) for i in range(1, len(c))]
         side = [0.0] + [1.0 if x > 0 else -1.0 for x in r]
-        tb = ml.triple_barrier(c, h, l, side)
+        tb = ml.triple_barrier(c, h, low, side)
         ev = tb.get("events", []) if tb.get("ok") else []
         ap = [e.get("i", 0) % 3 == 0 for e in ev]
         maud = ml.audit(ev, ap, len(c)) if ev else {"verdict": "NO-GO", "ok": False}
         blink = ad.audit([0.0] + [1.0 if x > 0 else -1.0 for x in r], r)
-        park = am.parkinson_vol(h, l)
+        park = am.parkinson_vol(h, low)
         er = ga.efficiency_ratio(c, 20)
         regs = ga.classify_regimes(er["er"])["regimes"] if er.get("ok") else ["karisik"] * len(c)
-        gsim = ga.simulate_grid(c, h, l, regs)
+        gsim = ga.simulate_grid(c, h, low, regs)
         gaudit = ga.audit(gsim["pnl"], regs) if gsim.get("ok") else {"verdict": "NO-GO"}
         # gözlenen kazanma oranı (etiket +1) ve Kelly
         wins = sum(1 for e in ev if e.get("label") == 1)

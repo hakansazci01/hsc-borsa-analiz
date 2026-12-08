@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """İZLEME LİSTESİ + FİYAT ALARMI — kullanıcıya özel, iki cihazda aynı.
 
 IBKR/TradingView karşılaştırmasından gelen eksik: izleme listesi ve eşik

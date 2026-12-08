@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KULLANIM DIŞI BIRAKMA — bir kontrol ne zaman emekli olur, kriterler.
 
 Meta ::HATIRLAT46: 54 kontrol sonsuza kadar büyüyemez; emekli kriteri yoksa

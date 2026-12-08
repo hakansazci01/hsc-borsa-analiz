@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — KÂR ODAKLI ROTASYON (göreli edge).
 
 Kullanıcın istediği döngü: al → yükselişte tut → düşüş olasılığında sat →

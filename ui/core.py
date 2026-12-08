@@ -21,7 +21,6 @@ from borsa_bot.data import fetch
 from borsa_bot.indicators import add_cross_flags, compute_indicators
 from borsa_bot.signals import generate_signal
 
-
 ROOT = Path(__file__).resolve().parent.parent
 SETTINGS_PATH = ROOT / "user_settings.json"
 

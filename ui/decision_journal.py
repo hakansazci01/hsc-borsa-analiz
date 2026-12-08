@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """STRATEJİ KARAR DEFTERİ — Meta ::DEV28 + Gemini.
 
 Her öneri/red kararının gerekçesi + ilgili kanıt (NET, HODL, risk,
@@ -10,7 +9,15 @@ from __future__ import annotations
 from typing import Any
 
 from ui import (
-    data_freshness as fresh, decision_audit as da, regression_alerts as rga,
+    data_freshness as fresh,
+)
+from ui import (
+    decision_audit as da,
+)
+from ui import (
+    regression_alerts as rga,
+)
+from ui import (
     risk_metrics as rm,
 )
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KULLANICI DESTEK — takılınca yardım, destek izi, sık sorulan sorular.
 
 Meta ::HATIRLAT60: 68 kontrol var; kullanıcı takılınca yardım yoksa sistem

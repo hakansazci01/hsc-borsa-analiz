@@ -68,7 +68,7 @@ def cpcv(n: int, t1: Any, *, n_groups: int = 6, n_test: int = 2,
     splits = []
     for comb in itertools.combinations(range(g), t):
         test = np.array(sorted([j for gi in comb for j in groups[gi]]))
-        test_set = set(int(x) for x in test)
+        test_set = {int(x) for x in test}
         a, b = int(test.min()), int(test.max()) + 1
         emb = max(0, int((n / g) * max(0.0, float(embargo))))
         # embargo: her test gözleminin ardından emb bar tren dışında
@@ -104,7 +104,7 @@ def validate_splits(splits: Any, t1: Any) -> dict[str, Any]:
     arr = np.asarray(t1) if t1 is not None else None
     for s in splits or []:
         pts = sorted(int(x) for x in (s.get("test_points") or []))
-        a = pts[0] if pts else int(s.get("test_start", 0))
+        pts[0] if pts else int(s.get("test_start", 0))
         emb = int(s.get("embargo", 0) or 0)
         for j in s.get("train", []):
             checked += 1

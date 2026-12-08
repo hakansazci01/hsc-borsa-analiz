@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """DENETİM KANIT ARŞİVİ — Meta ::DEV62.
 
 Dağınık denetim/kanıt raporlarını TEK zip dosyasına toplar ve SHA256
@@ -6,6 +5,7 @@ manifest üretir. Salt okunur kaynaklar; çalıştırma YOK, emir YOK, GO YOK.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -87,10 +87,8 @@ def build() -> dict[str, Any]:
                     zf.write(ROOT / e["path"], e["path"])
         os.replace(tmp, ARCHIVE)
     except (OSError, zipfile.BadZipFile):
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         return {"ok": False, "reason": "arsiv_yazilamadi", "go": False,
                 "verdict": "NO-GO", "live_allowed": False}
     s = snapshot()

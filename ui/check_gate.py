@@ -14,8 +14,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import (correlation_guard, market_regime, order_gate, risk_brakes,
-                state_store, tr_scalper as t)
+from ui import correlation_guard, market_regime, order_gate, risk_brakes, state_store
+from ui import tr_scalper as t
 
 CHECKS = [
     "enabled = true",

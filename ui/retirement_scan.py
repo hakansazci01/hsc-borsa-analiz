@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """EMEKLİLİK TARAMASI — 53 kontrolden hangisi artık gereksiz?
 
 Meta ::HATIRLAT85: 5 emeklilik kriterine göre tara; değer sürdürülebilir oldu,
@@ -11,7 +10,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import control_merge as cm, deprecation as dep, engagement as eg, trust_measurement as tm
+from ui import control_merge as cm
+from ui import deprecation as dep
+from ui import engagement as eg
+from ui import trust_measurement as tm
 
 EFFECTIVE = 53
 

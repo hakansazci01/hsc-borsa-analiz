@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV186 — Gerçek para modu için HAZIRLIK ANALİZİ (asla açmaz).
 
 Yalnızca okur ve raporlar. `allow_real_orders`, `armed`, `enabled`
@@ -64,22 +63,22 @@ def report() -> str:
                      f"{row['kontrol']}: {row['detay']}")
     lines.extend([
         "",
-        f"Durum: **{s['passed']}/{s['total']}** koşul tamam; hazır mı: "
-        f"**{'evet' if s['ready'] else 'hayır'}**.",
+        (f"Durum: **{s['passed']}/{s['total']}** koşul tamam; hazır mı: "
+        f"**{'evet' if s['ready'] else 'hayır'}**."),
         "",
         "## Gerçek moda geçmek için gerekenler (özet)",
         "",
-        "1. Yeterli sayıda işlemden sonra komisyon ve kayma düşülmüş "
-        "net kâr pozitif olmalı.",
-        "2. Aynı sonuç farklı zamanlarda tekrarlanmalı; tek seferlik "
-        "şans kabul edilmez.",
+        ("1. Yeterli sayıda işlemden sonra komisyon ve kayma düşülmüş "
+        "net kâr pozitif olmalı."),
+        ("2. Aynı sonuç farklı zamanlarda tekrarlanmalı; tek seferlik "
+        "şans kabul edilmez."),
         "3. Maksimum kayıp ve günlük zarar sınırları aşılmamalı.",
-        "4. Maliyet dökümü (komisyon, fark, kayma, vergi, finansman) "
-        "güncel olmalı.",
+        ("4. Maliyet dökümü (komisyon, fark, kayma, vergi, finansman) "
+        "güncel olmalı."),
         "5. Kullanıcı açıkça onay vermeli; bu analiz onay yerine geçmez.",
         "",
-        "Bu koşullar sağlanmadan gerçek emir açmak, küçük sermayeyi "
-        "komisyonlara kaybettirir.",
+        ("Bu koşullar sağlanmadan gerçek emir açmak, küçük sermayeyi "
+        "komisyonlara kaybettirir."),
         "",
     ])
     return "\n".join(lines) + "\n"

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — İSTATİSTİKSEL KÂR OLASILIĞI (boş bekleme yerine karar).
 
 Gerçek, KAPANMIŞ 1h mumlardan ölçer:
@@ -31,8 +30,8 @@ def _rsi_seri(v: list[float], n: int = 14) -> list[float]:
     out = [50.0] * len(v)
     for i in range(n, len(v)):
         g = [max(0.0, v[j] - v[j - 1]) for j in range(i - n + 1, i + 1)]
-        l = [max(0.0, v[j - 1] - v[j]) for j in range(i - n + 1, i + 1)]
-        ag, al = sum(g) / n, sum(l) / n
+        low = [max(0.0, v[j - 1] - v[j]) for j in range(i - n + 1, i + 1)]
+        ag, al = sum(g) / n, sum(low) / n
         out[i] = 100.0 if al == 0 else 100.0 - 100.0 / (1.0 + ag / al)
     return out
 

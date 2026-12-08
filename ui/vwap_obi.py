@@ -9,7 +9,6 @@ OBI sinyali en fazla 15 sn geçerli. Sığ tahta (BTC/ETH dışı) kullanılmaz.
 from __future__ import annotations
 
 import datetime as _dt
-import time
 from typing import Any
 
 DEEP_BOOKS = ("BTC_TRY", "ETH_TRY")
@@ -24,7 +23,7 @@ def is_deep(symbol: str) -> bool:
 
 def session_vwap(klines: list[list[Any]]) -> dict[str, Any]:
     """00:00 UTC'den bu yana 1dk mumlardan hacim ağırlıklı ortalama."""
-    now = _dt.datetime.now(_dt.timezone.utc)
+    now = _dt.datetime.now(_dt.UTC)
     start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     start_ms = int(start.timestamp() * 1000)
     num = den = 0.0
@@ -34,8 +33,8 @@ def session_vwap(klines: list[list[Any]]) -> dict[str, Any]:
             ts = int(k[0])
             if ts < start_ms:
                 continue
-            h, l, c, v = float(k[2]), float(k[3]), float(k[4]), float(k[5])
-            typical = (h + l + c) / 3.0
+            h, low, c, v = float(k[2]), float(k[3]), float(k[4]), float(k[5])
+            typical = (h + low + c) / 3.0
             num += typical * v
             den += v
             used += 1

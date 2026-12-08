@@ -15,9 +15,12 @@ from __future__ import annotations
 import math
 import time
 from datetime import date, datetime, timedelta
-from typing import Any, Mapping
+from typing import TYPE_CHECKING, Any
 
 from ui import paper_forward as pf
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 DEFAULT_DAYS = 14
 MIN_COMPLETED_TRADES = pf.MIN_COMPLETED_TRADES
@@ -56,7 +59,7 @@ def _as_datetime(value: Any = None) -> datetime:
     if not text:
         return datetime.now()
     try:
-        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+        return datetime.fromisoformat(text)
     except ValueError as exc:
         raise ValueError("now bir ISO tarih/datetime olmalı") from exc
 
@@ -75,7 +78,7 @@ def _parse_at(value: Any) -> datetime | None:
     if value is None:
         return None
     try:
-        return _naive(datetime.fromisoformat(str(value).strip().replace("Z", "+00:00")))
+        return _naive(datetime.fromisoformat(str(value).strip()))
     except (ValueError, TypeError):
         return None
 
@@ -293,8 +296,8 @@ def to_markdown(data: Mapping[str, Any]) -> str:
     lines = [
         f"# Paper Raporu ({d.get('days', DEFAULT_DAYS)} gün) — kayan pencere",
         "",
-        f"- Pencere: **{window.get('start', '—')} → {window.get('end', '—')}** "
-        f"({d.get('days', DEFAULT_DAYS)} takvim günü)",
+        (f"- Pencere: **{window.get('start', '—')} → {window.get('end', '—')}** "
+        f"({d.get('days', DEFAULT_DAYS)} takvim günü)"),
         "- Kaynak: **yerel `ui.paper_forward` defteri** — gerçek kayıtlar; uydurma işlem YOK.",
         f"- Sonuç temeli: **{d.get('basis', pf.BASIS)}** (komisyon + spread + kayma düşülmüş).",
         "- Bu rapor çevrimdışıdır: ağa çıkmaz, emir göndermez, canlı adım önermez.",
@@ -304,8 +307,8 @@ def to_markdown(data: Mapping[str, Any]) -> str:
     if not go:
         lines += [
             "",
-            "> **Canlı işlem YOK.** Aşağıdaki gerekçelerin hiçbiri kaldırılmadığı "
-            "sürece bu rapor canlı geçiş için izin vermez.",
+            ("> **Canlı işlem YOK.** Aşağıdaki gerekçelerin hiçbiri kaldırılmadığı "
+            "sürece bu rapor canlı geçiş için izin vermez."),
         ]
     if codes:
         lines += ["", "### Başarısız kriterler", ""]

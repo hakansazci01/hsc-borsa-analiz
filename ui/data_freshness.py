@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """VERİ TAZELİĞİ ALARMI — Meta ::DEV27 + Gemini.
 
 Fiyat akışı bayatsa TÜM kanıtlar 'bayat' işaretlenir; taze sanılan bayat

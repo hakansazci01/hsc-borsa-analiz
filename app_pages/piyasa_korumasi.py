@@ -55,8 +55,8 @@ st.caption(f"Komisyon tarafı: {maliyet.get('komisyon_pct', '—')}% · "
 st.header("Uygulanan kapılar", divider="gray")
 kurallar = [
     ("TR primi", f"≤ %{float(esik.get('tr_prim_max_pct', 0)):.2f}",
-     "Borsa, dünya fiyatından (global USDT × canlı USDTRY) bu kadar pahalıysa "
-     "alım yapılmaz."),
+     ("Borsa, dünya fiyatından (global USDT × canlı USDTRY) bu kadar pahalıysa "
+     "alım yapılmaz.")),
     ("Makas / edge", f"≤ %{float(esik.get('makas_edge_orani_max', 0))*100:.0f}",
      "Gerçek emir defteri makası, beklenen brüt edge'in bu oranını geçemez."),
     ("Mutlak makas", f"≤ {float(esik.get('makas_mutlak_max_pct', 0))*100:.0f} bp",
@@ -68,8 +68,8 @@ kurallar = [
     ("Veri tazeliği", "zorunlu",
      "Kur, TR emir defteri ve tarama önbelleği taze değilse alım yapılmaz."),
     ("Satış iskontosu", f"> -%{float(esik.get('satis_iskonto_max_pct', 0)):.2f}",
-     "İsteğe bağlı satışta geçici iskonto varsa beklenir; derin zararda "
-     "koruma öncelik kazanır."),
+     ("İsteğe bağlı satışta geçici iskonto varsa beklenir; derin zararda "
+     "koruma öncelik kazanır.")),
 ]
 for ad, sinir, aciklama in kurallar:
     with st.container(border=True):

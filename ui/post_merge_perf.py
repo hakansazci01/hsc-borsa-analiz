@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI PERFORMANS — render/bellek/pil yeniden ölçümü.
 
 Meta ::HATIRLAT75: birleştirme bakım, ölçek, güven ve yorgunlukta tuttu;
@@ -11,7 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import post_merge_value as pmv, resource_usage as ru
+from ui import post_merge_value as pmv
+from ui import resource_usage as ru
 
 MS_PER_ROW = 25.0
 KB_PER_ROW = 40.0

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """OPENCODE AKTİVİTE İBAREŞİ — kullanıcı ne yaptığımı canlı görebilsin.
 
 Her eylem append-only kaydedilir; son kaydın yaşı "ÇALIŞIYOR / BEKLİYOR"

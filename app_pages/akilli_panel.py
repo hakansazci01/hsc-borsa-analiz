@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html as _html
 import logging
 
 import streamlit as st
@@ -68,9 +69,26 @@ st.html(
 """
 )
 
+# L16 — offline / disconnected rendering; hardcoded `Canlı piyasa verisi bağlı`
+# yerine `truth_engine`, `data_freshness`, session, kill + source gerçek durum.
+try:
+    from ui import truth_engine as _te
+
+    _truth = _te.snapshot()
+    _kill = _truth.get("kill_reason") or ""
+    _mode = _truth.get("mode") or "PAPER"
+except Exception:
+    _kill = "truth_engine okunamadı (fail-closed)"
+    _mode = "PAPER"
+_kill_html = _kill if not _kill else f"kill-switch aktif: {_html.escape(str(_kill))[:200]}"
+_kill_html = _html.escape(str(_kill_html))
+_state = "kill-switch" if _kill else ("paper-only" if _mode == "PAPER" else str(_mode))
+_state = _html.escape(str(_state))
 st.html(
     '<div class="hv-live" style="margin:2px 0 12px"><span class="hv-dot"></span> '
-    'Canlı piyasa verisi bağlı · karar destek sistemi aktif</div>'
+    + (_state + " · veri kaynağı son kontrol; aşağıdaki veri kapısı + freshness "
+       "aktif; " + _kill_html)
+    + '</div>'
 )
 
 settings = st.session_state.settings

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """VaR / CVaR — %95-%99 beklenen kayıp ve sermaye yeterliliği.
 
 Meta ::HATIRLAT10: stres tek senaryo gösterdi; VaR/CVaR dağılımın tamamını ölçer.
@@ -54,7 +53,7 @@ def historical_cvar(returns: Any, confidence: float = 0.95) -> dict[str, Any]:
         return {"ok": False, "reason": "cvar:kuyruk_yok", "live_allowed": False}
     es = -float(np.mean(tail))
     return {"ok": True, "confidence": v["confidence"], "var": v["var"],
-            "cvar": round(es, 8), "tail_n": int(len(tail)),
+            "cvar": round(es, 8), "tail_n": len(tail),
             "method": "historical", "live_allowed": False}
 
 

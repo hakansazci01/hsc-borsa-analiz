@@ -42,8 +42,8 @@ def overfit_check(backtest_pct: float, live_pnl: float) -> dict[str, Any]:
     live = float(live_pnl)
     bad = bt > 10.0 and live < 0
     return {"ok": not bad,
-            "msg": ("OVERFİTTİNG UYARISI: backtest %{:.1f} ama canlı {:+.2f} TL — "
-                    "backtest'e güvenme, parametreleri büyüt".format(bt, live)
+            "msg": (f"OVERFİTTİNG UYARISI: backtest %{bt:.1f} ama canlı {live:+.2f} TL — "
+                    "backtest'e güvenme, parametreleri büyüt"
                     if bad else f"backtest %{bt:.1f} / canlı {live:+.2f} TL — tutarlı")}
 
 
@@ -77,8 +77,8 @@ def micro_grid_decision(pos: dict[str, Any], price: float) -> tuple[str, str]:
     drop = (anchor - float(price)) / anchor
     if drop >= threshold:
         return ("ADD", f"MİKRO KATMAN {layers+1}/3: %{drop*100:.2f} ≥ %{threshold*100:.1f}")
-    return ("HOLD", f"MİKRO KATMAN {layers+1} için %{threshold*100:.1f} düşüş gerekli "
-                    f"(şu an %{drop*100:.2f})")
+    return ("HOLD", (f"MİKRO KATMAN {layers+1} için %{threshold*100:.1f} düşüş gerekli "
+                    f"(şu an %{drop*100:.2f})"))
 
 
 def micro_tp_decision(pos: dict[str, Any], price: float,
@@ -96,11 +96,11 @@ def micro_tp_decision(pos: dict[str, Any], price: float,
         return "HOLD", 0.0, ""
     chk = net_profit_pct(gain * 100, fee_rate)
     if not chk["ok"]:
-        return ("SKIP", 0.0, f"Net kâr %{chk['net_pct']:.3f} ≤ 0 "
-                             f"(brüt %{chk['gross_pct']:.3f}, komisyon %{chk['commission_pct']:.3f})")
+        return ("SKIP", 0.0, (f"Net kâr %{chk['net_pct']:.3f} ≤ 0 "
+                             f"(brüt %{chk['gross_pct']:.3f}, komisyon %{chk['commission_pct']:.3f})"))
     return ("MICRO_TP", ratio,
-            f"MİKRO TP{stage+1}: kâr %{gain*100:.2f} · net %{chk['net_pct']:.3f} "
-            f"(komisyon %{chk['commission_pct']:.3f}) → %{ratio*100:.0f} sat")
+            (f"MİKRO TP{stage+1}: kâr %{gain*100:.2f} · net %{chk['net_pct']:.3f} "
+            f"(komisyon %{chk['commission_pct']:.3f}) → %{ratio*100:.0f} sat"))
 
 
 def obi_ratio(bids: list[list[Any]], asks: list[list[Any]]) -> dict[str, Any]:

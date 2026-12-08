@@ -16,10 +16,12 @@ import json
 import threading
 import time
 import uuid
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ui import auth
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 EVENTS = auth.USERS_DIR / "session_mirror.jsonl"
 COMMANDS = auth.USERS_DIR / "session_commands.json"

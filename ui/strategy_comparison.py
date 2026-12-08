@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """HODL vs DCA vs GRID — aynı gerçek maliyetlerle karşılaştırma.
 
 Meta ::HATIRLAT6: 18 kontrol gridin kaybettiğini gösterdi ama basit HODL/DCA
@@ -15,7 +14,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from ui import grid_attribution as ga, fee_sensitivity as fs
+from ui import fee_sensitivity as fs
+from ui import grid_attribution as ga
 
 
 def _fin(v: Any) -> float | None:
@@ -78,7 +78,7 @@ def compare(close: Any, high: Any, low: Any, regimes: Any,
             "cost": gsim["fees"] if gsim["ok"] else None,
             "net": gsim["total_pnl"] if gsim["ok"] else None,
             "turnovers": gsim["fills"] if gsim["ok"] else None}
-    rows = {k: v for k, v in (("HODL", h), ("DCA", d), ("GRID", grid))}
+    rows = {"HODL": h, "DCA": d, "GRID": grid}
     valid = {k: v["net"] for k, v in rows.items() if v["ok"] and v.get("net") is not None}
     if not valid:
         return {"ok": False, "reason": "karsilastirma:veri_yok", "live_allowed": False}

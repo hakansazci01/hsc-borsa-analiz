@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV238 — Borsalar arası arbitraj TARAYICI (kağıt, emir YOK).
 
 BTC/USD için Binance, Coinbase ve Kraken'in anahtarsız kamuya açık

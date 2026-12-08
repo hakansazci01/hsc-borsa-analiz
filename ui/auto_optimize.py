@@ -23,7 +23,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from ui import autonomous_ops, params, tr_scalper as t
+from ui import autonomous_ops, params
+from ui import tr_scalper as t
 
 OPTIMIZE_WEEKDAY = 6  # Pazar (Python: Pazartesi=0)
 OPTIMIZE_HOUR = 23
@@ -93,7 +94,7 @@ def optimize() -> dict[str, Any]:
         msg = "PARAMETRE GÜNCELLENDİ: " + ", ".join(changed)
     else:
         msg = "PARAMETRELER DEĞİŞMEDİ"
-    msg += f" · Korelasyon eşiği 0.85 (sabit)"
+    msg += " · Korelasyon eşiği 0.85 (sabit)"
     autonomous_ops._send("HSC OPTİMİZASYON", msg)
     autonomous_ops._log("OPTİMİZASYON: " + msg)
 

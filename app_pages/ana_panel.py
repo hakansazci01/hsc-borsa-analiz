@@ -13,7 +13,8 @@ from pathlib import Path
 
 import streamlit as st
 
-from ui import fee_model, meta_tasks_batch10 as mb10, monitor_loop
+from ui import fee_model, monitor_loop
+from ui import meta_tasks_batch10 as mb10
 
 ROOT = Path(__file__).resolve().parent.parent
 MONITOR = ROOT / "users" / "monitor_state.json"
@@ -207,7 +208,8 @@ try:
     from ui import user_labels as _ul
     st.caption(_ul.clean(ap["text"] +
                          " · kaynak: reports/ADVERSE_SELECTION_ARASTIRMA.md"))
-    from ui import advanced_market as am, tr_candles
+    from ui import advanced_market as am
+    from ui import tr_candles
     _f = tr_candles.fetch("BTC_TRY", "4h", 300)
     if _f is not None and not _f.empty:
         _p = am.parkinson_vol(_f["High"].tolist(), _f["Low"].tolist())

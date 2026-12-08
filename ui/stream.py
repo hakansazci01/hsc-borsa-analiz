@@ -13,20 +13,16 @@ kotasyonda ('current_session') belirtilir.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
 from datetime import datetime
 from typing import Any
 
 import streamlit as st
-
-# TradingView heartbeat paketleri (~h~N) borsapy tarafından uyarı olarak
-# yazılıyor; akış sağlıklı olduğu için konsol gürültüsünü azaltıyoruz.
-logging.getLogger("borsapy.stream").setLevel(logging.ERROR)
-
 from ui.live_data import normalize_symbol
 
-
+logging.getLogger("borsapy.stream").setLevel(logging.ERROR)
 _STREAM_LOCK = threading.Lock()
 
 
@@ -40,10 +36,8 @@ def get_stream():
     import borsapy as bp
 
     stream = bp.TradingViewStream()
-    try:
+    with contextlib.suppress(Exception):
         stream.connect(timeout=10)
-    except Exception:
-        pass
     return stream
 
 
@@ -64,10 +58,8 @@ def live_quote(symbol: str, wait: bool = True, timeout: float = 8.0) -> dict[str
         # abonelik değişikliklerini kilit içinde yapıyoruz.
         with _STREAM_LOCK:
             if not stream.is_connected:
-                try:
+                with contextlib.suppress(Exception):
                     stream.disconnect()
-                except Exception:
-                    pass
                 try:
                     if not stream.connect(timeout=10):
                         return None

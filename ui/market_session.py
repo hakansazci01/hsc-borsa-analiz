@@ -8,10 +8,9 @@ uyarıları bu modülden yönetilir; "anlık trade" yalnızca seans içinde anla
 from __future__ import annotations
 
 from datetime import datetime, time, timedelta
-from zoneinfo import ZoneInfo
 
 import streamlit as st
-
+from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Europe/Istanbul")
 OPEN_TIME = time(10, 0)

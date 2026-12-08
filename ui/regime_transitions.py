@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """REJİM GEÇİŞ MATRİSİ — trend/yatay/karışık geçişleri ve grid ömrü.
 
 Meta ::HATIRLAT11: rejim sınıflaması var ama geçiş olasılığı yok; grid hangi
@@ -10,6 +9,7 @@ HARD RULES: emir YOK, ağ YOK, canlı izin YOK, brüt kâr yok.
 
 from __future__ import annotations
 
+import itertools
 from typing import Any
 
 import numpy as np
@@ -24,7 +24,7 @@ def transition_matrix(regimes: Any) -> dict[str, Any]:
         return {"ok": False, "reason": "gecis:veri_yok", "live_allowed": False}
     idx = {r: i for i, r in enumerate(REGIMES)}
     counts = np.zeros((3, 3), dtype=float)
-    for a, b in zip(seq, seq[1:]):
+    for a, b in itertools.pairwise(seq):
         if a in idx and b in idx:
             counts[idx[a], idx[b]] += 1
     mat = np.zeros_like(counts)
@@ -81,7 +81,7 @@ def expected_lifetime(matrix: Any, start: str = "yatay", adverse: str = "trend",
     life = np.zeros(paths, dtype=int)
     target = states.index(adverse)
     done = np.zeros(paths, dtype=bool)
-    for step in range(int(max_steps)):
+    for _step in range(int(max_steps)):
         active = ~done
         if not active.any():
             break

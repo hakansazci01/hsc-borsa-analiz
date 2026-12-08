@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI TCO — ₺98.000 düştü mü, oran iyileşti mi?
 
 Meta ::HATIRLAT84: birleştirme bakımda tuttu; toplam maliyette de tutmalı.
@@ -11,7 +10,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import post_merge_value as pmv, tco, value_measurement as vm
+from ui import post_merge_value as pmv
+from ui import tco
+from ui import value_measurement as vm
 
 
 def measure() -> dict[str, Any]:

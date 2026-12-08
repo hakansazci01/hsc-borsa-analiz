@@ -16,7 +16,6 @@ from typing import Any
 import pandas as pd
 import streamlit as st
 
-
 ENDPOINTS: dict[str, str] = {
     "Binance TESTNET": "https://testnet.binance.vision/api/v3/ticker/price?symbol=BTCUSDT",
     "Binance CANLI": "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT",

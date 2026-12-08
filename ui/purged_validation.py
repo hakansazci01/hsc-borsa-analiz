@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV207 — Purged walk-forward + dokunulmamış holdout doğrulaması.
 
 Parametreler yalnızca eğitim bölümünde seçilir; embargo ile aray açılır;
@@ -13,7 +12,8 @@ from typing import Any
 
 import numpy as np
 
-from ui import order_gate, scientific, trailing_strategy as ts
+from ui import order_gate, scientific
+from ui import trailing_strategy as ts
 
 HOLDOUT = 0.20
 EMBARGO = 48
@@ -69,7 +69,7 @@ def validate(prices: list[float], *, holdout: float = HOLDOUT,
 
     # holdout: purged fold'lar + tek sonuç
     trials: list[np.ndarray] = []
-    for train_end, test_end in purged_folds(len(hold), folds=folds):
+    for _train_end, test_end in purged_folds(len(hold), folds=folds):
         chunk = hold[:test_end]
         r = ts.backtest(chunk, cost_pct=0.6, lam=best_lam,
                         trail_atr=best_trail)

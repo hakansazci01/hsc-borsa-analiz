@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """EMEKLİLİK TABAN KURALI — min 40 kontrol + GO-kritik koruma.
 
 Meta ::HATIRLAT93: TCO doğrusal olduğu için 'iyileşmezse dur' hiç tetiklenmez.
@@ -12,7 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import retirement_apply as ra, retirement_nth as rn
+from ui import retirement_apply as ra
+from ui import retirement_nth as rn
 
 MIN_CONTROLS = 40
 GO_CRITICAL = (

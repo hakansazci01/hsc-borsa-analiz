@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GERÇEK QR GÖRSELİ — Meta ::DEV50.
 
 Windows tarafında kurulum bağlantısı ve `HSC1-...` kurulum kodu için QR çizer.

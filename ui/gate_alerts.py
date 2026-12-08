@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GÜVENLİK KİLİDİ ALARM / LOG KURALLARI — Meta + Gemini ::DEV89.
 
 Kill-switch veya HALT emir kapısını tetiklediğinde TEK bir olay kaydı yazılır
@@ -9,7 +8,6 @@ Salt okunur, gerçek emir YOK, NO-GO korunur.
 from __future__ import annotations
 
 import json
-import os
 import time
 from pathlib import Path
 from typing import Any

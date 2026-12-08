@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI HATA BÜTÇESİ — izole hata/çökme oranı düştü mü?
 
 Meta ::HATIRLAT76: birleştirme bakım, ölçek, performansta tuttu; hata
@@ -11,7 +10,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import crash_report as cr, error_budget as eb, post_merge_value as pmv
+from ui import crash_report as cr
+from ui import error_budget as eb
+from ui import post_merge_value as pmv
 
 
 def measure() -> dict[str, Any]:

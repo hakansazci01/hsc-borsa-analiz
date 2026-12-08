@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ÜÇÜNCÜ EMEKLİLİK — azalan getiri kontrolü.
 
 Meta ::HATIRLAT89: ilk iki aday +0.024 verdi; üçüncü de verirse devam, vermezse dur.
@@ -10,7 +9,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import post_retirement_value as prv, retirement_apply as ra, retirement_scan as rs, tco, value_measurement as vm
+from ui import retirement_apply as ra
+from ui import retirement_scan as rs
+from ui import tco
+from ui import value_measurement as vm
 
 INDEX = 2  # üçüncü aday (0-tabanlı)
 

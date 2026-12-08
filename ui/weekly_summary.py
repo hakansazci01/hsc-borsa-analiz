@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """OTOMATİK HAFTALIK ÖZET — Meta ::DEV22 + Gemini.
 
 Son 7 günün NET'i, NO-GO neden sayıları, sembol sapması ve risk uyarıları
@@ -11,7 +10,9 @@ import time
 from collections import Counter
 from typing import Any
 
-from ui import decision_audit as da, portfolio as pf, risk_metrics as rm, run_history as rh
+from ui import decision_audit as da
+from ui import portfolio as pf
+from ui import risk_metrics as rm
 
 WINDOW_SEC = 7 * 24 * 3600
 

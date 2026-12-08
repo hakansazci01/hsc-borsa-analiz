@@ -14,9 +14,10 @@ import json
 import math
 import re
 import threading
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
+if TYPE_CHECKING:
+    from pathlib import Path
 
 DEFAULT_MAX_BYTES = 2_000_000   # 2 MB
 DEFAULT_KEEP = 3

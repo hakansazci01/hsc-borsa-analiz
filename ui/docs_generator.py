@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """DOKÜMANTASYON — 60 modülün indeksi ve yeni geliştirici başlangıcı.
 
 Meta ::HATIRLAT52: modül sayısı artınca yeni geliştirici nereden başlayacağını

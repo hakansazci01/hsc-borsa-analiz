@@ -231,7 +231,7 @@ def edge_ready(path: str | Path | None = None) -> dict[str, Any]:
     makine tarafından okunabilir ``reason_codes`` döner. Backtest DSR/PBO
     burada KULLANILMAZ; bu yalnızca paper tarafının kanıtıdır.
     """
-    records, meta = _read(path)
+    _records, meta = _read(path)
     s = stats(path)
     codes: list[str] = []
     reasons: list[str] = []

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KONTROL BİRLEŞTİRME — örtüşen kontrolleri tespit et, sadeleştir.
 
 Meta ::HATIRLAT44: 52 kontrol 60 sınırına yaklaşıyor; örtüşen kontroller

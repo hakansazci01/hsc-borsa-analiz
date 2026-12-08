@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GO AÇIK HESAP RAPORU — Meta ::DEV43, ::DEV48 entegrasyonu.
 
 Mevcut kanıtlarla her GO eşiğinin ne kadar eksik olduğunu gösterir.
@@ -16,8 +15,10 @@ import math
 from pathlib import Path
 from typing import Any
 
-from ui import data_freshness as fresh, order_gate, regression_alerts as rga
+from ui import data_freshness as fresh
 from ui import experiment_log as elog
+from ui import order_gate
+from ui import regression_alerts as rga
 
 ROOT = Path(__file__).resolve().parent.parent
 

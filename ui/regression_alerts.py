@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """PERFORMANS REGRESYON ALARMI — Meta ::DEV24 + Gemini.
 
 Sürüm değişimi sonrası NET/drawdown/NO-GO kötüleşirse uygulama İÇİ uyarı
@@ -9,7 +8,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import decision_audit as da, param_versions as pv, risk_metrics as rm
+from ui import decision_audit as da
+from ui import param_versions as pv
+from ui import risk_metrics as rm
 
 
 def _mean(values: list[float]) -> float | None:

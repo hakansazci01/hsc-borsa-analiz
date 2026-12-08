@@ -21,7 +21,6 @@ import streamlit as st
 from borsa_bot.indicators import add_cross_flags, compute_indicators
 from borsa_bot.signals import _score, score_to_signal
 
-
 HORIZONS = (1, 5, 20)
 
 

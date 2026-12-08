@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Otonom gerçek emir durumunu TEK yerde ölçer (tahmin/simülasyon yok).
 
 Kullanıcı "OTONOM MODU BAŞLAT" düğmesine bastıktan sonra bu modül:
@@ -12,6 +11,7 @@ Hiçbir emir GÖNDERMEZ; yalnızca okur ve gösterir.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import time
 from pathlib import Path
@@ -52,16 +52,14 @@ def live_account() -> dict[str, Any]:
             balances = {}
             for row in acc.get("balances", []):
                 asset = str(row.get("asset") or "")
-                try:
+                with contextlib.suppress(TypeError, ValueError):
                     balances[asset] = (float(row.get("free") or 0)
                                        + float(row.get("locked") or 0))
-                except (TypeError, ValueError):
-                    pass
             # Yol literali yalnızca tek emir kapısında tutulur (P0 kuralı).
             ok, data = _tr._request(_gw.OPEN_ORDERS_PATH, signed=True)
             orders: list[Any] = []
             if ok and isinstance(data, dict) and data.get("code") in (0, None):
-                orders = list(((data.get("data") or {}).get("list") or []))
+                orders = list((data.get("data") or {}).get("list") or [])
             out = {"ok": True, "balances": balances,
                    "try": float(balances.get("TRY", 0)),
                    "open_orders": orders, "open_count": len(orders),

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KULLANICI YOLCULUĞU — hangi adımda takılıyor, huni analizi.
 
 Meta ::HATIRLAT55: eğitim turu var ama yolculuk ölçülmedi; kullanıcı nerede

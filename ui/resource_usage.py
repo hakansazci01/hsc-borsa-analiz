@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KAYNAK KULLANIMI — 45 kontrolün bellek/CPU maliyeti ve mobil pil etkisi.
 
 Meta ::HATIRLAT37: APK mobilde çalışıyor; 45 kontrol ağırlaşırsa kullanılamaz.

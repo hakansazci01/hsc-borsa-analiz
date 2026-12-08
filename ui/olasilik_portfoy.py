@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV219 — Olasılık sıralamalı, parçalı sermaye rotasyonu (kağıt üstü).
 
 Kullanıcı önerisi: sabit duran sermaye yerine, yükseliş olasılığı en
@@ -14,8 +13,7 @@ from typing import Any
 
 import numpy as np
 
-from ui import cost_aware_strategy as cas, fee_model, ml_filtre, order_gate
-from ui import scientific
+from ui import fee_model, ml_filtre, order_gate, scientific
 
 
 def _sigmoid(x: np.ndarray) -> np.ndarray:

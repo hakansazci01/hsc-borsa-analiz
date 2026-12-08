@@ -27,9 +27,12 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import Any, Iterator
+from typing import TYPE_CHECKING, Any
 
 from ui import auth
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 # ------------------------------------------------------------------ sabitler
 COUNTER_FILE = "central_position_counter.json"   # auth.USERS_DIR altında, tek sayaç
@@ -146,10 +149,8 @@ def atomic_write_json(path: Path, data: Any) -> Path:
         _fsync_dir(path.parent)
         return path
     except BaseException:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise
 
 
@@ -177,10 +178,8 @@ def _exclusive_lock(path: Path, timeout: float = 10.0) -> Iterator[None]:
             except OSError:
                 stale = False
             if stale:
-                try:
+                with contextlib.suppress(OSError):
                     path.unlink()
-                except OSError:
-                    pass
             if time.monotonic() >= deadline:
                 raise TimeoutError(f"kilit alınamadı: {path}")
             time.sleep(0.01)
@@ -189,10 +188,8 @@ def _exclusive_lock(path: Path, timeout: float = 10.0) -> Iterator[None]:
             fh.write(str(os.getpid()))
         yield
     finally:
-        try:
+        with contextlib.suppress(OSError):
             path.unlink()
-        except OSError:
-            pass
 
 
 @contextlib.contextmanager
@@ -237,10 +234,8 @@ def _file_lock(path: Path, timeout: float = 10.0) -> Iterator[None]:
                     try:
                         yield
                     finally:
-                        try:
+                        with contextlib.suppress(OSError):
                             msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
-                        except OSError:
-                            pass
                 return
         with _exclusive_lock(path, timeout):
             yield

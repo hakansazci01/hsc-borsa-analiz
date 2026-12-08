@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """MOBİL SADE GÖRÜNÜM — 34 kontrolü mobilde okunur özet.
 
 Meta ::HATIRLAT24: APK mobilde kullanılıyor; 34 kontrol mobilde karmaşaya

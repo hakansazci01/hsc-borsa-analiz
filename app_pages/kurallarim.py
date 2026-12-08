@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KURALLARIM — kullanıcı koşullu alım/satım kuralları ve hatırlatmalar."""
 from __future__ import annotations
 
@@ -6,8 +5,12 @@ import time
 
 import streamlit as st
 
-from ui import (akilli_yaptirim as ay, kullanici_kurallari as kk,
-                olasilik_portfoy as op, order_gate, sembol_katalogu as sk)
+from ui import akilli_yaptirim as ay
+from ui import kullanici_kurallari as kk
+from ui import olasilik_portfoy as op
+from ui import order_gate
+from ui import sembol_katalogu as sk
+from ui import bnb_public_data, public_klines
 
 st.set_page_config(page_title="Kurallarım", page_icon=":material/rule:",
                    layout="wide")

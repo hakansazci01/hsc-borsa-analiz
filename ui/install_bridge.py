@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GÜVENLİ KURULUM KÖPRÜSÜ — Meta ::DEV47.
 
 Ana ekrandaki "kendini hazırla" temalı kurulum butonunun arkası:
@@ -13,6 +12,7 @@ Emir YOK, canlı işlem YOK, NO-GO korunur. Dış ağ çağrısı YOK, secret is
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import hmac
 import json
@@ -173,10 +173,8 @@ def _rewrite_tokens(rows: list[dict[str, Any]]) -> None:
             os.fsync(fh.fileno())
         os.replace(tmp, p)
     except Exception:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise
 
 
@@ -344,10 +342,8 @@ def _write_file_sessions(rows: dict[str, Any]) -> None:
             json.dump(rows, fh, ensure_ascii=False, indent=2)
         os.replace(tmp, p)
     except Exception:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise
 
 

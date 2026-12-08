@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — GÜN SONU KÂR TAHMİNİ (gerçek defter + gerçek komisyon + olasılık).
 
 Tahmin UYDURMAZ:
@@ -13,6 +12,7 @@ birlikte gösterilir. Negatif çıkmaya zorlanmaz — veri ne diyorsa o yazılı
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import time
@@ -21,7 +21,8 @@ from typing import Any
 
 import numpy as np
 
-from ui import fee_guard, kullanici_emir as ke, sembol_katalogu, tr_scalper
+from ui import fee_guard, sembol_katalogu, tr_scalper
+from ui import kullanici_emir as ke
 
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER = ROOT / "users" / "kullanici_emirler.jsonl"
@@ -63,15 +64,11 @@ def _dolum(row: dict[str, Any]) -> dict[str, Any] | None:
 
 def canli_fiyat(symbol: str) -> float:
     px = 0.0
-    try:
+    with contextlib.suppress(Exception):
         px = float(tr_scalper.price(symbol) or 0)
-    except Exception:
-        pass
     if px <= 0:
-        try:
+        with contextlib.suppress(Exception):
             px = float(sembol_katalogu.guncel_fiyat(symbol).get("fiyat") or 0)
-        except Exception:
-            pass
     return px
 
 
@@ -142,6 +139,9 @@ def tahmin(user: str = "hakancabuk") -> dict[str, Any]:
     nets = [float(r["net_pct"]) for r in kapali]
     n = len(nets)
     ort = float(np.mean(nets)) if n else 0.0
+    # Projeksiyon merkezi MEDYAN kullanır: tek bir küçük-maliyetli satışın
+    # ürettiği uç yüzde, ortalamayı şişirip sahte kâr projeksiyonu yapıyordu.
+    medyan = float(np.median(nets)) if n else 0.0
     ss = float(np.std(nets, ddof=1)) if n > 1 else 0.0
     se = ss / math.sqrt(n) if n > 1 else 0.0
     kazanan = sum(1 for x in nets if x > 0)
@@ -156,10 +156,22 @@ def tahmin(user: str = "hakancabuk") -> dict[str, Any]:
     beklenen_emir = min(kalan_emir, turlar)
     emir_basi = (kalan_try / max(1, kalan_emir)) if kalan_emir else 0.0
 
-    # Projeksiyon: maliyet sonrası gerçek ortalama × kalan sermaye
-    merkez = ort / 100.0 * emir_basi * beklenen_emir
-    alt = (ort - 1.96 * se) / 100.0 * emir_basi * beklenen_emir
-    ust = (ort + 1.96 * se) / 100.0 * emir_basi * beklenen_emir
+    # Merkezi kapı kapalıyken (NO-GO) kota dosyası tek başına emir yetkisi
+    # değildir (P0-12 tek yetki kararı): gün içi yeni emir projeksiyona GİRMEZ.
+    kapi_acik = False
+    try:
+        from ui import order_gate as _og
+
+        kapi_acik = bool(_og.canli_yetki(audit=False).get("acik"))
+    except Exception:
+        kapi_acik = False
+    if not kapi_acik:
+        beklenen_emir = 0
+
+    # Projeksiyon: maliyet sonrası MEDYAN × kalan sermaye (kapı kapalıysa 0)
+    merkez = medyan / 100.0 * emir_basi * beklenen_emir
+    alt = (medyan - 1.96 * se) / 100.0 * emir_basi * beklenen_emir
+    ust = (medyan + 1.96 * se) / 100.0 * emir_basi * beklenen_emir
 
     toplam = gerceklesen + acik_kz
     sonuc = {
@@ -172,6 +184,8 @@ def tahmin(user: str = "hakancabuk") -> dict[str, Any]:
         "islem_sayisi": n,
         "kazanma_orani": round(kazanan / n, 4) if n else 0.0,
         "ort_net_pct": round(ort, 4),
+        "medyan_net_pct": round(medyan, 4),
+        "kapi_acik": kapi_acik,
         "guven_alt": round(alt, 2),
         "guven_ust": round(ust, 2),
         "beklenen_emir": beklenen_emir,

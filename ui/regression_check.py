@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """SÜRÜM KARŞILAŞTIRMASI — eski vs yeni, gerileme var mı?
 
 Meta ::HATIRLAT54: 62 kontrol birikince yeni sürüm eskisini bozabilir;

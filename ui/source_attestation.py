@@ -13,13 +13,14 @@ Sistem durumu UNKNOWN olarak gösterilir ve manuel kontrol istenir.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import streamlit as st
 
 from ui import auth, log_store
 
+if TYPE_CHECKING:
+    from pathlib import Path
 
 ATTESTATION_FILE = "source_attestations.json"
 

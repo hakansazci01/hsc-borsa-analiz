@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GÜVEN ÖLÇÜMÜ — kullanıcı 56 kontrolden hangisine güveniyor/güvenmiyor?
 
 Meta ::HATIRLAT48: güven ölçülmeden hangi kontrole inanıldığı bilinmez.

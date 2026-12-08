@@ -17,11 +17,11 @@ from __future__ import annotations
 import json
 import math
 import time
-from pathlib import Path
 from typing import Any
 
+from ui import auth
 from ui import order_gateway as _og
-from ui import auth, tr_scalper as t
+from ui import tr_scalper as t
 
 STATE = auth.USERS_DIR / "amm_state.json"
 SYMBOLS = ("BTC_TRY", "ETH_TRY")
@@ -90,7 +90,7 @@ def fee_msg() -> str:
     bnb = float(t.asset_balance("BNB") or 0)
     if bnb > 0:
         return f"KOMİSYON: maker+BNB %{FEE_PCT:.2f} (BNB {bnb:.4f})"
-    return f"UYARI: BNB YOK - KOMİSYON %0.20"
+    return "UYARI: BNB YOK - KOMİSYON %0.20"
 
 
 def sigma(symbol: str) -> float:
@@ -291,7 +291,9 @@ def inventory_ratio(symbol: str, st: dict[str, Any]) -> float:
 
 
 def preflight(symbol: str) -> tuple[bool, str]:
-    from ui import safety_guards as sg, risk_brakes as rb, tiered_brakes as tb, tp_proof
+    from ui import risk_brakes as rb
+    from ui import safety_guards as sg
+    from ui import tiered_brakes as tb
     # TP kilidi ORİJİNAL anlamı: açık pozisyon varsa yeni emir yok.
     # Pozisyon yoksa kilit yeni girişi engellemez (mevcut davranış aynen).
     if t._load().get("position") or (t._load().get("positions") or []):
@@ -377,14 +379,16 @@ def step() -> list[str]:
     # 1) envanter süresi (15 dk) — sembol başına ayrı
     for sym_i, inv in list(invs.items()):
         if not inv or float(inv.get("qty") or 0) <= 0:
-            invs.pop(sym_i, None); continue
+            invs.pop(sym_i, None)
+            continue
         age = time.time() - float(inv.get("entry_ts", time.time()))
         if age >= INVENTORY_TTL:
             r = t.sell(sym_i, float(inv["qty"]), "HSC-AMM 15 dk envanter çıkışı")
             ok = isinstance(r, dict) and bool(r.get("ok"))
             msg = (f"ENVANTER ÇIKIŞI · {sym_i} · "
                    f"{'OK' if ok else 'HATA'} · {'kârda' if float(inv.get('entry',0)) < float(t.price(sym_i) or 0) else 'zararda'}")
-            _log(msg); logs.append(msg)
+            _log(msg)
+            logs.append(msg)
             invs.pop(sym_i, None)
             from ui import motor_guard
             motor_guard.release(sym_i, "AMM")
@@ -420,7 +424,8 @@ def step() -> list[str]:
             quotes.pop(key, None)
             msg = (f"HSC-AMM DOLUM ID {q.get('order_id')} · {q['symbol']} "
                    f"{filled} @ {px:.8f} ({q['side']})")
-            _log(msg); logs.append(msg)
+            _log(msg)
+            logs.append(msg)
         elif age >= QUOTE_TTL:
             c = t.cancel_order(q.get("order_id"))
             quotes.pop(key, None)
@@ -430,7 +435,7 @@ def step() -> list[str]:
     # 3) her sembol için rezervasyon fiyatı + emir
     for sym in SYMBOLS:
         ok, why = preflight(sym)
-        mid, bid, ask = mid_and_spread(sym)
+        mid, _bid, _ask = mid_and_spread(sym)
         sig = cached_sigma(sym)
         q = inventory_ratio(sym, st) * 2 - 1     # -1..+1
         r = reservation_price(mid, q, sig) if mid > 0 else 0.0
@@ -503,7 +508,8 @@ def step() -> list[str]:
                     motor_guard.claim(sym, "AMM")
                     msg = (f"HSC-AMM {'ALIŞ' if side=='BUY' else 'SATIŞ'} emri ID {oid} · "
                            f"{sym} {qty} @ {px:.8f} · r={r:.8f} · spread=%{spread_pct:.3f}")
-                    _log(msg); logs.append(msg)
+                    _log(msg)
+                    logs.append(msg)
                 else:
                     logs.append(f"HSC-AMM {side} emir reddedildi: "
                                 f"{str(res.get('reason') if isinstance(res, dict) else res)[:100]}")

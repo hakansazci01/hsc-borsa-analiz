@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """PERFORMANS BÜTÇESİ PANELİ — Meta ::DEV57.
 
 Son verify süreleri, test sayısı, derleme boyutları ve replay parmak izi

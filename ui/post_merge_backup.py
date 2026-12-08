@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI YEDEKLEME — manifest ve geri yükleme hâlâ geçerli mi?
 
 Meta ::HATIRLAT79: birleştirme erişilebilirlikte tuttu; yedeklemede de tutmalı.

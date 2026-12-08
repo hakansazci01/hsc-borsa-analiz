@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from typing import Any
 
-from ui import auth, tr_scalper as t
+from ui import auth
+from ui import tr_scalper as t
 
 STATE = auth.USERS_DIR / "engine_state.json"
 MAX_POSITIONS = 2  # merkezi state_store politikası ile aynı (Bölüm 11)
@@ -65,8 +65,8 @@ def preflight(symbol: str, gross_gain_pct: float, day_dd_pct: float,
         net_fn = me.net_profit_pct
     net = net_fn(gross_gain_pct)
     if not net["ok"] or net["net_pct"] <= MIN_NET_PCT:
-        return (False, f"Net kâr yok (%{net['gross_pct']:.3f} - komisyon "
-                       f"%{net['commission_pct']:.3f} = %{net['net_pct']:.3f}) — emir atılmadı")
+        return (False, (f"Net kâr yok (%{net['gross_pct']:.3f} - komisyon "
+                       f"%{net['commission_pct']:.3f} = %{net['net_pct']:.3f}) — emir atılmadı"))
     poss = open_positions if open_positions is not None else (t._load().get("positions") or [])
     from ui import state_store as _ss
     _central = _ss.central_position_count()
@@ -167,7 +167,7 @@ def crash_bid_manage() -> list[str]:
     logs: list[str] = []
     from ui import crash_bid as cb
     st = _active()
-    for key, a in list(st.items()):
+    for _key, a in list(st.items()):
         if a.get("motor") != "CRASH_BID" or a.get("filled"):
             continue
         sym, oid = a.get("symbol"), a.get("order_id")
@@ -187,7 +187,8 @@ def crash_bid_manage() -> list[str]:
             a["sell_order_id"] = sb.get("orderId") or sb.get("id")
             msg = (f"Crash Bid DOLDU ID {oid} · +%2 satış limiti ID {a['sell_order_id']} "
                    f"@ {target:.4f}")
-            _log(msg); logs.append(msg)
+            _log(msg)
+            logs.append(msg)
             continue
         # Fiyat düştü → limiti aşağı kaydır; yükseldiyse sabit bırak
         new_limit = cb.slide_bid(px, (t._filters(sym).get("step") or 0.00000001))
@@ -199,12 +200,14 @@ def crash_bid_manage() -> list[str]:
                 msg = f"Crash Bid limit kaydırıldı {old:.4f} → {new_limit:.4f} · yeni ID {nr.get('order_id')}"
             else:
                 msg = f"Crash Bid limit kaydırılamadı (iptal hatası): {str(c.get('reason'))[:100]}"
-            _log(msg); logs.append(msg)
+            _log(msg)
+            logs.append(msg)
         elif px > 0 and time.time() - float(a.get("placed_at", time.time())) > 4 * 3600:
             c = t.cancel_order(oid)
             release(sym, "CRASH_BID")
             msg = f"Crash Bid 4 saat doldu — limit iptal, ID {oid} · iptal={'OK' if c.get('ok') else 'HATA'}"
-            _log(msg); logs.append(msg)
+            _log(msg)
+            logs.append(msg)
     return logs
 
 
@@ -212,7 +215,7 @@ def obi_vwap_manage(vwap: float, ttl_sec: float = 15.0) -> list[str]:
     """15 sn TTL: VWAP üstünde kalamazsa emri iptal/market sat."""
     logs: list[str] = []
     st = _active()
-    for key, a in list(st.items()):
+    for _key, a in list(st.items()):
         if a.get("motor") != "OBI_VWAP":
             continue
         sym = a.get("symbol")
@@ -225,10 +228,12 @@ def obi_vwap_manage(vwap: float, ttl_sec: float = 15.0) -> list[str]:
             release(sym, "OBI_VWAP")
             msg = (f"OBI+VWAP emri İPTAL (15 sn TTL) · {sym} · ID {a.get('order_id')} · "
                    f"satış={'OK' if sr.get('ok') else 'HATA'}")
-            _log(msg); logs.append(msg)
+            _log(msg)
+            logs.append(msg)
         # TTL doldu ve hâlâ üstündeyse emri serbest bırak, pozisyon normal TP'ye devam eder
         elif age > ttl_sec:
             release(sym, "OBI_VWAP")
             msg = f"OBI+VWAP 15 sn doğrulandı · {sym} · ID {a.get('order_id')} — normal TP'ye devir"
-            _log(msg); logs.append(msg)
+            _log(msg)
+            logs.append(msg)
     return logs

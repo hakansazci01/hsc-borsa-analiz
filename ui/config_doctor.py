@@ -23,7 +23,6 @@ from jsonschema import Draft202012Validator
 
 from ui import auth
 
-
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config.yaml"
 SECRETS_PATH = ROOT / ".streamlit" / "secrets.toml"

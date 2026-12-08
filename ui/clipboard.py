@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """PANOYA KOPYALA — Meta ::DEV76.
 
 Windows'ta yerel Streamlit uygulamasıyla AYNI makinede çalışır; bağlantıyı
@@ -18,7 +17,7 @@ def copy_text(text: object) -> bool:
         import subprocess
 
         p = subprocess.run(["clip"], input=s, text=True,
-                           capture_output=True, timeout=5)
+                           capture_output=True, timeout=5, check=False)
         if p.returncode == 0:
             return True
     except (OSError, ValueError, subprocess.SubprocessError):

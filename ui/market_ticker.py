@@ -9,6 +9,7 @@ Kaynaklar (anahtar gerektirmez):
 
 from __future__ import annotations
 
+import contextlib
 import urllib.request
 from typing import Any
 
@@ -20,7 +21,7 @@ def market_snapshot() -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
 
     def add(name: str, value: Any, change: Any, source: str, unit: str = "") -> None:
-        try:
+        with contextlib.suppress(TypeError, ValueError):
             items.append({
                 "name": name,
                 "value": float(value),
@@ -28,8 +29,6 @@ def market_snapshot() -> list[dict[str, Any]]:
                 "source": source,
                 "unit": unit,
             })
-        except (TypeError, ValueError):
-            pass
 
     try:
         import borsapy as bp
@@ -75,7 +74,11 @@ def market_snapshot() -> list[dict[str, Any]]:
 def _ticker_fragment() -> None:
     items = market_snapshot()
     if not items:
-        st.caption("Canlı piyasa verisi alınamadı.")
+        st.caption("Canlı piyasa verisi alınamadı. Kaynaklara ulaşılamıyor ya da veri boş.")
+        # L16 — offline / empty: retry button her zaman render; cache temizle + retry
+        if st.button("Piyasa verisini yenile", icon=":material/refresh:", key="ticker_refresh"):
+            market_snapshot.clear()
+            st.rerun()
         return
     for item in items:
         value = f"{item['value']:,.2f}{item['unit']}"

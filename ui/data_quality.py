@@ -39,7 +39,7 @@ def gap_analysis(timestamps: Any, expected_minutes: float = 240.0) -> dict[str, 
             except (TypeError, ValueError):
                 return {"ok": False, "reason": "bosluk:zaman_yok", "live_allowed": False}
     exp = max(1.0, float(expected_minutes) * 60.0)
-    deltas = [int(round(s / exp)) - 1 for s in secs]
+    deltas = [round(s / exp) - 1 for s in secs]
     missing = sum(max(0, d) for d in deltas)
     gaps = sum(1 for d in deltas if d > 0)
     total = len(secs) + missing

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ÇOKLU ZAMAN ARALIĞI ANALİZİ — Meta ::DEV30 + Gemini.
 
 5m/15m/1h/4h için aynı maliyet SONRASI NET/skor kartı hesabı.
@@ -6,9 +5,12 @@ Salt okunur, istekle çalışır, emir YOK, NO-GO korunur.
 """
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
-from ui import backtest_scorecard as bs, grid_attribution as ga, tr_candles
+from ui import backtest_scorecard as bs
+from ui import grid_attribution as ga
+from ui import tr_candles
 
 INTERVALS = ("5m", "15m", "1h", "4h")
 Fetcher = Callable[[str, str, int], Any]

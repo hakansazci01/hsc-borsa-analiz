@@ -20,9 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from borsa_bot.config import Config
-
 from ui import auth
-
 
 # ``_FILE`` soneki test izolasyonu tarafından sandbox'a yönlendirilir.
 SNAPSHOT_FILE = auth.USERS_DIR / "grid_research_snapshot.json"

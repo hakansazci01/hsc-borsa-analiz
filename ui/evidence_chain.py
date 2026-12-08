@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KANIT ZİNCİRİ DOĞRULAMA — Meta ::DEV61.
 
 Tüm append-only kanıt/arşiv zincirlerini TEK OKUNUR komutla doğrular ve
@@ -6,14 +5,14 @@ sonucu rapora yazar. Backtest çalıştırılmaz, emir YOK, `go=False` sabit.
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
-from ui import (experiment_log, install_bridge, log_rotation,
-                replay_fingerprint)
+from ui import experiment_log, install_bridge, log_rotation, replay_fingerprint
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "KANIT_ZINCIRI_RAPORU.md"
@@ -70,10 +69,8 @@ def write_report() -> dict[str, Any]:
             os.fsync(fh.fileno())
         os.replace(tmp, REPORT)
     except OSError:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         return {"ok": False, "reason": "rapor_yazilamadi", "verdict": "NO-GO",
                 "live_allowed": False}
     return {"ok": r["ok"], "go": False, "verdict": "NO-GO",

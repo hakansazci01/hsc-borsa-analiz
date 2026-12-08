@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """HATA BÜTÇESİ — kabul edilebilir hata oranı ve sistem durma kuralı.
 
 Meta ::HATIRLAT53: hata yalıtımı var ama bütçe yok; bütçe aşılınca sistemin

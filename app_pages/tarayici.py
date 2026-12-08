@@ -7,10 +7,7 @@ import streamlit as st
 
 from ui.bist_universe import load_companies
 from ui.components import real_money_warning
-from ui.help_texts import h
 from ui.screener import HELP_TEXT, PRESETS, scan_all, symbol_signal
-
-
 
 if "screener_selected" not in st.session_state:
     st.session_state.screener_selected = []
@@ -119,8 +116,8 @@ else:
                     current.append(yahoo)
                     added += 1
             st.session_state.settings = {**st.session_state.settings, "symbols": current}
-            from ui.core import save_settings
             from ui import auth
+            from ui.core import save_settings
 
             save_settings(st.session_state.settings, auth.settings_path(st.session_state.user))
             st.toast(f"{added} hisse izleme listesine eklendi.", icon=":material/check:")

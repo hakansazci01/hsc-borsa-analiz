@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI DOKÜMANTASYON — tüm modüller kapsanıyor mu?
 
 Meta ::HATIRLAT81: birleştirme dilde tuttu; dokümanda da tutmalı. Yeni görünür

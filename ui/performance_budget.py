@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """PERFORMANS BÜTÇESİ — render ve verify süresi eşikleri, aşımda uyarı.
 
 Meta ::ONAY16 ile onaylandı. Mevcut ui/perf_profiler yalnızca ölçer; bu modül

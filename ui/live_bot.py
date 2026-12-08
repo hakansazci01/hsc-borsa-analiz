@@ -42,7 +42,7 @@ def execute(
         return {"ok": False, "reason": "Veri kapısı sinyali bastırdı; emir gönderilmedi."}
 
     side = "buy" if decision == "AL" else "sell"
-    ok, reasons, cfg = live_guard.check(
+    ok, reasons, _cfg = live_guard.check(
         username, symbol, qty, price, phrase=phrase,
         session_armed=session_armed, settings=settings,
     )

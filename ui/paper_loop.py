@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """PAPER FORWARD DÖNGÜ — gecikmeli veriyle gerçek zamanlı karar GÖZLEMI.
 
 Meta ::HATIRLAT7: 19 kontrol backtest; gerçek zamanlı (gecikmeli veriyle)
@@ -20,7 +19,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from ui import auth, paper_forward as pf
+from ui import auth
+from ui import paper_forward as pf
 
 OBS_FILENAME = "paper_observations.jsonl"
 OBS_PATH: Path | None = None

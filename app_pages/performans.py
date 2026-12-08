@@ -10,8 +10,6 @@ from ui import performance
 from ui.components import real_money_warning
 from ui.help_texts import h
 
-
-
 st.subheader("Sinyal performansı — şeffaf sonuç defteri", divider="gray")
 st.caption(
     "Kapanan **her** kurgusal sinyal giriş, stop, hedef, çıkış, R çarpanı ve gerekçesiyle "

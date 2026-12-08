@@ -88,6 +88,20 @@ def open_position(
             _kill = trip
     except Exception:
         pass
+    # L20 — `misafir`, `guest_read_only`, `admin`, `session`, `kill`,
+    # permission checks; UI `disabled` tek başına yetmez, backend de zorlar.
+    _perm_denied = ""
+    try:
+        if str(username).strip().lower() == "misafir":
+            _perm_denied = "misafir read-only"
+        if bool(st.session_state.get("guest_read_only", False)):
+            _perm_denied = _perm_denied or "guest_read_only"
+        if bool(st.session_state.get("misafir", False)):
+            _perm_denied = _perm_denied or "misafir read-only"
+    except Exception:
+        pass
+    if _perm_denied:
+        raise ValueError(f"Kurgusal pozisyon engellendi (permission): {_perm_denied}")
     if _kill:
         raise ValueError(f"Kurgusal pozisyon engellendi (kill switch): {_kill}")
     position = {

@@ -12,14 +12,18 @@ from typing import Any
 import streamlit as st
 
 
-@st.cache_data(ttl="1h", show_spinner=False)
-def today_events() -> list[dict[str, Any]]:
+def today_events_checked() -> tuple[list[dict[str, Any]], str | None]:
+    """(olaylar, hata) — boş takvim ile OKUNAMAYAN takvimi AYIRIR.
+
+    hata=None → kaynak okundu (liste boş olabilir: gerçekten olay yok).
+    hata dolu → veri alınamadı (ağ/parse); çağıran fail-closed davranmalı.
+    """
     try:
         import borsapy as bp
 
         df = bp.EconomicCalendar().today()
         if df is None or df.empty:
-            return []
+            return [], None
         columns = [c for c in ["Time", "Country", "Importance", "Event", "Actual", "Forecast", "Previous"] if c in df.columns]
         rows = df[columns].to_dict("records")
         importance_order = {"high": 0, "mid": 1, "low": 2}
@@ -28,6 +32,11 @@ def today_events() -> list[dict[str, Any]]:
             importance_order.get(str(r.get("Importance", "")).lower(), 3),
             str(r.get("Time", "")),
         ))
-        return rows
-    except Exception:
-        return []
+        return rows, None
+    except Exception as exc:  # ağ/parse hatası — sessizce "olay yok" denmez
+        return [], f"{type(exc).__name__}: {exc}"
+
+
+@st.cache_data(ttl="1h", show_spinner=False)
+def today_events() -> list[dict[str, Any]]:
+    return today_events_checked()[0]

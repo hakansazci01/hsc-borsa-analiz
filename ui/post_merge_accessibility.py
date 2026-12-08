@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI ERİŞİLEBİLİRLİK — renk+metin+aria korundu mu?
 
 Meta ::HATIRLAT78: 5 panelde etiket korundu mu, 'yalnızca 🟢' hatası döndü mü?

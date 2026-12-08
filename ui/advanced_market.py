@@ -26,11 +26,11 @@ def _finite(v: Any) -> float | None:
 def parkinson_vol(high: Any, low: Any, annualize_bars: float = 0.0) -> dict[str, Any]:
     """Parkinson high-low volatilite — close-to-close'dan ~5x verimli."""
     h = np.asarray([_finite(x) for x in (high or []) if _finite(x) is not None], dtype=float)
-    l = np.asarray([_finite(x) for x in (low or []) if _finite(x) is not None], dtype=float)
-    n = min(len(h), len(l))
+    low = np.asarray([_finite(x) for x in (low or []) if _finite(x) is not None], dtype=float)
+    n = min(len(h), len(low))
     if n < 5:
         return {"ok": False, "reason": "parkinson:veri_yok", "live_allowed": False}
-    ratio = np.log(h[:n] / l[:n])
+    ratio = np.log(h[:n] / low[:n])
     vol = math.sqrt(float(np.mean(ratio ** 2)) / (4.0 * math.log(2.0)))
     out = {"ok": True, "bars": n, "parkinson_vol": round(vol, 8),
            "note": "high-low tabanlı; 15dk gecikmeli OHLC ile çalışır",

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """STRATEJİ PARAMETRE SÜRÜMLERİ + ROLL-BACK — Meta ::DEV23 + Gemini.
 
 Değişmez SHA256 snapshot'lar; her karar hangi parametre sürümüyle üretildi

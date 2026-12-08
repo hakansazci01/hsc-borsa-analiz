@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """TEK SAYFA SAĞLIK / KOMİT PANELİ — Meta ::DEV11 + Gemini.
 
 Tüm kanıtlar bir arada: gerçek emir kilitleri, senkron durumu, bütçe,
@@ -10,8 +9,22 @@ from __future__ import annotations
 from typing import Any
 
 from ui import (
-    config_changelog as ccl, decision_audit as da, mirror_sequence as ms,
-    order_gate, performance_budget as pb, replay_fingerprint as rfp,
+    config_changelog as ccl,
+)
+from ui import (
+    decision_audit as da,
+)
+from ui import (
+    mirror_sequence as ms,
+)
+from ui import (
+    order_gate,
+)
+from ui import (
+    performance_budget as pb,
+)
+from ui import (
+    replay_fingerprint as rfp,
 )
 
 

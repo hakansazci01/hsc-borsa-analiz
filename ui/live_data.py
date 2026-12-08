@@ -18,7 +18,6 @@ from typing import Any
 
 import streamlit as st
 
-
 # BIST'te en çok işlem gören/kullanıcıların ilgisini çeken semboller
 BIST_SYMBOLS: dict[str, str] = {
     "THYAO": "Türk Hava Yolları",
@@ -144,6 +143,7 @@ def scan_bist(symbols: tuple[str, ...]) -> tuple[tuple[str, ...], ...]:
     Anlık fiyat, ilgili hissenin detay panelinde gösterilir.
     """
     import borsapy as bp
+
     from ui.bist_universe import load_companies
 
     universe = load_companies()

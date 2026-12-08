@@ -7,10 +7,13 @@ Ağ çağrısı yalnızca kullanıcı "ANALİZ ET" düğmesine bastığında yap
 
 from __future__ import annotations
 
+import contextlib
+
 import numpy as np
 import streamlit as st
 
 from ui import signal_quality as sq
+from ui import user_labels as _ul
 
 st.set_page_config(page_title="Sinyal Kalitesi", page_icon=":material/insights:", layout="wide")
 
@@ -61,10 +64,8 @@ if st.button("ANALİZ ET", icon=":material/analytics:", type="primary"):
         st.caption("Sinyal bozunumu (IC eğrisi): " +
                    ", ".join(f"{k}bar={v}" for k, v in report["decay"]["ic_curve"].items()))
         st.json(report["hit_rate"])
-        try:
+        with contextlib.suppress(Exception):
             st.caption("Veri tazeliği: " + str(data_freshness.snapshot(symbol))[:300])
-        except Exception:
-            pass
     else:
         st.info("Yeterli mum verisi yok (en az "
                 f"{max(horizons) + 6} bar gerekli).")
@@ -72,7 +73,6 @@ else:
     st.info("Analiz için sembol girip **ANALİZ ET** düğmesine basın. "
             "Sayfa açılırken ağ çağrısı yapılmaz.")
 
-from ui import user_labels as _ul
 st.caption(_ul.clean("Kod: ui/signal_quality.py · Testler: tests/test_signal_quality.py · "
                      "Maliyet: ui/fee_model.py (tek kaynak)"))
 
@@ -81,7 +81,6 @@ st.caption("Örtüşen forward return'ler naive t-stat'ı şişirir. HAC standar
            "ICIR, blok bootstrap ve Holm düzeltmesiyle **gerçek** anlamlılık ölçülür. "
            "Kaynak: ML4T Diagnostic, Hansen-Hodrick 1980.")
 try:
-    from ui import signal_quality_hac as hac
     st.json({
         "HAC": "Bartlett çekirdeği, lag = horizon-1",
         "ICIR": "IC serisinin Sharpe'ı (√12 yıllıklandırma açıklayıcıdır)",

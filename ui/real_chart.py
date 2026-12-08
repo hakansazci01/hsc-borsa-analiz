@@ -34,7 +34,6 @@ def render() -> None:
         st.caption("BIST 100 verisi alınamadı; grafik gösterilmiyor (sahte veri üretilmez).")
         return
 
-    import pandas as _pd
 
     bars = [
         (float(r.Open), float(r.High), float(r.Low), float(r.Close))
@@ -52,11 +51,11 @@ def render() -> None:
         return 132.0 - (value - low_min) / span * 112.0
 
     parts: list[str] = []
-    for i, (o, h, l, c) in enumerate(bars):
+    for i, (o, h, low, c) in enumerate(bars):
         x = 15 + i * slot + slot / 2
         color = "#34D399" if c >= o else "#F87171"
         parts.append(
-            f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{py(h):.1f}" y2="{py(l):.1f}" '
+            f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{py(h):.1f}" y2="{py(low):.1f}" '
             f'stroke="{color}" stroke-width="1" opacity=".9"/>'
         )
         top, bottom = py(max(o, c)), py(min(o, c))

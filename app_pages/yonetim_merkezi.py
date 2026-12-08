@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ui import admin_gozlem as ag, sifre_kasasi as kasa
+from ui import admin_gozlem as ag
+from ui import sifre_kasasi as kasa
 
 st.set_page_config(page_title="Yönetim Merkezi",
                    page_icon=":material/admin_panel_settings:", layout="wide")

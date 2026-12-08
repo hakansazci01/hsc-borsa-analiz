@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KILL-SWITCH TESTİ — canlı kilitler gerçekten emri durduruyor mu?
 
 Meta ::ONAY6 ile onaylandı. Kağıt üstünde "kapalı" demek yetmez; merkezi
@@ -50,7 +49,7 @@ def drill() -> dict[str, Any]:
             "leaked": len(leaked), "leaked_items": leaked,
             "reads_allowed": all(r["allowed"] for r in reads),
             "config_flag": og._config_flag(),
-            "env_flag": __import__("os").environ.get("HSC_ALLOW_REAL_ORDERS", "") == "YES",
+            "env_flag": og.canli_bayraklar()["env"]["allow_real_orders"],
             "live_allowed": False}
 
 

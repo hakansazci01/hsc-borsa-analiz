@@ -14,16 +14,16 @@ Yatırım tavsiyesi değildir; emir göndermez.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
-import pandas as pd
 import streamlit as st
 
 from borsa_bot.config import Config
-
 from ui.live_data import normalize_symbol
 
+if TYPE_CHECKING:
+    import pandas as pd
 
 REGIME_LABELS = {
     "bull": "Yükseliş",
@@ -131,7 +131,7 @@ def detect_regime(symbol: str) -> dict[str, Any]:
         regime = "range"
 
     trend_strength = min(1.0, abs(trend_score) / 2.0)
-    confidence = int(round(np.clip(50 + trend_strength * 35 + vol_confidence * 15, 50, 98)))
+    confidence = round(np.clip(50 + trend_strength * 35 + vol_confidence * 15, 50, 98))
 
     return {
         "symbol": sym,

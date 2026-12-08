@@ -15,11 +15,14 @@ from __future__ import annotations
 import json
 import threading
 import time
+from collections.abc import Mapping
 from datetime import date, datetime
-from pathlib import Path
-from typing import Any, Mapping
+from typing import TYPE_CHECKING, Any
 
 from ui import auth
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 AUDIT_NAME = "weekly_audit.jsonl"
 MAX_AGE_DAYS = 7

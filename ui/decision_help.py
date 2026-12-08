@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KARAR EĞİTİM KARTLARI — karmaşık kanıt terimlerini sade Türkçe anlatır.
 
 Mevcut `help_texts.py` gösterge/tooltip'lerini anlatır; burada ise kullanıcının
@@ -75,7 +74,7 @@ def card(name: str) -> dict[str, str]:
 
 def render(key: str | None = None) -> None:
     """Bir expander içinde sade açıklama gösterir."""
-    name = str(key or list(CONCEPTS)[0])
+    name = str(key or next(iter(CONCEPTS)))
     c = card(name)
     with st.expander(f"Ne demek? {name}", expanded=False):
         st.write(c["ne_demek"])

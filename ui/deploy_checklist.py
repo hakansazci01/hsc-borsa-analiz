@@ -1,5 +1,4 @@
-# -*- coding: utf-8 -*-
-"""DAĞITIM ÖNCESİ KONTROL LİSTESİ — Meta + Gemini ::DEV89.
+r"""DAĞITIM ÖNCESİ KONTROL LİSTESİ — Meta + Gemini ::DEV89.
 
 Hızlı, salt okunur kontroller. Tam doğrulamanın YERİNE GEÇMEZ;
 `.venv\Scripts\python.exe tests\dogrula.py` ayrıca koşulmalı.
@@ -10,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ui import auth, order_gate
+from ui import order_gate
 
 ROOT = Path(__file__).resolve().parent.parent
 EXE = ROOT / "dist_windows" / "HSC_Borsa_Analiz.exe"

@@ -9,13 +9,14 @@ Resmi politika: docs/SECRET_ROTATION.md
 from __future__ import annotations
 
 from datetime import date
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import streamlit as st
 
 from ui import auth
 
+if TYPE_CHECKING:
+    from pathlib import Path
 
 POLICY_FILE = "secret_rotation.json"
 MAX_AGE_DAYS = 90
@@ -63,7 +64,7 @@ def render_panel() -> None:
             "döndürülür. Burada yalnızca tarih tutulur; anahtar değerleri gösterilmez. "
             "Detay: `docs/SECRET_ROTATION.md`."
         )
-        data = load()
+        load()
         for service in SERVICES:
             age = days_since(service)
             if age is None:

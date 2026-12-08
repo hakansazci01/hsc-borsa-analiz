@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """DİNAMİK KAYMA — volatilite + derinlik + kuyruk + katılımla değişen kayma.
 
 Meta ::HATIRLAT25: maliyet, kuyruk ve likidite ayrı ölçüldü ama kayma hâlâ

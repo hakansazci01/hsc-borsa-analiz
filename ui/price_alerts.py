@@ -10,13 +10,13 @@ Kayıt: users/<kullanici>/price_alerts.json (tek kullanıcı, yerel).
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 from typing import Any
 
 import streamlit as st
 
 from ui import audit_log, auth, notify
-
 
 FILE = "price_alerts.json"
 
@@ -111,10 +111,8 @@ def check(
                 )
             lines += ["", "Veri ~15 dk gecikmeli olabilir; KAP/aracı kurumdan teyit edin.",
                       "Yatırım tavsiyesi değildir; gerçek emir gönderilmez."]
-            try:
+            with contextlib.suppress(Exception):
                 notify.send_notification("\n".join(lines), settings)
-            except Exception:
-                pass
     return triggered
 
 

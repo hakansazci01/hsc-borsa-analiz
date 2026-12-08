@@ -14,8 +14,6 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from ui import fee_corrected as fc
-
 NET_CORRECTED = -0.216
 NET_BNB = -0.166
 HODL = -18.162

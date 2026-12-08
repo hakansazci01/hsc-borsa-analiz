@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV233 — KULLANICI ONAYLI GERÇEK EMİR (tek kullanımlık, sınırlı).
 
 Bu modül yapay zekânın kendi başına emir açmasını SAĞLAMAZ. Yalnızca
@@ -15,6 +14,7 @@ Kurallar (kullanıcı değiştirebilir):
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import time
@@ -127,13 +127,18 @@ def arm(user: str, *, symbol: str, side: str, qty: float, price: float,
         return {"ok": False,
                 "reason": f"Emir limiti aşıldı (≤ ₺{float(limits['max_try']):,.0f})",
                 "verdict": "NO-GO"}
+    # Elle emir = kullanıcının BİLİNÇLİ kararı. Edge NO-GO olsa bile bu yol
+    # açık kalır; ancak override artık imzalı token'da ve denetim kaydında
+    # AÇIKÇA görünür (otonom yolda böyle bir override YOK).
     ok, why = order_gate.arm_user_order(
         symbol=symbol, side=side, qty=qty, notional_try=notional,
-        phrase_ok=True, ack_ok=True)
+        phrase_ok=True, ack_ok=True, user=user,
+        override_reason="KULLANICI_KARARI")
     if not ok:
         return {"ok": False, "reason": why, "verdict": "NO-GO"}
     _write({"kind": "CONSENT", "user": user, "symbol": symbol, "side": side,
             "qty": qty, "price": price, "notional_try": round(notional, 2),
+            "edge_override": bool(not order_gate.edge_status().get("go")),
             "ai_recommends": False, "date": time.strftime("%d.%m.%Y")})
     return {"ok": True, "reason": why, "verdict": "NO-GO",
             "consent": order_gate.user_order_context()}
@@ -172,6 +177,16 @@ def arm_auto(user: str, *, max_total_try: float, max_orders: int,
     if order_gate.trip_reason():
         return {"ok": False, "reason": "Kill-switch / HALT aktif",
                 "verdict": "NO-GO"}
+    # P0-12 — KOTA KENDİ KENDİNE CANLI YETKİ AÇMAZ. Yetki (insan kilidi ya da
+    # insan tarafından arm edilmiş otonom) açık değilse kota da açılmaz.
+    try:
+        yetki = order_gate.canli_yetki()
+        if not yetki.get("acik") and not order_gate.insan_kilidi():
+            return {"ok": False, "verdict": "NO-GO",
+                    "reason": "Canlı yetki kapalı — kota tek başına arm edilemez (P0-12)"}
+    except Exception:
+        return {"ok": False, "verdict": "NO-GO",
+                "reason": "Yetki okunamadı — fail-closed (P0-12)"}
     cfg = {
         "user": user, "ts": time.time(),
         "max_total_try": min(LIMIT_CAP_TRY, max(10.0, float(max_total_try))),
@@ -197,11 +212,9 @@ def auto_status(user: str) -> dict[str, Any]:
     yas = (time.time() - float(cfg.get("ts", 0))) / 3600.0
     if yas >= float(cfg.get("sure_saat", 0)):
         cfg["aktif"] = False
-        try:
+        with contextlib.suppress(OSError):
             _auto_yolu(user).write_text(json.dumps(cfg, ensure_ascii=False),
                                         encoding="utf-8")
-        except OSError:
-            pass
     return {"ok": True, "aktif": bool(cfg.get("aktif")),
             "config": cfg, "kalan_emir": int(cfg.get("max_orders", 0))
             - int(cfg.get("kullanilan", 0)),
@@ -248,11 +261,9 @@ def confirm_fill(user: str, symbol: str, qty: float, price: float) -> None:
     cfg = dict(stt.get("config") or {})
     cfg["kullanilan"] = int(cfg.get("kullanilan", 0)) + 1
     cfg["toplam_try"] = float(cfg.get("toplam_try", 0)) + float(qty) * float(price)
-    try:
+    with contextlib.suppress(OSError):
         _auto_yolu(user).write_text(json.dumps(cfg, ensure_ascii=False),
                                     encoding="utf-8")
-    except OSError:
-        pass
 
 
 def _dolum_coz(symbol: str, qty: float, fiyat: float,
@@ -334,9 +345,11 @@ def place_auto(user: str, *, symbol: str, side: str, qty: float,
     if st["kalan_emir"] < 1 or tutar > st["kalan_try"]:
         return {"ok": False, "reason": "Otonom emir/limit sınırı doldu",
                 "verdict": "NO-GO"}
+    # F1: arka plan motoru KENDİNİ onaylayamaz. Edge kanıtı (verdict GO)
+    # zorunlu; override_reason BILEREK verilmiyor. Satış yolu ayrıdır.
     ok, why = order_gate.arm_user_order(
         symbol=symbol, side=side, qty=qty, notional_try=tutar,
-        phrase_ok=True, ack_ok=True)
+        phrase_ok=True, ack_ok=True, user=user)
     if not ok:
         return {"ok": False, "reason": why, "verdict": "NO-GO"}
     # ::DEV — MAKER GİRİŞİ: post-only limit emir, 1 tick piyasadan AYRIDA
@@ -508,23 +521,23 @@ def toz_temizle() -> list[str]:
 
 def bakiye_sync() -> dict[str, float]:
     """::DEV — Borsadaki GERÇEK varlıkları ledger'a yazar.
-    
+
     Her tick'te borsada minNotional ≥ ₺10 ve step ≥ satılabilir miktar
     OLAN varlıklar, ledger'a gerçek pozisyon olarak eklenir/güncellenir.
     Bu, ledger-exchange uyuşmazlığını kalıcı olarak çözer.
-    
+
     :return: {sembol: bakiye} — eklenen/güncellenen pozisyonlar.
     """
     from ui import tr_scalper as _ts
-    
+
     ok, data = _ts._request("/open/v1/account/spot", signed=True)
     if not ok or not isinstance(data, dict):
         return {}
-    
+
     assets = data.get("data", {}).get("accountAssets", []) or []
     ledger = _real_pos()
     eklenen: dict[str, float] = {}
-    
+
     for a in assets:
         asset = str(a.get("asset") or "").upper()
         if not asset or asset == "TRY":
@@ -561,10 +574,20 @@ def bakiye_sync() -> dict[str, float]:
             ledger[sym] = mevcut
             eklenen[sym] = free
         else:
-            # Yeni pozisyon: borsada var ama ledger'da yok → sistemin almış
-            # say (rotasyon, manuel, eski oturum) — satış yetkisi alması için
+            # Yeni pozisyon: borsada var ama ledger'da yok → sahip ZORUNLU
+            # olarak emir defterinden/aktif onaydan türetilir. Hardcoded
+            # kullanıcı, başka hesabın varlığını satılabilir sanmak riskiydi.
+            sahip = ""
+            for _r in reversed(_rows()):
+                if (str(_r.get("symbol") or "").upper() == str(sym).upper()
+                        and _r.get("user")):
+                    sahip = str(_r["user"])
+                    break
+            if not sahip:
+                _kullar = auto_aktif_kullanicilar()
+                sahip = _kullar[0] if _kullar else "system"
             ledger[sym] = {
-                "user": "hakancabuk",
+                "user": sahip,
                 "qty": free,
                 "entry": px,
                 "peak": px,
@@ -572,7 +595,7 @@ def bakiye_sync() -> dict[str, float]:
                 "at": time.strftime("%Y-%m-%d %H:%M:%S"),
             }
             eklenen[sym] = free
-    
+
     if eklenen:
         _save_real_pos(ledger)
     return eklenen
@@ -580,25 +603,25 @@ def bakiye_sync() -> dict[str, float]:
 
 def bakiye_sync_cagirt() -> list[str]:
     """::DEV — Borsada artık YOK olan varlıkları ledger'dan siler.
-    
+
     bakiye_sync() sonrası: ledger'da olan ama borsada 0 free balance'ı
     olan varlıklar, satılmış/dönüştürülmüş demektir → defterden düş.
-    
+
     :return: silinen sembol listesi.
     """
     from ui import tr_scalper as _ts
-    
+
     ok, data = _ts._request("/open/v1/account/spot", signed=True)
     if not ok or not isinstance(data, dict):
         return []
-    
+
     assets = data.get("data", {}).get("accountAssets", []) or []
     borsadaki: dict[str, float] = {}
     for a in assets:
         asset = str(a.get("asset") or "").upper()
         if asset and asset != "TRY":
             borsadaki[asset] = float(a.get("free", 0) or 0)
-    
+
     ledger = _real_pos()
     silinen: list[str] = []
     for sym in list(ledger.keys()):
@@ -607,7 +630,7 @@ def bakiye_sync_cagirt() -> list[str]:
         if bal <= 0:
             del ledger[sym]
             silinen.append(sym)
-    
+
     if silinen:
         _save_real_pos(ledger)
     return silinen
@@ -655,9 +678,11 @@ def place_auto_sell(user: str, *, symbol: str, qty: float, price: float,
     # satılamaz olmasın. Yalnızca pozitif/sonlu tutar zorunludur.
     if tutar <= 0 or not math.isfinite(tutar):
         return {"ok": False, "reason": "Satış tutarı geçersiz"}
+    # Sermaye koruması: SAT, edge kanıtına BAĞLI DEĞİLDİR; yalnızca
+    # kill-switch/HALT ve sahiplik kontrolü geçerlidir.
     ok, why = order_gate.arm_user_order(
         symbol=sembol, side="SELL", qty=qty, notional_try=tutar,
-        phrase_ok=True, ack_ok=True)
+        phrase_ok=True, ack_ok=True, user=user)
     if not ok:
         return {"ok": False, "reason": why}
     try:
@@ -669,7 +694,8 @@ def place_auto_sell(user: str, *, symbol: str, qty: float, price: float,
     if sonuc.get("ok"):
         remove_real_position(symbol)
         try:
-            from ui import fee_guard as _fg, rotasyon as _rz
+            from ui import fee_guard as _fg
+            from ui import rotasyon as _rz
 
             _fg.record_sell(symbol, probability)
             _rz.record_sell(symbol, probability)
@@ -696,6 +722,16 @@ def place(user: str, *, symbol: str, side: str, qty: float,
         order_gate.clear_user_order()
         return {"ok": False, "reason": "Onay emirle eşleşmiyor; iptal edildi",
                 "verdict": "NO-GO"}
+    # F1: gönderim ANINDA imza/süre/alan doğrulaması (arm anı yetmez).
+    tok = ctx.get("token")
+    if tok is not None:
+        from ui import consent_guard
+
+        if not consent_guard.check(tok, user=user, symbol=symbol,
+                                   side=side, qty=qty):
+            order_gate.clear_user_order()
+            return {"ok": False, "reason": "Onay tokenı geçersiz veya süresiz (F1)",
+                    "verdict": "NO-GO"}
     try:
         from ui import tr_scalper
 

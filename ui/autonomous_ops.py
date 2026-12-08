@@ -8,6 +8,7 @@ Sanal mod / all-in mod YOK. Sadece gerçek Binance TR.
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import json
 import shutil
@@ -16,8 +17,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from ui import auth, notify, state_store, trade_notify, tr_scalper
-
+from ui import auth, notify, state_store, tr_scalper
 
 ROOT = Path(__file__).resolve().parent.parent
 LOG = auth.USERS_DIR / "autonomous_ops.log"
@@ -194,8 +194,7 @@ def _to_float(value: Any) -> float:
 
 def _is_reject_event(event: Any) -> bool:
     name = str(event or "").upper()
-    return ("REJECT" in name or "REDD" in name or
-            name.startswith("RED") or name.startswith("RET"))
+    return ("REJECT" in name or "REDD" in name or name.startswith(("RED", "RET")))
 
 
 def _local_rejects(since: datetime) -> list[dict[str, Any]]:
@@ -387,8 +386,8 @@ DAILY_REPORT = ROOT / "users" / "daily_report.json"
 def daily_report_data() -> dict[str, Any]:
     """23:00 net rakam — vaat değil, gerçek kayıtlar."""
     import csv
-    from datetime import datetime
-    from ui import motor_ledger, risk_brakes, trade_stats, tp_proof
+
+    from ui import motor_ledger, risk_brakes, tp_proof, trade_stats
 
     today = time.strftime("%Y-%m-%d")
     rows: list[dict[str, Any]] = []
@@ -435,10 +434,8 @@ def daily_summary(notify: bool = True) -> str:
         f"Motor defteri: {d['motor_ledger']}\n"
         f"Bot: {d['bot']}"
     )
-    try:
+    with contextlib.suppress(Exception):
         state_store.atomic_write_json(DAILY_REPORT, d)
-    except Exception:
-        pass
     # Bölüm 7: log yalnızca durum yazar; sayısal özet yerel JSON'da kalır.
     _log("günlük rapor hazırlandı")
     if notify:
@@ -456,7 +453,7 @@ def health_check() -> dict[str, Any]:
     failed = 0
     errors: list[str] = []
     bal = None
-    for attempt in range(10):
+    for _attempt in range(10):
         try:
             bal = tr_scalper.available_try()
             if bal and bal > 0:
@@ -469,7 +466,7 @@ def health_check() -> dict[str, Any]:
             if failed >= 10:
                 break
             time.sleep(30)
-    hist = tr_monitor_history() if False else []
+    tr_monitor_history() if False else []
     st = state_store.read_json(HEALTH, default={})
     if not isinstance(st, dict):
         st = {}
@@ -537,9 +534,8 @@ def weekly_strategy_review() -> dict[str, Any]:
 # --------------------------------------------------------- watchdog
 def process_state(pattern: str) -> tuple[bool, int | None, str]:
     """GERÇEK süreç listesinden (psutil) kontrol — dosya kilidine güvenmez."""
-    import psutil
 
-    import sys as _sys
+    import psutil
 
     me = __import__("os").getpid()
     for p in psutil.process_iter(["pid", "cmdline", "create_time", "exe"]):
@@ -557,7 +553,7 @@ def process_state(pattern: str) -> tuple[bool, int | None, str]:
         # şartı yeterli (sorgu/-c komutları filtreleniyor). .venv filtresi
         # gerçek işçiyi gizleyip motorun her dakika yeniden doğmasına yol açtı.
         if p.info["pid"] != me and pattern in cmd and "python" in pexe:
-            module = args[args.index("-m") + 1]
+            args[args.index("-m") + 1]
             if True:
                 start = datetime.fromtimestamp(p.info["create_time"]).strftime("%H:%M:%S")
                 return True, p.info["pid"], start

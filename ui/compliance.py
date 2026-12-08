@@ -11,9 +11,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Iterator
+from typing import TYPE_CHECKING, Any
 
 import yaml
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config.yaml"
@@ -42,28 +45,28 @@ _EXEMPT_ALL = frozenset({
 # Herkese açık, anahtarsız GET time/ticker/probe — emir ve para hareketi yok.
 _EXEMPT_MARKET_PROBE = frozenset({"ui/exchange_probe.py"})
 
-_HOST = re.compile(r"api\.binance\.(?:com|me)", re.I)
+_HOST = re.compile(r"api\.binance\.(?:com|me)", re.IGNORECASE)
 _BTCUSDT = re.compile(r"\bBTCUSDT\b")
 _ORDER_CTX = re.compile(
     r"/api/v3/order|/open/v1/order|/v3/order|/v2/order|/orders?\b|"
-    r"newOrder|side\s*=\s*['\"]?(BUY|SELL)|\bPOST\b", re.I)
+    r"newOrder|side\s*=\s*['\"]?(BUY|SELL)|\bPOST\b", re.IGNORECASE)
 _BTC_ORDER = re.compile(
-    r"\bBTCUSDT\b.*(?:side\s*=|order|qty\s*=|quantity\s*=)", re.I)
+    r"\bBTCUSDT\b.*(?:side\s*=|order|qty\s*=|quantity\s*=)", re.IGNORECASE)
 _FUND = re.compile(
     r"\.withdraw\s*\(|\.transfer\s*\(|\bwithdraw\s*\(|\btransfer\s*\(|"
-    r"['\"]/(?:withdraw|withdrawal|transfer|payout|payment)['\"]", re.I)
+    r"['\"]/(?:withdraw|withdrawal|transfer|payout|payment)['\"]", re.IGNORECASE)
 _FUND_SAFE = re.compile(
-    r"can_?withdraw|withdraw_permission|withdrawPermission|#|//", re.I)
+    r"can_?withdraw|withdraw_permission|withdrawPermission|#|//", re.IGNORECASE)
 _LEVERAGE = re.compile(
     r"/fapi/|/dapi/|/futures/|set_?leverage\s*\(|setLeverage\s*\(|"
     r"\bleverage\s*=|margin_?type\s*=|positionSide|cross_margin|"
-    r"isolated_margin|hedge_mode", re.I)
+    r"isolated_margin|hedge_mode", re.IGNORECASE)
 _LEVERAGE_SAFE = re.compile(
     r"futures\s+YOK|spot\s+long.only|short/futures|gelecek futures|"
-    r"kaldıraç\s+YOK|no leverage|leverage\s*[:=]\s*(?:false|0)", re.I)
+    r"kaldıraç\s+YOK|no leverage|leverage\s*[:=]\s*(?:false|0)", re.IGNORECASE)
 _SIGNAL_SUB = re.compile(
     r"^\s*(?:from|import)\s+.*(?:telegram[_-]?signal|signal[_-]?sub|signalsub|"
-    r"paid[_-]?signal|tradingview[_-]?signal|signal[_-]?provider)", re.I)
+    r"paid[_-]?signal|tradingview[_-]?signal|signal[_-]?provider)", re.IGNORECASE)
 
 _REASONS = {
     "GLOBAL_BINANCE_ORDER": "global Binance emir yolu / BTCUSDT emir sembolü",
@@ -134,9 +137,7 @@ def _code_lines(text: str) -> Iterator[tuple[int, str]]:
 def _exempt(rel: str, pattern: str) -> bool:
     if rel in _EXEMPT_ALL:
         return True
-    if rel in _EXEMPT_MARKET_PROBE and pattern == "GLOBAL_BINANCE_ORDER":
-        return True
-    return False
+    return bool(rel in _EXEMPT_MARKET_PROBE and pattern == "GLOBAL_BINANCE_ORDER")
 
 
 def source_scan(root: Path | str | None = None) -> dict[str, Any]:

@@ -15,12 +15,11 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from typing import Any
 
 from borsa_bot.config import Config
-
-from ui import auth, tr_scalper as t
+from ui import auth
+from ui import tr_scalper as t
 
 STATE = auth.USERS_DIR / "net_profit_engine.json"
 SYMBOLS = ("BTC_TRY", "ETH_TRY")
@@ -173,12 +172,14 @@ def step() -> list[str]:
             res = t.sell(inv["symbol"], inv["qty"], "NET_KAR TP")
             net = res.get("net") if isinstance(res, dict) else None
             logs.append(f"SATIŞ (hedef): {inv['symbol']} {inv['qty']} @ {px:.2f} net={net}")
-            st["position"] = None; _save(st)
+            st["position"] = None
+            _save(st)
             return logs
         if px <= inv["stop"] or time.time() - float(inv["at"]) > MAX_HOLD_SEC:
             res = t.sell(inv["symbol"], inv["qty"], "NET_KAR stop/zaman")
             logs.append(f"SATIŞ (stop/zaman): {inv['symbol']} @ {px:.2f}")
-            st["position"] = None; _save(st)
+            st["position"] = None
+            _save(st)
             return logs
         return logs
 

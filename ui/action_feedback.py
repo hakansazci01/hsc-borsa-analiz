@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """İŞLEM GERİ BİLDİRİMİ — Meta + Gemini ::DEV80.
 
 Kullanıcı bir düğmeye bastığında dört şeyi NET görür:

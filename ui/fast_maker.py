@@ -13,10 +13,10 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from typing import Any
 
-from ui import auth, tr_scalper as t
+from ui import auth
+from ui import tr_scalper as t
 
 STATE = auth.USERS_DIR / "fast_maker.json"
 SYMBOLS = ("BTC_TRY", "ETH_TRY")
@@ -78,7 +78,9 @@ def ws_price(symbol: str) -> float:
 
 
 def preflight(symbol: str, cap_try: float) -> tuple[bool, str]:
-    from ui import safety_guards as sg, tp_proof, tiered_brakes as tb, risk_brakes as rb
+    from ui import risk_brakes as rb
+    from ui import safety_guards as sg
+    from ui import tiered_brakes as tb
 
     if t._load().get("position") or (t._load().get("positions") or []):
         return False, "TP kilidi: aktif pozisyon var — yeni emir yok"
@@ -146,20 +148,23 @@ def step() -> list[str]:
             quotes.pop(key, None)
             msg = (f"FAST_MAKER DOLDU ID {q.get('order_id')} · {q['symbol']} {filled} @ {px:.8f} "
                    f"· satış limiti ID {inv['sell_order_id']} @ {target:.8f}")
-            _log(msg); logs.append(msg)
+            _log(msg)
+            logs.append(msg)
         elif age >= QUOTE_TTL_SEC:
             c = t.cancel_order(q.get("order_id"))
             quotes.pop(key, None)
             msg = (f"FAST_MAKER 5 sn iptal ID {q.get('order_id')} · "
                    f"{'OK' if c.get('ok') else 'HATA'} — yeni fiyata koyulacak")
-            _log(msg); logs.append(msg)
+            _log(msg)
+            logs.append(msg)
 
     # 2) envanter süresi (15 dk)
     inv = st.get("inventory")
     if inv and time.time() - float(inv.get("entry_ts", time.time())) >= INVENTORY_MAX_SEC:
         sr = t.sell(inv["symbol"], float(inv["qty"]), "FAST_MAKER 15 dk envanter çıkışı")
         release = f"FAST_MAKER 15 dk envanter çıkışı · {inv['symbol']} · {'OK' if sr.get('ok') else 'HATA'}"
-        _log(release); logs.append(release)
+        _log(release)
+        logs.append(release)
         st["inventory"] = None
 
     # 3) yeni quote
@@ -193,7 +198,8 @@ def step() -> list[str]:
                                "qty": qty, "at": time.time()}
                 msg = (f"FAST_MAKER POST-ONLY alış emri atıldı ID {oid} · {sym} {qty} @ {bid:.8f} "
                        f"· spread %{spread:.3f} · {fi['msg']}")
-                _log(msg); logs.append(msg)
+                _log(msg)
+                logs.append(msg)
             else:
                 logs.append(f"FAST_MAKER {sym} emir reddedildi: "
                             f"{str(res.get('reason') if isinstance(res, dict) else res)[:100]}")

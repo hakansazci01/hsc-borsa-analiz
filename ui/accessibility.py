@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ERİŞİLEBİLİRLİK — renk körlüğü + ekran okuyucu uyumlu durum etiketleri.
 
 Meta ::HATIRLAT35: sistem 🟢/🔴 kullanıyor; renk körü kullanıcı NO-GO'yu

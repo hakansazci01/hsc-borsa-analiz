@@ -17,6 +17,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from ui import order_gate as og
 from ui import otonom_yetki as oy
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -109,10 +110,54 @@ try:
 except Exception:
     st.caption("Denetim defteri okunamadı.")
 
+# ---------------------------------------------------------------- P0-12 ARM
+st.divider()
+st.subheader("Canlı yetki (P0-12 — yalnızca insan eylemiyle)", divider="gray")
+_yetki = durum.get("yetki") or {}
+_kilit = og.canli_bayraklar()
+st.caption(
+    f"Tek yetki kararı: **{'AÇIK' if _yetki.get('acik') else 'KAPALI'}** · "
+    f"kaynak: **{_yetki.get('kaynak') or '—'}** · "
+    f"insan kilidi: **{'açık' if _kilit.get('insan') else 'kapalı'}** · "
+    f"gateway kilidi: **{'açık' if _kilit.get('gateway') else 'kapalı'}**")
+if _kilit.get("celiskiler"):
+    st.warning("Bayrak çelişkisi (kapalı kazanır): "
+               + "; ".join(_kilit["celiskiler"])[:300])
+_oneri = durum.get("oneri") or {}
+if _oneri:
+    st.info(f"Kanıt önerisi: Kademe **{_oneri.get('kademe')}** · "
+            f"{_oneri.get('sembol') or 'portföy'} · "
+            f"{int(float(_oneri.get('ttl') or 0) / 60)} dk · "
+            f"{_oneri.get('neden')}")
+else:
+    st.caption("Şu an arm edilecek geçerli kanıt önerisi yok — sistem yalnızca "
+               "öneri üretir, yetkiyi kendi açamaz.")
+_c1, _c2 = st.columns(2)
+with _c1:
+    _ifade = st.text_input("Onay ifadesi",
+                           help=f'Beklenen ifade: "{_kilit.get("onay_ifadesi")}"',
+                           type="password", key="oy_onay_ifadesi")
+    if st.button("CANLI YETKİYİ ARM ET", type="primary", key="oy_arm"):
+        _r = oy.arm_canli(yol="insan_kilidi", phrase=_ifade)
+        (st.success if _r.get("ok") else st.error)(
+            "Yetki insan onayıyla açıldı (denetim kaydı yazıldı)."
+            if _r.get("ok") else str(_r.get("reason") or "arm edilemedi"),
+            icon=":material/check:" if _r.get("ok") else ":material/error:")
+        if _r.get("ok"):
+            st.rerun()
+with _c2:
+    st.caption("İkinci insan yolu: imzalı HUMAN_ARM token'ı "
+               "(`arm_canli(yol='hmac_token', token=…)`).")
+    if st.button("CANLI YETKİYİ KAPAT", key="oy_disarm"):
+        oy.disarm_canli("insan kapatması")
+        st.caption("Yetki kapatıldı; denetim kaydı yazıldı.")
+        st.rerun()
+
 st.divider()
 st.caption(
-    "Bu pano salt okunurdur. Gerçek ALIM yalnızca sistem KENDİ ölçtüğü kanıt "
-    "(istatistiksel edge + maliyet + taze veri + temiz fren + kanıt denetimi) "
-    "geçince kendiliğinden açılır; kanıt düşünce anında kilitlenir. "
+    "Gerçek ALIM yetkisi artık TEK karar fonksiyonundan gelir "
+    "(ui.otonom_yetki.canli_yetki): insan kilidi (config + ENV) ya da insanın "
+    "arm ettiği otonom yetki. Kanıt geçince sistem yalnızca ÖNERİ üretir; "
+    "kendini arm edemez. Kanıt düşünce yetki anında kilitlenir. "
     "Satış (stop/kâr/rotasyon) bu panele bağlı değildir — sermaye koruması "
     "her zaman açık kalır. Acil durdurma (kill-switch/HALT) her zaman üstündür.")

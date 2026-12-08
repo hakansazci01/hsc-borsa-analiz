@@ -17,6 +17,7 @@ varsayılan olarak paper-only tutulur.
 
 from __future__ import annotations
 
+import contextlib
 import subprocess
 import sys
 import time
@@ -25,7 +26,6 @@ from typing import Any
 
 from ui import autonomous_ops as ops
 from ui import tr_scalper as t
-
 
 ROOT = Path(__file__).resolve().parent.parent
 MIN_TESTS = 28
@@ -39,7 +39,7 @@ def run_tests() -> tuple[bool, int, int, str]:
     try:
         proc = subprocess.run(
             [exe, "tests/run_all.py"], cwd=str(ROOT),
-            capture_output=True, text=True, timeout=600,
+            capture_output=True, text=True, timeout=600, check=False,
         )
         out = proc.stdout + proc.stderr
     except Exception as exc:
@@ -74,7 +74,7 @@ def _blocked_state() -> dict[str, Any]:
 
 def open_robot() -> dict[str, Any]:
     """PAPER-ONLY: testler geçse bile gerçek emir yolu açılmaz."""
-    ok, passed, failed, log = run_tests()
+    ok, passed, failed, _log = run_tests()
     state = _blocked_state()
     state.update({"passed": passed, "failed": failed, "tests_ok": ok})
     msg = (
@@ -83,10 +83,8 @@ def open_robot() -> dict[str, Any]:
         f"config_gate: {state['gate']}\n"
         f"Not: {state['reason']}"
     )
-    try:
+    with contextlib.suppress(Exception):
         ops._log(msg)
-    except Exception:
-        pass
     return state
 
 
@@ -106,10 +104,8 @@ def emergency_stop() -> dict[str, Any]:
         "stop_file": t.STOP_FILE.exists(),
         "at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
-    try:
+    with contextlib.suppress(Exception):
         ops._log("ACİL DURDURMA: STOP_FILE yazıldı (paper-only doğrulandı)")
-    except Exception:
-        pass
     return state
 
 
@@ -123,10 +119,8 @@ def emergency_start() -> dict[str, Any]:
                        note="paper-only: gerçek emir yolu açılmadı")
     except Exception:
         pass
-    try:
+    with contextlib.suppress(Exception):
         ops._log("TEKRAR BAŞLAT ENGELLENDİ (paper-only): " + state["reason"])
-    except Exception:
-        pass
     return state
 
 

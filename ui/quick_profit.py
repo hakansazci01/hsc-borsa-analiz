@@ -12,7 +12,6 @@ Kurallar:
 from __future__ import annotations
 
 import time  # cycle() içindeki time.time() çağrıları için (eksik import hatası)
-
 from typing import Any
 
 import pandas as pd
@@ -139,10 +138,10 @@ def grid_decision(pos: dict[str, Any], price: float) -> tuple[str, str]:
     threshold = GRID_STEPS[layers]
     drop = (anchor - float(price)) / anchor
     if drop >= threshold:
-        return ("ADD", f"KATMAN {layers+1}: fiyat {float(price):.4f} / referans "
-                       f"{anchor:.8f} · düşüş %{drop*100:.2f} ≥ %{threshold*100:.1f}")
-    return ("HOLD", f"KATMAN {layers+1} için %{threshold*100:.1f} düşüş gerekli "
-                    f"(şu an %{drop*100:.2f})")
+        return ("ADD", (f"KATMAN {layers+1}: fiyat {float(price):.4f} / referans "
+                       f"{anchor:.8f} · düşüş %{drop*100:.2f} ≥ %{threshold*100:.1f}"))
+    return ("HOLD", (f"KATMAN {layers+1} için %{threshold*100:.1f} düşüş gerekli "
+                    f"(şu an %{drop*100:.2f})"))
 
 
 def _active_position(st: dict[str, Any]) -> tuple[dict[str, Any], bool]:
@@ -230,19 +229,19 @@ def indicators(symbol: str, tf: str = "1h", limit: int = 120) -> dict[str, Any] 
     df = quant_lab.fetch(symbol, tf, limit)
     if df is None or len(df) < BB_PERIOD + 10:
         return None
-    c, h, l, v = df["Close"], df["High"], df["Low"], df["Volume"]
+    c, h, low, v = df["Close"], df["High"], df["Low"], df["Volume"]
     rsi = quant_lab.rsi(c, 14)
     mid = c.rolling(BB_PERIOD).mean()
     sd = c.rolling(BB_PERIOD).std()
     lower = mid - BB_STD * sd
     # ATR(14) — volatilite filtresi için (yüzde)
-    tr = pd.concat([h - l, (h - c.shift(1)).abs(), (l - c.shift(1)).abs()], axis=1).max(axis=1)
+    tr = pd.concat([h - low, (h - c.shift(1)).abs(), (low - c.shift(1)).abs()], axis=1).max(axis=1)
     atr = float(tr.rolling(14).mean().iloc[-1])
     price = float(c.iloc[-1])
     ref = float(c.iloc[-25]) if len(c) > 25 else float(c.iloc[0])
     # Akıllı bot göstergeleri: momentum (ROC), VWAP mesafesi, EMA9/21 kesişimi
     mom = (price - float(c.iloc[-5])) / float(c.iloc[-5]) * 100 if len(c) > 5 else 0.0
-    typical = (h + l + c) / 3
+    typical = (h + low + c) / 3
     vol_sum = float(v.tail(20).sum())
     vwap = float((typical * v).tail(20).sum() / vol_sum) if vol_sum else price
     e9, e21 = quant_lab.ema(c, 9), quant_lab.ema(c, 21)
@@ -256,7 +255,7 @@ def indicators(symbol: str, tf: str = "1h", limit: int = 120) -> dict[str, Any] 
         "price": price,
         "rsi": float(rsi.iloc[-1]),
         "lower": float(lower.iloc[-1]),
-        "low1h": float(l.tail(24).min()),
+        "low1h": float(low.tail(24).min()),
         "atr": atr,
         "atr_pct": round(atr / price * 100, 3) if price else 0.0,
         "drop_pct": round(max(0.0, (ref - price) / ref * 100), 3) if ref else 0.0,
@@ -443,11 +442,15 @@ def _scan_new() -> list[str]:
     Açık coin'ler aday listesinden çıkarılır; aynı coine çift emir atılmaz.
     Crash Bid / OBI+VWAP / Mikro / Fırsat sinyalleri burada üretilir.
     """
-    from ui import (connors as _cn, crash_bid as _cb, engine as _eng,
-                    market_regime, micro_engine as _me, risk_brakes as _rb,
-                    safety_guards, tiered_brakes as _tb, tr_scalper as t,
-                    vwap_obi as _vo)
-    from ui import order_flow
+    from ui import connors as _cn
+    from ui import crash_bid as _cb
+    from ui import engine as _eng
+    from ui import market_regime, order_flow, safety_guards
+    from ui import micro_engine as _me
+    from ui import risk_brakes as _rb
+    from ui import tiered_brakes as _tb
+    from ui import tr_scalper as t
+    from ui import vwap_obi as _vo
 
     logs: list[str] = ["YENİ TARAMA: başlatıldı"]
     _open = t._load().get("positions") or []
@@ -455,9 +458,9 @@ def _scan_new() -> list[str]:
     # GEÇİCİ KİLİT: ilk gerçek TP satışına kadar yeni pozisyon açma.
     from ui import tp_proof
     if _open and not tp_proof.unlocked():
-        return logs + [f"TP KİLİDİ: açık pozisyon var ve gerçek TP kanıtı yok "
+        return logs + [(f"TP KİLİDİ: açık pozisyon var ve gerçek TP kanıtı yok "
                        f"({tp_proof.count()} satış) — yeni pozisyon açılmadı, "
-                       f"sadece mevcut pozisyon yönetiliyor"]
+                       f"sadece mevcut pozisyon yönetiliyor")]
     watch = dynamic_watchlist()
     logs.append(f"DİNAMİK TOP-10 (saatlik): {', '.join(watch)}")
     rows = [r for r in scan(list(watch)) if r["symbol"] not in open_syms]
@@ -550,8 +553,8 @@ def _scan_new() -> list[str]:
     t._save(_cur)
     _drop = (anchor - best["price"]) / anchor if anchor else 0.0
     if _drop < GRID_STEPS[0]:
-        return logs + [f"GRID KATMAN 1: %{_drop*100:.2f} pullback < %{GRID_STEPS[0]*100:.1f} "
-                       f"— referans {anchor:.8f}, alım bekleniyor"]
+        return logs + [(f"GRID KATMAN 1: %{_drop*100:.2f} pullback < %{GRID_STEPS[0]*100:.1f} "
+                       f"— referans {anchor:.8f}, alım bekleniyor")]
     _tier, _tier_pct = tier_of(sym)
     logs.append(f"KADEME: {sym} → {_tier} · POZİSYON: "
                 f"%{confidence_pct(best['score'])*100:.0f} (skora göre)")
@@ -632,8 +635,8 @@ def _scan_new() -> list[str]:
     _rr_g = _rr_gate.check(1.0, tp=_econ.MICRO_TP_PCT, fee=_econ.ROUND_TRIP_MAKER)
     logs.append("R/R KAPISI: " + _rr_g["msg"])
     if not _rr_g["ok"]:
-        return logs + ["R/R KAPISI: mikro alımın net beklentisi negatif — "
-                       "emir atılmadı (TP ≥ %1.5 gerekir)"]
+        return logs + [("R/R KAPISI: mikro alımın net beklentisi negatif — "
+                       "emir atılmadı (TP ≥ %1.5 gerekir)")]
     _flt = t._filters(sym)
     qty = max(_qty(cap, best["price"], _flt["step"] or 0.00000001), _flt["min_qty"])
     # MUST-HAVE Bölüm 11: merkezi pozisyon sayacı EMİRDEN ÖNCE kontrol edilir.
@@ -675,10 +678,10 @@ def _scan_new() -> list[str]:
 
 def cycle() -> list[str]:
     """Tek tarama turu — mevcut emir/fren modüllerini kullanır, EMA50'ye dokunmaz."""
-    from ui import market_regime, tr_scalper as t
-
+    from ui import market_regime
     from ui import micro_engine as _me
     from ui import strategy_mode as sm
+    from ui import tr_scalper as t
 
     logs: list[str] = []
     t._beat(int(t._load().get("cycle_count", 0)) + 1)
@@ -686,7 +689,8 @@ def cycle() -> list[str]:
     t._save({**_st, "cycle_count": int(_st.get("cycle_count", 0)) + 1})
     # Aktif limit emirlerini yönet: Crash Bid kaydır/dolum/+%2 sat, OBI 15 sn TTL
     try:
-        from ui import engine as _eng, vwap_obi as _vo_mgr
+        from ui import engine as _eng
+        from ui import vwap_obi as _vo_mgr
         _eng.crash_bid_manage()
         _kb = t.klines("BTC_TRY", "1m", 1440)
         _kv = _vo_mgr.session_vwap(_kb.tail(1440).values.tolist()) if _kb is not None else {}
@@ -916,8 +920,8 @@ def cycle() -> list[str]:
             spend = min(target, remaining)
             _layers = int(pos.get("grid_layers", 1) or 1)
             if spend <= 0:
-                return logs + [f"GRID KATMAN {_layers+1} ALINMADI: coin üst limiti "
-                               f"%{COIN_HARD_CAP*100:.0f} dolu (₺{exposure:.2f})"]
+                return logs + [(f"GRID KATMAN {_layers+1} ALINMADI: coin üst limiti "
+                               f"%{COIN_HARD_CAP*100:.0f} dolu (₺{exposure:.2f})")]
             flt = t._filters(sym)
             gqty = max(_qty(spend, ind["price"], flt["step"] or 0.00000001), flt["min_qty"])
             gres = t._order(sym, 0, gqty)
@@ -950,7 +954,7 @@ def cycle() -> list[str]:
                         f"{'OK' if res.get('ok') else 'HATA'} — {note}")
             return logs
         if act == "ADD" and int(pos.get("grid_layers", 1) or 1) >= GRID_LAYERS:
-            logs.append(f"KURTARMA ATLANDI: 3 grid katmanı dolu — 4. alım yok, TP bekleniyor")
+            logs.append("KURTARMA ATLANDI: 3 grid katmanı dolu — 4. alım yok, TP bekleniyor")
         elif act == "ADD":
             # Bölüm 4: DCA kurtarma = zararda pozisyon büyütme = martingale — yasak.
             _add_ok, _add_why = _grid_add_gate(pos, ind["price"], "DCA KURTARMA")
@@ -1002,7 +1006,8 @@ def cycle() -> list[str]:
 @st.cache_data(ttl=3600, show_spinner=False)
 def backtest(days: int = 30, symbols: list[str] | tuple[str, ...] | None = None) -> dict[str, Any]:
     """Geçmiş 30 gün, 1s mumlar — slippage %0.5 + çift yön komisyon %0.2 dahil."""
-    from ui import quant_lab, tr_scalper as t
+    from ui import quant_lab
+    from ui import tr_scalper as t
 
     syms = list(symbols) if symbols else list(t.SYMBOLS)
     trades: list[dict[str, Any]] = []
@@ -1010,12 +1015,12 @@ def backtest(days: int = 30, symbols: list[str] | tuple[str, ...] | None = None)
         df = quant_lab.fetch(sym, "1h", days * 24 + 40)
         if df is None or len(df) < BB_PERIOD + 10:
             continue
-        c, h, l = df["Close"], df["High"], df["Low"]
+        c, h, low = df["Close"], df["High"], df["Low"]
         rsi = quant_lab.rsi(c, 14)
         mid = c.rolling(BB_PERIOD).mean()
         sd = c.rolling(BB_PERIOD).std()
         lower = mid - BB_STD * sd
-        tr = pd.concat([h - l, (h - c.shift(1)).abs(), (l - c.shift(1)).abs()], axis=1).max(axis=1)
+        tr = pd.concat([h - low, (h - c.shift(1)).abs(), (low - c.shift(1)).abs()], axis=1).max(axis=1)
         atr_pct_series = tr.rolling(14).mean() / c * 100
         pos: dict[str, Any] | None = None
         for i in range(BB_PERIOD + 5, len(c) - 1):

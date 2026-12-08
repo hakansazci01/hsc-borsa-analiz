@@ -11,10 +11,10 @@ WS verisi request-weight'e girmez (Binance TR docs).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import threading
 import time
-from pathlib import Path
 from typing import Any
 
 from ui import auth, autonomous_ops
@@ -101,7 +101,6 @@ def _mini_ticker_loop() -> None:
     """Anlık fiyatları WS'ten al, REST polling'i yedekte bırak."""
     import websocket
 
-    from ui import tr_scalper as t
 
     retries = 0
     while not _market_halted():
@@ -383,10 +382,8 @@ def _depth_loop(symbol: str) -> None:
                         st["depth_obi"] = depth
                         _save(st)
                     last_write = time.time()
-                try:
+                with contextlib.suppress(Exception):
                     ws.close()
-                except Exception:
-                    pass
             except Exception:
                 try:
                     if ws:
@@ -419,7 +416,7 @@ def health_check() -> bool:
     s = status()
     if s["connected"]:
         return False
-    if not (s["connected"] is False):
+    if s["connected"] is not False:
         return False
     age = s.get("age")
     if age is not None and age < 120:

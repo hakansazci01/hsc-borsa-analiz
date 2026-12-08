@@ -18,15 +18,15 @@ Tüm koşullar tek tek gösterilir; karar "şeffaf tetikleyici"dir.
 
 from __future__ import annotations
 
+import contextlib
 import threading
-import warnings
 from typing import Any
 
 import pandas as pd
 import streamlit as st
 
-from ui.market_session import now, status as session_status
-
+from ui.market_session import now
+from ui.market_session import status as session_status
 
 _CANDLE_LOCK = threading.Lock()
 
@@ -36,10 +36,8 @@ def get_candle_stream():
     import borsapy as bp
 
     stream = bp.TradingViewStream()
-    try:
+    with contextlib.suppress(Exception):
         stream.connect(timeout=10)
-    except Exception:
-        pass
     return stream
 
 
@@ -47,25 +45,19 @@ def _with_candle_stream(symbol: str, count: int) -> list[dict[str, Any]]:
     stream = get_candle_stream()
     with _CANDLE_LOCK:
         if not stream.is_connected:
-            try:
+            with contextlib.suppress(Exception):
                 stream.disconnect()
-            except Exception:
-                pass
             try:
                 stream.connect(timeout=10)
             except Exception:
                 return []
-        try:
+        with contextlib.suppress(Exception):
             stream.subscribe_chart(symbol, interval="1m")
-        except Exception:
-            pass
         try:
             candles = stream.get_candles(symbol, "1m", count=count) or []
             if not candles:
-                try:
+                with contextlib.suppress(Exception):
                     stream.wait_for_candle(symbol, "1m", timeout=4)
-                except Exception:
-                    pass
                 candles = stream.get_candles(symbol, "1m", count=count) or []
             return candles
         except Exception:
@@ -126,10 +118,10 @@ def news_halt(symbol: str) -> tuple[bool, str]:
             pub = str(content.get("pubDate") or "")
             if not pub:
                 continue
-            from datetime import datetime, timedelta
+            from datetime import datetime
 
             try:
-                moment = datetime.fromisoformat(pub.replace("Z", "+00:00"))
+                moment = datetime.fromisoformat(pub)
                 age = (now() - moment.astimezone(now().tzinfo)).total_seconds() / 60
             except (ValueError, TypeError):
                 continue
@@ -203,7 +195,7 @@ def intraday_signal(symbol: str, settings: dict[str, Any]) -> dict[str, Any] | N
 
     risk = settings["risk"]
     stop_pct = float(risk.get("stop_loss_pct", 0.05))
-    target_pct = float(risk.get("take_profit_pct", 0.10))
+    float(risk.get("take_profit_pct", 0.10))
     sign = 1 if decision == "AL" else -1 if decision == "SAT" else 0
     atr_value = float(last["ATR14"]) if pd.notna(last["ATR14"]) else price * 0.01
     stop = round(price - sign * max(atr_value, price * stop_pct), 2) if sign else None
@@ -233,9 +225,8 @@ def intraday_signal(symbol: str, settings: dict[str, Any]) -> dict[str, Any] | N
         ema9_15, ema20_15 = float(last15["EMA9"]), float(last15["EMA20"])
         if ema9_15 <= ema20_15:
             _gap(ema20_15 - ema9_15, "15m EMA9/20 onayı")
-    else:
-        if target:
-            _gap(abs(float(target) - price), "hedef fiyat")
+    elif target:
+        _gap(abs(float(target) - price), "hedef fiyat")
 
     wait_minutes: int | None = None
     wait_low: int | None = None

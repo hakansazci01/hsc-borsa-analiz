@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GÜNLÜK ROTASYONU — append-only denetim defterleri için boyut/satır eşiği.
 
 Meta ::ONAY19 ile onaylandı. Saklama politikası vardı, rotasyon yoktu; defterler

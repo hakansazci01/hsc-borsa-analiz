@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """NO-GO İZLEME + OTOMATİK UYARI + GÜNLÜK RAPOR — Meta ::HATIRLAT8.
 
 Sistem izlemede ama kontroller elle bakılıyordu; GO koşulu değişirse fark

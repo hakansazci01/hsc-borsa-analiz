@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — PİYASA KORUMASI: sermayeyi eriten sessiz hataları ölçen kapılar.
 
 Neden bu modül var (ölçüldü, 01.12.2026):
@@ -18,14 +17,18 @@ sermayeyi korumaktır, iskonto ölçümü değil.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import statistics
 import time
 import urllib.request
 from pathlib import Path
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 KAYIT_YOLU = ROOT / "users" / "piyasa_korumasi.jsonl"
@@ -134,10 +137,8 @@ def adil_fiyatlar(symbols: Iterable[str], *, fetch: Any = None,
             except (TypeError, ValueError, AttributeError):
                 continue
     elif isinstance(data, dict) and data.get("symbol"):
-        try:
+        with contextlib.suppress(TypeError, ValueError):
             fiyatlar[str(data["symbol"])] = float(data["price"])
-        except (TypeError, ValueError):
-            pass
     for g, s in globals_:
         px = fiyatlar.get(g)
         if px and px > 0:
@@ -218,7 +219,7 @@ def olculen_kayma(symbol: str | None = None, *, limit: int = 200,
         siralı = sorted(degerler)
         out["medyan_pct"] = round(statistics.median(siralı), 4)
         out["ortalama_pct"] = round(statistics.fmean(siralı), 4)
-        idx = min(n - 1, max(0, int(round(n * 0.90)) - 1))
+        idx = min(n - 1, max(0, round(n * 0.90) - 1))
         out["p90_pct"] = round(siralı[idx], 4)
     if n >= int(ESIKLER["kayma_min_ornek"]):
         out["kaynak"] = "ölçülen"

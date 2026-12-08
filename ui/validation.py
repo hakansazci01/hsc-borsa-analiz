@@ -13,7 +13,6 @@ Hızlı backtest sayesinde (O(n)) bu hesaplar etkileşimli olarak çalışır.
 from __future__ import annotations
 
 import time
-
 from typing import Any
 
 import numpy as np
@@ -22,7 +21,6 @@ import streamlit as st
 
 from borsa_bot.backtest import run_backtest
 from borsa_bot.indicators import add_cross_flags, compute_indicators
-
 
 # Stratejinin azami elde tutuş süresi (gün). Etiket sızıntısını önlemek için
 # purge bu değerin ALTINA asla inmez (variables only, emir/state değiştirmez).
@@ -401,13 +399,13 @@ def _micro_sim(bars: list[dict[str, float]], stop_pct: float) -> dict[str, Any]:
     peak = 1.0
     max_dd = 0.0
     for b in bars:
-        o, h, l = b["o"], b["h"], b["l"]
+        o, h, low = b["o"], b["h"], b["l"]
         if pos is None:
             if b.get("entry"):
                 pos = o * (1 + MICRO_SLIP_PCT / 100)
             continue
         e = pos
-        if l <= e * (1 - stop_pct / 100):
+        if low <= e * (1 - stop_pct / 100):
             px = e * (1 - stop_pct / 100) * (1 - MICRO_SLIP_PCT / 100)
             r = (px - e) / e * 100 - MICRO_FEE_PCT
         elif h >= e * (1 + MICRO_TP_PCT / 100):
@@ -452,8 +450,9 @@ def micro_walk_forward(bars: list[dict[str, float]],
 
 
 def micro_report(results: dict[str, Any]) -> None:
-    from ui import auth as _auth
     import json as _json
+
+    from ui import auth as _auth
 
     p = _auth.USERS_DIR / "validation_report.json"
     p.parent.mkdir(parents=True, exist_ok=True)

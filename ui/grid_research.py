@@ -24,22 +24,24 @@ yerine aynı modülün ``walk_forward_folds`` yardımcısıyla (purge/embargo'l,
 
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
 
 from borsa_bot.backtest import walk_forward_folds
 from borsa_bot.config import Config
-
 from ui import auth
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 SYMBOL = "BTC_TRY"
 DEFAULT_INTERVAL = "15m"
@@ -277,12 +279,12 @@ def adx_series(frame: pd.DataFrame, period: int = 14) -> pd.Series:
     if frame is None or frame.empty or any(c not in frame.columns for c in cols):
         return pd.Series(dtype="float64")
     p = max(2, int(period))
-    h, l, c = (frame[x].astype(float) for x in cols)
-    ph, pl = h.shift(1), l.shift(1)
-    up, down = h - ph, pl - l
+    h, low, c = (frame[x].astype(float) for x in cols)
+    ph, pl = h.shift(1), low.shift(1)
+    up, down = h - ph, pl - low
     plus_dm = ((up > down) & (up > 0)).astype(float) * up.clip(lower=0)
     minus_dm = ((down > up) & (down > 0)).astype(float) * down.clip(lower=0)
-    tr = pd.concat([(h - l).abs(), (h - c.shift(1)).abs(), (l - c.shift(1)).abs()],
+    tr = pd.concat([(h - low).abs(), (h - c.shift(1)).abs(), (low - c.shift(1)).abs()],
                    axis=1).max(axis=1)
     alpha = 1.0 / p
     atr = tr.ewm(alpha=alpha, adjust=False).mean()
@@ -302,9 +304,9 @@ def atr_series(frame: pd.DataFrame, period: int = 14) -> pd.Series:
     if frame is None or frame.empty or any(c not in frame.columns for c in cols):
         return pd.Series(dtype="float64")
     p = max(2, int(period))
-    h, l, c = (frame[x].astype(float) for x in cols)
+    h, low, c = (frame[x].astype(float) for x in cols)
     pc = c.shift(1)
-    tr = pd.concat([(h - l).abs(), (h - pc).abs(), (l - pc).abs()], axis=1).max(axis=1)
+    tr = pd.concat([(h - low).abs(), (h - pc).abs(), (low - pc).abs()], axis=1).max(axis=1)
     atr = tr.ewm(alpha=1.0 / p, adjust=False).mean()
     return (atr / c.replace(0, float("nan")) * 100.0).fillna(0.0)
 
@@ -652,10 +654,8 @@ def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
             os.fsync(fh.fileno())
         os.replace(tmp, path)
     except Exception:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise
 
 
@@ -745,10 +745,10 @@ def research(
             train_returns: list[float] = []
             test_returns: list[float] = []
             for tr_s, tr_e, te_s, te_e in folds:
-                sim_kwargs = dict(execution=execution,
-                                  maker_penetration_pct=maker_penetration_pct,
-                                  regime_gate=regime_gate, recenter=recenter,
-                                  atr_gate=atr_gate)
+                sim_kwargs = {"execution": execution,
+                                  "maker_penetration_pct": maker_penetration_pct,
+                                  "regime_gate": regime_gate, "recenter": recenter,
+                                  "atr_gate": atr_gate}
                 train_sim = simulate_grid(frame.iloc[tr_s:tr_e], gap, layers, costs, **sim_kwargs)
                 test_sim = simulate_grid(frame.iloc[te_s:te_e], gap, layers, costs, **sim_kwargs)
                 train_returns.extend(train_sim["returns"])

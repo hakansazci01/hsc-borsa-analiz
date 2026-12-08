@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """RUN GEÇMİŞİ GRAFİĞİ — Meta ::DEV13 + Gemini.
 
 Karar izindeki maliyet SONRASI NET değerleri zaman ekseninde ve NO-GO nedenleri

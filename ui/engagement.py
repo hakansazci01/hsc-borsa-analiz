@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KULLANICI KATILIMI — hangi kontrol incelendi, hangisi hiç açılmadı.
 
 Meta ::HATIRLAT51: 59 kontrol birikince hangisinin kullanıldığı bilinmezse

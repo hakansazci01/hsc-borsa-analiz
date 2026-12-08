@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """PORTFÖY RİSK METRİKLERİ — Meta ::DEV21 + Gemini.
 
 Maliyet SONRASI NET serisinden max drawdown, yoğunlaşma ve volatilite.
@@ -10,7 +9,8 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from ui import decision_audit as da, portfolio as pf, run_history as rh
+from ui import portfolio as pf
+from ui import run_history as rh
 
 
 def _fin(v: Any) -> float | None:

@@ -9,10 +9,10 @@ Kalıcı Binance TR kâr odaklı çalışma döngüsü.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import sys
 import time
-from pathlib import Path
 
 from ui import auth, tr_scalper
 
@@ -40,7 +40,7 @@ def _pid_alive(pid: int) -> bool:
 
 def _acquire_lock() -> bool:
     """Atomik kilit: aynı anda birden fazla motorun emir atmasını engelle."""
-    for attempt in range(2):
+    for _attempt in range(2):
         try:
             fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             os.write(fd, str(os.getpid()).encode("utf-8"))
@@ -80,13 +80,11 @@ def _log(msg: str) -> None:
 
 
 def _live_requested() -> bool:
-    """config trading.live + env onayı. Okuma hatasında FAIL-CLOSED (False)."""
+    """P0-12 — canlı istek kararı TEK yetki okuyucusundan. Hata → KAPALI."""
     try:
-        from borsa_bot.config import Config
+        from ui import order_gate
 
-        trading = dict(Config().get("trading", default={}) or {})
-        return (bool(trading.get("live", False))
-                and os.environ.get("BOT_LIVE_CONFIRM", "") == "1")
+        return bool(order_gate.canli_bayraklar().get("gateway"))
     except Exception:
         return False
 
@@ -138,6 +136,27 @@ def run_forever() -> None:
         ws_feed.start()
     except Exception as exc:
         _log(f"WS başlatılamadı (REST yedekte): {type(exc).__name__}")
+    # TradingView webhook alıcısı — yalnızca sinyal kaydı, emir YOK.
+    try:
+        from ui import webhook_receiver as _whr
+
+        _wh = _whr.start()
+        _log(f"WEBHOOK alıcı: {_wh.get('host')}:{_wh.get('port')} "
+             f"running={_wh.get('running')} "
+             f"secret={'var' if _wh.get('secret_configured') else 'YOK — istekler reddedilir'}"
+             " — sinyal kaydı, emir yok")
+    except Exception as exc:
+        _log(f"WEBHOOK alıcı başlatılamadı: {type(exc).__name__}")
+    # Telegram kontrolü — yalnızca izinli sohbet; yapılandırma yoksa kapalı.
+    try:
+        from ui import telegram_control as _tgc
+
+        _tg = _tgc.start()
+        _log(f"TELEGRAM kontrol: running={_tg.get('running')} "
+             f"configured={_tg.get('configured')} "
+             f"izinli={_tg.get('allowlist_count')} — /bakiye /durum /durdur")
+    except Exception as exc:
+        _log(f"TELEGRAM kontrol başlatılamadı: {type(exc).__name__}")
     try:
         while True:
             try:
@@ -158,10 +177,8 @@ def run_forever() -> None:
                 lines: list[str] = []
                 # Kalp her 5 sn turunda atılmalı — eski kod 60 sn'de bir atıyordu
                 # ve watchdog motoru "ölü" sanıp gereksiz restart ediyordu.
-                try:
+                with contextlib.suppress(Exception):
                     tr_scalper._beat(int(tr_scalper._load().get("cycle_count", 0)) + 1)
-                except Exception:
-                    pass
                 # PAPER-ONLY: doğrudan gerçek emir atan 5 sn döngüsü KAPALI.
                 # Yalnızca İNSAN çift kilidi açıksa çalışır; otonom yetki
                 # kendi kanıt kapısından (ui.otonom_yetki) yürür.
@@ -176,6 +193,12 @@ def run_forever() -> None:
                 globals()["_fast_tick"] = _fast_tick
                 if _fast_tick % 12 == 0:
                     lines += CYCLE()
+                try:
+                    from ui import webhook_receiver as _whr2
+
+                    lines += _whr2.poll_lines()
+                except Exception:
+                    pass
                 for line in lines:
                     _log(line)
                 try:
@@ -183,7 +206,7 @@ def run_forever() -> None:
 
                     pos = tr_scalper._load().get("position")
                     kind = "emir" if any(
-                        x.startswith("AL ") or x.startswith("SAT ") for x in lines
+                        x.startswith(("AL ", "SAT ")) for x in lines
                     ) else "tarama"
                     tr_journal.append(lines, pos, kind)
                 except Exception:

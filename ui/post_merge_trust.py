@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI GÜVEN/KATILIM — 5 panel nasıl karşılanıyor?
 
 Meta ::HATIRLAT74: birleştirme bakım ve ölçekte tuttu; güven ve katılımda da
@@ -11,7 +10,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import control_merge as cm, engagement as eg, trust_measurement as tm
+from ui import control_merge as cm
+from ui import engagement as eg
+from ui import trust_measurement as tm
 
 PANEL_MEMBERS = {
     g["merged_name"]: g["members"] for g in cm.candidates()["groups"]

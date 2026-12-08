@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """DEĞİŞİKLİK GÜNLÜĞÜ — hangi sürümde hangi kontrol eklendi, geriye dönük iz.
 
 Meta ::HATIRLAT38: 46 kontrol birikince hangi sürümde ne değiştiği kaybolur.

@@ -24,7 +24,6 @@ import streamlit as st
 
 from ui import auth, log_store
 
-
 AUDIT_FILE = "hsc_audit.jsonl"
 _MAX_DEDUPE_LINES = 400
 

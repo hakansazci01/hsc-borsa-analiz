@@ -20,7 +20,6 @@ from typing import Any
 
 import streamlit as st
 
-
 ROOT = Path(__file__).resolve().parent.parent
 USERS_DIR = ROOT / "users"
 ACCOUNTS_FILE = USERS_DIR / "accounts.json"
@@ -201,6 +200,7 @@ def current_user() -> str | None:
 
 def _now() -> str:
     from datetime import datetime
+
     from zoneinfo import ZoneInfo
 
     return datetime.now(ZoneInfo("Europe/Istanbul")).strftime("%d.%m.%Y %H:%M:%S")

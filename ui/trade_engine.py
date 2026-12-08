@@ -13,12 +13,12 @@ Not: Bu bir karar destek aracıdır; aracı kuruma emir göndermez.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
-
-import pandas as pd
+from typing import TYPE_CHECKING, Any
 
 from ui.live_data import STRATEGIES
 
+if TYPE_CHECKING:
+    import pandas as pd
 
 REC_VALUE = {
     "STRONG_BUY": 2, "BUY": 1, "NEUTRAL": 0, "SELL": -1, "STRONG_SELL": -2,

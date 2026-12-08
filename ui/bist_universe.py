@@ -15,7 +15,6 @@ from typing import Any
 
 import streamlit as st
 
-
 CACHE_PATH = Path(__file__).resolve().parent.parent / "results" / "bist_companies.json"
 
 # Arayüzde üstte gösterilen, likiditesi yüksek tanıdık semboller
@@ -76,7 +75,8 @@ def search_symbols(universe: dict[str, str], query: str, limit: int = 60) -> lis
     q = query.strip().upper()
     if not q:
         return ordered_symbols(universe)[:limit]
-    tr_lower = lambda text: text.replace("I", "ı").replace("İ", "i").lower()
+    def tr_lower(text):
+        return text.replace("I", "ı").replace("İ", "i").lower()
     lowered = tr_lower(query.strip())
     exact = [s for s in universe if s == q]
     starts = [s for s in universe if s.startswith(q) and s != q]

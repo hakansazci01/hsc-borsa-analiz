@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BOĞA / AYI DÖNGÜSÜ SAĞLAMLIĞI — 33 kontrol farklı piyasa dönemlerinde.
 
 Meta ::HATIRLAT23: şu anki veri tek dönem; döngü değişince NO-GO değişir mi?
@@ -12,9 +11,9 @@ from __future__ import annotations
 import math
 from typing import Any
 
-import numpy as np
-
-from ui import meta_labeling_audit as ml, grid_attribution as ga, alpha_decay as ad
+from ui import alpha_decay as ad
+from ui import grid_attribution as ga
+from ui import meta_labeling_audit as ml
 
 
 def _fin(v: Any) -> float | None:
@@ -55,16 +54,16 @@ def check_segment(segment: Any) -> dict[str, Any]:
     if len(c) < 30:
         return {"ok": False, "reason": "segment:veri_yok", "live_allowed": False}
     h = [x * 1.003 for x in c]
-    l = [x * 0.997 for x in c]
+    low = [x * 0.997 for x in c]
     side = [0.0] + [1.0 if c[i] > c[i - 1] else -1.0 for i in range(1, len(c))]
-    tb = ml.triple_barrier(c, h, l, side)
+    tb = ml.triple_barrier(c, h, low, side)
     ev = tb.get("events", []) if tb.get("ok") else []
     blocks = ml.non_overlapping_blocks(ev)
     er = ga.efficiency_ratio(c, 20)
     regs = ga.classify_regimes(er["er"])["regimes"] if er.get("ok") else ["karisik"] * len(c)
-    sim = ga.simulate_grid(c, h, l, regs)
+    sim = ga.simulate_grid(c, h, low, regs)
     r = [math.log(c[i] / c[i - 1]) for i in range(1, len(c))]
-    decay = ad.audit([0.0] + [1.0 if x > 0 else -1.0 for x in r], r)
+    ad.audit([0.0] + [1.0 if x > 0 else -1.0 for x in r], r)
     return {"ok": True, "cycle": segment.get("cycle"),
             "return": segment.get("return"), "bars": segment.get("bars"),
             "events": len(ev),

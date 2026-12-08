@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """KAPSAMLI TARAMA — tüm coinlerin gerçek verisiyle taranması."""
 from __future__ import annotations
 
 import streamlit as st
 
-from ui import kapsamli_tarama as kt, sembol_katalogu as sk
+from ui import kapsamli_tarama as kt
+from ui import sembol_katalogu as sk
 
 st.set_page_config(page_title="Kapsamlı Tarama",
                    page_icon=":material/travel_explore:", layout="wide")

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GÜVENLİK ROTASYONU — API anahtarı ne sıklıkla döndürülüyor, test var mı?
 
 Meta ::HATIRLAT50: güvenlik denetimi rotasyon gerekir dedi ama rotasyon

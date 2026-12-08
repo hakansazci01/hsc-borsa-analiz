@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BAĞIMSIZ DENETİM — 15 kontrolün kod/hesap doğrulaması + ölü kod + güvenlik.
 
 Meta ::HATIRLAT3: pct→bp hatası yakalandı; 15 kontrol birikince tek gizli hata
@@ -36,7 +35,7 @@ AUDITED_MODULES = (
 
 def unit_consistency() -> dict[str, Any]:
     """Yüzde↔bp dönüşümleri — yakalanan hatanın tekrarını engeller."""
-    from ui import fee_model, cost_regime, fee_sensitivity
+    from ui import cost_regime, fee_model, fee_sensitivity
     fm = fee_model.from_config()
     fixed_pct = float(fm["round_trip_taker_pct"])
     fixed_bp = fixed_pct * 10000.0
@@ -55,10 +54,12 @@ def unit_consistency() -> dict[str, Any]:
 
 def arithmetic_spotchecks() -> dict[str, Any]:
     """Bilinen girdilerle formül doğrulama."""
-    from ui import capital_preservation as cp, queue_fill_model as qm, purged_cv as pc
+    from ui import capital_preservation as cp
+    from ui import purged_cv as pc
+    from ui import queue_fill_model as qm
     k = cp.kelly_fraction(0.55, 2.0)
     q = qm.queue_fill_probability(0, 1.0, 0.0, 1.0)
-    n = qm.net_after_cost_bps if hasattr(qm, "net_after_cost_bps") else None
+    qm.net_after_cost_bps if hasattr(qm, "net_after_cost_bps") else None
     checks = {
         "kelly_0.55_2.0": abs(float(k["kelly"]) - 0.325) < 1e-9,
         "queue_p_at_zero": abs(float(q["fill_probability"]) - (1 - 2.718281828 ** -1)) < 1e-4,
@@ -117,12 +118,12 @@ def dead_code_scan() -> dict[str, Any]:
 
 def audit() -> dict[str, Any]:
     """Birleşik bağımsız denetim."""
-    u, a, l, d = unit_consistency(), arithmetic_spotchecks(), live_flag_scan(), dead_code_scan()
-    clean = bool(u["consistent"] and a["consistent"] and l["clean"])
+    u, a, live_flags, d = unit_consistency(), arithmetic_spotchecks(), live_flag_scan(), dead_code_scan()
+    clean = bool(u["consistent"] and a["consistent"] and live_flags["clean"])
     go = False  # denetim geçse bile GO değil; sadece altyapı sağlığı
     return {"ok": True, "go": go, "verdict": "NO-GO" if clean else "İNCELENECEK",
             "unit_consistent": u["consistent"], "arithmetic_consistent": a["consistent"],
-            "live_flags_clean": l["clean"], "live_hits": l["hits"][:10],
+            "live_flags_clean": live_flags["clean"], "live_hits": live_flags["hits"][:10],
             "dead_functions": d["dead_functions"][:20],
             "reason": ("bağımsız denetim yalnızca kod sağlığını doğrular; "
                        "edge/canlı kararını değiştirmez"),

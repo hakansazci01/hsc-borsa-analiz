@@ -12,9 +12,17 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-from ui import (auto_open, autonomous, autonomous_ops, order_gate, risk_brakes,
-                strategy_mode, tr_journal, tr_monitor, tr_runner, tr_scalper)
-
+from ui import (
+    auto_open,
+    autonomous_ops,
+    order_gate,
+    risk_brakes,
+    strategy_mode,
+    tr_journal,
+    tr_monitor,
+    tr_runner,
+    tr_scalper,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 st.set_page_config(page_title="BOT DURUMU", layout="wide")
@@ -118,7 +126,7 @@ def _panel():
     # PAPER-ONLY modda `gate` daima dolu olduğu için ışık KAPALI kalır — bu
     # doğrudur; süreçlerin ayakta olup olmadığı ayrıca gösterilir.
     procs_ok = bool(w_alive and s_alive and r_alive and a_alive)
-    bot_open = bool(enabled and phrase and not stop and not gate and procs_ok)
+    bool(enabled and phrase and not stop and not gate and procs_ok)
     dead = [n for n, ok in (("WATCHDOG", w_alive), ("SCHEDULER", s_alive),
                             ("MOTOR", r_alive), ("YÖNETİCİ", a_alive)) if not ok]
 
@@ -308,8 +316,8 @@ def _panel():
     pos = tr_monitor.live_metrics()["position"]
     summary = dict(tr_monitor.summary())
     summary["net_pnl"] = _day_net   # tr_monitor yerine trades.csv
-    hist = tr_monitor.merged_history()
-    j, k, l = st.columns(3)
+    tr_monitor.merged_history()
+    j, k, col3 = st.columns(3)
     j.metric("BİNANCE TR BAKİYE (CANLI)", f"₺{bal:,.2f}",
              help="Her panel yenilemesinde Binance TR API'den (imzalı /open/v1/account/spot) çekilir.")
     from ui import quick_profit as _qp
@@ -356,7 +364,7 @@ def _panel():
                  help=f"%{age // 60} dk açık")
     else:
         k.metric("AÇIK POZİSYON", "Yok ✅")
-    l.metric("BUGÜN İŞLEM / NET K/Z", f"{len(_today_rows)} / {_day_net:+.2f} ₺",
+    col3.metric("BUGÜN İŞLEM / NET K/Z", f"{len(_today_rows)} / {_day_net:+.2f} ₺",
              help="trades.csv — komisyon + slippage dahil gerçek net")
     _gun = strategy_mode._state()
     st.caption(

@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
 """GRID & ARBİTRAJ — ek strateji araçları (kağıt, emir YOK)."""
 from __future__ import annotations
 
 import streamlit as st
 
-from ui import arbitraj, grid_strateji, public_klines, bnb_public_data
+from ui import arbitraj, bnb_public_data, grid_strateji, public_klines
 
 st.set_page_config(page_title="Grid & Arbitraj", page_icon=":material/grid_on:",
                    layout="wide")

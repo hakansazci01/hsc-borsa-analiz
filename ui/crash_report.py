@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ÇÖKME RAPORU — hangi kontrol çökertti, tekrar var mı?
 
 Meta ::HATIRLAT36: hata yalıtımı var ama çökme izi yok; çökme tekrar ederse

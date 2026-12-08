@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV184 — GERÇEK FİYAT VERİSİYLE, GERÇEK PARA OLMADAN kağıt testi.
 
 Kullanıcı "başlayalım" dediğinde çalıştırılacak güvenli sürümdür:
@@ -12,10 +11,12 @@ Kullanıcı "başlayalım" dediğinde çalıştırılacak güvenli sürümdür:
 """
 from __future__ import annotations
 
+import itertools
 import time
 from typing import Any
 
-from ui import fee_model, net_kar_plani as nk, order_gate
+from ui import fee_model, order_gate
+from ui import net_kar_plani as nk
 
 DURATION_SEC = 3600.0
 MAX_TRADES = 20
@@ -57,7 +58,7 @@ def simulate(prices: list[Any], *, cost_pct: float = 0.6,
     trades: list[dict[str, Any]] = []
     position = False
     entry = 0.0
-    for prev, price in zip(series, series[1:]):
+    for prev, price in itertools.pairwise(series):
         change = (price - prev) / prev * 100.0
         if not position and change <= -threshold and len(trades) < max_trades:
             position, entry = True, price
@@ -162,7 +163,7 @@ def run_live(*, duration_sec: float = DURATION_SEC,
     for sym, vals in samples_by.items():
         if len(vals) < 2:
             continue
-        changes = [abs(b - a) / a * 100.0 for a, b in zip(vals, vals[1:])]
+        changes = [abs(b - a) / a * 100.0 for a, b in itertools.pairwise(vals)]
         market_stats[sym] = {
             "min": round(min(vals), 2), "max": round(max(vals), 2),
             "max_change_pct": round(max(changes), 4),
@@ -203,14 +204,14 @@ def run_live(*, duration_sec: float = DURATION_SEC,
         text = [
             "# GERÇEK FİYAT / KAĞIT EMİR TESTİ",
             "",
-            f" Süre: {duration_sec:.0f} saniye · döngü: {cycles} · "
-            f"fiyat örneği: {result['samples']}",
+            (f" Süre: {duration_sec:.0f} saniye · döngü: {cycles} · "
+            f"fiyat örneği: {result['samples']}"),
             "",
-            f"- Simüle işlem: {result['trades']} · kazanç: {result['wins']} · "
-            f"kayıp: {result['losses']}",
+            (f"- Simüle işlem: {result['trades']} · kazanç: {result['wins']} · "
+            f"kayıp: {result['losses']}"),
             f"- Her işlemde maliyet: %{cost:.3f}",
-            f"- Maliyet sonrası net: **%{result['net_pct_total']:.4f}** "
-            f"(₺100 üzerinden ₺{result['net_try_on_100']:.4f})",
+            (f"- Maliyet sonrası net: **%{result['net_pct_total']:.4f}** "
+            f"(₺100 üzerinden ₺{result['net_try_on_100']:.4f})"),
             "- Sembol bazında:",
         ]
         for sym, row in result.get("per_symbol", {}).items():

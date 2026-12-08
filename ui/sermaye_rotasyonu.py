@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV240 — GERÇEK hesap bakiyesiyle parçalı sermaye rotasyon planı.
 
 Kullanıcı senaryosu: "TRY veya BNB boş duruyor; yükselme olasılığı
@@ -17,8 +16,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from ui import (binance_tr_bot as bt, bnb_public_data, olasilik_portfoy as op,
-                order_gate, public_klines)
+from ui import binance_tr_bot as bt
+from ui import bnb_public_data, order_gate, public_klines
+from ui import olasilik_portfoy as op
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -181,7 +181,7 @@ def backtest(seriler: dict[str, list[float]], *, cost_pct: float = 0.5,
             tutulan[s] = pay * float(seriler[s][sonraki]) / float(seriler[s][i])
     bitis = nakit + sum(tutulan.values())
     # HODL karşılaştırması: ilk sembolü (genelde BNB) tutmak.
-    ilk = list(seriler)[0]
+    ilk = next(iter(seriler))
     hodl = float(seriler[ilk][-1]) / float(seriler[ilk][window])
     return {"ok": True, "ran": True, "net_pct": round((bitis - 1) * 100, 6),
             "hodl_pct": round((hodl - 1) * 100, 6),

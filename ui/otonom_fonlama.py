@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Otonem alım kotası TRY'siz kalmasın diye KONTROLLÜ fonlama.
 
 Kullanıcının açık yetkisiyle (otonom mod + BNB→TRY onayı) çalışır:
@@ -46,22 +45,23 @@ def _kaydet(d: dict[str, Any]) -> None:
 
 
 def ensure_quota(user: str) -> bool:
-    """Kota dolmuşsa otonom yetkiyi aynı sınırlarla yenile (sürekli döngü)."""
+    """F1 — kota KENDİLİĞİNDEN yenilenmez.
+
+    Eskiden kota bitince `arm_auto(ack=True)` çağrılıyor, kullanıcının
+    "10 emir / 168 saat" sınırı sessizce kalıcı hale geliyordu. Artık yenileme
+    yalnızca yeni kullanıcı eylemi (KULLANICI KARARI / otonom yetki panelsi)
+    ile yapılır; bu fonksiyon yalnızca durumu raporlar.
+    """
     st = _ke.auto_status(user)
     if (not st.get("aktif")) or int(st.get("kalan_emir", 0)) < 1:
-        _ke.arm_auto(user, max_total_try=1000.0, max_orders=10,
-                     sure_saat=168.0, ack=True, phrase="")
-        return True
+        return False
     return False
 
 
 def ensure(user: str) -> dict[str, Any]:
     """Gerekirse TRY'yi yeniler; emir GÖNDEREBİLİR (kullanıcı onaylı)."""
-    # Onay kotası bitmişse HER TURDA yenile; para olmasa da yetki hazır kalsın.
-    _st = _ke.auto_status(user)
-    if (not _st.get("aktif")) or int(_st.get("kalan_emir", 0)) < 1:
-        _ke.arm_auto(user, max_total_try=500.0, max_orders=5,
-                     sure_saat=72.0, ack=True, phrase="")
+    # F1 — kota bitince KENDİLİĞİNDEN yeniden onay aranmaz. Yetki dolmuşsa
+    # yeni alım durur; açık pozisyonların satışı/koruması etkilenmez.
     # ::DEV — kullanıcı açıkça "sınır istemiyorum" dedi: günlük fonlama
     # kotası YOK. Yalnızca gerçek ihtiyaç (TRY < ₺50) ve BNB komisyon payı
     # belirler; borsa hata verirse zaten dönüşüm RED olur ve tekrar denenebilir.

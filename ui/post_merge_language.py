@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI DİL — TR/EN terimler tutarlı mı, NO-GO sabit mi?
 
 Meta ::HATIRLAT80: birleştirme yedeklemede tuttu; dilde de tutmalı.

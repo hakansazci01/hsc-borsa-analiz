@@ -129,7 +129,11 @@ def auto_check_fragment(username: str, settings: dict[str, Any]) -> None:
     """Arayüz açıkken zamanı kontrol eder; seans öncesi hazırlığı ve taramayı yapar."""
     from ui.market_session import status as session_status
     from ui.premarket import (
-        done_today, market_open_refresh, open_refresh_done_today,
+        done_today,
+        market_open_refresh,
+        open_refresh_done_today,
+    )
+    from ui.premarket import (
         refresh as premarket_refresh,
     )
 

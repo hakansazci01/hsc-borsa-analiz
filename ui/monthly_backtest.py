@@ -12,13 +12,13 @@ from __future__ import annotations
 import csv
 import json
 import time
-from datetime import datetime, timedelta
-from pathlib import Path
+from datetime import datetime
 from typing import Any
 
 import numpy as np
 
-from ui import autonomous_ops, quant_lab, tr_scalper as t
+from ui import autonomous_ops, quant_lab
+from ui import tr_scalper as t
 
 RESULT_FILE = t.ROOT / "monthly_backtest.csv"
 STATE = t.ROOT / "users" / "last_backtest.json"

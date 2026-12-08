@@ -6,8 +6,6 @@ günlük rapor ve panelde ayrı gösterilir. Limit değiştirmez, sadece ölçer
 
 from __future__ import annotations
 
-from typing import Any
-
 from ui import tr_scalper as t
 
 MOTORS = ("MICRO", "FIRSAT", "CRASH_BID", "OBI_VWAP", "—")

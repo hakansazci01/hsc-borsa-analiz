@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI KARAR YORGUNLUĞU — görünür satır sayısı düştü mü?
 
 Meta ::HATIRLAT73: 72 satırdan 5 panele inince bilişsel yük düştü mü, sade
@@ -11,7 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import decision_fatigue as df, post_merge_value as pmv
+from ui import decision_fatigue as df
+from ui import post_merge_value as pmv
 
 SIMPLE_CARDS = df.SIMPLE_CARDS
 

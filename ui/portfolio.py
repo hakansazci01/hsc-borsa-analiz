@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ÇOKLU SEMBOL PAPER PORTFÖY — Meta ::DEV17.
 
 Sembol bazında maliyet SONRASI NET kayıtlarını toplar; ağırlıklı portföy NET'i

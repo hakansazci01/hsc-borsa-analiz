@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI DEĞER ÖLÇÜMÜ — 0.91 → 1.25 öngörüsü doğrulandı mı?
 
 Meta ::HATIRLAT71: 5/5 birleştirme sonrası oran ve bakım süresi yeniden ölçülür.
@@ -11,7 +10,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import control_merge as cm, maintenance_cost as mc, tco, value_measurement as vm
+from ui import control_merge as cm
+from ui import maintenance_cost as mc
+from ui import tco
+from ui import value_measurement as vm
 
 BEFORE_CONTROLS = 72
 

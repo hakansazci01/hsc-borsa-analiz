@@ -27,6 +27,16 @@ EVIDENCE_FILE = ROOT / "users" / "LIVE_TRANSITION_EVIDENCE.json"
 STAGES = ("paper", "min_live", "gradual", "target")
 LIVE_STAGES = STAGES[1:]
 CONFIRM_ENV = "BOT_LIVE_CONFIRM"
+
+
+def _env_confirm() -> bool:
+    """P0-12 — onay bayrağı TEK okuyucudan (ui.order_gate.canli_bayraklar)."""
+    try:
+        from ui import order_gate
+
+        return bool(order_gate.canli_bayraklar()["env"]["live_confirm"])
+    except Exception:
+        return False
 DEFAULT_PHRASE = "CANLI-EMIR-ONAYLIYORUM"
 DECISION_MARKERS = ("KARAR", "BTC_TRY", "IMZA")
 
@@ -97,7 +107,7 @@ def status(
     raw_stage = str(trans.get("stage", "") or "").strip().lower()
     stage = raw_stage if raw_stage in STAGES else "paper"
     live_requested = bool(trading.get("live", False))
-    env_confirm = os.environ.get(CONFIRM_ENV, "") == "1"
+    env_confirm = _env_confirm()
 
     decision = _read_decision(decision_path)
     evidence = _evidence_flags(_read_json(evidence_path), stage)
@@ -170,7 +180,7 @@ def advance(
     target = str(target_stage or "").strip().lower()
     cfg = _read_cfg(path)
     phrase = str(_section(cfg, "trading").get("approval_phrase", DEFAULT_PHRASE))
-    env_value = os.environ.get(CONFIRM_ENV, "") if env_confirm is None else env_confirm
+    env_value = ("1" if _env_confirm() else "") if env_confirm is None else env_confirm
 
     decision = _read_decision(decision_path)
     checks = {
@@ -182,7 +192,7 @@ def advance(
         "evidence_complete": st["evidence_complete"],
         "gate_allowed": st["allowed"],
     }
-    ready = bool(all(checks.values()))
+    bool(all(checks.values()))
     extra: list[str] = [f"check failed: {name}" for name, ok in checks.items() if not ok]
     return {
         "from": current,

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """PARAMETRE DUYARLILIĞI — grid aralığı/seviye sayısı NO-GO'yu değiştirir mi?
 
 Meta ::HATIRLAT5: NO-GO parametre seçiminden mi yoksa stratejiden mi?
@@ -9,7 +8,7 @@ HARD RULES: emir YOK, ağ YOK, canlı izin YOK, brüt kâr yok.
 
 from __future__ import annotations
 
-import math
+import itertools
 from typing import Any
 
 from ui import grid_attribution as ga
@@ -54,7 +53,7 @@ def stability(rows: Any) -> dict[str, Any]:
         return {"ok": False, "reason": "stabilite:veri_yok", "live_allowed": False}
     vals = [float(r.get("pnl", 0)) for r in rows]
     signs = [1 if v > 0 else (-1 if v < 0 else 0) for v in vals]
-    flips = sum(1 for a, b in zip(signs, signs[1:]) if a != b and a != 0 and b != 0)
+    flips = sum(1 for a, b in itertools.pairwise(signs) if a not in (b, 0) and b != 0)
     spread = max(vals) - min(vals)
     return {"ok": True, "n": len(vals), "sign_flips": flips,
             "pnl_spread": round(spread, 4),

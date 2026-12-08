@@ -14,10 +14,13 @@ from __future__ import annotations
 import json
 import shutil
 import time
-from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from ui import auth, autonomous_ops, tr_scalper as t
+from ui import autonomous_ops
+from ui import tr_scalper as t
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 BACKUPS = t.ROOT / "backups"
 STATE = t.ROOT / "users" / "tr_daily_state.json"

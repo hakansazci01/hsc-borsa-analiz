@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — BINANCE TR GERÇEK EMİR DEFTERİ KOTASYONU (tek canlı TR fiyat kaynağı).
 
 Neden bu modül var (ölçüldü, 01.12.2026):
@@ -69,10 +68,7 @@ def _fetch_book(symbol: str, fetch: Any = None) -> dict[str, Any]:
         return {"ok": False, "reason": "kotasyon çözülemedi"}
     if bid <= 0 and ask <= 0:
         return {"ok": False, "reason": "geçersiz kotasyon"}
-    if bid > 0 and ask > 0:
-        mid = (bid + ask) / 2.0
-    else:
-        mid = bid or ask
+    mid = (bid + ask) / 2.0 if bid > 0 and ask > 0 else bid or ask
     return {"ok": True, "symbol": sym, "bid": bid or None, "ask": ask or None,
             "mid": mid, "bids": bids, "asks": asks,
             "spread_bps": ((ask / bid - 1.0) * 10000.0) if (bid > 0 and ask > 0) else None,

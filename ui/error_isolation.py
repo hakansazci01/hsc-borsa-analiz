@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """HATA YALITIMI — tek kontrol çökerse diğerleri çalışmaya devam eder.
 
 Meta ::HATIRLAT30: 39 kontrol tek sayfada; tek hata tüm KÂR MERKEZİ'ni

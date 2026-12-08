@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """LİKİDİTE DERİNLİĞİ — derinlik azalınca kayma ve dolma bozulması.
 
 Meta ::HATIRLAT16: kuyruk ve maliyet modelleri derinliği sabit varsaydı.

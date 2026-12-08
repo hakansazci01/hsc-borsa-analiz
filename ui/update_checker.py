@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """OTOMATİK GÜNCELLEME KONTROLÜ — APK/EXE sürüm takibi ve uyarı.
 
 Meta ::HATIRLAT34: paket elle dağıtılıyor; eski sürümde kalan kullanıcı eski

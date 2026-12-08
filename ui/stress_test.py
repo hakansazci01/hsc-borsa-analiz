@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """STRES TESTİ — ani çöküş / kara kuğu: grid ve sermaye koruma davranışı.
 
 Meta ::HATIRLAT4: trendde grid envanter biriktiriyor; çöküşte en büyük kayıp
@@ -14,7 +13,8 @@ from typing import Any
 
 import numpy as np
 
-from ui import grid_attribution as ga, capital_preservation as cp
+from ui import capital_preservation as cp
+from ui import grid_attribution as ga
 
 
 def _fin(v: Any) -> float | None:

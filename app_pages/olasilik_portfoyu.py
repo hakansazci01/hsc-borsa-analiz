@@ -12,9 +12,18 @@ from typing import Any
 
 import streamlit as st
 
-from ui import (auth, bnb_public_data, core, fee_model, maker_spread,
-                olasilik_motor as motor, olasilik_portfoy, order_gate,
-                public_klines, yukselis_takibi)
+from ui import (
+    auth,
+    bnb_public_data,
+    core,
+    fee_model,
+    maker_spread,
+    olasilik_portfoy,
+    order_gate,
+    public_klines,
+    yukselis_takibi,
+)
+from ui import olasilik_motor as motor
 
 st.set_page_config(page_title="Olasılık Portföyü",
                    page_icon=":material/auto_awesome:", layout="wide")
@@ -108,24 +117,46 @@ with st.container(horizontal=True):
             st.toast("Olasılık ayarı kaydedildi; kurgusal motor ayarı "
                      "güncellendi.", icon=":material/check:")
 
-st.subheader("Canlı kurgusal motor", divider="gray")
-try:
-    durum = motor.snapshot()
-    mcfg = durum.get("config") or {}
-    mstate = durum.get("state") or {}
-    acik = mstate.get("positions") or {}
-    d1, d2, d3, d4 = st.columns(4)
-    d1.metric("Motor", "AÇIK" if mcfg.get("enabled") else "KAPALI")
-    d2.metric("Açık kurgusal pozisyon", len(acik))
-    d3.metric("Kümülatif net", f"%{float(mstate.get('net_pct_cum', 0)):.2f}")
-    d4.metric("Kapanan işlem", mstate.get("closed", 0))
-    if acik:
-        st.write("Açık parçalar: " + ", ".join(
-            s[:3] + "/TRY" for s in acik))
-    st.caption("Motor yalnızca kurgusal deftere yazar; gerçek emir, çekme "
-               "ve transfer kapalıdır. **NO-GO** · CANLI İŞLEM KAPALI.")
-except Exception:
-    st.caption("Motor durumu okunamadı; gerçek emir kapalı. **NO-GO**.")
+@st.fragment(run_every="5s")
+def _canli_motor() -> None:
+    """::DEV — Kâr odaklı kurgusal motor 5 sn'de bir tazelenir."""
+    import time as _time
+
+    st.subheader("Canlı kurgusal motor", divider="gray")
+    try:
+        durum = motor.snapshot()
+        mcfg = durum.get("config") or {}
+        mstate = durum.get("state") or {}
+        acik = mstate.get("positions") or {}
+        d1, d2, d3, d4 = st.columns(4)
+        d1.metric("Motor", "AÇIK" if mcfg.get("enabled") else "KAPALI")
+        d2.metric("Açık kurgusal pozisyon", len(acik))
+        d3.metric("Kümülatif net", f"%{float(mstate.get('net_pct_cum', 0)):.2f}")
+        d4.metric("Kapanan işlem", mstate.get("closed", 0))
+        if acik:
+            st.write("Açık parçalar: " + ", ".join(
+                s[:3] + "/TRY" for s in acik))
+        # Motor döngüsü 5 dk (poll_sec=300); durum dosyası son işlemde yazılır.
+        _yas = None
+        try:
+            _upd = float(mstate.get("updated") or 0)
+            if _upd > 0:
+                _yas = int(max(0, _time.time() - _upd))
+        except Exception:
+            _yas = None
+        _mod = mcfg.get("mode", "—")
+        _risk = mcfg.get("risk", "—")
+        st.caption(
+            "🟢 **CANLI** · her 5 sn'de okunur · mod **" + str(_mod) +
+            "** · risk **" + str(_risk) + "**" +
+            (f" · son durum yazımı {_yas} sn önce" if _yas is not None else "") +
+            " · Motor yalnızca kurgusal deftere yazar; gerçek emir, çekme "
+            "ve transfer kapalıdır. **NO-GO** · CANLI İŞLEM KAPALI.")
+    except Exception:
+        st.caption("Motor durumu okunamadı; gerçek emir kapalı. **NO-GO**.")
+
+
+_canli_motor()
 
 st.subheader("Maker / spread gerçeği", divider="gray")
 try:

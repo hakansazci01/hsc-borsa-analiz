@@ -13,12 +13,12 @@ import csv
 import json
 import time
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from ui import autonomous_ops, tr_monitor, tr_scalper as t
+from ui import autonomous_ops, tr_monitor
+from ui import tr_scalper as t
 
 CSV_FILE = t.ROOT / "performance_summary.csv"
 STATE = t.ROOT / "users" / "last_performance_export.json"

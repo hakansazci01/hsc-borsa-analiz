@@ -1,5 +1,6 @@
 """Watchdog sürecini kalıcı başlatır — MOTOR + SCHEDULER'ı gerçekten izler/başlatır."""
 
+import contextlib
 import os
 import sys
 from pathlib import Path
@@ -38,6 +39,7 @@ def _kill_other_runners() -> None:
     sonra kendi kopyalarını kurar. Böylece sayı sürekli artmaz.
     """
     import os
+
     import psutil
 
     me = os.getpid()
@@ -50,10 +52,8 @@ def _kill_other_runners() -> None:
         if "python" not in exe:
             continue
         if any(t in cmd for t in targets):
-            try:
+            with contextlib.suppress(Exception):
                 p.kill()
-            except Exception:
-                pass
 
 
 if __name__ == "__main__":
@@ -63,4 +63,3 @@ if __name__ == "__main__":
         sys.exit(0)
     if _claim():
         watchdog(claim_fn=_claim)
-

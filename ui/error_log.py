@@ -22,7 +22,7 @@ import json
 import math
 import re
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -69,7 +69,7 @@ _RE_LABELED_NUMBER = re.compile(
 
 # ------------------------------------------------------------------ yardımcı
 def _now() -> tuple[float, str]:
-    moment = datetime.now(timezone.utc)
+    moment = datetime.now(UTC)
     return moment.timestamp(), moment.isoformat(timespec="seconds")
 
 
@@ -128,11 +128,11 @@ def _row_ts(row: dict[str, Any]) -> float | None:
     at = row.get("at")
     if isinstance(at, str) and at.strip():
         try:
-            moment = datetime.fromisoformat(at.strip().replace("Z", "+00:00"))
+            moment = datetime.fromisoformat(at.strip())
         except ValueError:
             return None
         if moment.tzinfo is None:
-            moment = moment.replace(tzinfo=timezone.utc)
+            moment = moment.replace(tzinfo=UTC)
         return moment.timestamp()
     return None
 
@@ -256,7 +256,7 @@ def summary(hours: int = 24, days: int = 7) -> dict[str, Any]:
     return {
         "available": available,
         "warning": warning,
-        "generated_at": datetime.fromtimestamp(now_ts, timezone.utc).isoformat(
+        "generated_at": datetime.fromtimestamp(now_ts, UTC).isoformat(
             timespec="seconds"
         ),
         "hours": hours,

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """TOPLAM SAHİP OLMA MALİYETİ — 69 kontrolün zaman + para + risk maliyeti.
 
 Meta ::HATIRLAT61: bakım maliyeti var ama toplam maliyet yok; TCO ölçülmeden

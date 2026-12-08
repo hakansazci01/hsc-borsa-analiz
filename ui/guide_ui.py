@@ -8,10 +8,7 @@ kısa animasyonlar sağlar. Analiz motorlarına dokunmaz; yalnızca arayüzdür.
 
 from __future__ import annotations
 
-from typing import Any
-
 import streamlit as st
-
 
 CSS = """
 <style>
@@ -159,60 +156,60 @@ def guide_steps() -> list[tuple[str, str]]:
     return [
         (
             "Kayıt ol / Giriş yap",
-            "İlk açılışta <b>Kayıt ol</b> sekmesinden bir kullanıcı adı ve en az 10 karakterli "
+            ("İlk açılışta <b>Kayıt ol</b> sekmesinden bir kullanıcı adı ve en az 10 karakterli "
             "şifre belirleyin. <b>Güçlü şifre öner</b> düğmesi güvenli bir şifre üretir. "
             "Sonraki açılışlarda <b>Giriş yap</b> sekmesinden aynı bilgilerle girin. "
-            "Şifreniz tuzlu PBKDF2 ile hash'lenir, düz metin saklanmaz.",
+            "Şifreniz tuzlu PBKDF2 ile hash'lenir, düz metin saklanmaz."),
         ),
         (
             "İzleme listesini oluştur",
-            "<b>Ayarlar</b> sayfasındaki <b>İzleme listesi</b> alanından hisse ekleyin "
-            "(örn. THYAO, GARAN). BIST tarayıcı sayfasından da 804 şirket arasında arama yapabilirsiniz.",
+            ("<b>Ayarlar</b> sayfasındaki <b>İzleme listesi</b> alanından hisse ekleyin "
+            "(örn. THYAO, GARAN). BIST tarayıcı sayfasından da 804 şirket arasında arama yapabilirsiniz."),
         ),
         (
             "Piyasa durumunu oku",
-            "<b>Akıllı Panel</b> açılışta BIST 100 rejimini gösterir. Renkli rozete bakın: "
+            ("<b>Akıllı Panel</b> açılışta BIST 100 rejimini gösterir. Renkli rozete bakın: "
             "yeşil yükseliş, kırmızı düşüş, sarı yatay, turuncu oynak. Size önerilen yöntemi "
-            "ve 'Bugün ne yapmalı?' önerisini okuyun.",
+            "ve 'Bugün ne yapmalı?' önerisini okuyun."),
         ),
         (
             "Kararı ver ve işlemi kurgula",
-            "Hisse seçin; <b>AL / BEKLE / SAT</b> kartı, güven skoru ve sade gerekçe görünür. "
+            ("Hisse seçin; <b>AL / BEKLE / SAT</b> kartı, güven skoru ve sade gerekçe görünür. "
             "Giriş, stop ve hedef seviyeleri hazırdır. Yalnızca seans içinde ve AL sinyalinde "
-            "<b>Kurgusal pozisyon aç</b> düğmesi aktif olur — gerçek emir gönderilmez.",
+            "<b>Kurgusal pozisyon aç</b> düğmesi aktif olur — gerçek emir gönderilmez."),
         ),
         (
             "Sonuçları takip et",
-            "Pozisyonu <b>Hesabım</b> sayfasından kapattığınızda sonuç otomatik olarak "
+            ("Pozisyonu <b>Hesabım</b> sayfasından kapattığınızda sonuç otomatik olarak "
             "<b>Sinyal performansı</b> defterine R çarpanıyla işlenir. Kazanma oranı, net R "
-            "ve kümülatif eğriyi oradan izleyin.",
+            "ve kümülatif eğriyi oradan izleyin."),
         ),
         (
             "Otonom çalıştığını doğrula",
-            "Bilgisayar açıldığında masaüstündeki kısa yol tek başlatıcıyı çalıştırır; "
+            ("Bilgisayar açıldığında masaüstündeki kısa yol tek başlatıcıyı çalıştırır; "
             "gözetleyici, işlem motoru, zamanlayıcı, yönetici ve kağıt olasılık motoru "
             "arka planda açılır. Ayrıca her 5 dakikada bir bekçi süreci bunları ve arayüzü "
             "kontrol eder; düşen parça kendiliğinden yeniden başlar. <b>BOT DURUMU</b> "
             "sayfasında dört sürecin yanında <b>ÇALIŞIYOR</b> yazısını, son tur zamanını "
             "ve watchdog/scheduler durumunu görün. Bu durum siz uygulamayı kapatınca "
-            "değil, bilgisayar açık olduğu sürece devam eder.",
+            "değil, bilgisayar açık olduğu sürece devam eder."),
         ),
         (
             "Kurgusal rotasyonu izle",
-            "<b>Olasılık Portföyü</b> sayfasındaki <b>Canlı kurgusal motor</b> kartı motorun "
+            ("<b>Olasılık Portföyü</b> sayfasındaki <b>Canlı kurgusal motor</b> kartı motorun "
             "açık/kapalı durumunu, açık parça sayısını, kümülatif net sonucu ve kapanan "
             "işlem adedini gösterir. Motor 5 dakikada bir tur atar; işlem olmasa bile "
             "kayıt düşer. Olasılık yükselen coine parçalı alış yapılır, yükselişte "
             "pozisyon korunur, düşüş öngörüsü veya 2 saatlik bekleme sınırı dolunca "
-            "kapanır. Her işlem maliyet sonrası net olarak zincirli deftere yazılır.",
+            "kapanır. Her işlem maliyet sonrası net olarak zincirli deftere yazılır."),
         ),
         (
             "Kararı ve sınırı bil",
-            "Ekrandaki <b>NO-GO</b> ifadesi gerçek emir gönderilmediği anlamına gelir. "
+            ("Ekrandaki <b>NO-GO</b> ifadesi gerçek emir gönderilmediği anlamına gelir. "
             "Otonom yapı analiz yapar, sinyal üretir ve kurgusal işlem açar; gerçek "
             "bakiye riske atılmaz. Gerçek para yalnızca tekrarlanan, maliyet sonrası "
             "net pozitif kanıt ve istatistiksel eşikler karşılandığında, küçük bir "
-            "sermaye dilimi ve sert zarar limitiyle gündeme gelir.",
+            "sermaye dilimi ve sert zarar limitiyle gündeme gelir."),
         ),
     ]
 

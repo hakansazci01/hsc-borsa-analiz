@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ANOMALİ TESPİTİ — hangi kontrol aniden değişti, neden?
 
 Meta ::HATIRLAT58: 66 kontrol var; biri aniden değişirse fark edilmez.

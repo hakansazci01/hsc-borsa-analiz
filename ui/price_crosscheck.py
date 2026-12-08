@@ -1,20 +1,25 @@
-# -*- coding: utf-8 -*-
 """İKİNCİ FİYAT KAYNAĞI ÇAPRAZ DOĞRULAMA — Meta ::DEV26 + Gemini.
 
 Birincil kaynak (tr_candles / borsapy) ile ikincil salt-okunur ticker
 karşılaştırılır; sapma uyarısı üretir. Ağ YALNIZCA OKUMA, anahtar YOK,
 emir YOK, NO-GO korunur.
+
+İkincil kaynak sırası: Bybit spot ticker (USDT × USD/TRY kuru) →
+Binance TR ticker. Böylece çapraz doğrulama aynı borsa içinde değil,
+iki ayrı borsada gerçekleşir (anahtar gerektirmez, salt okunur).
 """
 from __future__ import annotations
 
 import json
 import math
 import urllib.request
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from ui import tr_candles
 
 DEFAULT_BASE = "https://www.binance.tr"
+BYBIT_BASE = "https://api.bybit.com"
 OK_PCT = 0.5
 WARN_PCT = 2.0
 Getter = Callable[[str], dict[str, Any]]
@@ -43,15 +48,68 @@ def secondary_price(symbol: str, *, getter: Getter | None = None,
         return None  # fail-closed
 
 
+def _parse_bybit_ticker(data: Any) -> float | None:
+    """Bybit v5 ticker gövdesinden son fiyatı (USDT) ayıklar."""
+    try:
+        rows = ((data or {}).get("result") or {}).get("list") or []
+        if not rows:
+            return None
+        row = rows[0] if isinstance(rows[0], dict) else {}
+        price = float(row.get("lastPrice") or row.get("last_price")
+                      or row.get("price") or 0)
+        return price if math.isfinite(price) and price > 0 else None
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def _usdtry_rate() -> float | None:
+    try:
+        from ui import bnb_public_data
+
+        rate = float(bnb_public_data.usdtry() or 0)
+        return rate if math.isfinite(rate) and rate > 0 else None
+    except Exception:
+        return None
+
+
+def bybit_price_try(symbol: str, *, getter: Getter | None = None,
+                    rate_getter: Callable[[], float | None] | None = None,
+                    base_url: str = BYBIT_BASE) -> float | None:
+    """Bybit spot USDT fiyatını USD/TRY ile TRY'ye çevirir (salt okunur)."""
+    sym = str(symbol).upper().replace("-", "")
+    usdt_sym = (sym[:-4] + "USDT" if sym.endswith("_TRY")
+                else sym if sym.endswith("USDT") else sym + "USDT")
+    url = (f"{base_url.rstrip('/')}/v5/market/tickers"
+           f"?category=spot&symbol={usdt_sym}")
+    get = getter or (lambda u: json.loads(
+        urllib.request.urlopen(u, timeout=5).read().decode("utf-8")))
+    try:
+        usdt = _parse_bybit_ticker(get(url))
+    except Exception:
+        return None
+    if usdt is None:
+        return None
+    rate = rate_getter() if rate_getter is not None else _usdtry_rate()
+    if rate is None or not math.isfinite(float(rate)) or float(rate) <= 0:
+        return None
+    return usdt * float(rate)
+
+
 def crosscheck(symbol: str = "BTC_TRY", *, interval: str = "1m",
                getter: Getter | None = None,
-               primary: Callable[[str, str], float | None] | None = None
+               primary: Callable[[str, str], float | None] | None = None,
+               rate_getter: Callable[[], float | None] | None = None
                ) -> dict[str, Any]:
     p = (primary or _last_close)(symbol, interval)
     if p is not None:
         from ui import data_freshness as fresh
         fresh.mark_verified(symbol, note="crosscheck")  # ::DEV27
-    s = secondary_price(symbol, getter=getter)
+    bybit_try = bybit_price_try(symbol, getter=getter, rate_getter=rate_getter)
+    if bybit_try is not None:
+        s, kaynak, bnx = bybit_try, "bybit", None
+    else:
+        bnx = secondary_price(symbol, getter=getter)
+        s, kaynak = bnx, "binance_tr"
     if p is None or s is None:
         status, deviation = "VERI_YOK", None
     else:
@@ -60,7 +118,9 @@ def crosscheck(symbol: str = "BTC_TRY", *, interval: str = "1m",
             "UYARI" if deviation < WARN_PCT else "SAPMA")
     return {"ok": status != "VERI_YOK", "verdict": "NO-GO",
             "symbol": str(symbol).upper(), "status": status,
-            "primary": p, "secondary": s, "deviation_pct": deviation,
+            "primary": p, "secondary": s, "secondary_source": kaynak,
+            "bybit": bybit_try, "binance_tr": bnx,
+            "deviation_pct": deviation,
             "thresholds": {"ok_pct": OK_PCT, "warn_pct": WARN_PCT},
             "live_allowed": False,
             "reason": "çapraz doğrulama kanıttır, GO kanıtı değildir"}
@@ -68,4 +128,5 @@ def crosscheck(symbol: str = "BTC_TRY", *, interval: str = "1m",
 
 def audit() -> dict[str, Any]:
     return {"ok": True, "go": False, "verdict": "NO-GO",
-            "live_allowed": False, "sources": 2}
+            "live_allowed": False, "sources": 3,
+            "feeds": ["binance_tr_candles", "bybit_ticker", "binance_tr_ticker"]}

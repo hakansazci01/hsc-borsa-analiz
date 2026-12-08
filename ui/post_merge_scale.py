@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI ÖLÇEK ÖLÇÜMÜ — verify/render ve 60 sınırı.
 
 Meta ::HATIRLAT72: bakımda tuttu, ölçekte de tutmalı. Yeni görünür kontrol yok.
@@ -10,7 +9,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import control_merge as cm, post_merge_value as pmv, scalability as sc
+from ui import control_merge as cm
+from ui import post_merge_value as pmv
+from ui import scalability as sc
 
 LIMIT_CONTROLS = 60
 

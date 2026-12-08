@@ -15,7 +15,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import auth, tr_scalper as t
+from ui import auth
+from ui import tr_scalper as t
 
 ROOT = Path(__file__).resolve().parent.parent
 LOG = auth.USERS_DIR / "autonomous_ops.log"

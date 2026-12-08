@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ÖNERİ MOTORU v2 — Meta ::DEV31 + Gemini.
 
 Çoklu aralık + risk + regresyon kanıtlarını TEK öneride birleştirir.
@@ -8,7 +7,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import regression_alerts as rga, risk_metrics as rm, suggestion_engine as v1
+from ui import regression_alerts as rga
+from ui import risk_metrics as rm
+from ui import suggestion_engine as v1
 
 
 def suggest() -> dict[str, Any]:

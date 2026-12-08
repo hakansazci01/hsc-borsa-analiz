@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """İLK EMEKLİLİK UYGULAMASI — adayı arşive taşı, SİLME YOK.
 
 Meta ::HATIRLAT86: tarama öneri verdi; uygulama olmadan tasarruf gerçekleşmez.
@@ -15,7 +14,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from ui import auth, retirement_scan as rs
+from ui import auth
+from ui import retirement_scan as rs
 
 ARCHIVE = Path(auth.USERS_DIR) / "archive"
 ARCHIVE_FILE = ARCHIVE / "retired_controls.jsonl"

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KAĞIT ÜSTÜ DENEY KAYIT DEFTERİ — Meta ::DEV45.
 
 ::DEV44'ün kanıt şablonunu dolduran kullanıcı kayıtlarını append-only JSONL
@@ -21,7 +20,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import auth, experiment_plan as ep
+from ui import auth
+from ui import experiment_plan as ep
 
 LEDGER_FILENAME = "experiment_runs.jsonl"
 MAX_EVIDENCE_CHARS = 8192

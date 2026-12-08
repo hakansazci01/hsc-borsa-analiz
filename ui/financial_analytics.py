@@ -41,10 +41,7 @@ def _equity(returns: Any, start: float = 1.0) -> np.ndarray:
 
 def ulcer_index(equity: Any = None, *, returns: Any = None) -> float | None:
     """Ulcer Index = sqrt(mean(drawdown_pct²)) — derinlik + süre cezası."""
-    if equity is None:
-        eq = _equity(returns)
-    else:
-        eq = _array(equity)
+    eq = _equity(returns) if equity is None else _array(equity)
     if len(eq) < 2:
         return None
     peak = np.maximum.accumulate(eq)
@@ -54,10 +51,7 @@ def ulcer_index(equity: Any = None, *, returns: Any = None) -> float | None:
 
 def drawdown_profile(equity: Any = None, *, returns: Any = None) -> dict[str, Any]:
     """Maks DD, en uzun su altı süre, ortalama DD ve toparlanma durumu."""
-    if equity is None:
-        eq = _equity(returns)
-    else:
-        eq = _array(equity)
+    eq = _equity(returns) if equity is None else _array(equity)
     if len(eq) < 2:
         return {"reliable": False, "max_drawdown_pct": None,
                 "longest_underwater_bars": None, "live_allowed": False}

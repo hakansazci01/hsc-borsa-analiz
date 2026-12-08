@@ -9,11 +9,9 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from typing import Any
 
 from ui import auth
-
 
 JOURNAL = auth.USERS_DIR / "tr_decision_journal.jsonl"
 

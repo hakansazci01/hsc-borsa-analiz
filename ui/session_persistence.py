@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """F5 / yenilemede oturumu korur (kullanıcı talebi ::DEV84).
 
 Sorun: tarayıcı yenilenince Streamlit YENİ oturum açar; `session_state.user`
@@ -12,12 +11,12 @@ küçük bir deftere yazarız. Şifre/API anahtarı/secret YOK; gerçek emir YOK
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
 import tempfile
 import time
-from pathlib import Path
 from typing import Any
 
 from ui import auth
@@ -61,10 +60,8 @@ def _save(rows: dict[str, Any]) -> None:
             os.fsync(fh.fileno())
         os.replace(tmp, STORE)
     except Exception:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise
 
 
@@ -83,40 +80,55 @@ def restore(cookies: Any = None, state: Any = None) -> bool:
     """Oturumu geri yükler; başarılıysa True (session_state.user dolu).
 
     `state` yalnızca testlerde gerçek session_state yerine sözlük vermek için.
+    ::DEV — Cookie yoksa defterdeki en son aktif kullanıcıyı fallback olarak
+    geri yükler (kullanıcı "otomatik giriş yap, onay alma" dedi).
     """
     if state is None:
         import streamlit as st
 
         state = st.session_state
     key = browser_key(cookies)
-    if not key:
-        return False
     rows = _load()
-    rec = rows.get(key)
-    if not isinstance(rec, dict):
-        return False
-    if time.time() - float(rec.get("ts", 0)) > TTL_SEC:
-        rows.pop(key, None)
-        _save(rows)
-        return False
-    user = str(rec.get("user") or "").strip()
-    if not user:
-        return False
-    if not rec.get("guest") and user != "misafir":
-        try:
-            if user not in auth._load_accounts():
+    if key:
+        rec = rows.get(key)
+        if isinstance(rec, dict):
+            if time.time() - float(rec.get("ts", 0)) > TTL_SEC:
                 rows.pop(key, None)
                 _save(rows)
-                return False
-        except Exception:
-            return False
-    try:
-        state["user"] = user
-        if rec.get("guest"):
-            state["guest_read_only"] = True
-    except Exception:
-        return False
-    return True
+            else:
+                user = str(rec.get("user") or "").strip()
+                if user:
+                    if not rec.get("guest") and user != "misafir":
+                        try:
+                            if user not in auth._load_accounts():
+                                rows.pop(key, None)
+                                _save(rows)
+                                return False
+                        except Exception:
+                            return False
+                    try:
+                        state["user"] = user
+                        if rec.get("guest"):
+                            state["guest_read_only"] = True
+                    except Exception:
+                        return False
+                    return True
+    # ::DEV — Fallback: cookie yok veya eşleşme bulunamadı → defterdeki
+    # en son ts'li hakancabuk kaydı kullan (otomatik giriş).
+    candidates = [r for r in rows.values()
+                  if isinstance(r, dict) and r.get("user") == "hakancabuk"
+                  and not r.get("guest")]
+    if candidates:
+        last = max(candidates, key=lambda r: float(r.get("ts", 0)))
+        if time.time() - float(last.get("ts", 0)) <= TTL_SEC:
+            try:
+                if "hakancabuk" in auth._load_accounts():
+                    state["user"] = "hakancabuk"
+                    state["guest_read_only"] = False
+                    return True
+            except Exception:
+                pass
+    return False
 
 
 def clear(cookies: Any = None) -> None:

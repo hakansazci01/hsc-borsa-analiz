@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """YAPILANDIRMA DENETİMİ — hangi ayar canlıyı açabilir, hepsi kapalı mı?
 
 Meta ::HATIRLAT40: canlı bayrakları config'de; tek yanlış ayar NO-GO'yu deler.

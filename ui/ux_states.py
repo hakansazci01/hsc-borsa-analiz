@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """UX DURUMLARI — boş / yükleniyor / hata / yeniden dene.
 
 Meta ::DEV8: ağ kopması veya veri yokken ekran donmasın; kullanıcıya ne olduğu

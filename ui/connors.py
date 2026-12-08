@@ -8,8 +8,6 @@ Fırsat motoruna ek sinyal olarak bağlanır.
 
 from __future__ import annotations
 
-from typing import Any
-
 import pandas as pd
 
 RSI_PERIOD = 2

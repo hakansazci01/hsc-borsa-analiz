@@ -16,6 +16,45 @@ from ui.help_texts import h
 from ui.insights import SIGNAL_COLORS, signal_label
 
 
+def render_permission_denied(reason: str = "misafir read-only; yetki gerekli") -> None:
+    """L20 — permission-required state; render + backend enforcement uyumu."""
+    st.warning(
+        f"Bu işlem için yetki gerekli: {reason}. "
+        "Misafir / read-only oturumlar, kill-switch / HALT, kill kilidi, "
+        "session-closed, admin-required, api_key_required, broker_required, "
+        "order_gate_blocked koşullarında korumalı işlemler kapalı.",
+        icon=":material/lock:",
+    )
+
+
+def render_read_only(reason: str = "misafir read-only") -> None:
+    render_permission_denied(reason)
+
+
+def render_empty_state(title: str, hint: str = "", icon: str = ":material/inbox:") -> None:
+    st.info(f"{title}" + (f"\n\n{hint}" if hint else ""), icon=icon)
+
+
+def render_error_state(error: BaseException | str, retry_label: str = "",
+                       retry_key: str = "retry") -> None:
+    msg = type(error).__name__ + ": " + str(error)[:300] if isinstance(error, BaseException) else str(error)[:300]
+    st.error(f"İşlem tamamlanamadı: {msg}", icon=":material/error:")
+    if retry_label:
+        st.button(retry_label, key=retry_key)
+
+
+def render_offline(reason: str = "internet/data kaynaklarına ulaşılamıyor",
+                   retry_key: str = "retry_offline") -> None:
+    st.warning(f"Offline / disconnected: {reason}. Son veri gösterilemiyor; "
+               "yeniden deneyin.", icon=":material/cloud_off:")
+    if st.button("Yeniden dene", key=retry_key, icon=":material/refresh:"):
+        st.rerun()
+
+
+def render_loading(label: str = "Yükleniyor") -> None:
+    st.info(label, icon=":material/hourglass_top:")
+
+
 def real_money_warning(compact: bool = False) -> None:
     """Gerçek para kullanımı için görünür uyarı (bot ve canlı işlem sayfalarında)."""
     body = (

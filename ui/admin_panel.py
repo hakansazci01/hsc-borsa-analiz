@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """YÖNETİCİ PANELİ — kullanıcıların ne yaptığını ve yetkilerini gösterir.
 
 Salt okunur: şifre/anahtar ASLA gösterilmez; gerçek emir YOK, NO-GO korunur.
@@ -7,6 +6,7 @@ Yönetici ataması yerel bir dosya veya HSC_ADMIN_USER ortam değişkeni ile yap
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import tempfile
@@ -52,10 +52,8 @@ def _save_admins(names: list[str]) -> None:
             json.dump(names, fh, ensure_ascii=False, indent=2)
         os.replace(tmp, ADMINS_FILE)
     except Exception:
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(tmp)
-        except OSError:
-            pass
         raise
 
 

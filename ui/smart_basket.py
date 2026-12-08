@@ -21,8 +21,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import (check_gate, correlation_guard, live_feed, market_regime,
-                risk_brakes, tr_scalper as t)
+from ui import check_gate, live_feed, market_regime
+from ui import tr_scalper as t
 
 MAX_POSITIONS = 2
 FUNDING_LIMIT = 0.01  # %1 üzeri funding -> ele (gelecek futures için)

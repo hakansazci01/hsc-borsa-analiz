@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ÜCRET DUYARLILIĞI — maker/taker, BNB indirimi, VIP kademeleri, sıfır ücret sınırı.
 
 Meta ::HATIRLAT2: maliyet ana katil; ücret sıfıra inse bile grid kâra geçiyor mu?

@@ -13,6 +13,7 @@ from pathlib import Path
 import streamlit as st
 
 from ui import meta_loop
+from ui import user_labels as _ul
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE_FILE = ROOT / "users" / "meta_loop_state.json"
@@ -96,7 +97,6 @@ with st.container(border=True):
     except Exception as exc:
         st.warning(f"Kontrol yüklenemedi: {type(exc).__name__}")
 
-from ui import user_labels as _ul
 st.caption(_ul.clean("Kanıt: `reports/META_ISBIRLIGI_PROTOKOLU.md`, "
                      "`META_TUR2_RECENTER.md`, `META_TUR2_TEST_SONUCU.md`, "
                      "`META_TUR3_H3_SONUCU.md`, `META_TUR8_KONTROL.md` · "

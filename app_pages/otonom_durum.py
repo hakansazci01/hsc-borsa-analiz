@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
-from ui import autonomous, quant_lab, risk_brakes, summary_report, tr_journal, tr_monitor, tr_scalper
+from ui import (
+    autonomous,
+    quant_lab,
+    risk_brakes,
+    summary_report,
+    tr_journal,
+    tr_monitor,
+    tr_scalper,
+)
 from ui import user_labels as _ul
-
-
 
 st.title("Canlı işlem akışı", icon=":material/stream:")
 st.caption(

@@ -14,8 +14,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import auth
-
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER = ROOT / "users" / "order_intents.jsonl"
 # Kapı 5 — mutabakat durumu. conftest bu Path alanını otomatik sandbox'a
@@ -37,7 +35,7 @@ TRANSITIONS: dict[str, set[str]] = {
 TERMINAL = {"FILLED", "CANCELLED", "REJECTED"}
 
 
-def intent_id(strategy: str, symbol: str, bar_time: str | int | float,
+def intent_id(strategy: str, symbol: str, bar_time: str | float,
               side: str, account: str = "default") -> str:
     """Deterministik niyet kimliği — retry/çökme sonrası AYNI KALIR.
 

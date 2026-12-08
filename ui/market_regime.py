@@ -12,18 +12,16 @@ Limitler DEĞİŞMEZ: dinamik %10, günlük %3, trailing DD %8, kâr kilidi +50.
 
 from __future__ import annotations
 
-import json
 import math
 import time
 from typing import Any
 
-from ui import quant_lab
+from ui import params as _params
 
+from ui import quant_lab
 
 ADX_PERIOD = 14
 ATR_PERIOD = 14
-from ui import params as _params  # noqa: E402  — auto-optimization (son adım)
-
 # Geriye uyumluluk: sabitler DEFAULT değerlerdir. Optimizer'in yazdığı canlı
 # değerler artık atr_mult() / grid_step() yardımcılarıyla HER KULLANIMDA okunur.
 ATR_MULT = _params.DEFAULTS["atr_mult"]
@@ -66,12 +64,12 @@ def _adx(frame, period: int = ADX_PERIOD) -> float:
     """Wilder ADX (14) — trend gücü 0-100."""
     if frame is None or len(frame) < period * 2:
         return 0.0
-    h, l, c = frame["High"], frame["Low"], frame["Close"]
+    h, low, c = frame["High"], frame["Low"], frame["Close"]
     up = h.diff()
-    dn = -l.diff()
+    dn = -low.diff()
     plus = up.where((up > dn) & (up > 0), 0.0)
     minus = dn.where((dn > up) & (dn > 0), 0.0)
-    tr = (h - l).combine((h - c.shift(1)).abs(), max).combine((l - c.shift(1)).abs(), max)
+    tr = (h - low).combine((h - c.shift(1)).abs(), max).combine((low - c.shift(1)).abs(), max)
     atr = tr.ewm(alpha=1 / period, adjust=False).mean()
     pdi = 100 * plus.ewm(alpha=1 / period, adjust=False).mean() / atr.replace(0, 1)
     mdi = 100 * minus.ewm(alpha=1 / period, adjust=False).mean() / atr.replace(0, 1)

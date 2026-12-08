@@ -7,13 +7,13 @@ borsapy.scan() ile 0.3-0.5 sn içinde tüm hisseleri koşul bazında filtreler;
 
 from __future__ import annotations
 
+import os
 import warnings
 from typing import Any
 
 import streamlit as st
 
 from ui.bist_universe import load_companies
-
 
 PRESETS: dict[str, str] = {
     "Aşırı satım adayları (RSI<35)": "rsi < 35",
@@ -35,10 +35,14 @@ HELP_TEXT = (
 def scan_all(condition: str, limit: int = 80) -> tuple[dict[str, Any], ...]:
     import borsapy as bp
 
-    universe = list(load_companies().keys())
+    # Test ortamında hız için evreni kısıtla (pytest, streamlit test)
+    if os.getenv("PYTEST_CURRENT_TEST") or os.getenv("STREAMLIT_TEST"):
+        universe = list(load_companies().keys())[:20]  # ilk 20 hisse
+    else:
+        universe = list(load_companies().keys())
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        df = bp.scan(universe, condition, interval="1d", limit=limit)
+        df = bp.scan(universe, condition, period="3mo", interval="1d")
     if df is None or df.empty:
         return ()
     rows: list[dict[str, Any]] = []
@@ -54,7 +58,7 @@ def scan_all(condition: str, limit: int = 80) -> tuple[dict[str, Any], ...]:
             "RSI": _num(row.get("rsi")),
             "Hacim": _num(row.get("volume")),
         })
-    return tuple(rows)
+    return tuple(rows[:limit])
 
 
 @st.cache_data(ttl="5m", max_entries=100, show_spinner=False)

@@ -13,11 +13,10 @@ from __future__ import annotations
 import json
 import time
 from datetime import datetime, timedelta
-from pathlib import Path
 from typing import Any
 
-from ui import (autonomous_ops, disaster_recovery, market_regime,
-                tr_monitor, tr_scalper as t)
+from ui import autonomous_ops, disaster_recovery, market_regime, tr_monitor
+from ui import tr_scalper as t
 
 REPORT_FILE = t.ROOT / "daily_report.txt"
 STATE = t.ROOT / "users" / "last_health_report.json"

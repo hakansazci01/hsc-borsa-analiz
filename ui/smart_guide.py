@@ -10,7 +10,6 @@ from typing import Any
 
 import streamlit as st
 
-
 REGIME_GUIDE: dict[str, dict[str, str]] = {
     "Yükseliş": {
         "tone": "buy",

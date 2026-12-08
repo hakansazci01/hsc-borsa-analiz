@@ -11,7 +11,6 @@ import secrets
 import string
 from typing import Any
 
-
 SYMBOLS = "!@#$%^&*()-_=+[]{}?."
 ALPHABET = string.ascii_letters + string.digits + SYMBOLS
 

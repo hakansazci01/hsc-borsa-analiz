@@ -11,13 +11,15 @@ import streamlit as st
 
 BASE_CSS = """
 <style>
-[data-testid="stCaptionContainer"] p,
-[data-testid="stMarkdownContainer"] p { color: #cbd5e1 !important; }
 [data-testid="stSidebar"] { overflow-y: auto !important; }
 /* L1 — telefon-layout'ta hamburger kurtarma; wide viewport'ta gizle. */
 .st-key-mobile_menu_toggle_narrow { display: none !important; }
-__EXTRA__
 @media (max-width: 820px), (max-height: 500px) {
+  /* L4 — `extra`, caption, HIGH_CONTRAST, `.block-container` font-size yalnızca
+     küçük viewport'ta; desktop için scope dışına çıkmamalı. */
+  [data-testid="stCaptionContainer"] p,
+  [data-testid="stMarkdownContainer"] p { color: #cbd5e1 !important; }
+  __EXTRA__
   .st-key-mobile_menu_toggle_narrow { display: block !important; }
   __SIDEBAR__
   .block-container {
@@ -29,7 +31,7 @@ __EXTRA__
     flex-wrap: wrap !important; gap: 0.35rem !important;
   }
   [data-testid="stColumn"] {
-    flex: 1 1 46% !important; min-width: 130px !important;
+    flex: 1 1 46% !important; min-width: 0 !important;   /* L3 */
   }
   [data-testid="stMetric"] {
     min-width: 110px !important; padding: 0.4rem !important;
@@ -57,6 +59,15 @@ __EXTRA__
     text-decoration: none !important; color: #cbd5e1 !important;
   }
   .st-key-hscBottomNav a:hover { color: #60a5fa !important; }
+  /* L2 — bottom nav conflict: scope stColumn/stHorizontalBlock + reserve height */
+  .st-key-hscBottomNav [data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important; gap: 0 !important;
+  }
+  .st-key-hscBottomNav [data-testid="stColumn"] {
+    flex: 1 1 0 !important; min-width: 0 !important;
+  }
+  .st-key-hscBottomNav { max-height: 72px !important; }
+  .block-container { padding-bottom: max(5rem, calc(76px + env(safe-area-inset-bottom))) !important; }
 }
 </style>
 """

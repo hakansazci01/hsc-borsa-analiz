@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """FONLAMA / GECELİK MALİYET — grid envanterinin gecelik taşıma maliyeti.
 
 Meta ::HATIRLAT22: grid envanter tutuyor; gecelik maliyet hesaba katılmadı.

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GERİ BİLDİRİM DÖNGÜSÜ — hangi kontrol anlaşılmadı, izi var mı?
 
 Meta ::HATIRLAT33: eğitim turu var ama geri bildirim yok; hangi kontrolün

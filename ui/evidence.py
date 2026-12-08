@@ -48,7 +48,7 @@ def trade_evidence(trades: list[dict[str, Any]] | dict[str, Any],
     if isinstance(trades, dict):
         trades = list(trades.get("trades") or [])
     pnls = net_trade_returns({"trades": list(trades or [])}, risk)
-    n = int(len(pnls))
+    n = len(pnls)
     if n == 0:
         return {
             "available": False, "n": 0, "wins": 0, "confidence": 50,
@@ -70,7 +70,7 @@ def trade_evidence(trades: list[dict[str, Any]] | dict[str, Any],
     shrink = n / (n + 30.0)
     p_shrunk = 0.5 + (p_edge - 0.5) * shrink
     wl = wilson_lower(wins, n)
-    conf = int(round(max(0.0, min(1.0, p_shrunk)) * 100))
+    conf = round(max(0.0, min(1.0, p_shrunk)) * 100)
 
     if n < 30 or conf < 60:
         level = "zayıf"
@@ -108,7 +108,7 @@ def research_evidence(rows: list[dict[str, Any]], risk: dict[str, Any] | None = 
     test_exp = np.array([float(r.get("test_exp", 0) or 0) for r in rows], dtype=float)
     train_exp = np.array([float(r.get("train_exp", 0) or 0) for r in rows], dtype=float)
     valid = (train_exp > 0) & (test_exp > 0)
-    n = int(len(rows))
+    n = len(rows)
     k = int(valid.sum())
     # Birden fazla deneme → Bonferroni style konservatif p.
     share = (k + 1) / (n + 1)

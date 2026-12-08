@@ -17,7 +17,6 @@ import pandas as pd
 
 from borsa_bot.backtest import run_backtest
 
-
 _NORM = statistics.NormalDist()
 
 
@@ -123,7 +122,7 @@ def pbo_cscv(trial_returns: list[Any], slices: int = 8) -> dict[str, Any]:
     """CSCV ile aşırı uyum olasılığı — seriler tarihe göre hizalanır."""
     if len(trial_returns) < 5:
         return {"available": False, "reason": "PBO için en az 5 deneme gerekir."}
-    matrix, index, kind = _align_trials(trial_returns)
+    matrix, _index, kind = _align_trials(trial_returns)
     T, N = matrix.shape
     S = int(min(slices, max(4, T // 20)))
     if S % 2 or S < 4:
@@ -131,7 +130,7 @@ def pbo_cscv(trial_returns: list[Any], slices: int = 8) -> dict[str, Any]:
     # 4 dilimlik kaba CSCV için 12 gözlem yeterli (dilim başına 3 bar).
     # 8 dilim istenirse 20+ bar şart. Eski sabit T<20 kontrolü küçük veride
     # PBO'yu hiç ölçülemez bırakıyordu.
-    if N < 5 or T < max(12, S * 2):
+    if N < 5 or max(12, S * 2) > T:
         return {"available": False,
                 "reason": f"PBO için ≥{max(12, S*2)} gözlem ve ≥5 seri gerekli; T={T}, N={N}"}
     chunks = np.array_split(np.arange(T), S)

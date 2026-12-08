@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KULLANICI ETİKETLERİ — Meta ::DEV53.
 
 Arayüzde teknik dosya yolu GÖSTERİLMEZ; kullanıcıya Türkçe etiket verilir.

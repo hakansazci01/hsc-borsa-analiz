@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ÖNGÖRÜCÜ BAKIM — hangi kontrol yakında bozulacak, erken uyarı.
 
 Meta ::HATIRLAT59: anomali tespiti var ama öngörü yok; bozulmadan önce uyarı
@@ -13,7 +12,8 @@ from typing import Any
 
 import numpy as np
 
-from ui import anomaly_detection as ad, crash_report as cr
+from ui import anomaly_detection as ad
+from ui import crash_report as cr
 
 RISK_THRESHOLD = 0.6
 
@@ -46,7 +46,7 @@ def audit() -> dict[str, Any]:
     buckets: list[int] = []
     if crashes:
         buckets = [0] * min(10, max(2, len(crashes)))
-        for i, r in enumerate(crashes[-len(buckets):]):
+        for i, _r in enumerate(crashes[-len(buckets):]):
             buckets[i % len(buckets)] += 1
     f = forecast(buckets if buckets else [0, 0, 0, 0])
     return {"ok": True, "go": False, "verdict": "NO-GO",

@@ -12,7 +12,6 @@ import streamlit as st
 from ui import paper_report
 
 
-
 def render() -> None:
     """Raporu çiz — modül yüklenirken çağrılır (Streamlit sayfa giriş noktası)."""
     data = paper_report.report(days=14)

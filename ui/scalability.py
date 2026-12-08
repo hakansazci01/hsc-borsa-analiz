@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ÖLÇEKLENEBİLİRLİK — 51 → 100 kontrol projeksiyonu ve sınırlar.
 
 Meta ::HATIRLAT43: kontrol sayısı artıyor; 100'de verify/bakım çökerse sistem

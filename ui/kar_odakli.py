@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV228 — Birleşik KÂR ODAKLI kağıt katmanı.
 
 Kullanıcı: "altın/döviz/kıymetli eşya/hisse için anlık alıp kâr edince

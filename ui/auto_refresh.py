@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """OTOMATİK TAZELEME — yeni bar gelince kanıtların tazeliğini kontrol et.
 
 Meta ::HATIRLAT29: veri gelince kontroller elle tazelenirse eski kanıtla yeni

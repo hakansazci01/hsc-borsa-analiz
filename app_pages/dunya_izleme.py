@@ -11,7 +11,6 @@ import streamlit as st
 from ui.global_context import context
 
 
-
 def render() -> None:
     """Salt okunur bağlamı çizer; hiçbir eylem düğmesi/emir akışı içermez."""
     data = context()

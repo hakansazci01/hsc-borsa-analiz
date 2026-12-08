@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """VERİ KAYNAĞI YEDEĞİ — birincil kaynak çökerse son bilinen iyi veri.
 
 Meta ::HATIRLAT49: sistem tek ücretsiz kaynağa dayanıyor; kaynak çökerse 57

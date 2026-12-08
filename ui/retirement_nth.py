@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """N'İNCİ EMEKLİLİK — genel aday değerlendirme (azalan getiri kontrolü).
 
 Meta ::HATIRLAT90: dördüncü ve sonraki adaylar için tek modül. Yeni görünür
@@ -11,7 +10,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import retirement_apply as ra, retirement_scan as rs, tco, value_measurement as vm
+from ui import retirement_apply as ra
+from ui import retirement_scan as rs
+from ui import tco
+from ui import value_measurement as vm
 
 
 def evaluate(n: int = 3) -> dict[str, Any]:

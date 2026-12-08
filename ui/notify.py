@@ -341,7 +341,8 @@ def trade_alert(
     username: str | None = None,
 ) -> str:
     """AL / BEKLE / SAT için net zamanlama + fiyat seviyeleri + 15 dk K/Z içeren bildirim metni."""
-    from ui.market_session import now, status as session_status
+    from ui.market_session import now
+    from ui.market_session import status as session_status
 
     session = session_status()
     timing = (

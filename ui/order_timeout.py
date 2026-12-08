@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """EMİR ZAMAN AŞIMI — askıda kalan istekleri tespit et, bayatları işaretle.
 
 Meta ::ONAY11 ile onaylandı. Kaynak: QuantMatrix ("Emergency halt", stale
@@ -15,7 +14,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import auth, order_idempotency as oii
+from ui import auth
+from ui import order_idempotency as oii
 
 TIMEOUT_SEC = 30.0
 AUDIT_FILE = Path(auth.USERS_DIR) / "order_timeout.jsonl"

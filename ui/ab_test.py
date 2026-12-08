@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """A/B TESTİ — sade vs detaylı görünüm, hangisi daha iyi anlaşılıyor?
 
 Meta ::HATIRLAT57: iki görünüm var ama hangisinin daha iyi anlaşıldığı ölçülmedi.

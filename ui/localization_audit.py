@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """DİL / YERELLEŞTİRME — Türkçe/İngilizce kritik terim tutarlılığı.
 
 Meta ::HATIRLAT41: sistem iki dilde; terim kayarsa kullanıcı NO-GO'yu yanlış
@@ -30,10 +29,10 @@ def term(key: str, lang: str = "tr") -> dict[str, Any]:
     t = TERMS.get(str(key))
     if t is None:
         return {"ok": False, "reason": "terim:yok", "live_allowed": False}
-    l = str(lang)
-    if l not in ("tr", "en"):
+    lang_code = str(lang)
+    if lang_code not in ("tr", "en"):
         return {"ok": False, "reason": "terim:dil_yok", "live_allowed": False}
-    return {"ok": True, "key": key, "lang": l, "value": t[l], "live_allowed": False}
+    return {"ok": True, "key": key, "lang": lang_code, "value": t[lang_code], "live_allowed": False}
 
 
 def check_consistency(overrides: Any = None) -> dict[str, Any]:

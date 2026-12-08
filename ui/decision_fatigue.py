@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KARAR YORGUNLUĞU — 50 kontrolün bilgi yükünü ölçer, sadeliği önerir.
 
 Meta ::HATIRLAT42: 50 kontrol bilgi yükü yaratır; kullanıcı yorulursa NO-GO'yu

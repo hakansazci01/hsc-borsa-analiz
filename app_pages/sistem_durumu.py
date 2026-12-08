@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """SİSTEM DURUMU — kullanıcının anlayacağı net bilgi paneli.
 
 "Sistem çalışıyor mu? Ne test edildi, ne edilmedi? Menüdeki her seçenek
@@ -14,7 +13,10 @@ from pathlib import Path
 
 import streamlit as st
 
-from ui import autonomous_ops, maker_spread, olasilik_motor as motor, order_gate
+from ui import autonomous_ops, maker_spread, order_gate
+from ui import kullanici_emir as _ke
+from ui import olasilik_motor as motor
+from ui import truth_engine as _te
 
 ROOT = Path(__file__).resolve().parent.parent
 st.set_page_config(page_title="Sistem Durumu", page_icon=":material/fact_check:",
@@ -74,8 +76,7 @@ def _sade(metin: str) -> str:
     """Teknik dosya adlarını kullanıcı diline çevir (sızıntı önleme)."""
     metin = str(metin)
     metin = re.sub(r"(?:[\w/\\.-]+/)?[\w-]+\.py", "ilgili modül", metin)
-    metin = re.sub(r"(?:[\w/\\.-]+/)?[\w-]+\.(?:jsonl|json|md)", "kayıt", metin)
-    return metin
+    return re.sub(r"(?:[\w/\\.-]+/)?[\w-]+\.(?:jsonl|json|md)", "kayıt", metin)
 
 
 st.title("Sistem Durumu — Net Bilgi")
@@ -84,6 +85,10 @@ st.caption("Bu sayfa sistemin gerçekten çalışıp çalışmadığını, hangi
            "gerçek emir kapalı.")
 
 gate = order_gate.status()
+_mod_snapshot = _te.snapshot()
+_gercek_emir_sayisi = sum(1 for r in _ke._rows()
+                          if str(r.get("kind")) == "ORDER")
+_gercek_acik = len(_ke.real_positions())
 durum = _json(ROOT / "reports" / "dogrulama.json")
 motor_durum = motor.snapshot()
 motor_state = motor_durum.get("state") or {}
@@ -94,11 +99,12 @@ surec_durumlari = {ad: autonomous_ops.process_state(mod) for ad, mod in MODULLER
 hepsi_ayakta = all(v[0] for v in surec_durumlari.values())
 motor_canli = bool(tur_yasi < 900)
 dogru_calisiyor = bool(hepsi_ayakta and motor_canli and
-                       gate.get("paper_only") and not gate.get("live_allowed"))
+                       _mod_snapshot.get("mode") != "HALTED")
 
 if dogru_calisiyor:
     st.success("**SİSTEM ÇALIŞIYOR** — 5 süreç ayakta, kurgusal motor "
-               f"{int(tur_yasi)} saniye önce tur attı, gerçek emir kapısı kapalı.",
+               f"{int(tur_yasi)} saniye önce tur attı. Mod: **{_mod_snapshot['mode']}** "
+               f"(gerçek emir defteri: {_gercek_emir_sayisi} kayıt).",
                icon=":material/check_circle:")
 else:
     st.error("**DİKKAT** — bir süreç durmuş veya motor uzun süredir tur "
@@ -107,7 +113,7 @@ else:
 
 st.subheader("1) Neler çalışıyor?", divider="gray")
 satirlar = []
-for ad, _mod in MODULLER:
+for ad, _modul in MODULLER:
     ayakta, pid, basla = surec_durumlari[ad]
     satirlar.append({"Bileşen": ad, "Durum": "ÇALIŞIYOR ✅" if ayakta else "DURDU ❌",
                      "PID": pid or "—", "Başlangıç": basla})
@@ -154,10 +160,14 @@ except OSError:
 
 st.subheader("3) Ne test edilmedi / bilinmiyor?", divider="gray")
 st.markdown(
-    "- **Gerçek emir yolu hiç çalıştırılmadı** — kasıtlı olarak kapalı; "
-    "bu yüzden gerçek dolum doğrulanamaz.\n"
-    "- **Gerçek para kârı kanıtı yok** — tüm sonuçlar kurgusal defterden.\n"
-    "- **Canlı piyasa kayması ve dolum gecikmesi ölçülmedi** — emir gönderilmediği için.\n"
+    f"- **Gerçek emir defteri:** {_gercek_emir_sayisi} kayıt, açık gerçek "
+    f"pozisyon {_gercek_acik}. Mod: **{_mod_snapshot['mode']}** — EDGE "
+    f"{'GO' if _mod_snapshot['edge_go'] else 'NO-GO'}. Gerçek dolumlar kağıt defterden "
+    "ayrı tutulur; tek P&L kaynağı bir sonraki fazda birleştirilecek.\n"
+    "- **Gerçek para kârı kanıtı yok** — maliyet sonrası net beklenti "
+    "kanıtlanmadı; bu sayfa kâr iddiası üretmez.\n"
+    "- **Canlı piyasa kayması ve dolum gecikmesi** yalnızca gerçek emir "
+    "defterinden ölçülür; kurgusal defterden çıkarılmaz.\n"
     "- **Telefona kurulum** sizde; uygulama bunu kendi başına doğrulayamaz.\n"
     "- **İstatistiksel eşikler** (DSR ≥ 0,95 / PBO < 0,1) henüz geçilmedi.")
 
@@ -185,9 +195,46 @@ try:
         use_container_width=True, hide_index=True)
 except (OSError, ValueError):
     st.caption("Kurgusal işlem defteri henüz yok.")
-st.error("**Kapı: PAPER-ONLY** · gerçek emir izni: " +
-         str(bool(gate.get("live_allowed"))) +
-         " · karar: **NO-GO** · gönderilen gerçek emir: 0",
-         icon=":material/lock:")
+if _mod_snapshot["mode"] == "PAPER":
+    st.error("**Mod: PAPER-ONLY** · gerçek emir: 0 · karar: **NO-GO**",
+             icon=":material/lock:")
+else:
+    st.warning(
+        f"**Mod: {_mod_snapshot['mode']}** · gerçek emir kaydı: {_gercek_emir_sayisi} · "
+        f"kalan {_mod_snapshot['remaining_orders']} emir / ₺{_mod_snapshot['remaining_try']:,.0f} · "
+        f"bitiş {_mod_snapshot['expires_at']} · EDGE: "
+        f"{'GO' if _mod_snapshot['edge_go'] else 'NO-GO'}",
+        icon=":material/warning:")
 st.caption("Maker/spread gözlemi: " + str(maker_spread.summary().get("records", 0)) +
-           " tur kaydı, gönderilen emir 0. Sistem boş durmuyor; **NO-GO** korunuyor.")
+           " tur kaydı. Sistem boş durmuyor; strateji kanıtı **NO-GO**.")
+
+st.subheader("6) Webhook ve gece taraması", divider="gray")
+try:
+    import socket as _socket
+
+    from ui import nightly_hyperopt as _nh
+    from ui import telegram_control as _tgc
+    from ui import webhook_receiver as _whr
+
+    _wh_state = _json(ROOT / "users" / "webhook_state.json")
+    _sock = _socket.socket()
+    _sock.settimeout(1.0)
+    _wh_canli = _sock.connect_ex(("127.0.0.1", 8787)) == 0
+    _sock.close()
+    _ho = _nh.last_report()
+    _ho_best = _ho.get("best") or {}
+    _w1, _w2, _w3, _w4 = st.columns(4)
+    _w1.metric("Webhook dinliyor", "EVET ✅" if _wh_canli else "HAYIR ❌",
+               help="127.0.0.1:8787 — TradingView sinyalleri buraya düşer (kayıt, emir yok).")
+    _w2.metric("Kabul edilen sinyal", int(_wh_state.get("accepted") or 0),
+               help=f"Reddedilen (yanlış sır): {int(_wh_state.get('rejected') or 0)}")
+    _w3.metric("Son webhook sinyali", str(_wh_state.get("last_at") or "—"))
+    _w4.metric("Gece taraması en iyisi",
+               f"{_ho_best.get('ad') or '—'} · %{float(_ho_best.get('net_pct') or 0):.2f}",
+               help="03:00 taraması önerisi; config'e uygulanmadı. NO-GO.")
+    st.caption("Webhook sinyali **emir göndermez**; tarama önerisi **uygulanmaz** — "
+               "ikisi de merkezi kapıya (NO-GO) bağlıdır. Telegram kontrolü: " +
+               ("yapılandırılmış (yalnızca izinli sohbet: /bakiye /durum /durdur)"
+                if _tgc.configured() else "kapalı (token/izin listesi yok)") + ".")
+except Exception:
+    st.caption("Webhook/gece taraması durumu okunamadı.")

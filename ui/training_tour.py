@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """EĞİTİM TURU — yeni kullanıcı için 40 kontrolü 5 adımda anlatır.
 
 Meta ::HATIRLAT32: kılavuz özeti var ama interaktif tur yok; kullanıcı 40
@@ -15,20 +14,20 @@ from ui import guide_summary as gs
 
 STEPS = (
     ("1/5 · Edge var mı?",
-     "HAC, PBO, Holm, meta-labeling ve CPCV aynı sonucu veriyor: "
-     "maliyet sonrası anlamlı bir edge yok. 279 etiket aslında tek bağımsız blok."),
+     ("HAC, PBO, Holm, meta-labeling ve CPCV aynı sonucu veriyor: "
+     "maliyet sonrası anlamlı bir edge yok. 279 etiket aslında tek bağımsız blok.")),
     ("2/5 · Neden işlem açılmıyor?",
-     "Maliyet rejiminde spread 60 bp'den 225 bp'ye çıkabiliyor; "
-     "ücret sıfıra insede grid net negatif. Filtreler edge yaratmaz."),
+     ("Maliyet rejiminde spread 60 bp'den 225 bp'ye çıkabiliyor; "
+     "ücret sıfıra insede grid net negatif. Filtreler edge yaratmaz.")),
     ("3/5 · Risk ve sermaye",
-     "Kelly mevcut veride −0.10 → boyut sıfır. %99 CVaR %3.8; "
-     "kısa bir kayıp serisi iflas olasılığını katlıyor."),
+     ("Kelly mevcut veride −0.10 → boyut sıfır. %99 CVaR %3.8; "
+     "kısa bir kayıp serisi iflas olasılığını katlıyor.")),
     ("4/5 · Mekanizma",
-     "Grid trendde envanter biriktirir; kaybın yaklaşık yarısı trend rejimindedir. "
-     "20 parametre kombinasyonun tamamı negatif — sorun parametre değil strateji."),
+     ("Grid trendde envanter biriktirir; kaybın yaklaşık yarısı trend rejimindedir. "
+     "20 parametre kombinasyonun tamamı negatif — sorun parametre değil strateji.")),
     ("5/5 · Sistem ve cihaz",
-     "Paper döngüsü gecikmeli veriyle karar gözlemler, emir göndermez. "
-     "Mobil ↔ PC sıralı kuyruk, heartbeat, yedek ve güvenlik kontrolleri ayakta."),
+     ("Paper döngüsü gecikmeli veriyle karar gözlemler, emir göndermez. "
+     "Mobil ↔ PC sıralı kuyruk, heartbeat, yedek ve güvenlik kontrolleri ayakta.")),
 )
 
 

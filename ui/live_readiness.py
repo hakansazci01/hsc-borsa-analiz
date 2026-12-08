@@ -23,7 +23,7 @@ from ui.core import default_settings
 def assess() -> list[dict[str, Any]]:
     settings = default_settings()
     cfg = live_guard.config(settings)
-    att = source_attestation.load()
+    source_attestation.load()
 
     def who(kind: str) -> str:
         return kind

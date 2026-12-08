@@ -8,6 +8,7 @@ Sinyal üretmez, AL/SAT yönü önermez. Gecikmeli ve kapsamı sınırlı veriyl
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 import streamlit as st
@@ -32,10 +33,8 @@ def compute(limit: int = 800) -> dict[str, Any]:
             changes.append(change)
         except (TypeError, ValueError):
             pass
-        try:
+        with contextlib.suppress(TypeError, ValueError):
             rsi_values.append(float(row.get("RSI")))
-        except (TypeError, ValueError):
-            pass
 
     if not changes:
         return {"ready": False, "note": "Geçerli değişim verisi yok; genişlik hesaplanamadı."}

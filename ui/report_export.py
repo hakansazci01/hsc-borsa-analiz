@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """RAPOR DIŞA AKTARIM — 40 kontrolün paylaşılabilir kanıt paketi.
 
 Meta ::HATIRLAT31: KÂR MERKEZİ ekranda kalıyor; ekran dışı denetçi kanıtı

@@ -41,9 +41,9 @@ def triple_barrier(close: Any, high: Any, low: Any, side: Any, *,
     _s = [] if side is None else side
     c = np.asarray([_fin(x) for x in _c], dtype=float)
     h = np.asarray([_fin(x) for x in _h], dtype=float)
-    l = np.asarray([_fin(x) for x in _l], dtype=float)
+    low = np.asarray([_fin(x) for x in _l], dtype=float)
     s = np.asarray([_fin(x) for x in _s], dtype=float)
-    n = min(len(c), len(h), len(l), len(s))
+    n = min(len(c), len(h), len(low), len(s))
     if n < min_bars + max_bars + 2:
         return {"ok": False, "reason": "tb:veri_yok", "live_allowed": False}
     rets = np.diff(np.log(c[:n]))
@@ -58,8 +58,8 @@ def triple_barrier(close: Any, high: Any, low: Any, side: Any, *,
         label = 0
         t1 = end
         for j in range(i + 1, end + 1):
-            fav = (h[j] if direction > 0 else l[j]) / c[i] - 1.0
-            adv = (l[j] if direction > 0 else h[j]) / c[i] - 1.0
+            fav = (h[j] if direction > 0 else low[j]) / c[i] - 1.0
+            adv = (low[j] if direction > 0 else h[j]) / c[i] - 1.0
             if direction * fav >= pt_mult * sd:
                 label, t1 = 1, j
                 break

@@ -10,12 +10,10 @@ import streamlit as st
 
 from ui import auth, paper
 from ui.components import real_money_warning
-from ui.core import default_settings, load_settings
+from ui.core import default_settings
 from ui.help_texts import h
 from ui.pnl_tracker import render_panel as render_pnl_panel
 from ui.scheduler import render_scheduler
-
-
 
 user = st.session_state.user
 st.subheader("Hesabım", divider="gray")

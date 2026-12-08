@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV210 — Hesap bazlı kâr politikası (kağıt üstü, gerçek emir YOK).
 
 Girdiler gerçek bakiyeden ve ölçülmüş kanıttan gelir. Politika iki

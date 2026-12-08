@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from typing import Any
 
-from ui import auth, autonomous_ops, tr_scalper as t
+from ui import auth, autonomous_ops
+from ui import tr_scalper as t
 
 MAX_SLIPPAGE = 0.01   # %1
 MAX_RETRIES = 3

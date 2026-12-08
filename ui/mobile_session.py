@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """MOBİL OTURUM — kullanıcı adı/şifre ile giriş, imzalı taşıyıcı anahtar.
 
 Şifre ASLA saklanmaz/taşınmaz; yalnızca yerel HMAC ile imzalanmış kullanıcı adı
@@ -62,7 +61,7 @@ def _token_id(token: str) -> str:
 def _revoked() -> set[str]:
     try:
         data = json.loads(REVOKE_FILE.read_text(encoding="utf-8"))
-        return set(str(x) for x in data) if isinstance(data, list) else set()
+        return {str(x) for x in data} if isinstance(data, list) else set()
     except (OSError, ValueError):
         return set()
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KARAR DEFTERİ — her NO-GO kararının gerekçe/veri/iz kaydı (tek kaynak).
 
 Meta ::HATIRLAT17: 28 kontrol birikince hangi kararın hangi kanıta dayandığı

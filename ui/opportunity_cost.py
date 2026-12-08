@@ -12,7 +12,7 @@ getirisi maliyet düşülmüş olarak beklenir (``costs_applied`` doğrulanır).
 from __future__ import annotations
 
 import math
-from typing import Any, Sequence
+from typing import Any
 
 
 def _finite(value: Any) -> float | None:

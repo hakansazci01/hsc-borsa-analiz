@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """REPLAY FINGERPRINT — hangi sürümle hangi kanıtın üretildiği.
 
 Meta ::ONAY7 ile onaylandı. Kaynak: TradeJS pre-live checklist

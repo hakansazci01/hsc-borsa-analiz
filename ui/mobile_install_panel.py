@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ANA GİRİŞ — telefon kurulum sihirbazı (Meta ::DEV75).
 
 Kullanıcıya ham URL / kodlanmış SMS metni gösterilmez: numaralı adımlar,
@@ -40,8 +39,10 @@ def phone_of(sms_uri: str) -> str:
 
 
 def render(prefix: str = "entry") -> None:
-    from ui import action_feedback as af, clipboard as clip
-    from ui import install_bridge as ib, qr_display as qr
+    from ui import action_feedback as af
+    from ui import clipboard as clip
+    from ui import install_bridge as ib
+    from ui import qr_display as qr
 
     with st.container(border=True):
         if st.session_state.pop(f"{prefix}_reset_notice", False):

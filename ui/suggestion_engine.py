@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """AKILLI PARAMETRE ÖNERİ MOTORU — Meta ::DEV14.
 
 Geçmiş NET/eğilim/NO-GO nedenlerinden SEZGİSEL öneri üretir.
@@ -9,7 +8,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import decision_audit as da, run_history as rh
+from ui import decision_audit as da
+from ui import run_history as rh
 
 
 def _rules(hist: dict[str, Any], dec: dict[str, Any]) -> list[dict[str, Any]]:

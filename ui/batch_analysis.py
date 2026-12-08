@@ -18,7 +18,6 @@ import streamlit as st
 
 from ui.stream import live_quote
 
-
 REQUIRED_SESSION = "Seans içinde teyit edin"
 
 

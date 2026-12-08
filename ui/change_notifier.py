@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """DEĞİŞİM BİLDİRİMİ — Meta ::DEV16 + Gemini.
 
 NO-GO neden dağılımı / skor eğilimi değiştiğinde uygulama İÇİ görünür uyarı.
@@ -11,7 +10,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import auth, decision_audit as da, run_history as rh
+from ui import auth
+from ui import decision_audit as da
+from ui import run_history as rh
 
 LEDGER = Path(auth.USERS_DIR) / "change_notifications.jsonl"
 LEDGER_PATH: Path | None = None

@@ -11,7 +11,6 @@ import streamlit as st
 from ui import error_dashboard
 
 
-
 def render() -> None:
     summary = error_dashboard.build_summary()
     counts = summary["counts"]

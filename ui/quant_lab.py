@@ -8,10 +8,10 @@ bulunamazsa karar "İŞLEM YOK" olur. Amaç iddia değil, ölçümdür.
 from __future__ import annotations
 
 import ast
+import contextlib
 import json
 import math
 import time
-import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -75,19 +75,19 @@ def ema(s: pd.Series, n: int) -> pd.Series:
 def rsi(s: pd.Series, n: int = 14) -> pd.Series:
     d = s.diff()
     g = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean()
-    l = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
-    return 100 - 100 / (1 + g / l.replace(0, np.nan))
+    losses = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
+    return 100 - 100 / (1 + g / losses.replace(0, np.nan))
 
 
 def signals(frame: pd.DataFrame, kind: str, p: tuple[Any, ...]):
-    c, h, l, v = frame["Close"], frame["High"], frame["Low"], frame["Volume"]
+    c, h, low, v = frame["Close"], frame["High"], frame["Low"], frame["Volume"]
     if kind == "ema_cross":
         a, b = ema(c, p[0]), ema(c, p[1])
         return ((a > b) & (a.shift(1) <= b.shift(1))).fillna(False), \
                ((a < b) & (a.shift(1) >= b.shift(1))).fillna(False)
     if kind == "breakout":
         n, mult = p
-        hh, ll = h.shift(1).rolling(n).max(), l.shift(1).rolling(n).min()
+        hh, ll = h.shift(1).rolling(n).max(), low.shift(1).rolling(n).min()
         va = v.rolling(20).mean()
         return ((c > hh) & (v > va * mult)).fillna(False), (c < ll).fillna(False)
     if kind == "rsi_revert":
@@ -97,7 +97,7 @@ def signals(frame: pd.DataFrame, kind: str, p: tuple[Any, ...]):
     if kind == "trend_pullback":
         n, k = p
         m = ema(c, n)
-        return ((c > m) & (l <= m * (1 + k))).fillna(False), (c < m * (1 - abs(k))).fillna(False)
+        return ((c > m) & (low <= m * (1 + k))).fillna(False), (c < m * (1 - abs(k))).fillna(False)
     if kind == "ema_filter":
         n = p[0]
         m = ema(c, n)
@@ -106,7 +106,7 @@ def signals(frame: pd.DataFrame, kind: str, p: tuple[Any, ...]):
     if kind == "pullback":
         n = p[0]
         m = ema(c, n)
-        return ((c > m) & (l <= m) & (c.shift(1) <= m.shift(1))).fillna(False), \
+        return ((c > m) & (low <= m) & (c.shift(1) <= m.shift(1))).fillna(False), \
                (c < m * 0.97).fillna(False)
     raise ValueError(kind)
 
@@ -293,10 +293,6 @@ def research() -> dict[str, Any]:
       4) `users/research_snapshot.json` ve edge verdict atomik yazılır.
     Kanıt yoksa/fail olursa kapı NO-GO kalır — asla otomatik GO üretilmez.
     """
-    import json
-    import os
-    import tempfile
-    import time
 
     from ui import evidence as ev_mod
     from ui import trial_ledger as ledger
@@ -427,7 +423,7 @@ def research() -> dict[str, Any]:
     snapshot = {
         "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "series": fetched, "combinations": len(df),
-        "robust_count": int(len(valid)),
+        "robust_count": len(valid),
         "evidence": ev, "dsr": dsr, "pbo": pbo,
         "best_evidence": best_ev, "edge_verdict": edge,
         "best_train": {
@@ -442,7 +438,7 @@ def research() -> dict[str, Any]:
         "ok": True,
         "series": fetched,
         "combinations": len(df),
-        "robust_count": int(len(valid)),
+        "robust_count": len(valid),
         "best_train": snapshot["best_train"],
         "verdict": "İŞLEM YOK — doğrulanmış kârlı strateji yok"
                    if len(valid) == 0 else f"{len(valid)} aday doğrulandı, manuel inceleme gerekir",
@@ -458,7 +454,6 @@ def research() -> dict[str, Any]:
 
 def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
     """Geçici dosya + os.replace ile atomik JSON yazımı."""
-    import json
     import os
     import tempfile
 
@@ -469,8 +464,6 @@ def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
             json.dump(payload, fh, ensure_ascii=False, indent=2)
         os.replace(tmp, path)
     except Exception:
-        try:
+        with contextlib.suppress(Exception):
             os.unlink(tmp)
-        except Exception:
-            pass
         raise

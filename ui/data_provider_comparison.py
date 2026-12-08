@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """VERİ SAĞLAYICI — ücretsiz gecikmeli vs ücretli gerçek zamanlı maliyet/fayda.
 
 Meta ::HATIRLAT15: 26 kontrol ücretsiz veriyle yapıldı; ücretli veri NO-GO'yu

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KULLANICI KILAVUZU — 32 NO-GO kontrolünü 5 kategoride özetler.
 
 Meta ::HATIRLAT21: kontrol sayısı arttıkça NO-GO mesajı kayboluyor; yeni

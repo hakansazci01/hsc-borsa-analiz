@@ -11,17 +11,24 @@ import streamlit as st
 
 from ui import auth, guide_ui
 from ui.core import (
-    INTERVAL_OPTIONS, PERIOD_OPTIONS, SUGGESTED_SYMBOLS,
-    analyze_symbol, default_settings, reset_settings, save_settings, scan_market,
+    INTERVAL_OPTIONS,
+    PERIOD_OPTIONS,
+    SUGGESTED_SYMBOLS,
+    analyze_symbol,
+    default_settings,
+    reset_settings,
+    save_settings,
+    scan_market,
 )
 from ui.help_texts import h
 from ui.insights import PROFILES
 from ui.notify import (
-    detect_chat_id, new_topic, save_credentials, save_secrets_section,
+    detect_chat_id,
+    new_topic,
+    save_credentials,
+    save_secrets_section,
     test_notification,
 )
-
-
 
 settings = st.session_state.settings
 defaults = default_settings()
@@ -270,7 +277,10 @@ if st.button(
     help="Token ve chat id'yi secrets.toml dosyasına yazar.",
 ):
     save_credentials(tg_token, tg_chat)
-    st.success("Telegram bilgileri kaydedildi (değerler gösterilmez).", icon=":material/check:")
+    st.success("Telegram bilgileri kaydedildi (değerler gösterilmez). "
+               "Kontrol komutları (/bakiye /durum /durdur), işçiler yeniden "
+               "başladığında etkinleşir — Sistem Durumu sayfasından doğrulayın.",
+               icon=":material/check:")
 
 if st.button("Telegram test bildirimi", icon=":material/send:", key="test_telegram", help=h("telegram")):
     # Merkezi kanal kontrolü: kapalı kanalda AĞA ÇIKMAZ.

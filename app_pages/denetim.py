@@ -2,27 +2,37 @@
 
 from __future__ import annotations
 
+import contextlib
+
 import pandas as pd
 import streamlit as st
 
 from ui import api_keys
 from ui.audit import (
-    backtest_report, data_quality_report, readiness_check, signal_quality_report,
+    backtest_report,
+    data_quality_report,
+    readiness_check,
+    signal_quality_report,
+)
+from ui.bist_universe import load_companies, ordered_symbols
+from ui.broker import account_status
+from ui.components import real_money_warning
+from ui.config_doctor import (
+    STATUS_COLOR,
+    STATUS_LABEL,
 )
 from ui.config_doctor import (
-    STATUS_COLOR, STATUS_LABEL, run_all as doctor_run, summary as doctor_summary,
+    run_all as doctor_run,
 )
-from ui.broker import account_status
-from ui.bist_universe import load_companies, ordered_symbols
-from ui.components import real_money_warning
+from ui.config_doctor import (
+    summary as doctor_summary,
+)
 from ui.core import analysis_args, analyze_symbol
 from ui.finnhub import us_quote
 from ui.help_texts import h
 from ui.live_data import get_live_snapshot
 from ui.risk_engine import adjust_decision_for_regime, detect_regime
 from ui.trade_engine import build_decision
-
-
 
 settings = st.session_state.settings
 universe = load_companies()
@@ -78,10 +88,8 @@ try:
     )
     snap = get_live_snapshot(symbol)
     decision = build_decision(snap, "Dengeli", settings["risk"], 0.25)
-    try:
+    with contextlib.suppress(Exception):
         decision = adjust_decision_for_regime(decision, detect_regime(symbol))
-    except Exception:
-        pass
     regime = {"confidence": decision.get("regime_confidence", 50), "regime": decision.get("regime", "")} if decision.get("regime") else None
 except Exception as exc:
     st.error(f"{symbol} için denetim verisi alınamadı: {exc}", icon=":material/error:")
@@ -149,22 +157,21 @@ with st.container(border=True):
 
 # ---- Veri ve sinyal kalitesi ----
 c1, c2 = st.columns(2, gap="medium")
-with c1:
-    with st.container(border=True):
-        st.subheader("Veri kalitesi", divider="gray")
-        st.metric("Tazelik", dq["freshness"], help="Kotasyonun şu anki saate göre yaşı.")
-        st.caption(
-            f"Kaynak: {dq['source']} · Seans: {dq['session']} · "
-            f"Kotasyon: {dq['quote_time']} · Yaş: {dq['age_minutes']} dk"
-        )
-        for warning in dq["warnings"]:
-            st.caption(f"- {warning}")
-        from ui import source_attestation
+with c1, st.container(border=True):
+    st.subheader("Veri kalitesi", divider="gray")
+    st.metric("Tazelik", dq["freshness"], help="Kotasyonun şu anki saate göre yaşı.")
+    st.caption(
+        f"Kaynak: {dq['source']} · Seans: {dq['session']} · "
+        f"Kotasyon: {dq['quote_time']} · Yaş: {dq['age_minutes']} dk"
+    )
+    for warning in dq["warnings"]:
+        st.caption(f"- {warning}")
+    from ui import source_attestation
 
-        source_attestation.render_panel()
-        from ui import live_readiness
+    source_attestation.render_panel()
+    from ui import live_readiness
 
-        live_readiness.render()
+    live_readiness.render()
 with c2:
     with st.container(border=True):
         st.subheader("Sinyal kalitesi", divider="gray")

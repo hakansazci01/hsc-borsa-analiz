@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — TÜM PİYASA FIRSAT AVLARI (530 TR çifti, gerçek veri).
 
 Kâr olan her yerde olmak için bilindik 5 coinin ötesine geçer:
@@ -22,7 +21,8 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import fee_guard, kapsamli_tarama, sembol_katalogu as sk
+from ui import fee_guard, kapsamli_tarama
+from ui import sembol_katalogu as sk
 from ui import statistiksel_edge as se
 
 ROOT = Path(__file__).resolve().parent.parent

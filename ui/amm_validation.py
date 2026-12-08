@@ -6,7 +6,6 @@ Sadece ölçer — emir/state değiştirmez.
 
 from __future__ import annotations
 
-import math
 import random
 import time
 from typing import Any
@@ -40,7 +39,8 @@ def monte_carlo(returns: list[float], paths: int = 1000) -> dict[str, Any]:
     results = [_sim_path(returns) for _ in range(paths)]
     rets = sorted(x["ret_pct"] for x in results)
     dds = sorted(x["max_dd_pct"] for x in results)
-    p = lambda arr, q: arr[min(len(arr) - 1, int(len(arr) * q))]
+    def p(arr, q):
+        return arr[min(len(arr) - 1, int(len(arr) * q))]
     return {"paths": paths,
             "best_ret_pct": rets[-1], "median_ret_pct": p(rets, 0.5),
             "worst_ret_pct": rets[0],

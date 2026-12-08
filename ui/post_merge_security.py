@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BİRLEŞTİRME SONRASI GÜVENLİK — canlı bayraklar hâlâ kapalı mı?
 
 Meta ::HATIRLAT77: birleştirme bakım/performansta tuttu; güvenlikte de
@@ -11,7 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import config_audit as ca, security_audit as sa
+from ui import config_audit as ca
+from ui import security_audit as sa
 
 
 def measure() -> dict[str, Any]:

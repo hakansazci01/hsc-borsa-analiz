@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """PERFORMANS PROFİLİ — 29 kontrolün çalışma süresi ve optimizasyon kanıtı.
 
 Meta ::HATIRLAT18: doğrulama uzuyor, verify kuralı zorlanıyor. Önce ölç,

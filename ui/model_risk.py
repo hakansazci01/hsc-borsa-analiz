@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """MODEL RİSKİ — 36 kontrolün varsayım haritası ve kırılma etkisi.
 
 Meta ::HATIRLAT27: her modül bir varsayıma dayanıyor; varsayım kırılınca kontrol

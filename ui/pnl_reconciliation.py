@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GÜNLÜK P&L MUTABAKATI — paper ledger net P&L ↔ karar defteri.
 
 Meta ::ONAY12 ile onaylandı. Kaynak: QuantMatrix go-live checklist
@@ -15,7 +14,9 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ui import auth, decision_ledger as dl, paper_forward as pf
+from ui import auth
+from ui import decision_ledger as dl
+from ui import paper_forward as pf
 
 LEDGER = Path(auth.USERS_DIR) / "pnl_reconciliation.jsonl"
 LEDGER_PATH: Path | None = None

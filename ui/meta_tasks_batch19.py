@@ -65,7 +65,7 @@ def icon_consistency(sizes: Any) -> dict[str, Any]:
 
 def health_badge(processes: Any, app_ok: Any, gate_ok: Any) -> dict[str, Any]:
     ok = bool(isinstance(processes, int) and processes >= 4 and app_ok and gate_ok)
-    return {"ok": True if isinstance(processes, int) else False,
+    return {"ok": bool(isinstance(processes, int)),
             "badge": "YESIL" if ok else "KIRMIZI",
             "healthy": ok, "note": "sistem sagligi; edge NO-GO'dan bagimsiz",
             "live_allowed": False}

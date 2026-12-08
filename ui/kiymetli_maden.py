@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV225 — Altın/gümüş için kağıt olasılık çalışması.
 
 Kullanıcı sordu: "aynı al-tut-sat kuralını altın/gümüşte yapabilir misin?"
@@ -17,7 +16,8 @@ import json
 import urllib.request
 from typing import Any
 
-from ui import fee_model, order_gate, yukselis_takibi as yt
+from ui import fee_model, order_gate
+from ui import yukselis_takibi as yt
 
 SEMBOLLER: dict[str, str] = {"ALTIN": "GC=F", "GUMUS": "SI=F"}
 URL = ("https://query1.finance.yahoo.com/v8/finance/chart/{sym}"

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV196 — Maliyet-farkındalıklı strateji karşılaştırma (kağıt üstü).
 
 2026 literatürü: kısa vadeli kripto sinyallerinin brüt kârı komisyon,

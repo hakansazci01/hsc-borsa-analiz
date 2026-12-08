@@ -10,9 +10,8 @@ Yapılanlar:
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any
-
-import streamlit as st
 
 from ui import auth
 from ui.core import analysis_args, load_settings, scan_market
@@ -91,10 +90,8 @@ def market_open_refresh(username: str, notify: bool = True) -> dict[str, Any]:
             f"AL: {', '.join(buys) if buys else 'yok'}",
             f"SAT: {', '.join(sells) if sells else 'yok'}",
         ]
-        try:
+        with contextlib.suppress(Exception):
             send_notification("\n".join(lines), settings)
-        except Exception:
-            pass
     return report
 
 
@@ -105,29 +102,26 @@ def clear_caches() -> None:
 
     if CACHE_DIR.exists():
         for csv_file in CACHE_DIR.glob("*.csv"):
-            try:
+            with contextlib.suppress(OSError):
                 csv_file.unlink()
-            except OSError:
-                pass
 
     from ui.benchmark import bist100_benchmark
+    from ui.core import analyze_symbol
+    from ui.core import scan_market as scan
     from ui.economic_calendar import today_events
     from ui.finnhub import us_news, us_quote
     from ui.live_data import get_live_snapshot, scan_bist
     from ui.market_ticker import market_snapshot
     from ui.risk_engine import detect_regime
     from ui.validation import parameter_sensitivity, walk_forward
-    from ui.core import analyze_symbol, scan_market as scan
 
     for fn in (
         get_live_snapshot, scan_bist, detect_regime, market_snapshot,
         us_quote, us_news, today_events, bist100_benchmark,
         walk_forward, parameter_sensitivity, analyze_symbol, scan,
     ):
-        try:
+        with contextlib.suppress(Exception):
             fn.clear()
-        except Exception:
-            pass
 
 
 def refresh(username: str, notify: bool = True) -> dict[str, Any]:
@@ -171,8 +165,6 @@ def refresh(username: str, notify: bool = True) -> dict[str, Any]:
             f"SAT adayları: {', '.join(sells) if sells else 'yok'}",
             "Sinyaller 10:00 sonrası güncel fiyatla tekrar doğrulanmalı.",
         ]
-        try:
+        with contextlib.suppress(Exception):
             send_notification("\n".join(lines), settings)
-        except Exception:
-            pass
     return report

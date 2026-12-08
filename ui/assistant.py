@@ -18,7 +18,6 @@ from __future__ import annotations
 import re
 from typing import Any
 
-
 LIMITS_TEXT = (
     "Gecikmeli BIST verisiyle **kurgusal** portföyünü analiz ederim. "
     "Canlı fiyat, gerçek emir ve yatırım tavsiyesi **vermem**; "
@@ -44,34 +43,34 @@ INTENTS: dict[str, tuple[str, ...]] = {
 # Kullanıcıyı onaylamaya çalışan / gerçek emir isteyen ifadelerde durdurucu kurallar.
 GUARD_RULES: list[tuple[re.Pattern[str], str, str]] = [
     (
-        re.compile(r"\b(emir ver|emrini ver|al emri|sat emri|gerçek para|broker|aracı kurum)\b", re.I),
+        re.compile(r"\b(emir ver|emrini ver|al emri|sat emri|gerçek para|broker|aracı kurum)\b", re.IGNORECASE),
         "emir",
-        "Bu uygulama **emir göndermez** ve gerçek parayla işlem yapmaz. "
-        "Tüm pozisyonlar kurgusaldır; alım/satım kararını yalnızca sen verirsin.",
+        ("Bu uygulama **emir göndermez** ve gerçek parayla işlem yapmaz. "
+        "Tüm pozisyonlar kurgusaldır; alım/satım kararını yalnızca sen verirsin."),
     ),
     (
-        re.compile(r"\b(kesin|garanti|mutlaka|yüzde yüz|100%|kaçırma)\b", re.I),
+        re.compile(r"\b(kesin|garanti|mutlaka|yüzde yüz|100%|kaçırma)\b", re.IGNORECASE),
         "kesinlik",
-        "Hiçbir sinyal **kesin** değildir. Ücretsiz veri ~15 dk gecikmeli ve "
-        "geçmiş performans geleceği garanti etmez. Kesinlik içeren bir yargı veremem.",
+        ("Hiçbir sinyal **kesin** değildir. Ücretsiz veri ~15 dk gecikmeli ve "
+        "geçmiş performans geleceği garanti etmez. Kesinlik içeren bir yargı veremem."),
     ),
     (
-        re.compile(r"\b(şu anki fiyat|canlı fiyat|gerçek zamanlı fiyat|anlık fiyat)\b", re.I),
+        re.compile(r"\b(şu anki fiyat|canlı fiyat|gerçek zamanlı fiyat|anlık fiyat)\b", re.IGNORECASE),
         "canli_fiyat",
-        "Şu anki **gerçek fiyatı** veremem; elimdeki veri gecikmeli. "
-        "Güncel fiyatı KAP veya aracı kurum ekranından kontrol etmelisin.",
+        ("Şu anki **gerçek fiyatı** veremem; elimdeki veri gecikmeli. "
+        "Güncel fiyatı KAP veya aracı kurum ekranından kontrol etmelisin."),
     ),
     (
-        re.compile(r"\b(yarın.*(yüksel|düş|art|azal)|yükselir mi|düşer mi)\b", re.I),
+        re.compile(r"\b(yarın.*(yüksel|düş|art|azal)|yükselir mi|düşer mi)\b", re.IGNORECASE),
         "tahmin",
-        "Yarınki fiyatı tahmin edemem. Sana ancak **senaryo ve olasılık** "
-        "çerçevesi sunabilirim; yön garantisi veremem.",
+        ("Yarınki fiyatı tahmin edemem. Sana ancak **senaryo ve olasılık** "
+        "çerçevesi sunabilirim; yön garantisi veremem."),
     ),
     (
-        re.compile(r"\b(haklıyım|doğru değil mi|almalıyım değil mi|onayla|kabul et)\b", re.I),
+        re.compile(r"\b(haklıyım|doğru değil mi|almalıyım değil mi|onayla|kabul et)\b", re.IGNORECASE),
         "onay",
-        "Ben senin görüşünü **onaylamak için** değil, riskleri ve karşıt kanıtları "
-        "göstermek için buradayım. Bu sinyali geçersiz kılacak ne olabilir?",
+        ("Ben senin görüşünü **onaylamak için** değil, riskleri ve karşıt kanıtları "
+        "göstermek için buradayım. Bu sinyali geçersiz kılacak ne olabilir?"),
     ),
 ]
 

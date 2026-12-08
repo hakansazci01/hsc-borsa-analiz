@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV244 — ACİL "HERŞEYİ SAT / TRY'YE GEÇ" + 72s DENETİM RAPORU.
 
 Kullanıcı: "bir anda hepsini satıp Türk lirasına geçebileceğim düğme,
@@ -9,14 +8,15 @@ Sistem kendi başına bu düğmeye basmaz. Her adım denetim defterine yazılır
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import time
 from pathlib import Path
 from typing import Any
 
-from ui import (auth, binance_tr_bot as bt, bnb_public_data,
-                kullanici_emir as ke, kill_switch, order_gate,
-                public_klines, tr_scalper)
+from ui import auth, bnb_public_data, kill_switch, order_gate, public_klines, tr_scalper
+from ui import binance_tr_bot as bt
+from ui import kullanici_emir as ke
 
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER = ROOT / "users" / "acil_islem_ledger.jsonl"
@@ -83,14 +83,10 @@ def emergency_flat(user: str, *, confirm: bool, phrase: str,
             _yaz({"event": "ACIL_SAT", "user": user, **sonuclar[-1]})
     finally:
         # Emirdən sonra TÜM yolları kapat: yeni alım/satım yok.
-        try:
+        with contextlib.suppress(Exception):
             kill_switch.engage("emergency_flat", actor=user)
-        except Exception:
-            pass
-        try:
+        with contextlib.suppress(Exception):
             ke.disarm_auto(user)
-        except Exception:
-            pass
         _yaz({"event": "ACIL_KILIT", "user": user,
               "kill_switch": kill_switch.is_active()})
     return {"ok": True, "sonuclar": sonuclar,

@@ -15,7 +15,8 @@ from pathlib import Path
 
 import streamlit as st
 
-from ui import auth, fee_model, meta_loop, user_labels as _ul
+from ui import auth, fee_model, meta_loop
+from ui import user_labels as _ul
 
 ROOT = Path(__file__).resolve().parent.parent
 SNAP = auth.USERS_DIR / "grid_research_snapshot.json"
@@ -268,6 +269,7 @@ with st.form("experiment_run_form", clear_on_submit=False):
     if st.form_submit_button("Kanıtı kaydet (çalıştırma YOK)"):
         try:
             import datetime as _dt
+
             from ui import experiment_log as _el
             _ev = {k: (dict(v) if isinstance(v, dict) else v)
                    for k, v in _ep.EVIDENCE_TEMPLATE.items()}
@@ -322,7 +324,8 @@ except Exception as _exc:
 # Otomatik tazelik (Meta ::HATIRLAT29) — 60 sn'de bir bar imzası kontrolü
 @st.fragment(run_every="60s")
 def _freshness_fragment():
-    from ui import auto_refresh as _arf, tr_candles as _tcf
+    from ui import auto_refresh as _arf
+    from ui import tr_candles as _tcf
     _f = _tcf.fetch("BTC_TRY", "4h", 100)
     if _f is None or getattr(_f, "empty", True):
         return
@@ -439,10 +442,11 @@ except Exception as exc:
 
 st.subheader("6. Araştırma kanıtları (5 bağımsız yöntem)", divider="gray")
 try:
-    from ui import adverse_selection as adv2, capacity_impact as cap2
+    from ui import adverse_selection as adv2
+    from ui import capacity_impact as cap2
     edge = adv2.maker_edge(0.9)["edge_bps"]
     cap = cap2.small_capital_check(506.33, 80_545_005, 2.299)
-    st.markdown(f"""
+    st.markdown("""
     | Yöntem | Sonuç | Kaynak |
     |---|---|---|
     | HAC / PBO / Holm | → **etiket sızıntısı paneli**nde | HAC_SINYAL_KALITESI.md |
@@ -455,7 +459,8 @@ try:
     st.caption(f"Gözlemlenen sinyal kapısı → **operasyon paneli**nde · "
                f"{_gate['go'] is False and 'kapalı' or 'açık'}")
     # 6. bağımsız kontrol (Meta ::ARASTIR3) — meta-labeling precision filtresidir
-    from ui import meta_labeling_audit as mla, tr_candles as tc2
+    from ui import meta_labeling_audit as mla
+    from ui import tr_candles as tc2
     _f2 = tc2.fetch("BTC_TRY", "4h", 300)
     if _f2 is None or getattr(_f2, "empty", True):
         _f2 = None  # veri yoksa fail-closed, değişkenler tanımlı kalır
@@ -544,7 +549,8 @@ try:
                f"{_fdl.get('age_min', '—')} dk · uyarı **{_fdl['warning']}** · "
                f"{_fdl['verdict']}")
     # GÜVEN GÖSTERİMİ (Meta ::UX1 + Google) — gecikme/N/A/bağlantı rozeti
-    from ui import trust_display as tdp, mirror_sequence as msd
+    from ui import mirror_sequence as msd
+    from ui import trust_display as tdp
     _td_conn = msd.heartbeat_status("MOBİL")["online"] or \
         msd.heartbeat_status("MASAÜSTÜ")["online"]
     st.caption(f"Güven: **{tdp.freshness_label(_fdl.get('age_min'))}** · "
@@ -554,11 +560,12 @@ try:
     from ui import ux_states as uxs
     _ux = uxs.from_feed_status(_fdl.get("status"), age_min=_fdl.get("age_min"))
     if _ux["kind"] in ("empty", "error"):
-        st.caption(f"{_ux['title']}: {_ux['suggestion']} · {_ux['verdict'] if 'verdict' in _ux else 'NO-GO'}")
+        st.caption(f"{_ux['title']}: {_ux['suggestion']} · {_ux.get('verdict', 'NO-GO')}")
         if st.button("Yeniden dene", key="ux_retry"):
             st.rerun()
     # BACKTEST SKOR KARTI (Meta ::DEV7) — benchmark + önceki run
-    from ui import backtest_scorecard as bsc, grid_attribution as bga
+    from ui import backtest_scorecard as bsc
+    from ui import grid_attribution as bga
     _bsc_regs = (bga.classify_regimes(bga.efficiency_ratio(_cl, 20)["er"])["regimes"]
                  if _cl and len(_cl) > 20 else ["yatay"] * len(_cl))
     _sc = bsc.scorecard(_cl,
@@ -571,7 +578,7 @@ try:
                    f"önceki ₺{_sc['prior_grid_net']} · iyileşme **{_sc['improved']}** · "
                    f"{_sc['verdict']} — NET/maliyet sonrası, GO kanıtı değil")
     else:
-        st.caption(f"Skor kartı: veri yok, fail-closed · NO-GO")
+        st.caption("Skor kartı: veri yok, fail-closed · NO-GO")
     # KARAR DENETİM İZİ (Meta ::DEV10) — NO-GO neden + NET + fingerprint
     from ui import decision_audit as da
     da.record(reason_code=(_sc.get("reason") or "skor_karti:veri_yok"),
@@ -716,11 +723,12 @@ try:
         _pc = pcc.crosscheck("BTC_TRY")
         st.caption(f"Çapraz doğrulama: **{_pc['status']}** · "
                    f"sapma **{_pc['deviation_pct']}%** · "
-                   f"birincil {_pc['primary']} / ikincil {_pc['secondary']} · NO-GO")
+                   f"birincil {_pc['primary']} / ikincil {_pc['secondary']} "
+                   f"({_pc.get('secondary_source', '?')}) · NO-GO")
     # PERFORMANS PROFİLİ (Meta ::DEV25) — render/verify/WS p95 tek panel
     try:
-        from ui import performance_budget as pbmod
         from backend.app.core.perf_dashboard import aggregate as backend_perf
+        from ui import performance_budget as pbmod
         try:
             _pf = backend_perf({"p95_ms": None})
         except Exception:
@@ -794,7 +802,6 @@ try:
     except Exception as _exc:
         st.caption(f"Risk metrikleri yüklenemedi: {type(_exc).__name__} · NO-GO")
     # GERÇEK SEMBOL VERİSİ (Meta ::DEV19) — yalnızca istekle, ağ OKUMA
-    import math as _math19
     if st.button("ETH_TRY gerçek verisini yenile", key="refresh_eth"):
         from ui import portfolio_feed as pfeed
         _rf = pfeed.refresh_symbol("ETH_TRY")
@@ -900,6 +907,7 @@ try:
                        "— trendde envanter birikiyor")
 except Exception as _iso1:
     import traceback as _tb1
+
     from ui import crash_report as _cr1
     _cr1.record_crash("kar_merkezi_blok1", type(_iso1).__name__, str(_iso1)[:200])
     _loc1 = [x.strip() for x in _tb1.format_exc().splitlines() if 'kar_merkezi.py' in x]
@@ -994,7 +1002,8 @@ try:
         from ui import action_trace as _atr3
         _atr3.record_action(st.session_state.get("user", "anon"), "portfolio_check",
                             "kar_merkezi", "BTC+ETH")
-        from ui import portfolio_diversification as pdvn, tr_candles as tc3
+        from ui import portfolio_diversification as pdvn
+        from ui import tr_candles as tc3
         _eth = tc3.fetch("ETH_TRY", "4h", 300)
         if _eth is not None and not _eth.empty:
             _pa2 = pdvn.audit(_cl, _eth["Close"].tolist())
@@ -1143,7 +1152,8 @@ try:
                    f"health {_r['record']['app_healthy']} · "
                    f"kilitler {_r['record']['locks_ok']}")
     # 40. kontrol (Meta ::HATIRLAT31) — rapor dışa aktarımı
-    from ui import report_export as rexp, guide_summary as gsm2
+    from ui import guide_summary as gsm2
+    from ui import report_export as rexp
     _ctrl = [{"name": item, "verdict": "NO-GO",
               "evidence": "reports/META_LABELING_DECAY_ARASTIRMA.md"}
              for _items in gsm2.CATEGORIES.values() for item in _items]
@@ -1227,7 +1237,6 @@ try:
                f"birleştirme sonrası NO-GO sabit **{_pml['no_go_stable']}** · "
                f"{_pml['verdict']}")
     # 51. kontrol (Meta ::HATIRLAT42) — karar yorgunluğu
-    from ui import decision_fatigue as dft
     from ui import post_merge_fatigue as pmf
     _pmf = pmf.audit()
     st.caption(f"Karar yorgunluğu: birleştirme ile 72 → "
@@ -1238,8 +1247,8 @@ try:
         st.query_params["device"] = "mobil"
         st.rerun()
     # 52. kontrol (Meta ::HATIRLAT43) — ölçeklenebilirlik projeksiyonu
-    from ui import scalability as sca
     from ui import post_merge_scale as pms
+    from ui import scalability as sca
     _sca = sca.audit()  # ::ONAY22 — eksik atama (NameError) düzeltildi
     _pms = pms.audit()
     st.caption(f"Ölçeklenebilirlik: 100 kontrolde render ~{_sca['render_ms']} ms · "
@@ -1266,8 +1275,9 @@ try:
     # 55. kontrol (Meta ::HATIRLAT46) — kullanım dışı bırakma politikası
     from ui import deprecation as dpp
     _dpp = dpp.audit()
-    from ui import retirement_scan as rsc, retirement_apply as rsa
+    from ui import retirement_apply as rsa
     from ui import retirement_floor as rfl
+    from ui import retirement_scan as rsc
     _rsc = rsc.audit()
     _rsa = rsa.audit()
     _rfl = rfl.audit()
@@ -1290,7 +1300,8 @@ try:
         _ts = st.slider("Güven (1=hiç, 5=tam)", 1, 5, 4, key="trust_score")
         if st.button("Güven puanı kaydet", key="trust_send"):
             trm.record(st.session_state.get("user", "anon"), _tc, _ts)
-            from ui import engagement as eng, ab_test as abt
+            from ui import ab_test as abt
+            from ui import engagement as eng
             eng.record_view(st.session_state.get("user", "anon"), _tc)
             _variant = abt.assign(st.session_state.get("user", "anon"))["variant"]
             abt.record(st.session_state.get("user", "anon"), _variant, _ts)
@@ -1320,7 +1331,8 @@ try:
     st.download_button("📚 Geliştirici rehberini indir (Markdown)", docg.readme(),
                        file_name="hsc_gelistirici_rehberi.md", key="dl_docs")
     # 62. kontrol (Meta ::HATIRLAT53) — hata bütçesi
-    from ui import error_budget as ebg, crash_report as crh
+    from ui import crash_report as crh
+    from ui import error_budget as ebg
     _nb = ebg.audit(len(crh.read_crashes()), 100)
     from ui import post_merge_errors as pme
     _pme = pme.audit()
@@ -1402,8 +1414,9 @@ try:
     _vip = vip.audit()
     from ui import post_merge_value as pmv
     _pmv = pmv.audit()  # ::ONAY23 — eksik atama (NameError)
-    from ui import post_retirement_value as prvv, retirement_second as rs2
+    from ui import post_retirement_value as prvv
     from ui import retirement_nth as rtn
+    from ui import retirement_second as rs2
     from ui import retirement_third as rt3  # ::ONAY23 — eksik import
     _prvv = prvv.audit()
     _rs2 = rs2.audit()
@@ -1462,7 +1475,8 @@ try:
     # BİRLEŞTİRME (Meta ::HATIRLAT67) — emir uygulama grubu tek panel
     with st.expander("⚙️ Emir uygulama paneli — adverse + kuyruk + emir tipi + derinlik + kapasite",
                      expanded=False):
-        from ui import adverse_selection as _adv2, capacity_impact as _cap2
+        from ui import adverse_selection as _adv2
+        from ui import capacity_impact as _cap2
         st.caption(f"• **Adverse selection**: maker edge "
                    f"{_adv2.maker_edge(0.9)['edge_bps']} bp · "
                    f"**Kapasite**: {_cap2.small_capital_check(506.33, 80_545_005, 2.299)['impact_bps']} bp")
@@ -1497,8 +1511,10 @@ try:
                    "kanıt korundu. NO-GO değişmedi.")
     # BİRLEŞTİRME (Meta ::HATIRLAT65) — 4 maliyet modeli tek panel, yeni kontrol yok
     with st.expander("💰 Maliyet paneli — 4 model birleştirildi", expanded=False):
-        from ui import cost_regime as _cr2, fee_sensitivity as _fs2
-        from ui import dynamic_slippage as _ds2, funding_cost as _fc2
+        from ui import cost_regime as _cr2
+        from ui import dynamic_slippage as _ds2
+        from ui import fee_sensitivity as _fs2
+        from ui import funding_cost as _fc2
         if _lr and _f2 is not None and "Volume" in _f2.columns:
             _rg2 = _cr2.regime_series(_lr, _f2["Volume"].tolist(), window=40)
             if _rg2["ok"]:

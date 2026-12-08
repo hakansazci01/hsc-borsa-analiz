@@ -16,11 +16,9 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from typing import Any
 
 from ui import auth
-
 
 SNAPSHOTS = auth.USERS_DIR / "tr_scalper_snapshots.jsonl"
 TAKER_FEE = 0.001  # Binance TR piyasa emri komisyonu (taker)
@@ -132,20 +130,37 @@ def live_metrics() -> dict[str, Any]:
 
 
 def summary() -> dict[str, Any]:
-    """Tüm işlemlerden istatistik: kâr, zarar, süre, kazanma oranı."""
-    m = live_metrics()
-    hist = m["history"]
-    wins = [h for h in hist if float(h.get("net_pnl", h.get("pnl", 0))) > 0]
-    losses = [h for h in hist if float(h.get("net_pnl", h.get("pnl", 0))) <= 0]
-    durations = [float(h.get("duration_sec", 0)) for h in hist if h.get("duration_sec")]
+    """Tüm işlemlerden istatistik — TEK kaynak: ``ui.pnl_source`` (P0-13).
+
+    Panelin gösterdiği kâr/zarar, işlem sayısı, komisyon ve kazanma oranı
+    dolum defterinden (``users/tr_daily_state.json``) türetilir; aynı sayılar
+    FastAPI ``/pnl`` ucu tarafından döndürülür. Kaynak okunamazsa sayı
+    uydurulmaz: alanlar ``None`` ve ``reason`` dolu döner.
+    """
+    from ui import pnl_source
+
+    snap = pnl_source.pnl_snapshot()
+    seri = list(snap.get("detail", {}).get("net_pnl_series") or [])
+    durations = [d for d in (snap.get("detail", {}).get("durations") or []) if d]
+    if not snap.get("ok"):
+        return {
+            "trades": None, "wins": None, "losses": None,
+            "win_rate": None, "net_pnl": None, "fees": None,
+            "avg_seconds": None, "best": None, "worst": None,
+            "veri": "yok", "reason": snap.get("reason", ""),
+            "source": snap.get("source"), "snapshot": snap,
+        }
+    wins = [n for n in seri if n > 0]
     return {
-        "trades": len(hist),
+        "trades": snap["trade_count"],
         "wins": len(wins),
-        "losses": len(losses),
-        "win_rate": round(len(wins) / len(hist) * 100, 1) if hist else 0.0,
-        "net_pnl": round(sum(float(h.get("net_pnl", h.get("pnl", 0))) for h in hist), 4),
-        "fees": round(m["fees_paid"], 4),
+        "losses": len(seri) - len(wins),
+        "win_rate": round(len(wins) / len(seri) * 100, 1) if seri else 0.0,
+        "net_pnl": snap["realized"],
+        "fees": snap["fees"],
         "avg_seconds": round(sum(durations) / len(durations), 0) if durations else 0,
-        "best": round(max((float(h.get("net_pnl", 0)) for h in hist), default=0), 4),
-        "worst": round(min((float(h.get("net_pnl", 0)) for h in hist), default=0), 4),
+        "best": round(max(seri), 4) if seri else 0.0,
+        "worst": round(min(seri), 4) if seri else 0.0,
+        "veri": "var", "reason": snap.get("reason", ""),
+        "source": snap.get("source"), "snapshot": snap,
     }

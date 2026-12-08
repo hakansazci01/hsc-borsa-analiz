@@ -17,9 +17,9 @@ Gerçek emir veya gerçek para söz konusu değildir.
 
 from __future__ import annotations
 
-import json
 from datetime import datetime
 from typing import Any
+
 from zoneinfo import ZoneInfo
 
 from ui import auth, log_store

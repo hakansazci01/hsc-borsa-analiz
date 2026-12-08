@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — MD şartnamesi: rejim filtreli akıllı giriş + risk bazlı boyut.
 
 Kaynak: binance_tr_algoritmik_sistem.md §3 ve §4.
@@ -57,9 +56,9 @@ def _adx(rows: list[list[Any]], n: int = 14) -> float:
         return 0.0
     trs, plus, minus = [], [], []
     for i in range(1, len(rows)):
-        h, l, pc = float(rows[i][2]), float(rows[i][3]), float(rows[i - 1][4])
-        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
-        up, dn = h - float(rows[i - 1][2]), float(rows[i - 1][3]) - l
+        h, low, pc = float(rows[i][2]), float(rows[i][3]), float(rows[i - 1][4])
+        trs.append(max(h - low, abs(h - pc), abs(low - pc)))
+        up, dn = h - float(rows[i - 1][2]), float(rows[i - 1][3]) - low
         plus.append(up if up > dn and up > 0 else 0.0)
         minus.append(dn if dn > up and dn > 0 else 0.0)
     if not trs:
@@ -75,8 +74,8 @@ def _atr_pct(rows: list[list[Any]], n: int = 14) -> float:
         return 0.0
     trs = []
     for i in range(-n, 0):
-        h, l, pc = float(rows[i][2]), float(rows[i][3]), float(rows[i - 1][4])
-        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
+        h, low, pc = float(rows[i][2]), float(rows[i][3]), float(rows[i - 1][4])
+        trs.append(max(h - low, abs(h - pc), abs(low - pc)))
     px = float(rows[-1][4])
     return (sum(trs) / n / px * 100.0) if px > 0 else 0.0
 

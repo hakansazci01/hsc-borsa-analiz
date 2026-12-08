@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """DEĞER İYİLEŞTİRME — düşük değerli kontrolü bul, maliyeti düşür.
 
 Meta ::HATIRLAT63: değer ₺89k < maliyet ₺98k; iyileştirme olmadan büyüme
@@ -12,7 +11,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import control_merge as cm, deprecation as dep, tco, value_measurement as vm
+from ui import control_merge as cm
+from ui import deprecation as dep
+from ui import tco
+from ui import value_measurement as vm
 
 
 def candidates() -> dict[str, Any]:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BAĞIMLILIK DENETİMİ — sürümler, eksik/bozuk paketler, güncelleme notu.
 
 Meta ::HATIRLAT39: 47 kontrol birçok kütüphaneye dayanıyor; eski kütüphane
@@ -54,7 +53,7 @@ def pip_check() -> dict[str, Any]:
     """Bozuk/çakışan bağımlılıkları tespit et (çevrimdışı)."""
     try:
         r = subprocess.run([sys.executable, "-m", "pip", "check"],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True, timeout=60, check=False)
         out = (r.stdout + r.stderr).strip()
         return {"ok": True, "clean": r.returncode == 0,
                 "output": out[:500], "live_allowed": False}

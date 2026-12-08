@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """CONFIG DEĞİŞİM DENETİMİ — kim/ne zaman/hangi kritik bayrak değişti.
 
 Meta ::ONAY13 ile onaylandı. Sadece kritik BAŞRAK okunur; gizli değer (anahtar,

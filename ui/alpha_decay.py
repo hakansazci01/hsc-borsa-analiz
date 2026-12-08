@@ -43,10 +43,7 @@ def ic_by_horizon(signal: Any, log_returns: Any, max_h: int = 12) -> dict[str, A
             break
         x = s[:n - h]
         y = np.array([float(np.sum(r[t + 1:t + h + 1])) for t in range(n - h)])
-        if np.std(x) == 0 or np.std(y) == 0:
-            ic = 0.0
-        else:
-            ic = float(np.corrcoef(x, y)[0, 1])
+        ic = 0.0 if np.std(x) == 0 or np.std(y) == 0 else float(np.corrcoef(x, y)[0, 1])
         out.append({"h": h, "ic": round(ic, 6) if math.isfinite(ic) else 0.0})
     return {"ok": True, "points": out, "n": n,
             "note": "tam örneklem IC tahmini (betimsel); ileri getiri t+1..t+h",

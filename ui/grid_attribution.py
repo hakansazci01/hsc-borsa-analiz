@@ -67,8 +67,8 @@ def simulate_grid(close: Any, high: Any, low: Any, regimes: Any, *,
     """
     c = np.asarray([_fin(x) for x in ([] if close is None else close)], dtype=float)
     h = np.asarray([_fin(x) for x in ([] if high is None else high)], dtype=float)
-    l = np.asarray([_fin(x) for x in ([] if low is None else low)], dtype=float)
-    n = min(len(c), len(h), len(l))
+    low = np.asarray([_fin(x) for x in ([] if low is None else low)], dtype=float)
+    n = min(len(c), len(h), len(low))
     regs = list(regimes or [])
     if n < 20 or len(regs) != n:
         return {"ok": False, "reason": "grid:veri_yok", "live_allowed": False}
@@ -90,7 +90,7 @@ def simulate_grid(close: Any, high: Any, low: Any, regimes: Any, *,
         for p in lv:
             buy_px = anchor_px * (1.0 - p)
             sell_px = anchor_px * (1.0 + p)
-            if l[t] <= buy_px <= c[t] * 1.05 and inventory + qty <= 2.0 * qty:
+            if low[t] <= buy_px <= c[t] * 1.05 and inventory + qty <= 2.0 * qty:
                 cash -= buy_px * qty
                 inventory += qty
                 fees += buy_px * qty * float(cost_bps) / 10000.0
@@ -119,7 +119,7 @@ def attribution(pnl: Any, regimes: Any) -> dict[str, Any]:
     out = {}
     for name in ("trend", "yatay", "karisik"):
         sel = p[np.asarray([r == name for r in regs])]
-        out[name] = {"bars": int(len(sel)),
+        out[name] = {"bars": len(sel),
                      "pnl": round(float(np.sum(sel)), 4),
                      "mean_pnl": round(float(np.mean(sel)), 6) if len(sel) else 0.0}
     total = sum(v["pnl"] for v in out.values())

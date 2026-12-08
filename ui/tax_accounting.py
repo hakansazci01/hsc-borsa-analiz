@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """VERGİ + MUHASEBE — komisyon ve vergi SONRASI gerçek net + beyan yükü.
 
 Meta ::HATIRLAT14: 25 kontrol vergi öncesi nete baktı; vergi sonrası kâr daha

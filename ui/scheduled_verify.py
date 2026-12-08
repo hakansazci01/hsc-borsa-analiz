@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ZAMANLANMIŞ DOĞRULAMA — günlük otomatik verify kaydı ve raporu.
 
 Meta ::HATIRLAT28: verify elle çalışıyor; unutulursa 37 kontrol sessizce eskir.

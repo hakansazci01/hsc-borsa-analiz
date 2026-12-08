@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV242 — TÜM coinlerin gerçek verisiyle kapsamlı taranması.
 
 Kullanıcı: "bütün coinlerin verilerine göre araştırma yapsın; popüler
@@ -21,7 +20,8 @@ from typing import Any
 
 import numpy as np
 
-from ui import order_gate, public_klines, sembol_katalogu as sk
+from ui import order_gate, public_klines
+from ui import sembol_katalogu as sk
 
 ROOT = Path(__file__).resolve().parent.parent
 

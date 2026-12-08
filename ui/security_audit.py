@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GÜVENLİK DENETİMİ — API anahtarı/gizli bilgi taraması + sızıntı etkisi.
 
 Meta ::HATIRLAT20: anahtarlar kodda mı, sızarsa ne olur? Mevcut

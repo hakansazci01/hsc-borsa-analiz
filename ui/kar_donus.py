@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV215 — 'Al, kâr gelince sat, başka fırsata geç' simülasyonu.
 
 Gerçek fiyat serileri, maliyet tur başına bir kez. Kural:
@@ -14,7 +13,8 @@ from typing import Any
 
 import numpy as np
 
-from ui import cost_aware_strategy as cas, fee_model, order_gate, scientific
+from ui import cost_aware_strategy as cas
+from ui import fee_model, order_gate
 from ui import trailing_strategy as ts
 
 

@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ui import fee_model, financial_analytics as fa
+from ui import fee_model
+from ui import financial_analytics as fa
+from ui import user_labels as _ul
 
 st.set_page_config(page_title="Finansal Analiz", page_icon=":material/query_stats:",
                    layout="wide")
@@ -29,7 +31,8 @@ layers = st.number_input("Kademe", min_value=1, max_value=5, value=4)
 if st.button("ANALİZ ET", icon=":material/analytics:", type="primary"):
     with st.spinner("Gerçek BTC_TRY verisi alınıyor..."):
         try:
-            from ui import grid_research as gr, tr_candles
+            from ui import grid_research as gr
+            from ui import tr_candles
             frame = tr_candles.fetch("BTC_TRY", interval, 500)
         except Exception as exc:
             frame = None
@@ -58,6 +61,5 @@ if st.button("ANALİZ ET", icon=":material/analytics:", type="primary"):
 else:
     st.info("Analiz için **ANALİZ ET** düğmesine basın. Sayfa açılırken ağ çağrısı yapılmaz.")
 
-from ui import user_labels as _ul
 st.caption(_ul.clean("Kod: ui/financial_analytics.py · ui/fee_model.py · "
                      "Testler: tests/test_financial_analytics.py"))

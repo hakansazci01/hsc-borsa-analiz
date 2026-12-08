@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ERİŞİM DENETİMİ — oturum geçmişi, başarısız giriş, şüpheli aktivite.
 
 Meta ::ONAY15 ile onaylandı. Kaynak: oturum aynası olay akışı
@@ -12,10 +11,9 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 from typing import Any
 
-from ui import auth, session_mirror as sm
+from ui import session_mirror as sm
 
 SESSION_EVENTS = ("session_start", "login", "logout", "navigate")
 

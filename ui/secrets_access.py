@@ -13,7 +13,6 @@ from typing import Any
 
 import streamlit as st
 
-
 ROOT = Path(__file__).resolve().parent.parent
 SECRETS_PATH = ROOT / ".streamlit" / "secrets.toml"
 

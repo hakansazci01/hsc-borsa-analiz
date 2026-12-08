@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """BOT GÜVENLİK DENETİMİ — Meta ::DEV73.
 
 Tüm uygulama kaynak kodunu AST ile tarar; emir/para hareketi çağrılarının
@@ -110,7 +109,13 @@ def snapshot() -> dict[str, Any]:
             "allow_real_orders", False) is False
     except Exception:
         config_ok = False  # fail-closed
-    env_ok = os.environ.get("HSC_ALLOW_REAL_ORDERS", "") != "YES"
+    try:
+        from ui import order_gate as _og
+
+        env_ok = _og.canli_bayraklar()["env"]["allow_real_orders"] is False
+        config_ok = _og.canli_bayraklar()["config"]["allow_real_orders"] is False
+    except Exception:
+        env_ok = True  # fail-closed: okunamıyorsa "açık" sayılmaz
     return {"ok": not flags and config_ok and env_ok,
             "go": False, "verdict": "NO-GO", "live_allowed": False,
             "files_scanned": len(files), "order_calls": len(calls),

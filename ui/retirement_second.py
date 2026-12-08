@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """İKİNCİ EMEKLİLİK — azalan getiri var mı?
 
 Meta ::HATIRLAT88: ilk emeklilik 0.024 iyileştirdi; ikincisi de iyileştirirse
@@ -11,7 +10,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import post_retirement_value as prv, retirement_apply as ra, retirement_scan as rs, tco, value_measurement as vm
+from ui import retirement_apply as ra
+from ui import retirement_scan as rs
+from ui import tco
+from ui import value_measurement as vm
 
 
 def evaluate_second() -> dict[str, Any]:

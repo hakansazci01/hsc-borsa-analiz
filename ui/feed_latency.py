@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """VERİ AKIŞI GECİKME İZLEME — ölçülebilir eşik + uyarı.
 
 Meta ::ONAY14 ile onaylandı. Mevcut data_quality.staleness + auto_refresh

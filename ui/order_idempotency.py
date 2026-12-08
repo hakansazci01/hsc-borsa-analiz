@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """SİPARİŞ TEKİLLİĞİ — aynı istek iki kez gönderilemez (idempotency).
 
 Meta ::ONAY10 ile onaylandı. Kaynak: QuantMatrix go-live checklist

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """TELEFON KURULUM KODU — Meta ::DEV35.
 
 PC IP:port'u kamera izni OLMADAN telefona aktarmak için kısa, doğrulanabilir

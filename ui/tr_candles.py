@@ -73,7 +73,7 @@ def fetch(symbol: str, interval: str = "15m", limit: int = 100) -> pd.DataFrame 
         return cached[1].copy(deep=True)
     frame = None
     # ::ONAY28 — tek gecici hata veri kaybina yol acmasin: 1 short retry.
-    for attempt in range(2):
+    for _attempt in range(2):
         try:
             import borsapy as bp
 
