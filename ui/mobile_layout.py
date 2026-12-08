@@ -13,6 +13,7 @@ BASE_CSS = """
 <style>
 [data-testid="stCaptionContainer"] p,
 [data-testid="stMarkdownContainer"] p { color: #cbd5e1 !important; }
+[data-testid="stSidebar"] { overflow-y: auto !important; }
 __EXTRA__
 @media (max-width: 820px), (max-height: 500px) {
   __SIDEBAR__
