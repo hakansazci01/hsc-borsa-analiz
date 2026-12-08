@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import time
 from datetime import datetime
 from pathlib import Path
@@ -75,6 +76,10 @@ def _yaz(olay: Mapping[str, Any], path: str | Path | None) -> dict[str, Any]:
         yol.parent.mkdir(parents=True, exist_ok=True)
         with yol.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(dict(olay), ensure_ascii=False, sort_keys=True) + "\n")
+            # F17 — atomic append + flush + fsync; harden readback; no
+            # blind retry; preserve reservation.
+            fh.flush()
+            os.fsync(fh.fileno())
     except OSError as exc:
         return {"ok": False, "reason": f"defter_yazilamadi: {type(exc).__name__}: {exc}"}
     return {"ok": True, "reason": ""}

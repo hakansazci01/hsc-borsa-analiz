@@ -419,8 +419,12 @@ def _order(symbol: str, side: int, qty: float,
         _ok, _msg = order_guard.allow_order()
         if not _ok:
             return {"ok": False, "reason": _msg}
-    except Exception:
-        pass
+    except Exception as _og_exc:
+        # F19 — order_guard kontrolünde exception silently `pass` edilmez;
+        # risk azaltan kapatma da fail-closed renderer; _kapatma istisna
+        # ayrı; order-level yeni risk için hata = RED.
+        return {"ok": False,
+                "reason": f"order_guard check failed (fail-closed): {type(_og_exc).__name__}"}
     # Borsa step'ine AŞAĞI yuvarla — aksi halde P0 kapısı qty_limit verir.
     _flt_step = _filters(symbol).get("step", 0)
     if float(_flt_step) > 0:
