@@ -1,5 +1,10 @@
 # HSC Borsa Analiz - profesyonel finans paneli teması (koyu)
 
+[server]
+# L8 — serve APP/static at `/app/static`; PWA manifest + service worker +
+# icons; JS requires `unsafe_allow_javascript` at `st.html` call.
+enableStaticServing = true
+
 [client]
 # Streamlit menüsü görünür kalsın; İngilizce etiketler ui/tr_ui.py içindeki
 # tarayıcı tarafı çeviriciyle Türkçe'ye dönüştürülür (Yeniden çalıştır,

@@ -43,12 +43,14 @@ from ui.password_tools import generate_password, strength  # noqa: E402
 from ui.style import inject_modern_style  # noqa: E402
 
 # PWA: Android/iOS ana ekrana eklenebilir (manifest + service worker)
+# L8 — app `static` served at `/app/static`; JS `unsafe_allow_javascript`.
 st.html(
-    '<link rel="manifest" href="/static/manifest.json">'
+    '<link rel="manifest" href="/app/static/manifest.json">'
     '<meta name="theme-color" content="#22C55E">'
     '<script>if("serviceWorker" in navigator){'
-    'navigator.serviceWorker.register("/static/sw.js").catch(()=>{});}'
-    '</script>'
+    'navigator.serviceWorker.register("/app/static/sw.js")'
+    '.catch((err)=>{console.error("sw register failed", err);});}</script>',
+    unsafe_allow_javascript=True,
 )
 
 if _MOBILE:
