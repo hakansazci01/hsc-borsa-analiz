@@ -185,6 +185,18 @@ async def _uzak_erisim_kimligi(request: Request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def _guvenlik_basliklari(request: Request, call_next):
+    """Standart sertleştirme başlıkları (OWASP önerisi)."""
+    yanit = await call_next(request)
+    yanit.headers.setdefault("X-Content-Type-Options", "nosniff")
+    yanit.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    yanit.headers.setdefault("Referrer-Policy", "no-referrer")
+    yanit.headers.setdefault("Cache-Control", "no-store")
+    yanit.headers.setdefault("Permissions-Policy", "camera=(), microphone=()")
+    return yanit
+
+
 # ============================================================
 # WebSocket Endpoint
 # ============================================================

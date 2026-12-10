@@ -38,3 +38,12 @@ def test_uzak_erisim_token_ister_yerel_serbest():
         giris = c.post("/auth/login", json={"username": "", "password": ""},
                        headers={"X-Forwarded-For": "1.2.3.4"})
         assert giris.status_code < 500
+
+
+def test_guvenlik_basliklari():
+    with TestClient(app) as c:
+        h = c.get("/health").headers
+        assert h.get("x-content-type-options") == "nosniff"
+        assert h.get("x-frame-options") == "SAMEORIGIN"
+        assert h.get("referrer-policy") == "no-referrer"
+        assert h.get("cache-control") == "no-store"
