@@ -187,6 +187,7 @@ _CSS = """
 .hsc-eq-col { flex: 1 1 64px; min-width: 64px; display: flex; flex-direction: column;
   align-items: center; gap: 5px; }
 .hsc-eq-val { font-size: 12px; font-weight: 800; color: #E2E8F0; }
+.hsc-eq-yuzde { font-size: 10px; font-weight: 700; color: #94A3B8; }
 .hsc-eq-track { position: relative; width: 100%; height: 110px; display: flex;
   align-items: flex-end; background: rgba(148,163,184,.10); border-radius: 6px;
   overflow: hidden; }
@@ -217,6 +218,7 @@ def render_html(rows: list[dict[str, Any]]) -> str:
         if durum == "kötü":
             durum = "kotu"
         yukseklik = max(3.0, _clamp(r.get("oran")) * 100.0)
+        yuzde = int(round(_clamp(r.get("oran")) * 100))
         esikler = "".join(
             f'<div class="hsc-eq-esik" style="bottom:{_clamp(e) * 100:.0f}%"></div>'
             for e in (r.get("esikler") or [])
@@ -224,6 +226,7 @@ def render_html(rows: list[dict[str, Any]]) -> str:
         parcalar.append(
             f'<div class="hsc-eq-col" title="{ad}: {aciklama}">'
             f'<div class="hsc-eq-val">{deger}</div>'
+            f'<div class="hsc-eq-yuzde">%{yuzde}</div>'
             f'<div class="hsc-eq-track">{esikler}'
             f'<div class="hsc-eq-bar {durum}" style="height:{yukseklik:.0f}%"></div>'
             f'</div>'

@@ -9,17 +9,17 @@
     },
     "KITEUSDT": {
       "entry": 6.043947,
-      "last": 6.073412,
-      "peak": 6.09623,
-      "acc": 0.004887362203889998,
+      "last": 6.1524399999999995,
+      "peak": 6.211328,
+      "acc": 0.017990628690706438,
       "ts": 1796925707.251039,
       "mae": 0.0,
-      "mfe": 0.00863012898699543
+      "mfe": 0.027395101648380837
     }
   },
-  "net_pct_cum": -328.11011536345944,
-  "closed": 178,
-  "updated": 1796929270.395523,
+  "net_pct_cum": -330.67603719020775,
+  "closed": 179,
+  "updated": 1796941483.643178,
   "mode": "Yükselişte tut",
   "risk": "Atak",
   "son_sat": {
@@ -48,49 +48,44 @@
     "ALGOUSDT": 1796526475.058293,
     "MARSCOINUSDT": 1796810088.1705723,
     "EDENUSDT": 1796868276.814745,
-    "KITEUSDT": 1796905679.0598617
+    "KITEUSDT": 1796905679.0598617,
+    "CBRSBUSDT": 1796936392.0696769
   },
   "bekleyen_maker": {
-    "SOLUSDT": {
-      "limit": 59.118174,
-      "ts": 1796919057.232077,
-      "expire": 1796962257.232077,
-      "karar_fiyat": 59.13
-    },
     "XRPUSDT": {
-      "limit": 0.79574082,
-      "ts": 1796919057.5719802,
-      "expire": 1796962257.5719802,
-      "karar_fiyat": 0.7959
+      "limit": 0.79514094,
+      "ts": 1796934075.2339253,
+      "expire": 1796977275.2339253,
+      "karar_fiyat": 0.7953
     }
   },
   "maker_stats": {
-    "deneme": 15,
-    "dolum": 13,
+    "deneme": 16,
+    "dolum": 15,
     "iptal": 0,
     "yer_yok": 0,
-    "sure_sn_toplam": 170442.1
+    "sure_sn_toplam": 201164.5
   },
   "dca_positions": {
     "BTCUSDT": {
       "adet": 1.0,
       "maliyet_toplam": 47435.23,
       "ortalama": 47435.23,
-      "bar": 0,
-      "son_bar_ts": 1796918400.0,
+      "bar": 1,
+      "son_bar_ts": 1796932800.0,
       "son_alim_bar": 0,
-      "mae": -0.03885297910435348,
-      "mfe": 0.0
+      "mae": -0.3190877328938857,
+      "mfe": 0.35364011094707326
     },
     "ETHUSDT": {
       "adet": 1.0,
       "maliyet_toplam": 1464.25,
       "ortalama": 1464.25,
-      "bar": 0,
-      "son_bar_ts": 1796918400.0,
+      "bar": 1,
+      "son_bar_ts": 1796932800.0,
       "son_alim_bar": 0,
-      "mae": -0.03414717432131953,
-      "mfe": 0.0
+      "mae": -0.2875192077855582,
+      "mfe": 0.7498719480963034
     }
   }
 }

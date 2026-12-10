@@ -71,6 +71,9 @@ def test_render_html_kacis_ve_yapi():
     # hedef eşik çizgileri: RSI×2 ikişer, diğer 8 birer = 12
     assert out.count('class="hsc-eq-esik"') == 12
     assert "title=" in out  # üzerine gelince açıklama
+    # her çubukta doluluk yüzdesi de yazılı
+    assert out.count('class="hsc-eq-yuzde"') == 10
+    assert ">%5<" in out  # BTC RSI2 oran 0,05 → %5
 
 
 def test_canli_ekolayzer_calisir():
