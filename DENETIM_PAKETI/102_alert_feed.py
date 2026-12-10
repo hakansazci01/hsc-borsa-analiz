@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV106 — çok sembollü, zaman bütçeli, fail-closed alarm fiyatı.
 
 Araştırma (TradingView toplu alarmı + sistem tasarımı örnekleri):

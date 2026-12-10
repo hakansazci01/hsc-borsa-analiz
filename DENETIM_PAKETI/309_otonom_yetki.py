@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """OTONOM YETKİ — kanıta bağlı ÖZ-YETKİLENDİRME (insan onayı YOK).
 
 Kullanıcı açık yetki verdi: "her şeyi otonom yap, benden emir/onay bekleme".
@@ -24,6 +23,7 @@ yanıtlar. Emir yolu yine ui.kullanici_emir + ui.order_gate üzerinden gider.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import os
 import time
@@ -39,6 +39,10 @@ DENETIM = USERS / "otonom_denetim.json"
 KAYIT = USERS / "otonom_yetki.jsonl"
 LOG = USERS / "otonom_yetki.log"
 EDGE_FILE = USERS / "edge_verdict.json"
+# İnsanın GİTMEDEN ÖNCE bıraktığı tek kullanımlık ön yetki tokenı.
+# Sistem kendi kendini yetkilendirmez; yalnızca bu token + kanıt eşikleri
+# birlikte geçerse arm eder.
+ON_YETKI_TOKEN = USERS / "human_arm_token.json"
 
 SURUM = 1
 TTL_A_SEC = 6 * 3600.0      # portföy kanıtı: 6 saat
@@ -58,6 +62,10 @@ KESIF_EDGE_CAT = 3.0
 KESIF_LIKIDITE_MIN_USD = 100000.0
 KESIF_RISK_PAYI = 0.25        # normal riskin çeyreği
 KESIF_MIN_OLAY = 10
+KESIF_BUTCE_TRY = 50.0        # keşif bütçesi: normal otonom kotadan BAĞIMSIZ
+                              # en fazla ₺50 keşif harcanır; sermayenin küçük bir
+                              # dilimiyle sınırlı — yanlış keşif sermayeyi eritmez.
+KESIF_MAX_PUAN = 1            # keşif emri sayısı tavanı (1 sembol, 1 emir)
 
 # Durum önbelleği — dosya değişmediyse yeniden okumayalım (her emirde çağrılır).
 _CACHE: dict[str, Any] = {"mtime": None, "data": {}}
@@ -73,16 +81,29 @@ def _json_oku(path: Path) -> dict[str, Any]:
         return {}
 
 
-def _json_yaz(path: Path, data: dict[str, Any]) -> None:
-    """Atomik yazım: yarım dosya yetki sanılmasın."""
+def _json_yaz(path: Path, data: dict[str, Any]) -> bool:
+    """Atomik yazım + readback; yarım dosya yetki sanılmasın. F14.
+
+    Başarı yalnızca temp yazıldı + os.replace + disk readback == data olunca
+    döner. Hata durumunda FALSE döner, geçici dosya temizlenir; caller
+    (arm_canli/_kapat/_oneri vb.) kontrol etmeli.
+    """
+    tmp = path.with_suffix(path.suffix + ".tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(path.suffix + ".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2),
                        encoding="utf-8")
         os.replace(tmp, path)
-    except OSError:
-        pass
+        read_back = json.loads(path.read_text(encoding="utf-8"))
+        return read_back == data
+    except (OSError, ValueError, TypeError):
+        return False
+    finally:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
 
 
 def _kaydet(olay: str, veri: dict[str, Any]) -> None:
@@ -113,15 +134,20 @@ def edge_sha256() -> str:
 
 
 def _kod_surumu() -> str:
-    if _KOD_CACHE.get("v"):
-        return _KOD_CACHE["v"]
+    cached = _KOD_CACHE.get("v")
+    if cached and cached != "unknown":
+        return cached
     try:
         from ui import trial_ledger
 
-        _KOD_CACHE["v"] = str(trial_ledger.code_version())
+        v = str(trial_ledger.code_version())
     except Exception:
-        _KOD_CACHE["v"] = ""
-    return _KOD_CACHE["v"]
+        v = ""
+    # 'unknown' (git geçici olarak yanıt veremedi) KALICI sanılmaz:
+    # sonraki çağrı yeniden dener; süreç içinde kanıtla tutarlı sürüm oluşur.
+    if v and v != "unknown":
+        _KOD_CACHE["v"] = v
+    return v
 
 
 def _simdi() -> float:
@@ -195,6 +221,18 @@ def makine_denetimi(*, yaz: bool = True) -> dict[str, Any]:
              esikler["max_drawdown_pct"], "drawdown ölçülemedi/eşik üstü")
         ekle("paper-forward", data.get("paper_go") is True,
              data.get("paper_go"), True, "paper-forward kanıtı GO değil")
+        paper_neden = data.get("paper_reason_codes")
+        # Alan eksik/None olabilir: çökme YOK, fail-closed sayılır.
+        if isinstance(paper_neden, list):
+            _paper_list = [str(x) for x in paper_neden]
+        elif paper_neden:
+            _paper_list = [str(paper_neden)]
+        else:
+            _paper_list = []
+        ekle("paper NO-GO gerekçesi yok", not _paper_list,
+             _paper_list, [],
+             "paper NO-GO gerekçeleri var: " + ", ".join(_paper_list)[:160]
+             if _paper_list else "")
 
         # Tazelik: gelecek tarihli kanıt kabul edilmez.
         yas_saat = None
@@ -273,8 +311,354 @@ def _gecerli(st: dict[str, Any]) -> bool:
 
 
 def hazir() -> bool:
-    """Gerçek emir yetkisi ŞU AN geçerli mi? (ucuz, ağ çağrısı yok)"""
-    return _gecerli(_durum_oku()) and not order_gate.trip_reason()
+    """Otonom yetki ŞU AN geçerli mi? (P0-12: tek karar fonksiyonu)"""
+    return bool(canli_yetki().get("otonom"))
+
+
+# ------------------------------------------------------------------ TEK YETKİ
+_INSAN_YOLLARI = ("insan_kilidi", "hmac_token")
+_YETKI_SON: dict[str, Any] = {"imza": None}
+
+
+def _token_dogrula(token: Any, user: str = "") -> tuple[bool, str]:
+    """HUMAN_ARM token'ı: imza + süre + mod + kullanıcı + tek kullanım."""
+    from ui import consent_guard
+
+    if not isinstance(token, dict):
+        return False, "token yok"
+    body = {k: v for k, v in token.items() if k != "sig"}
+    try:
+        imza = consent_guard.sign(body)
+    except Exception:
+        return False, "imza hesaplanamadı"
+    if not hmac.compare_digest(str(token.get("sig") or ""), imza):
+        return False, "imza geçersiz"
+    try:
+        if float(token.get("expires") or 0) <= _simdi():
+            return False, "token süresi doldu"
+    except (TypeError, ValueError):
+        return False, "token süresi okunamadı"
+    if str(token.get("mode")) != "HUMAN_ARM":
+        return False, "token modu HUMAN_ARM değil"
+    if user and str(token.get("user") or "") != str(user):
+        return False, "token başka kullanıcıya ait"
+    try:
+        if consent_guard.is_consumed(token):
+            return False, "token daha önce kullanılmış"
+    except Exception:
+        return False, "token tüketim durumu okunamadı"
+    return True, ""
+
+
+def _yetki_denetle(sonuc: dict[str, Any]) -> None:
+    """Yetki kararı DEĞİŞTİĞİNDE denetim kaydı yazar (kim/ne zaman/hangi yol)."""
+    imza = (bool(sonuc.get("acik")), sonuc.get("kaynak"),
+            tuple(sonuc.get("nedenler") or []))
+    if imza == _YETKI_SON.get("imza"):
+        return
+    onceki = _YETKI_SON.get("imza")
+    _YETKI_SON["imza"] = imza
+    veri = {
+        "acik": bool(sonuc.get("acik")),
+        "kaynak": sonuc.get("kaynak"),
+        "insan": bool(sonuc.get("insan")),
+        "otonom": bool(sonuc.get("otonom")),
+        "kademe": sonuc.get("kademe"),
+        "sembol": sonuc.get("sembol"),
+        "arm_yolu": sonuc.get("arm_yolu"),
+        "sahip": sonuc.get("sahip"),
+        "celiskiler": list(sonuc.get("celiskiler") or [])[:5],
+        "nedenler": list(sonuc.get("nedenler") or [])[:5],
+        "karar_dosya": sonuc.get("karar_dosya"),
+        "onceki": "acik" if onceki and onceki[0] else "kapali",
+    }
+    _kaydet("YETKI_AC" if veri["acik"] else "YETKI_KAPALI", veri)
+    try:
+        from ui import state_store
+
+        state_store.audit("CANLI_YETKI", veri)
+    except Exception:
+        pass
+
+
+def canli_yetki(*, audit: bool = True) -> dict[str, Any]:
+    """P0-12 — TEK canlı yetki kararı. Tüm kapılar bu sonucu kullanır.
+
+    * ``insan``   : config.security.allow_real_orders + HSC_ALLOW_REAL_ORDERS=YES
+    * ``otonom``  : geçerli kanıt zinciri + İNSAN eylemiyle arm edilmiş olmak
+      (``arm_yolu`` insan_kilidi ya da hmac_token, ``arm_proof`` dolu).
+    * Bayraklar çelişirse (grup içi kısmi açıklık) o yol KAPALI kalır ve
+      çelişki ``celiskiler`` alanında raporlanır — kapalı kazanır.
+    """
+    b = order_gate.canli_bayraklar()
+    st = _durum_oku()
+    nedenler: list[str] = []
+    celiskiler = list(b.get("celiskiler") or [])
+    trip = order_gate.trip_reason()
+    otonom = False
+    if trip:
+        nedenler.append("kill-switch / HALT aktif: " + str(trip))
+    elif st.get("armed") is True:
+        kanit_ok, kanit_neden = order_gate._otonom_kanit_denetimi(st)
+        yol = str(st.get("arm_yolu") or "")
+        if not _gecerli(st):
+            nedenler.append("yetki geçersiz (verdict/süre/kanıt bağı)")
+        elif yol not in _INSAN_YOLLARI:
+            nedenler.append("yetki İNSAN eylemiyle arm edilmemiş (arm_yolu yok)")
+        elif not str(st.get("arm_proof") or ""):
+            nedenler.append("arm kanıtı (arm_proof) yok")
+        elif not kanit_ok:
+            nedenler.append("kanıt zinciri: " + (kanit_neden or "geçmedi"))
+        elif celiskiler and not b.get("gateway"):
+            nedenler.append("bayrak çelişkisi: " + "; ".join(celiskiler))
+        else:
+            otonom = True
+    insan = bool(b.get("insan"))
+    # F6 — kill-switch / HALT her koşulda `acik`'i kapatır; `nedenler`de
+    # görünür olması yetkinin açık olduğu anlamına gelmez.
+    acik = bool(insan or otonom) and not trip
+    kaynak = ("insan" if insan else ("otonom" if otonom else None)) if acik else None
+    sonuc: dict[str, Any] = {
+        "acik": acik,
+        "kaynak": kaynak,
+        "insan": insan,
+        "otonom": otonom,
+        "gateway_insan": bool(b.get("gateway")),
+        "celiskiler": celiskiler,
+        "nedenler": nedenler,
+        "sahip": st.get("sahip") if otonom else None,
+        "kademe": st.get("kademe") if otonom else None,
+        "sembol": st.get("sembol") if otonom else None,
+        "arm_yolu": st.get("arm_yolu") if otonom else None,
+        "armed_by": st.get("armed_by") if otonom else None,
+        "armed_at": st.get("armed_at") if otonom else None,
+        "expires": st.get("expires") if otonom else None,
+        "karar_dosya": "ui/otonom_yetki.py:canli_yetki",
+        "ts": _simdi(),
+    }
+    if audit:
+        _yetki_denetle(sonuc)
+    return sonuc
+
+
+# ------------------------------------------------------------------ İNSAN ARM
+def arm_canli(*, yol: str = "insan_kilidi", user: str = "", phrase: str = "",
+              token: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Canlı yetkiyi YALNIZCA insan eylemiyle arm et (P0-12).
+
+    İki insan kanıtı yolu vardır; bot hiçbirini kendi başına üretemez:
+      * ``insan_kilidi`` — config+ENV çift kilidi açık VE onay ifadesi yazılı,
+      * ``hmac_token``   — o kişi için imzalı, tek kullanımlık HUMAN_ARM token'ı.
+    """
+    if yol not in _INSAN_YOLLARI:
+        return {"ok": False, "reason": f"bilinmeyen arm yolu: {yol}"}
+    onay = str(order_gate.canli_bayraklar().get("onay_ifadesi") or "")
+    kanit = ""
+    if yol == "insan_kilidi":
+        if not order_gate.insan_kilidi():
+            _kaydet("ARM_RED", {"yol": yol, "neden": "insan kilidi kapalı"})
+            return {"ok": False, "verdict": "NO-GO",
+                    "reason": "İnsan kilidi kapalı (config + HSC_ALLOW_REAL_ORDERS) — arm edilemez"}
+        if str(phrase).strip().upper() != onay.strip().upper():
+            _kaydet("ARM_RED", {"yol": yol, "neden": "onay ifadesi yanlış"})
+            return {"ok": False, "verdict": "NO-GO",
+                    "reason": f'İnsan onayı gerekli: "{onay}"'}
+        kanit = "insan_kilidi:" + hashlib.sha256(
+            (onay + "|" + str(user)).encode("utf-8")).hexdigest()[:16]
+    else:
+        ok, neden = _token_dogrula(token, user)
+        if not ok:
+            _kaydet("ARM_RED", {"yol": yol, "neden": neden})
+            return {"ok": False, "verdict": "NO-GO",
+                    "reason": f"HMAC token geçersiz: {neden}"}
+        kanit = "hmac:" + str((token or {}).get("nonce") or "")
+
+    st = _durum_oku()
+    oneri = st.get("oneri") if isinstance(st.get("oneri"), dict) else {}
+    if not oneri:
+        _kaydet("ARM_RED", {"yol": yol, "neden": "yetki önerisi yok"})
+        return {"ok": False, "verdict": "NO-GO",
+                "reason": "Arm edilecek yetki önerisi yok — önce kanıt değerlendirmesi"}
+    if _simdi() - float(oneri.get("ts") or 0) > 3600.0:
+        _kaydet("ARM_RED", {"yol": yol, "neden": "öneri bayat"})
+        return {"ok": False, "verdict": "NO-GO",
+                "reason": "Yetki önerisi 1 saatten eski — yeniden değerlendirin"}
+    simdi = _simdi()
+    ttl = float(oneri.get("ttl") or TTL_A_SEC)
+    yeni = {
+        "version": SURUM,
+        "armed": True,
+        "verdict": "GO",
+        "kademe": str(oneri.get("kademe") or "A"),
+        "sembol": oneri.get("sembol"),
+        "sahip": _sahip(),
+        "armed_at": simdi,
+        "expires": simdi + ttl,
+        "edge_sha256": edge_sha256(),
+        "code_version": _kod_surumu(),
+        "last_check": simdi,
+        "last_check_iso": _iso(simdi),
+        "kriterler": list(oneri.get("kriterler") or st.get("kriterler") or []),
+        "reasons": [],
+        "disarm_reason": "",
+        "arm_yolu": yol,
+        "armed_by": str(user or "operator"),
+        "arm_proof": kanit,
+        "oneri": {},
+    }
+    # F14 — armed=true ok=true yalnızca disk readback doğrulanırsa.
+    if not _json_yaz(STATE, yeni):
+        _kaydet("ARM_RED", {"yol": yol, "neden": "persist_failed"})
+        return {"ok": False, "verdict": "NO-GO",
+                "reason": "Yetki disk yazımı doğrulanamadı (persist_failed)"}
+    _CACHE["mtime"] = None
+    _YETKI_SON["imza"] = None
+    veri = {"yol": yol, "armed_by": str(user or "operator"),
+            "kademe": yeni["kademe"], "sembol": yeni["sembol"],
+            "ttl_sn": ttl, "kanit": kanit[:24], "sahip": yeni["sahip"],
+            "karar_dosya": "ui/otonom_yetki.py:arm_canli"}
+    _kaydet("ARM", veri)
+    try:
+        from ui import state_store
+
+        state_store.audit("CANLI_YETKI_ARM", veri)
+    except Exception:
+        pass
+    kota: dict[str, Any] = {"ok": False, "reason": "kota açılmadı"}
+    try:
+        from ui import kullanici_emir as _ke
+
+        mevcut = _ke.auto_status(_sahip())
+        if not mevcut.get("aktif"):
+            kota = _ke.arm_auto(_sahip(), max_total_try=MAX_TOTAL_TRY,
+                                max_orders=MAX_ORDERS,
+                                sure_saat=max(1.0, ttl / 3600.0), ack=True)
+    except Exception as exc:
+        kota = {"ok": False, "reason": f"{type(exc).__name__}: {str(exc)[:80]}"}
+    return {"ok": True, "verdict": "GO", "yol": yol, "state": yeni, "kota": kota}
+
+
+def on_yetki_olustur(*, ttl_saat: float = 12.0) -> dict[str, Any]:
+    """İnsan GİTMEDEN ÖNCE tek kullanımlık HUMAN_ARM ön yetkisi bırakır.
+
+    Bu fonksiyon yalnızca panelde, oturum açmış insan tarafından çağrılır.
+    Token süreli ve tek kullanımlıktır; sistem onu ancak kanıt eşikleri
+    geçilince tüketir.
+    """
+    from ui import consent_guard
+
+    ttl = max(3600.0, min(72 * 3600.0, float(ttl_saat) * 3600.0))
+    token = consent_guard.issue(
+        user=_sahip(), symbol="*", side="HUMAN_ARM", qty=0.0, notional=0.0,
+        mode="HUMAN_ARM", edge_ok=False,
+        override_reason="insan_on_yetkisi", ttl=ttl)
+    ok = _json_yaz(ON_YETKI_TOKEN, token)
+    _kaydet("ON_YETKI_OLUSTUR", {
+        "ok": ok, "expires": token.get("expires"),
+        "ttl_saat": round(ttl / 3600.0, 2), "sahip": _sahip(),
+    })
+    return {"ok": ok, "expires": token.get("expires"),
+            "ttl_saat": round(ttl / 3600.0, 2),
+            "not": "tek kullanımlık; yalnızca kanıt eşikleri geçilince tüketilir"}
+
+
+def on_yetki_durum() -> dict[str, Any]:
+    """Ön yetki token durumu (token DEĞERİ gösterilmez)."""
+    try:
+        token = json.loads(ON_YETKI_TOKEN.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"var": False}
+    if not isinstance(token, dict):
+        return {"var": False}
+    from ui import consent_guard
+
+    kalan = 0.0
+    try:
+        kalan = max(0.0, float(token.get("expires") or 0) - _simdi())
+    except (TypeError, ValueError):
+        kalan = 0.0
+    return {
+        "var": True,
+        "sahip": token.get("user"),
+        "kalan_sn": int(kalan),
+        "tuketildi": bool(consent_guard.is_consumed(token)),
+        "gecerli": bool(kalan > 0 and not consent_guard.is_consumed(token)),
+    }
+
+
+def on_yetki_iptal() -> dict[str, Any]:
+    """Bekleyen ön yetkiyi sil (insan eylemi)."""
+    try:
+        ON_YETKI_TOKEN.unlink()
+        silindi = True
+    except FileNotFoundError:
+        silindi = False
+    _kaydet("ON_YETKI_IPTAL", {"silindi": silindi})
+    return {"ok": True, "silindi": silindi}
+
+
+def on_yetki_arm() -> dict[str, Any]:
+    """Ön yetki tokenı varsa: kanıt eşikleri de geçerse YETKİYİ ARM ET.
+
+    Sıra: token dosyası → imza/süre/sahip/tek kullanım → kanıt değerlendirmesi
+    (öneri üretir) → arm. Kanıt geçmezse token TÜKETİLMEZ; süresi dolana kadar
+    beklenir. Sistem kendi kendine token ÜRETMEZ.
+    """
+    try:
+        token = json.loads(ON_YETKI_TOKEN.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"ok": False, "reason": "ön yetki token'ı yok"}
+    if not isinstance(token, dict):
+        return {"ok": False, "reason": "ön yetki token'ı geçersiz"}
+    user = _sahip()
+    gecerli, neden = _token_dogrula(token, user)
+    if not gecerli:
+        _kaydet("ON_YETKI_RED", {"neden": neden})
+        return {"ok": False, "reason": f"ön yetki token'ı geçersiz: {neden}"}
+    try:
+        degerlendir(force=True)
+    except Exception as exc:
+        return {"ok": False, "reason": f"kanıt değerlendirmesi başarısız: {type(exc).__name__}"}
+    sonuc = arm_canli(yol="hmac_token", user=user, token=token)
+    if not sonuc.get("ok"):
+        _kaydet("ON_YETKI_BEKLE", {"neden": str(sonuc.get("reason"))[:160]})
+        return {"ok": False,
+                "reason": "kanıt eşikleri geçmedi; token bekliyor: "
+                          + str(sonuc.get("reason"))[:160]}
+    from ui import consent_guard
+
+    tuketildi = consent_guard.consume(token, reason="on_yetki_arm")
+    try:
+        ON_YETKI_TOKEN.unlink()
+    except OSError:
+        pass
+    _kaydet("ON_YETKI_ARM", {"tuketildi": tuketildi,
+                            "kademe": (sonuc.get("state") or {}).get("kademe")})
+    return {**sonuc, "on_yetki_tuketildi": tuketildi}
+
+
+def disarm_canli(neden: str, *, user: str = "") -> dict[str, Any]:
+    """İnsan eylemiyle canlı yetkiyi kapat (denetim kaydı dahil)."""
+    st = _kapat(str(neden or "insan kapatması"))
+    try:
+        from ui import state_store
+
+        state_store.audit("CANLI_YETKI_DISARM", {
+            "neden": str(neden or "insan kapatması")[:120],
+            "armed_by": str(user or "operator"),
+            "karar_dosya": "ui/otonom_yetki.py:disarm_canli"})
+    except Exception:
+        pass
+    # F14 — disk readback ile verify `armed=false`; ok=false if persistence failed.
+    try:
+        _CACHE["mtime"] = None
+        disk = _durum_oku()
+    except Exception:
+        disk = {}
+    if disk.get("armed") is True:
+        return {"ok": False, "armed": True,
+                "reason": "disarm persistence failed", "state": disk}
+    return {"ok": True, "armed": False, "state": st}
 
 
 def durum() -> dict[str, Any]:
@@ -310,6 +694,11 @@ def durum() -> dict[str, Any]:
             "ihlaller": list(denetim.get("ihlaller") or []),
         },
         "kaynak": "otonom_yetki",
+        # P0-12 — tek yetki kararı ve insan arm izi
+        "arm_yolu": st.get("arm_yolu"),
+        "armed_by": st.get("armed_by"),
+        "oneri": st.get("oneri") or {},
+        "yetki": canli_yetki(audit=False),
     }
 
 
@@ -336,8 +725,11 @@ def _kapat(neden: str, *, kriterler: list[dict[str, Any]] | None = None) -> dict
         "reasons": [neden],
         "disarm_reason": neden,
     }
-    _json_yaz(STATE, st)
+    persist_ok = _json_yaz(STATE, st)
     _CACHE["mtime"] = None
+    if not persist_ok:
+        _kaydet("DISARM_FAILED", {"neden": str(neden)[:120],
+                                   "reason": "persist_failed"})
     if zaten_kapali and ayni_neden:
         return st
     # Otonom alım kotasını da kapat; satışlar bu dosyaya bağlı DEĞİL.
@@ -345,8 +737,8 @@ def _kapat(neden: str, *, kriterler: list[dict[str, Any]] | None = None) -> dict
         from ui import kullanici_emir as _ke
 
         _ke.disarm_auto(_sahip())
-    except Exception:
-        pass
+    except Exception as e:
+        _kaydet("DISARM_KOTA_HATA", {"hata": str(e)[:200]})
     _kaydet("DISARM", {"neden": neden, "kademe": onceki.get("kademe")})
     return st
 
@@ -386,18 +778,23 @@ def sahip() -> str:
     return _sahip()
 
 
-def _ac(*, kademe: str, ttl: float, sembol: str | None,
-        kriterler: list[dict[str, Any]], neden: str) -> dict[str, Any]:
+def _oneri(*, kademe: str, ttl: float, sembol: str | None,
+           kriterler: list[dict[str, Any]], neden: str) -> dict[str, Any]:
+    """YETKİ ÖNERİSİ — KENDİ KENDİNE ARM ETMEZ (P0-12).
+
+    Kanıt geçse bile yalnızca öneri yazılır (``armed: False``); yetki ancak
+    ``arm_canli`` ile, yani insan eylemiyle açılır. Kota da burada AÇILMAZ.
+    """
     simdi = _simdi()
     st = {
         "version": SURUM,
-        "armed": True,
-        "verdict": "GO",
-        "kademe": str(kademe),
+        "armed": False,
+        "verdict": "NO-GO",
+        "kademe": "ONERI",
         "sembol": sembol,
         "sahip": _sahip(),
-        "armed_at": simdi,
-        "expires": simdi + float(ttl),
+        "armed_at": 0.0,
+        "expires": 0,
         "edge_sha256": edge_sha256(),
         "code_version": _kod_surumu(),
         "last_check": simdi,
@@ -405,25 +802,19 @@ def _ac(*, kademe: str, ttl: float, sembol: str | None,
         "kriterler": kriterler,
         "reasons": [],
         "disarm_reason": "",
+        "oneri": {"kademe": str(kademe), "ttl": float(ttl), "sembol": sembol,
+                  "neden": neden, "ts": simdi, "ts_iso": _iso(simdi),
+                  "kriterler": kriterler},
     }
-    _json_yaz(STATE, st)
+    # F14 — proposal persistence check; disk readback + check + verify.
+    if not _json_yaz(STATE, st):
+        _kaydet("PROPOSE_FAILED", {"kademe": kademe, "sembol": sembol,
+                                    "reason": "persist_failed"})
+        return {}
     _CACHE["mtime"] = None
-    # Otonom alım kotasını kendimiz aç — kullanıcı tıklaması YOK.
-    kota = {"ok": False, "reason": "kota açılmadı"}
-    try:
-        from ui import kullanici_emir as _ke
-
-        mevcut = _ke.auto_status(_sahip())
-        if not mevcut.get("aktif"):
-            kota = _ke.arm_auto(_sahip(), max_total_try=MAX_TOTAL_TRY,
-                                max_orders=MAX_ORDERS,
-                                sure_saat=max(1.0, ttl / 3600.0), ack=True)
-    except Exception as exc:
-        kota = {"ok": False, "reason": f"{type(exc).__name__}: {str(exc)[:80]}"}
-    _kaydet("ARM", {"kademe": kademe, "sembol": sembol, "ttl_sn": ttl,
-                    "neden": neden, "kota": bool(kota.get("ok")),
-                    "kota_neden": str(kota.get("reason") or "")[:120]})
-    return {**st, "kota": kota}
+    _kaydet("PROPOSE", {"kademe": kademe, "sembol": sembol,
+                        "ttl_sn": ttl, "neden": neden})
+    return st
 
 
 # ------------------------------------------------------------------ değerlendirme
@@ -626,7 +1017,7 @@ def degerlendir(*, sembol: str | None = None, stat: dict[str, Any] | None = None
 
     # Kademe A — portföy kanıtı tam.
     if temel_ok and denetim.get("ok"):
-        st = _ac(kademe="A", ttl=TTL_A_SEC, sembol=sembol,
+        st = _oneri(kademe="A", ttl=TTL_A_SEC, sembol=sembol,
                  kriterler=kriterler, neden="portföy kanıtı makine denetiminden geçti")
         return {**durum(), "islem": st}
 
@@ -635,18 +1026,27 @@ def degerlendir(*, sembol: str | None = None, stat: dict[str, Any] | None = None
         islem, islem_ok = _islem_kriterleri(sembol, stat)
         kriterler.extend(islem)
         if islem_ok:
-            st = _ac(kademe="B", ttl=TTL_B_SEC, sembol=sembol,
+            st = _oneri(kademe="B", ttl=TTL_B_SEC, sembol=sembol,
                      kriterler=kriterler,
                      neden=f"{sembol} işlem kanıtı (ölçülmüş istatistik + maliyet)")
             return {**durum(), "islem": st}
 
     # Kademe C — kâr merkezli keşif: FDR reddetse bile etki büyüklüğü
     # maliyetin katlarıysa ÇOK KÜÇÜK riskle gerçek emir denenebilir.
-    if sembol and temel_ok:
+    # F3 — Kademe C paper NO-GO + `paper_reason_codes` + `paper_go` +
+    # `failed_criteria` olsa bile kapalı; `makine_denetimi ok=false` tek
+    # neden olamaz ama paper kanıtı temiz olmalı.
+    _paper_neden: list[str] = []
+    try:
+        _paper_neden = list(
+            order_gate._paper_nogo_gerekceleri(order_gate._edge_data()) or [])
+    except Exception:
+        _paper_neden = ["paper_nogo_okunamadı"]
+    if sembol and temel_ok and not _paper_neden:
         kesif, kesif_ok = _kesif_kriterleri(sembol, stat)
         kriterler.extend(kesif)
         if kesif_ok:
-            st = _ac(kademe="C", ttl=TTL_C_SEC, sembol=sembol,
+            st = _oneri(kademe="C", ttl=TTL_C_SEC, sembol=sembol,
                      kriterler=kriterler,
                      neden=f"{sembol} keşif kanıtı (holdout ≥ {KESIF_EDGE_CAT}× "
                            f"maliyet, likidite yeterli, risk %{KESIF_RISK_PAYI})")

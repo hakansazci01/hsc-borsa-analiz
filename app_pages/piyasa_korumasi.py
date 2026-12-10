@@ -1,4 +1,4 @@
-﻿"""PİYASA KORUMASI — sermayeyi eriten sessiz hataların canlı panosu.
+"""PİYASA KORUMASI — sermayeyi eriten sessiz hataların canlı panosu.
 
 Bu sayfa yalnızca OKUR: emir göndermez, bakiye değiştirmez, GO vermez.
 Amaç: alım/satım kararlarının hangi ölçülmüş kapılardan geçtiğini ve

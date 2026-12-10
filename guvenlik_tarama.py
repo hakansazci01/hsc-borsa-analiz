@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """GitHub'a yüklemeden ÖNCE gizli veri taraması (salt okunur).
 
 Değerleri ASLA yazdırmaz; yalnızca dosya + satır + eşleşen kategori üretir.
  amaç: şifre/API anahtarı/token sızdırmadan commit/push yapıldığını kanıtlamak.
 """
 from __future__ import annotations
+import os
 
 import re
 import subprocess
@@ -30,7 +30,8 @@ SKIP_EXT = {".pyc", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".zip", ".exe",
 def _files() -> list[Path]:
     out = subprocess.run(
         ["git", "ls-files", "-co", "--exclude-standard"],
-        cwd=ROOT, capture_output=True, text=True, timeout=120)
+        cwd=ROOT, capture_output=True, text=True, timeout=120, check=False,
+        creationflags=(0x08000000 if os.name == "nt" else 0))
     paths = []
     for line in out.stdout.splitlines():
         p = ROOT / line

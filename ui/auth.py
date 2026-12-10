@@ -93,18 +93,31 @@ def register(username: str, password: str) -> str:
 
 
 def login(username: str, password: str) -> str:
-    """Kimlik doğrular; başarılı olursa kullanıcı adını döndürür."""
+    """Kimlik doğrular; başarılı olursa kullanıcı adını döndürür.
+
+    P0-21 — deneme kilidi: eşik aşılınca **doğru parola da** reddedilir.
+    Kontrol parola karşılaştırmasından ÖNCE yapılır; her başarısız ve
+    kilitli deneme denetim kaydına yazılır (parola yazılmaz).
+    """
     name = _safe_name(username)
+    from ui import giris_kilidi as kilit
+
+    kapi = kilit.kontrol(name)
+    if not kapi["ok"]:
+        raise ValueError(kilit.kilit_mesaji(kapi))
     accounts = _load_accounts()
     record = accounts.get(name)
     if not record:
         # Kullanıcı varlığını sızdırmamak için aynı mesaj kullanılır
+        kilit.basarisiz(name)
         raise ValueError("Geçersiz kullanıcı veya şifre.")
     digest = hashlib.pbkdf2_hmac(
         "sha256", password.encode("utf-8"), bytes.fromhex(record["salt"]), ITERATIONS
     ).hex()
     if not hmac.compare_digest(digest, record["hash"]):
+        kilit.basarisiz(name)
         raise ValueError("Geçersiz kullanıcı veya şifre.")
+    kilit.basarili(name)
     return name
 
 

@@ -1,1 +1,1 @@
-# FastAPI uygulama paketi
+# HSC Borsa Analiz Backend

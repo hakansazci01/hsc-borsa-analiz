@@ -365,6 +365,14 @@ def isolate_live_state(tmp_path, monkeypatch):
         "ui.oco": ["BRACKETS"],
         # P0-18 — yedek kökü de sandbox'ta: sırlar canlı users/backups'a gitmez.
         "ui.backup_recovery": ["BACKUP_ROOT"],
+        # P0-21 — giriş kilidi sayacı canlı users/ dosyasına yazmaz.
+        "ui.giris_kilidi": ["STATE_FILE"],
+        # P0-22 — gecikme kayıtları da sandbox'ta tutulur.
+        "ui.gecikme": ["DOSYA"],
+        # P0-23 — paper motoru durumu canlı users/ altına yazmaz.
+        "app.services.paper_engine": ["STATE_DIR"],
+        # P0-24 — aktif parametre kaynağı da sandbox'ta tutulur.
+        "ui.parametre_kaynagi": ["DOSYA"],
     }
     for mod_name, attrs in targets.items():
         try:
@@ -501,5 +509,22 @@ def offline_external_io(monkeypatch):
     from tests import offline_fakes as fakes
 
     fakes.apply_offline_patches(monkeypatch.setattr)
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _makro_takvim_notr(monkeypatch):
+    """Testler GERÇEK makro takvime bağlı kalmasın (saat bağımlı flaky).
+
+    Olay blackout'u üründe doğru davranıştır; kendi testleri takvimi
+    monkeypatch ile enjekte eder ve bu nötrleştirmeyi ezer.
+    """
+    try:
+        from ui import event_risk
+
+        monkeypatch.setattr(event_risk, "today_events_checked",
+                            lambda: ([], None))
+    except Exception:
+        pass
     yield
 

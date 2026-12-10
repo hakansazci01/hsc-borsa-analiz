@@ -18,5 +18,4 @@ const List<QuickAction> kQuickActions = [
 ];
 
 /// Bilinmeyen/emir içeren eylemler reddedilir (fail-closed).
-bool isAllowed(String action) =>
-    kQuickActions.any((a) => a.action == action);
+bool isAllowed(String action) => kQuickActions.any((a) => a.action == action);

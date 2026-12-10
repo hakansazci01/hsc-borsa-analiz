@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV203 — Ulaşılabilir en geniş veriyle strateji taraması.
 
 Dört sinyal ailesi × üç maliyet çarpanı × taker/maker × üç varlık ×
@@ -13,8 +12,10 @@ from typing import Any
 
 import numpy as np
 
-from ui import binance_tr_bot as bt, bnb_public_data as bd
-from ui import cost_aware_strategy as cas, fee_model, order_gate, scientific
+from ui import binance_tr_bot as bt
+from ui import bnb_public_data as bd
+from ui import cost_aware_strategy as cas
+from ui import fee_model, order_gate, scientific
 
 
 def breakout_signal(prices: list[float], window: int = 20) -> list[float]:

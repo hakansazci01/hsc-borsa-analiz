@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — maker emir fiyatlaması ve TTL iptali (komisyon yarıya iner)."""
 from __future__ import annotations
 
@@ -6,7 +5,8 @@ import json
 import time
 from pathlib import Path
 
-from ui import maker_emir as mk, tr_scalper as ts
+from ui import maker_emir as mk
+from ui import tr_scalper as ts
 
 
 def test_maker_fiyat_al_ve_sat(monkeypatch, tmp_path):
@@ -41,24 +41,38 @@ def test_ttl_dolan_emir_iptal(monkeypatch, tmp_path):
     assert mk.izin("XRP_TRY") is True
 
 
-def test_anlik_dolum_bekleyen_emir_olusturmaz(monkeypatch, tmp_path):
-    """Kullanıcı tercihi: anlık dolum; bekleyen maker emir/kilitli sermaye yok."""
+def test_maker_deftere_yatis_beklenenemir_kaydi(monkeypatch, tmp_path):
+    """::DEV — post-only emir dolmadan YUVA açık kalır: bekleyen emir
+    kaydedilir, pozisyon ANAĞIR açılmaz, kota düşülmez; dolum
+    confirm_fill ile işlenir."""
     from ui import kullanici_emir as ke
+    from ui import order_gate as og
 
     monkeypatch.setattr(ke, "REAL_POS_FILE", tmp_path / "pos.json")
+    # P0-12: kota canlı yetki olmadan arm edilmez — insan kilidi taklit edilir.
+    monkeypatch.setattr(og, "insan_kilidi", lambda: True)
+    # F1: otonom emir yalnızca maliyet sonrası edge kanıtı GO iken geçer.
+    monkeypatch.setattr(og, "edge_status", lambda: {"go": True, "reasons": []})
     monkeypatch.setattr(ke, "_write", lambda r: r)
     yol = tmp_path / "onay.json"
     monkeypatch.setattr(ke, "_auto_yolu", lambda u: yol)
+    # Emir deftere yattı (executedQty=0, orderId=777) — anlık dolum yok.
     monkeypatch.setattr("ui.tr_scalper._order", lambda *a, **k: {
         "ok": True, "data": {"code": 0, "data": {
-            "orderId": 777, "executedQty": "0.027", "executedPrice": "3645"}}})
+            "orderId": 777, "executedQty": "0", "executedPrice": "0"}}})
     monkeypatch.setattr(mk, "STATE", tmp_path / "bekleyen.json")
     ke.arm_auto("u", max_total_try=1000, max_orders=10, sure_saat=168,
                 ack=True, phrase="")
     r = ke.place_auto("u", symbol="SOL_TRY", side="BUY", qty=0.027, price=3645)
-    assert r["ok"] is True and not r.get("pending")
+    assert r["ok"] is True
+    # Bekleyen yuva: maker TTL (5 dk) içinde dolmazsa iptal edilir.
+    assert "SOL_TRY" in mk._yukle()
+    # Dolum görülmediği için pozisyon ANAĞIR YOK, kota düşmedi.
+    assert "SOL_TRY" not in ke.real_positions("u")
+    assert ke.auto_status("u")["kalan_emir"] == 10
+    # Gerçek dolum (motor sync_fills → confirm_fill) → pozisyon + kota.
+    ke.confirm_fill("u", "SOL_TRY", 0.027, 3644.0)
     assert "SOL_TRY" in ke.real_positions("u")
-    assert mk._yukle() == {}  # bekleyen emir yok → kilitli sermaye yok
     assert ke.auto_status("u")["kalan_emir"] == 9
 
 
@@ -66,6 +80,7 @@ def test_dolum_sonrasi_pozisyon_ve_kota(monkeypatch, tmp_path):
     from ui import kullanici_emir as ke
 
     monkeypatch.setattr(ke, "REAL_POS_FILE", tmp_path / "pos.json")
+    monkeypatch.setattr(ke.order_gate, "insan_kilidi", lambda: True)
     yol = tmp_path / "onay.json"
     monkeypatch.setattr(ke, "_auto_yolu", lambda u: yol)
     ke.arm_auto("u", max_total_try=1000, max_orders=10, sure_saat=168,
@@ -79,7 +94,7 @@ def test_baglanti():
     root = Path(__file__).resolve().parent.parent
     ke = (root / "ui" / "kullanici_emir.py").read_text(encoding="utf-8")
     motor = (root / "ui" / "olasilik_motor.py").read_text(encoding="utf-8")
-    assert "post_only=False" in ke  # yeni emirler anlık dolum
+    assert "post_only=True" in ke  # maker emir: 1 tick iyi fiyata yerleş, dolmazsa iptal
     assert "maker_emir as _mk0" in motor and "suresi_gecenleri_iptal_et" in motor
     assert "sync_fills()" in motor and "confirm_fill" in ke
-    assert "post_only=False" in ke  # anlık dolum tercihi
+    assert "post_only=True" in ke  # maker komisyon avantajı

@@ -126,6 +126,12 @@ def run_forever() -> None:
     # PAPER-ONLY: motor artık START sırasında STOP dosyasını SİLMEZ.
     # Bir önceki sürüm STOP'u silip acil durdurmayı 60 sn içinde geri alıyordu.
     _log("KALICI MOTOR BAŞLADI — paper-only (gerçek emir kapısı kapalı)")
+    try:
+        from ui import error_log as _el_start
+
+        _el_start.ensure_store()
+    except Exception:
+        pass
     # Kapı 5 — döngüye girmeden ÖNCE yerel mutabakat durumu doğrulanır/kaydedilir.
     # Ağ çağrısı YOK; LIVE istense bile borsaya bağlanılmaz, fail-closed kalınır.
     _startup_reconciliation()
@@ -157,6 +163,15 @@ def run_forever() -> None:
              f"izinli={_tg.get('allowlist_count')} — /bakiye /durum /durdur")
     except Exception as exc:
         _log(f"TELEGRAM kontrol başlatılamadı: {type(exc).__name__}")
+    # BTC Akıllı Asistanı — sürekli gözlem/durum kaydı (emir YOK, NO-GO).
+    try:
+        from ui import btc_asistan_runner as _btcr
+
+        _btc = _btcr.start()
+        _log(f"BTC ASİSTAN: running={_btc.get('running')} "
+             f"poll={_btc.get('poll_sec')}sn — yalnızca danışmanlık, emir yok")
+    except Exception as exc:
+        _log(f"BTC asistanı başlatılamadı: {type(exc).__name__}")
     try:
         while True:
             try:
@@ -213,6 +228,18 @@ def run_forever() -> None:
                     pass
             except Exception as exc:  # self-healing: tek hata tüm sistemi öldürmez
                 _log(f"HATA ({type(exc).__name__}): {str(exc)[:150]} — devam ediliyor")
+                try:
+                    from ui import error_log as _el
+
+                    _el.record_error(
+                        "TR_RUNNER_LOOP",
+                        type(exc).__name__,
+                        what="tr_runner ana döngüsünde istisna",
+                        why=str(exc)[:200],
+                        action="self-healing: tur atlandı, döngü devam ediyor",
+                    )
+                except Exception:
+                    pass
             time.sleep(INTERVAL)
     finally:
         _release_lock()

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV204 — En geniş veriyle yapılan 120 adaylık tarama raporu."""
 from __future__ import annotations
 
@@ -17,10 +16,10 @@ def build() -> str:
     lines = [
         "# EN GENİŞ VERİYLE STRATEJİ TARAMASI",
         "",
-        "Dört sinyal ailesi (trend, geri dönüş, kırılım, momentum) × üç "
+        ("Dört sinyal ailesi (trend, geri dönüş, kırılım, momentum) × üç "
         "maliyet çarpanı × taker/maker; BTC/ETH/BNB hem borsapy 2000 barlık "
         "hem sayfalı public 4000 barlık 1h+4h serileri. Walk-forward + "
-        "DSR/PBO uygulandı. Gerçek emir YOK.",
+        "DSR/PBO uygulandı. Gerçek emir YOK."),
         "",
         f"- Toplam aday: {len(rows)}",
         f"- Eşikleri geçen: {len(passed)}",
@@ -39,12 +38,12 @@ def build() -> str:
         )
     lines += [
         "",
-        "**Yorum:** 240 adayın ikisi pozitif net gösterdi "
+        ("**Yorum:** 240 adayın ikisi pozitif net gösterdi "
         "(BTCUSDT_TRY 1h trend taker +%2,33; BNBUSDT_TRY 1h trend maker "
         "+%0,68), ancak DSR 0,48–0,54 ve PBO 0,23–0,57 ile istatistiksel "
         "eşiklerin altında kaldı. Yani bu pozitif net şans/aşırı uyum "
         "olabilir; gerçek bir kenar kanıtı değildir. Diğer 238 aday "
-        "komisyon sonrası negatifti.",
+        "komisyon sonrası negatifti."),
         "",
         "Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.",
         "",

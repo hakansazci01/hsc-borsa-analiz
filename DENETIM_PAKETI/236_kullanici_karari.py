@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KULLANICI KARARI — gerçek para konusunda bilinçli, kayıtlı tercih.
 
 Kullanıcı soruyor: "Analizlere rağmen ben bu işlemi istiyorum, kendi
@@ -15,24 +14,39 @@ from pathlib import Path
 
 import streamlit as st
 
-from ui import (auth, binance_tr_bot, broker, kullanici_emir,
-                olasilik_motor as motor, order_gate, sembol_katalogu as sk,
-                sermaye_rotasyonu as sr)
+from ui import binance_tr_bot, broker, kullanici_emir, order_gate
+from ui import olasilik_motor as motor
+from ui import sembol_katalogu as sk
+from ui import sermaye_rotasyonu as sr
+from ui import truth_engine as _te
+from ui import net_edge as _ne
+from ui import bnb_try_donusum as _bd
 
 ROOT = Path(__file__).resolve().parent.parent
+_MOD = _te.snapshot()
 KARAR = ROOT / "users" / "kullanici_gercek_karari.jsonl"
 st.set_page_config(page_title="Kullanıcı Kararı",
                    page_icon=":material/gavel:", layout="wide")
 
 st.title("Kullanıcı Kararı — Gerçek Para")
-st.error("PAPER-ONLY · GERÇEK ALIM-SATIM EMRİ GÖNDERİLMEZ · **NO-GO**",
-         icon=":material/lock:")
+if _MOD["mode"] == "PAPER":
+    st.error("PAPER-ONLY · GERÇEK ALIM-SATIM EMRİ GÖNDERİLMEZ · **NO-GO**",
+             icon=":material/lock:")
+else:
+    st.warning(
+        f"**Mod: {_MOD['mode']}** · gerçek emir modu açık. "
+        f"Kalan {_MOD['remaining_orders']} emir / ₺{_MOD['remaining_try']:,.0f} · "
+        f"bitiş {_MOD['expires_at']} · EDGE "
+        f"{'GO' if _MOD['edge_go'] else 'NO-GO'}.",
+        icon=":material/warning:")
 
 st.markdown(
     "Bu ekran, analizleri okuduktan sonra **kendi kararınızla** gerçek "
     "para işlemi yapmak isteyen kullanıcı içindir. Kararınızı kaydederiz; "
-    "ancak bu kayıt **gerçek emir kapısını açmaz**. Hiçbir emir sizin "
-    "adınıza gönderilmez."
+    "bu kayıt tek başına kapıyı açmaz. Otomatik emirler yalnızca açtığınız "
+    "onaylı mod ve sınırlar içinde gönderilir; elle emir için aşağıdaki "
+    "düğmeleri kullanırsınız. AL emirlerinde edge kanıtı yoksa yalnızca "
+    "açıkça verdiğiniz karar kaydıyla ilerlenir."
 )
 
 gate = order_gate.status()
@@ -242,6 +256,15 @@ st.warning("Bu mod, sizin tek onayınızdan sonra arka plandaki olasılık motor
            "sağlar. Süre dolunca kendiliğinden kapanır; kill-switch her zaman "
            "üstünlük sağlar. Mevcut istatistikler negatif — riski siz üstleniyorsunuz.",
            icon=":material/warning:")
+try:
+    _canli_yetki = kullanici_emir.order_gate.canli_yetki()
+except Exception:
+    _canli_yetki = {"acik": False, "kaynak": None}
+if not _canli_yetki.get("acik"):
+    st.caption(
+        "P0-12: otonom kota artık canlı yetki olmadan açılamaz. Yetki "
+        "**Otonom yetki** sayfasından insan onayıyla arm edilir (insan kilidi + "
+        "onay ifadesi ya da HUMAN_ARM token'ı).")
 b1, b2 = st.columns(2)
 with b1:
     if st.button("OTONOM MODU BAŞLAT", type="primary", key="oto_baslat"):
@@ -267,8 +290,6 @@ st.caption("Uyarılar bilgilendirmedir; kararı siz verirsiniz. Otonom modu siz 
 # ::DEV — NET EDGE KAPISI (varsayılan AÇIK = kâr odaklı)
 st.divider()
 st.subheader("Net edge kapısı (maliyet sonrası kâr)", divider="gray")
-from ui import net_edge as _ne
-
 _ne_cfg = _ne.config()
 _ne_izin, _ne_gerekce, _ne_stat = _ne.karar()
 st.caption(
@@ -292,8 +313,6 @@ st.caption("Kapı durumu: **" + ("KAPALI — kanıtsız işlem açılabilir ⚠�
 # ::DEV — TRY bakiyesi azsa BNB'den TRY'ye dönüşüm (kullanıcı onaylı gerçek satış)
 st.divider()
 st.subheader("BNB → Türk Lirası", divider="gray")
-from ui import bnb_try_donusum as _bd
-
 _p = _bd.plan()
 st.caption(
     f"Canlı: BNB **{_p['bnb']:.8f}** · fiyat **₺{_p['fiyat']:,.2f}** · "

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Kullanıcıya net çalışma bilgisi veren durum sayfası."""
 from __future__ import annotations
 

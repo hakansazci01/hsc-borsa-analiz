@@ -5,8 +5,11 @@ import 'package:hsc_borsa_analiz/core/perf.dart';
 void main() {
   test('performans kontratı + fail-closed', () {
     final p = PerfSnapshot.fromJson({
-      'render': {'last': 1.2}, 'verify': {'last': 190.0},
-      'ws': {'p95_ms': 120.0}, 'breaches': 1, 'flags': ['render_asimi'],
+      'render': {'last': 1.2},
+      'verify': {'last': 190.0},
+      'ws': {'p95_ms': 120.0},
+      'breaches': 1,
+      'flags': ['render_asimi'],
     });
     expect(p.renderLast, 1.2);
     expect(p.verifyLast, 190.0);

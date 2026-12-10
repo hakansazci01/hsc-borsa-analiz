@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV220 — Olasılıkla gir, yükselişte tut, düşüş öngörüsünde sat.
 
 Kullanıcı isteği: "kâr olasılığı en yüksek coine yatırım yap, yükseliş
@@ -20,8 +19,9 @@ from typing import Any
 
 import numpy as np
 
-from ui import fee_model, olasilik_portfoy as op, order_gate
-from ui import scientific, trailing_strategy as ts
+from ui import fee_model, order_gate, scientific
+from ui import olasilik_portfoy as op
+from ui import trailing_strategy as ts
 
 
 def _atr(prices: list[float]) -> list[float]:

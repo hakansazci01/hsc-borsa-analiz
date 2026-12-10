@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV218 — Maliyet modelini GERÇEK hesap komisyonuna kalibre et.
 
 Araştırma: küçük kâr hedefli botlar limit/maker emirle spread ve kaymayı
@@ -12,8 +11,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from ui import binance_tr_bot as bt, cost_aware_strategy as cas, fee_model
-from ui import order_gate, trailing_strategy as ts
+from ui import binance_tr_bot as bt
+from ui import cost_aware_strategy as cas
+from ui import fee_model, order_gate
 
 
 def account_fees(fetch: Any = None) -> dict[str, float | None]:

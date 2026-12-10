@@ -1,14 +1,15 @@
 // Kağıt üstü deney kayıt defteri (Meta ::DEV45) — kanıt kaydı, çalıştırma YOK.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class ExperimentLogSnapshot {
   final int count;
   final int shown;
   final bool autoRun;
 
-  ExperimentLogSnapshot({required this.count, required this.shown,
-    required this.autoRun});
+  ExperimentLogSnapshot(
+      {required this.count, required this.shown, required this.autoRun});
 
   factory ExperimentLogSnapshot.fromJson(Map<String, dynamic> j) =>
       ExperimentLogSnapshot(
@@ -24,8 +25,8 @@ class ExperimentLogClient {
 
   Future<ExperimentLogSnapshot?> fetch() async {
     try {
-      final req = await HttpClient().getUrl(
-          Uri.parse('http://$host:8010/experiment-log?limit=5'));
+      final req = await HttpClient()
+          .getUrl(Uri.parse('${apiBase(host)}/experiment-log?limit=5'));
       final resp = await req.close();
       if (resp.statusCode != 200) return null;
       final data = jsonDecode(await utf8.decoder.bind(resp).join());
@@ -40,16 +41,18 @@ class ExperimentLogClient {
   /// Kanıtı kaydeder; hiçbir deneme çalıştırılmaz.
   Future<Map<String, dynamic>?> submit(Map<String, dynamic> evidence) async {
     try {
-      final req = await HttpClient().postUrl(
-          Uri.parse('http://$host:8010/experiment-log'));
+      final req = await HttpClient()
+          .postUrl(Uri.parse('${apiBase(host)}/experiment-log'));
       req.headers.contentType = ContentType.json;
       req.write(jsonEncode({'evidence': evidence, 'actor': 'mobil'}));
       final resp = await req.close();
       final data = jsonDecode(await utf8.decoder.bind(resp).join());
       if (data is! Map<String, dynamic>) return null;
-      return {'ok': data['ok'] == true,
-              'reason': (data['reason'] ?? '').toString(),
-              'id': (data['id'] ?? '').toString()};
+      return {
+        'ok': data['ok'] == true,
+        'reason': (data['reason'] ?? '').toString(),
+        'id': (data['id'] ?? '').toString()
+      };
     } catch (_) {
       return null; // fail-closed
     }

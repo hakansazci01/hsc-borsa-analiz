@@ -1,0 +1,41 @@
+app_pages\ajans.py:5: error: Library stubs not installed for "pandas" 
+[import-untyped]
+    import pandas as pd
+    ^
+app_pages\ajans.py:5: note: Hint: "python3 -m pip install pandas-stubs"
+app_pages\ajans.py:5: note: (or run "mypy --install-types" to install all missing stub packages)
+app_pages\ajans.py:5: note: See https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports
+app_pages\bot_durumu.py:12: error: Library stubs not installed for "pandas" 
+[import-untyped]
+    import pandas as pd
+    ^
+app_pages\bot_durumu.py:48: error: Library stubs not installed for "psutil" 
+[import-untyped]
+            import psutil
+    ^
+app_pages\bot_durumu.py:48: note: Hint: "python3 -m pip install types-psutil"
+app_pages\canli.py:12: error: Library stubs not installed for "pandas" 
+[import-untyped]
+    import pandas as pd
+    ^
+app_pages\canli.py:720: error: Library stubs not installed for "psutil" 
+[import-untyped]
+                        import psutil
+    ^
+app_pages\denetim.py:5: error: Library stubs not installed for "pandas" 
+[import-untyped]
+    import pandas as pd
+    ^
+app_pages\hesabim.py:8: error: Library stubs not installed for "pandas" 
+[import-untyped]
+    import pandas as pd
+    ^
+app_pages\hisse.py:5: error: Library stubs not installed for "pandas" 
+[import-untyped]
+    import pandas as pd
+    ^
+.venv\Lib\site-packages\numpy\__init__.pyi:737: error: Type statement is only
+supported in Python 3.12 and greater  [syntax]
+    type _Falsy = L[False, 0] | bool_[L[False]]
+                                               ^
+Found 9 errors in 7 files (errors prevented further checking)

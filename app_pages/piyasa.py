@@ -57,11 +57,6 @@ with st.container(horizontal=True, wrap=True):
               icon=":material/speed:", chart_data=conf_spark,
               chart_type="line", help=h("confidence"))
 
-with st.container(border=True, key="piyasa_breadth"):
-    st.subheader("Piyasa genişliği", divider="gray")
-    breadth.render(breadth.compute())
-    event_risk.render(event_risk.assess())
-
 st.container(height=1, border=False)
 
 # ---- Akıllı öneri ----
@@ -157,6 +152,24 @@ with right:
     st.subheader("Puan dağılımı")
     components.score_chart(results)
     st.caption("Puan -5 (güçlü sat) ile +5 (güçlü al) arasında değişir.")
+
+# Piyasa genişliği en sonda: yavaş ağ taraması ana içeriği geciktirmesin.
+with st.container(border=True, key="piyasa_breadth"):
+    st.subheader("Piyasa genişliği", divider="gray")
+    event_risk.render(event_risk.assess())
+    # borsapy taraması ~4,5 sn/hisse: 800 hisse saatler alıyor. Örneklem ve
+    # zaman aşımı olsa da sayfayı bloklamaması için kullanıcı isteğine bağlı.
+    if "breadth_sonuc" not in st.session_state:
+        st.session_state.breadth_sonuc = None
+    if st.button("Genişliği hesapla (yavaş tarama; önbellekli)", key="breadth_hesapla",
+                 icon=":material/query_stats:",
+                 help="BIST evreninden yayılmış örneklem taranır; sonuç 5 dk önbellekte."):
+        with st.spinner("Piyasa genişliği hesaplanıyor..."):
+            st.session_state.breadth_sonuc = breadth.compute()
+    if st.session_state.breadth_sonuc:
+        breadth.render(st.session_state.breadth_sonuc)
+    else:
+        st.caption("Tarama yavaş olduğu için isteğe bağlı; düğmeye basınca hesaplanır.")
 
 with st.expander("Ekonomik takvim (bugün)", icon=":material/calendar_month:"):
     events = today_events()

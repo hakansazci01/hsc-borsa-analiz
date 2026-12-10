@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV205 — sayfalı açık veri; uydurma YOK."""
 from __future__ import annotations
 

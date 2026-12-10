@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV205 — Anahtarsız Binance public mum verisi, SAYFALAMALI.
 
 Tek istek 1000 barla sınırlı; startTime ile ilerleyerek daha uzun

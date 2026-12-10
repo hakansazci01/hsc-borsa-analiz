@@ -1,3 +1,33 @@
+# Python tooling caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# IDE / Editor
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Flutter / Dart
+.dart_tool/
+*.dart_tool/
+app/.dart_tool/
+app/build/
+app/*.iml
+*.jks
+*.keystore
+pubspec.lock
+
 # Gizli anahtarlar ve kullanıcı verileri - asla commit edilmez
 .streamlit/secrets.toml
 .env
@@ -35,3 +65,34 @@ backups/
 build_exe/
 app/build/
 app/windows/flutter/ephemeral/
+
+# Coverage / Test artifacts
+.coverage.*
+coverage.xml
+junit.xml
+test-results/
+
+# Distribution
+*.whl
+*.tar.gz
+
+# Local development
+*.local.py
+local_settings.py
+
+# Runtime DB (P0-14) ve SQLite artıkları — git e eklenmez
+hsc.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Dagitim / buyuk ikili dosyalar (GitHub 100 MB siniri)
+dist_windows/
+DENETIM_PAKETI.zip
+tools/
+*.hprof
+
+# Ucuncu taraf ve gecici arastirma ciktilari
+firecrawl-main/
+.firecrawl/
+backups/

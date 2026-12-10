@@ -44,8 +44,10 @@ void main() {
     expect(client.reconnecting, true);
     expect(client.healthState, 'YENIDEN_DENENIYOR'); // ::DEV20
     expect(client.nextRetryMs, greaterThanOrEqualTo(100));
-    expect(connectionBadge(connected: client.connected,
-        reconnecting: client.reconnecting), contains('KOPTU'));
+    expect(
+        connectionBadge(
+            connected: client.connected, reconnecting: client.reconnecting),
+        contains('KOPTU'));
 
     // Kopukken komut gönderilmez (fail-closed).
     client.send({'type': 'command', 'action': 'place_order'});

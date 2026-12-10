@@ -21,12 +21,25 @@ Alanlar ve GERÇEK tipleri/birimleri::
 
 Eski sözlük çağıranları ``sozlesmeye()`` ile tek noktadan uyarlanır; eksik
 zorunlu alan **varsayılanla doldurulmaz**, reddedilir.
+
+Veri tazeliği ``ts`` alanından türetilir (ayrı alan uydurulmadı):
+``max_yas_sec`` verilmezse ``MAKS_YAS_SEC`` uygulanır; ``ts`` gelecekte ise
+``GELECEK_TOLERANS_SEC`` üstü sapma da ``veri_bayat``tır.
+
+Ret kodları (sabit, sıralı) — her alanın kendi kodu vardır::
+
+    gecerli, sozlesme_ihlali, bilinmeyen_sema, notr_sinyal, veri_bayat,
+    sembol_gecersiz, taraf_gecersiz, miktar_gecersiz, fiyat_gecersiz,
+    strateji_gecersiz, zaman_gecersiz, gerekce_gecersiz, guven_gecersiz,
+    meta_gecersiz
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import math
+import time
 from dataclasses import dataclass, field, fields, replace
 from enum import Enum
 from typing import Any, Mapping
@@ -41,15 +54,78 @@ ALANLAR: tuple[str, ...] = (
 )
 
 REASON_CODES: tuple[str, ...] = (
+    "gecerli",
     "sozlesme_ihlali",
     "bilinmeyen_sema",
     "notr_sinyal",
-    "gecerli",
+    "veri_bayat",
+    "sembol_gecersiz",
+    "taraf_gecersiz",
+    "miktar_gecersiz",
+    "fiyat_gecersiz",
+    "strateji_gecersiz",
+    "zaman_gecersiz",
+    "gerekce_gecersiz",
+    "guven_gecersiz",
+    "meta_gecersiz",
 )
+
+#: Alan → kanonik ret kodu (tek tablo; ``SozlesmeIhlali`` varsayılanı buradan).
+ALAN_KODU: dict[str, str] = {
+    "schema": "bilinmeyen_sema",
+    "symbol": "sembol_gecersiz",
+    "side": "taraf_gecersiz",
+    "qty": "miktar_gecersiz",
+    "price": "fiyat_gecersiz",
+    "strategy": "strateji_gecersiz",
+    "ts": "zaman_gecersiz",
+    "reason": "gerekce_gecersiz",
+    "confidence": "guven_gecersiz",
+    "meta": "meta_gecersiz",
+    "sinyal": "sozlesme_ihlali",
+}
 
 MAKS_ONDA = 8          # fiyat ve adet için tek ondalık sınırı (tek yer)
 MAKS_STRATEJI = 64
 MAKS_GEREKCE = 200
+#: Veri tazeliği: sinyalin yaşı (sn) bu sınırı aşarsa ``veri_bayat``.
+MAKS_YAS_SEC = 120.0
+#: Saat sapması toleransı: ``ts`` bu kadar gelecekte olabilir (NTP sapması).
+GELECEK_TOLERANS_SEC = 30.0
+#: P0-20 — tazelik sınırının config anahtarı (``config.yaml``, üst seviye).
+SINYAL_YAS_ANAHTARI = "signal_max_age_sec"
+
+
+def tazelik_ayari(cfg: Any = None) -> dict[str, Any]:
+    """Tazelik sınırını config'ten oku.
+
+    ``ok=True`` → ``deger`` kullanılır. Anahtar yoksa varsayılan 120 sn.
+    Okunamayan/geçersiz değer **fail-closed**: ``deger=0.0`` → tüm sinyaller
+    bayat sayılır, yani BUY durur.
+    """
+    try:
+        if cfg is None:
+            from borsa_bot.config import Config
+
+            cfg = Config()
+        ham = cfg.get(SINYAL_YAS_ANAHTARI)
+    except Exception as exc:
+        return {"ok": False, "deger": 0.0,
+                "kaynak": f"config_okunamadi:{type(exc).__name__}"}
+    if ham is None:
+        return {"ok": True, "deger": MAKS_YAS_SEC, "kaynak": "varsayilan"}
+    try:
+        deger = float(ham)
+    except (TypeError, ValueError):
+        return {"ok": False, "deger": 0.0, "kaynak": f"gecersiz:{ham!r}"}
+    if not math.isfinite(deger) or deger <= 0:
+        return {"ok": False, "deger": 0.0, "kaynak": f"gecersiz:{ham!r}"}
+    return {"ok": True, "deger": deger, "kaynak": "config"}
+
+
+def maks_yas_sec(cfg: Any = None) -> float:
+    """Etkin tazelik sınırı (sn) — geçersizse 0.0 (fail-closed)."""
+    return float(tazelik_ayari(cfg)["deger"])
 
 #: Eski sözlük anahtarları → sözleşme alanı (tek uyarlama tablosu).
 _ALIAS: dict[str, str] = {
@@ -69,14 +145,16 @@ _ALIAS: dict[str, str] = {
 class SozlesmeIhlali(Exception):
     """Sözleşmeye uymayan sinyal — emir ÜRETİLMEDİ."""
 
-    def __init__(self, alan: str, mesaj: str, *, kod: str = "sozlesme_ihlali"):
+    def __init__(self, alan: str, mesaj: str, *, kod: str | None = None):
+        kod = kod or ALAN_KODU.get(str(alan), "sozlesme_ihlali")
         super().__init__(f"{kod}:{alan}:{mesaj}")
         self.kod = kod
         self.alan = alan
         self.mesaj = mesaj
 
     def as_dict(self) -> dict[str, Any]:
-        return {"ok": False, "reason_code": self.kod, "alan": self.alan,
+        return {"ok": False, "reason_code": self.kod,
+                "kategori": "sozlesme_ihlali", "alan": self.alan,
                 "mesaj": self.mesaj}
 
 
@@ -188,17 +266,22 @@ def sembol_normalize(symbol: Any) -> str:
     return metin
 
 
-def dogrula(sinyal: Any, *, mevcut_qty: float | None = None) -> dict[str, Any]:
+def dogrula(sinyal: Any, *, mevcut_qty: float | None = None,
+            max_yas_sec: float | None = None,
+            simdi: float | None = None) -> dict[str, Any]:
     """Sinyali doğrula. Dönüş: ``ok, reason_code, alan, mesaj`` (istisna YOK)."""
     try:
-        temiz = dogrula_ve_al(sinyal, mevcut_qty=mevcut_qty)
+        temiz = dogrula_ve_al(sinyal, mevcut_qty=mevcut_qty,
+                              max_yas_sec=max_yas_sec, simdi=simdi)
     except SozlesmeIhlali as exc:
         return {**exc.as_dict(), "sinyal": None}
-    return {"ok": True, "reason_code": "gecerli", "alan": "", "mesaj": "",
-            "sinyal": temiz}
+    return {"ok": True, "reason_code": "gecerli", "kategori": "", "alan": "",
+            "mesaj": "", "sinyal": temiz}
 
 
-def dogrula_ve_al(sinyal: Any, *, mevcut_qty: float | None = None) -> "Sinyal":
+def dogrula_ve_al(sinyal: Any, *, mevcut_qty: float | None = None,
+                  max_yas_sec: float | None = None,
+                  simdi: float | None = None) -> "Sinyal":
     """Doğrula ve normalize edilmiş ``Sinyal`` döndür; hatalıysa istisna at."""
     if isinstance(sinyal, Mapping):
         sinyal = sozlesmeye(sinyal)
@@ -230,6 +313,26 @@ def dogrula_ve_al(sinyal: Any, *, mevcut_qty: float | None = None) -> "Sinyal":
     ts = _sayi(sinyal.ts, "ts")
     if ts <= 0:
         raise SozlesmeIhlali("ts", f"epoch_degil:{ts}")
+    # Veri tazeliği: yaş sınırı AŞILIRSA sinyal bayattır — varsayılan sınır var.
+    an = _sayi(simdi, "simdi") if simdi is not None else time.time()
+    yas = an - ts
+    if yas < -GELECEK_TOLERANS_SEC:
+        raise SozlesmeIhlali(
+            "ts", f"gelecek_timestamp:{-yas:.1f}sn", kod="veri_bayat")
+    # P0-20 — sınır verilmezse CONFIG'ten okunur. Ayar BOZUKSA sinyal hiç
+    # kabul edilmez (fail-closed): 0 sn sınırı "aynı saniyede üretilen" sinyali
+    # geçirirdi, bu yüzden doğrudan RED.
+    if max_yas_sec is None:
+        ayar = tazelik_ayari()
+        if not ayar["ok"]:
+            raise SozlesmeIhlali(
+                "ts", f"tazelik_ayari_gecersiz:{ayar['kaynak']}", kod="veri_bayat")
+        sinir = float(ayar["deger"])
+    else:
+        sinir = _sayi(max_yas_sec, "max_yas_sec")
+    if yas > sinir:
+        raise SozlesmeIhlali(
+            "ts", f"veri_bayat:{yas:.1f}sn>{sinir:.0f}sn", kod="veri_bayat")
     if not isinstance(sinyal.reason, str):
         raise SozlesmeIhlali("reason", f"tip_gecersiz:{type(sinyal.reason).__name__}")
     if len(sinyal.reason) > MAKS_GEREKCE:
@@ -305,6 +408,91 @@ def emir_yuku(sinyal: "Sinyal", *, tip: int | None = None) -> dict[str, Any]:
     return yuk
 
 
+_log = logging.getLogger(__name__)
+
+
+def denetime_yaz(karar: Mapping[str, Any], *, kaynak: str) -> bool:
+    """Ret/karar kaydı: her zaman log, ek olarak append-only denetim günlüğü.
+
+    ``ui/bot_audit.py`` bir AST tarayıcısıdır (karar yazmaz); karar günlüğü
+    ``ui/audit_log``tur. Finansal değer/adet/fiyat YAZILMAZ — yalnız kod,
+    alan, sembol, kaynak. Günlük hedefi mutlak yol değilse (canlı ``users/``)
+    dosya açılmaz: emir kapısındaki ``_audit`` zaten o kaydı yazar.
+    """
+    kod = str(karar.get("reason_code") or "")
+    alan = str(karar.get("alan") or "")
+    symbol = str(karar.get("symbol") or "")
+    _log.warning("SINYAL RED: %s (alan=%s, kaynak=%s, symbol=%s)",
+                 kod, alan, kaynak, symbol)
+    if karar.get("ok"):
+        return False
+    try:
+        from pathlib import Path
+
+        from ui import audit_log
+
+        if not Path(str(audit_log.AUDIT_FILE)).is_absolute():
+            return False
+        return bool(audit_log.append("system", "SIGNAL_CONTRACT_DECISION", {
+            "decision": "SIGNAL_CONTRACT", "gate": kod, "code": kod,
+            "reason": alan, "symbol": symbol, "source": str(kaynak),
+            "idempotency_key": f"sinyal:{kaynak}:{kod}:{alan}:{symbol}",
+        }))
+    except Exception:
+        return False
+
+
+def uretim_hatti(sinyal: Any, *, kaynak: str, acik_semboller: Any = None,
+                 max_positions: int | None = None,
+                 mevcut_qty: float | None = None,
+                 qty_korunur: bool = True,
+                 max_yas_sec: float | None = None,
+                 simdi: float | None = None) -> dict[str, Any]:
+    """P0-20 — ÜRETİM HATTI: sözleşme → portföy → risk, TEK çağrıda.
+
+    ``niyet_kontrol`` yalnız açık sembol listesi + limit verildiğinde çalışır
+    (çağıranda portföy nesnesi yoksa uydurulmaz). Risk adımı ``qty_korunur=True``
+    ile yalnız doğrular: üretim çağıranı adedi kendi step/tick kuralıyla
+    hesaplamıştır, hat adedi DEĞİŞTİRMEZ.
+
+    Ret **ağa çıkmadan** döner ve ``denetime_yaz`` ile kaydedilir.
+    """
+    from borsa_bot import risk as br_risk
+
+    try:
+        temiz = dogrula_ve_al(sinyal, max_yas_sec=max_yas_sec, simdi=simdi)
+    except SozlesmeIhlali as exc:
+        karar = {**exc.as_dict(), "symbol": str(getattr(sinyal, "symbol", "") or "")}
+        denetime_yaz(karar, kaynak=kaynak)
+        return {**karar, "sinyal": None}
+    if acik_semboller is not None and max_positions is not None:
+        from borsa_bot.portfolio import Portfolio
+
+        portfoy = Portfolio(initial_capital=0.0)
+        portfoy.positions = {str(s): None for s in acik_semboller}
+        karar = portfoy.niyet_kontrol(temiz, int(max_positions),
+                                      max_yas_sec=max_yas_sec, simdi=simdi)
+        if not karar.get("ok"):
+            denetime_yaz(karar, kaynak=kaynak)
+            return {**karar, "sinyal": None}
+        temiz = karar["sinyal"]
+    try:
+        temiz = br_risk.boyutlandir(
+            temiz, capital=0.0, risk_pct=0.0, mevcut_qty=mevcut_qty,
+            qty_korunur=qty_korunur, max_yas_sec=max_yas_sec, simdi=simdi)
+    except SozlesmeIhlali as exc:
+        karar = {**exc.as_dict(), "symbol": temiz.symbol}
+        denetime_yaz(karar, kaynak=kaynak)
+        return {**karar, "sinyal": None}
+    return {"ok": True, "reason_code": "gecerli", "kategori": "", "alan": "",
+            "mesaj": "", "symbol": temiz.symbol, "sinyal": temiz}
+
+
+def reason_kodlari() -> tuple[str, ...]:
+    """Sabit ret kodu listesi (panel/denetim tek kaynaktan okur)."""
+    return REASON_CODES
+
+
 def alanlar() -> tuple[str, ...]:
     """Dataclass alanları (koruma testi) — ``ALANLAR`` ile aynı olmalı."""
     return tuple(f.name for f in fields(Sinyal))
@@ -314,4 +502,6 @@ def status() -> dict[str, Any]:
     """Sözleşme sürümü + alan tablosu (panel/denetim; sır içermez)."""
     return {"schema": SCHEMA, "desteklenen": list(DESTEKLENEN_SEMALAR),
             "alanlar": list(alanlar()), "maks_ondalik": MAKS_ONDA,
+            "maks_yas_sec": MAKS_YAS_SEC,
+            "tazelik": tazelik_ayari(), "alan_kodu": dict(ALAN_KODU),
             "side": [s.value for s in Side], "reason_codes": list(REASON_CODES)}

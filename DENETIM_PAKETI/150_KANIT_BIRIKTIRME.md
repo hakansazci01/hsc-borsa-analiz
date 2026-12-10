@@ -11,4 +11,3 @@ Gerçek geçmiş fiyatlarla, gerçek komisyon/kayma düşülerek kağıt üstü 
 
 - Oturumlar örtüşen mumları içerebilir; bağımsız deneme sayılmaz.
 - Karar: **NO-GO** — gerçek para yolu kapalı, `live_allowed=false`.
-

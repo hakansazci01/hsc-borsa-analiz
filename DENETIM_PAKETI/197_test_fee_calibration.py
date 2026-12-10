@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV218 — gerçek komisyonla maliyet kalibrasyonu; emir YOK."""
 from __future__ import annotations
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — kâr odaklı rotasyon: tut / sat / daha iyi coine geç."""
 from __future__ import annotations
 
@@ -8,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from ui import kullanici_emir as ke, rotasyon as rz
+from ui import kullanici_emir as ke
+from ui import rotasyon as rz
 
 
 @pytest.fixture(autouse=True)

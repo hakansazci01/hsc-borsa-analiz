@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — MAKER EMİR + TTL İPTAL (komisyonu yarıya indirir).
 
 Ölçüm: tüm gerçek dolumlar TAKER (%0.2). Binance TR maker %0.1.
@@ -71,14 +70,15 @@ def sync_fills() -> list[str]:
         if not isinstance(row, dict) or not row.get("order_id"):
             continue
         try:
-            from ui import binance_tr_bot as _bt, order_gateway as _gw
+            from ui import binance_tr_bot as _bt
             from ui import kullanici_emir as _ke
+            from ui import order_gateway as _gw
 
-            ok, data = _bt._request(_gw.DETAIL_PATH,
+            _ok, data = _bt._request(_gw.DETAIL_PATH,
                                     {"orderId": row["order_id"]}, signed=True)
-            body = (((data.get("data") or {})
+            body = ((data.get("data") or {})
                      if isinstance(data, dict) and data.get("code") in (0, None)
-                     else {}))
+                     else {})
             filled_qty = float(body.get("executedQty") or 0)
             status = str(body.get("status") or "")
             if filled_qty > 0:
@@ -122,8 +122,10 @@ def suresi_gecenleri_iptal_et() -> list[str]:
         temizle(sembol)
     # Kayıt dışı kalmış (eski sürümden) borsa emirleri de temizlenir.
     try:
-        from ui import binance_tr_bot as _bt, order_gateway as _gw
-        from ui import order_gate as _gate, kullanici_emir as _ke
+        from ui import binance_tr_bot as _bt
+        from ui import kullanici_emir as _ke
+        from ui import order_gate as _gate
+        from ui import order_gateway as _gw
 
         ok, data = _bt._request(_gw.OPEN_ORDERS_PATH, signed=True)
         rows = (((data.get("data") or {}).get("list") or [])

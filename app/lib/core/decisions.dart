@@ -3,6 +3,7 @@
 // Canlı emir YOK; veri yalnızca okunur, NO-GO korunur.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class Decision {
   final String reasonCode;
@@ -11,8 +12,12 @@ class Decision {
   final String status;
   final String net;
 
-  Decision({required this.reasonCode, required this.fingerprint,
-    required this.device, required this.status, required this.net});
+  Decision(
+      {required this.reasonCode,
+      required this.fingerprint,
+      required this.device,
+      required this.status,
+      required this.net});
 
   factory Decision.fromJson(Map<String, dynamic> j) => Decision(
         reasonCode: _sv(j['reason_code']),
@@ -31,7 +36,7 @@ class DecisionClient {
 
   Future<List<Decision>> fetch({int limit = 5}) async {
     try {
-      final uri = Uri.parse('http://$host:8010/decisions?limit=$limit');
+      final uri = Uri.parse('${apiBase(host)}/decisions?limit=$limit');
       final req = await HttpClient().getUrl(uri);
       final resp = await req.close();
       if (resp.statusCode != 200) return [];

@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
 """::DEV — Binance TR gerçek emir defteri kotasyonu ve fiyat kaynak zinciri."""
 from __future__ import annotations
 
 import pytest
 
-from ui import tr_book, tr_scalper
+from ui import tr_book
 
 
 def _book(bid="4.134", ask="4.139"):

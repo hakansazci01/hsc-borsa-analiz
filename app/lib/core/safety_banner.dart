@@ -9,8 +9,8 @@ Widget safetyBanner({bool compact = false}) => Semantics(
       child: Container(
         width: double.infinity,
         color: Colors.red.shade900,
-        padding: EdgeInsets.symmetric(horizontal: 12,
-            vertical: compact ? 4 : 8),
+        padding:
+            EdgeInsets.symmetric(horizontal: 12, vertical: compact ? 4 : 8),
         child: Text(
           compact
               ? 'PAPER-ONLY · GERÇEK EMİR YOK · NO-GO'
@@ -18,8 +18,8 @@ Widget safetyBanner({bool compact = false}) => Semantics(
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(color: Colors.white,
-              fontWeight: FontWeight.bold, fontSize: 12),
+          style: const TextStyle(
+              color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
         ),
       ),
     );

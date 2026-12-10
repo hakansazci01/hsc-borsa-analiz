@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Öneri motoru salt-okunur görünümü (Meta ::DEV14). ASLA uygulamaz."""
 from __future__ import annotations
 

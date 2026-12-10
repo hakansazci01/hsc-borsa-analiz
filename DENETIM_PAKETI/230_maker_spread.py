@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV229 — Gerçek emir defteriyle KAĞIT maker/spread simülasyonu.
 
 Araştırma: kâr odaklı botların geliri fiyat tahmini değil,
@@ -15,6 +14,7 @@ Hesaplar kağıt deftere yazılır. GERÇEK EMİR YOK, sonuç her zaman NO-GO.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import time
@@ -127,11 +127,9 @@ def record(row: dict[str, Any]) -> dict[str, Any]:
 
 def summary() -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
-    try:
+    with contextlib.suppress(OSError, ValueError):
         rows = [json.loads(x) for x in
                 LEDGER.read_text(encoding="utf-8").splitlines() if x.strip()]
-    except (OSError, ValueError):
-        pass
     return {"ok": True, "records": len(rows),
             "spread_avg_pct": round(float(
                 sum(float(r.get("spread_pct", 0)) for r in rows) / len(rows)), 6)

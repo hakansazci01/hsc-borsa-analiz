@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """TEK SAYFA SİSTEM ÖZETİ — Meta ::DEV41.
 
 Sağlık + risk + son karar + regresyon tek salt-okunur payload'da.

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV184 — gerçek veri, kağıt emir; gerçek para asla açılmaz."""
 from __future__ import annotations
 
@@ -58,7 +57,8 @@ def test_run_live_writes_evidence_without_orders(tmp_path, monkeypatch):
 
 
 def test_default_source_uses_real_readonly_ticker(monkeypatch, tmp_path):
-    from ui import auth, binance_tr_bot as bt
+    from ui import auth
+    from ui import binance_tr_bot as bt
 
     monkeypatch.setattr(g.time, "sleep", lambda _s: None)
     monkeypatch.setattr(auth, "USERS_DIR", tmp_path)

@@ -5,8 +5,10 @@ import 'package:hsc_borsa_analiz/core/regressions.dart';
 void main() {
   test('regresyon kontratı + fail-closed', () {
     final a = RegressionAlert.fromJson({
-      'code': 'net_regresyon', 'message': 'NET kötüleşti',
-      'rollback_suggestion': 'v1', 'applied': false,
+      'code': 'net_regresyon',
+      'message': 'NET kötüleşti',
+      'rollback_suggestion': 'v1',
+      'applied': false,
     });
     expect(a.code, 'net_regresyon');
     expect(a.rollbackSuggestion, 'v1');

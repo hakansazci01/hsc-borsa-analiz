@@ -5,7 +5,11 @@ import 'package:hsc_borsa_analiz/core/data_reliability.dart';
 void main() {
   test('politika ve doğrulama birleşir', () {
     final d = DataReliability.fromJson(
-      {'max_delay_sec': 30, 'timeframes': ['1m', '5m', '1h'], 'verdict': 'NO-GO'},
+      {
+        'max_delay_sec': 30,
+        'timeframes': ['1m', '5m', '1h'],
+        'verdict': 'NO-GO'
+      },
       {'checked': 90, 'invalid': [], 'duplicates': [], 'verdict': 'NO-GO'},
     );
     expect(d.timeframes, 3);

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — NET EDGE KAPISI + KESİRİLİ KELLY (kâr odaklılık).
 
 Araştırma (2026):

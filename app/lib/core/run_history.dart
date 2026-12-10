@@ -1,6 +1,7 @@
 // Run geçmişi grafiği verisi (Meta ::DEV13) — salt okunur, NO-GO.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class HistoryPoint {
   final String at;
@@ -22,8 +23,8 @@ class HistoryClient {
 
   Future<List<HistoryPoint>> fetch({int limit = 30}) async {
     try {
-      final req = await HttpClient().getUrl(
-          Uri.parse('http://$host:8010/history?limit=$limit'));
+      final req = await HttpClient()
+          .getUrl(Uri.parse('${apiBase(host)}/history?limit=$limit'));
       final resp = await req.close();
       if (resp.statusCode != 200) return [];
       final body = await utf8.decoder.bind(resp).join();
@@ -31,7 +32,8 @@ class HistoryClient {
       if (data is! Map<String, dynamic> || data['ok'] != true) return [];
       final pts = data['points'];
       if (pts is! List) return [];
-      return pts.whereType<Map>()
+      return pts
+          .whereType<Map>()
           .map((m) => HistoryPoint.fromJson(Map<String, dynamic>.from(m)))
           .toList();
     } catch (_) {

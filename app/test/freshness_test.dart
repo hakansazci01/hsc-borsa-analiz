@@ -5,7 +5,9 @@ import 'package:hsc_borsa_analiz/core/freshness.dart';
 void main() {
   test('tazelik kontratı + fail-closed', () {
     final f = FreshnessSnapshot.fromJson({
-      'stale': false, 'age_sec': 10.0, 'evidence': 'TAZE',
+      'stale': false,
+      'age_sec': 10.0,
+      'evidence': 'TAZE',
     });
     expect(f.stale, false);
     expect(f.ageSec, 10.0);

@@ -565,7 +565,11 @@ def _start_module(module: str) -> int | None:
     import subprocess
     import sys
 
-    exe = str(ROOT / ".venv" / "Scripts" / "python.exe")
+    # pythonw: pencereresiz başlatma (venv python.exe başlatıcısı görünür
+    # konsol açıyordu; watchdog yeniden başlatmalarında pencereler birikiyordu).
+    exe = str(ROOT / ".venv" / "Scripts" / "pythonw.exe")
+    if not Path(exe).exists():
+        exe = str(ROOT / ".venv" / "Scripts" / "python.exe")
     if not Path(exe).exists():
         raise RuntimeError("proje .venv python'u yok — global python ile kalıcı süreç başlatılamaz")
     # Global python'dan çağrılsa bile ÇALIŞAN executable'ı .venv'e çevir.

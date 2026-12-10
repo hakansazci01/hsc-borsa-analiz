@@ -5,8 +5,14 @@ import 'accessibility_prefs.dart';
 
 const double kMinTouchTarget = 48.0;
 const List<String> kTouchTargets = [
-  'Tema', 'Yazı boyutu', 'Yardım', 'Ayarlar',
-  'Kurulum Yükle', 'SMS aç', 'Bağlantı kopyala', 'Raporu kopyala',
+  'Tema',
+  'Yazı boyutu',
+  'Yardım',
+  'Ayarlar',
+  'Kurulum Yükle',
+  'SMS aç',
+  'Bağlantı kopyala',
+  'Raporu kopyala',
   'Hızlı eylemler',
 ];
 
@@ -38,5 +44,5 @@ Map<String, dynamic> audit() => {
       'min_target_dp': kMinTouchTarget,
       'covered': kTouchTargets,
       'reason': ('asgari 48dp dokunma alanı + Semantics etiketi; '
-                 'büyük yazıda taşma testi yapılır, emir YOK'),
+          'büyük yazıda taşma testi yapılır, emir YOK'),
     };

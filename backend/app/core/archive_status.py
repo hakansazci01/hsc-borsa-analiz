@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Arşiv ve SHA256 zinciri salt-okunur durumu (Meta ::DEV40)."""
 from __future__ import annotations
 

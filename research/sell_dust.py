@@ -1,4 +1,5 @@
 import sys
+
 sys.path.insert(0, r"C:\Users\hakan\OneDrive\Desktop\al sat boto")
 from ui import tr_scalper as t
 

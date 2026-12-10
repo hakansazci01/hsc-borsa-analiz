@@ -22,7 +22,7 @@ veri katmanıdır:
 from __future__ import annotations
 
 import re
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from typing import Any
 
 import streamlit as st
@@ -54,7 +54,15 @@ def _yuksek_olaylar(events: list[dict[str, Any]], now: datetime) -> list[dict[st
         hour, minute = int(match.group(1)), int(match.group(2))
         if hour > 23 or minute > 59:
             continue
-        moment = datetime.combine(now.date(), time(hour, minute), tzinfo=now.tzinfo)
+        # Gece yarısı geçişi: "00:32" bugün 23:32 için YARIN demektir.
+        # Olayı yalnızca now.date()'e sabitlemek, sonraki olayı kaybettiriyordu.
+        # Aday günlerden zamana EN YAKIN olanı seç (dün / bugün / yarın).
+        adaylar = [
+            datetime.combine(now.date() + timedelta(days=g),
+                             time(hour, minute), tzinfo=now.tzinfo)
+            for g in (-1, 0, 1)
+        ]
+        moment = min(adaylar, key=lambda m: abs((m - now).total_seconds()))
         high.append({"event": str(event.get("Event", "olay")),
                      "time": f"{hour:02d}:{minute:02d}", "exact": True,
                      "moment": moment})

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Kullanıcı kararı kaydı: bilinçli, açık, gerçek kapıyı açmaz."""
 from __future__ import annotations
 

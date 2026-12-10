@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV226 — BIST gün içi işlem maliyeti ve başa baş hesabı.
 
 Kaynak: 2026 BIST tarifeleri ve gün içi işlem maliyet incelemesi.
@@ -38,11 +37,11 @@ def basabas_kazanma_orani(ort_kazanc: float, ort_kayip: float,
     """
     # Üçü de aynı birimde (ondalık) olmalı: girdiler yüzde, maliyet de yüzde.
     w = float(ort_kazanc) / 100.0
-    l = float(ort_kayip) / 100.0
+    loss_pct = float(ort_kayip) / 100.0
     c = float(maliyet_pct) / 100.0
-    if w <= 0 or l <= 0:
+    if w <= 0 or loss_pct <= 0:
         return None
-    return round((l + c) / (w + l), 6)
+    return round((loss_pct + c) / (w + loss_pct), 6)
 
 
 def profil(komisyon: float = 0.0005, fiyat: float = 25.0,

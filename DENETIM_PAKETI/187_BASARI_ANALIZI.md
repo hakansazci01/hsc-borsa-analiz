@@ -10,4 +10,3 @@ Gerçek fiyatlar, eğitimde seçilen parametreler, dokunulmamış holdout. Maliy
 **Yorum:** En iyi adaylarda bile kazanma oranı düşük, kâr faktörü 1'in altında veya pozitif sonuç çok az işleme dayanıyor. Bootstrap tekrarlamalarında %5 persentil belirgin negatif — yani kötü senaryo ihtimali yüksek. Bu nedenle işlem açılsaydı tutarlı bir başarı beklenmezdi.
 
 Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.
-

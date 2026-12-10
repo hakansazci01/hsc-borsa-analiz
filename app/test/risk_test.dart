@@ -5,7 +5,9 @@ import 'package:hsc_borsa_analiz/core/risk.dart';
 void main() {
   test('risk kontratı + fail-closed', () {
     final r = RiskSnapshot.fromJson({
-      'max_drawdown': 60.0, 'volatility': 12.5, 'samples': 4,
+      'max_drawdown': 60.0,
+      'volatility': 12.5,
+      'samples': 4,
       'concentration': {'symbol': 'BTC_TRY', 'share': 0.8},
     });
     expect(r.drawdown, 60.0);

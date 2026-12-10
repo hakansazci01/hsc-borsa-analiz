@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Düz metin denetim raporu (Meta ::DEV39) — panoya kopyalanabilir.
 Salt okunur, emir YOK, NO-GO korunur.
 """
@@ -26,9 +25,13 @@ def modules() -> dict[str, Any]:
                           "summary": f"yüklenemedi: {type(exc).__name__}",
                           "ok": False})
 
-    from ui import experiment_plan as ep, experiment_log as el
-    from ui import install_bridge as ib, go_gap as gg, qr_display as qd
-    from ui import evidence_suggest as es, experiment_config as ec
+    from ui import evidence_suggest as es
+    from ui import experiment_config as ec
+    from ui import experiment_log as el
+    from ui import experiment_plan as ep
+    from ui import go_gap as gg
+    from ui import install_bridge as ib
+    from ui import qr_display as qd
     from ui import user_labels as ul
 
     add("DEV44", "Kağıt üstü deney planı",
@@ -92,9 +95,9 @@ def build(limit: int = 50) -> dict[str, Any]:
         pf = _pp.snapshot()
         lines.extend([
             "", "PERFORMANS BÜTÇESİ (DEV57) — GO VERMEZ:",
-            f"- verify {pf['verify_seconds']} sn / {pf['budget_seconds']} sn · "
+            (f"- verify {pf['verify_seconds']} sn / {pf['budget_seconds']} sn · "
             f"test {pf['pytest_count']} · bütçe aşımı {pf['breaches']} · "
-            f"fp {pf['replay_fingerprint']}",
+            f"fp {pf['replay_fingerprint']}"),
             f"- EXE {pf['exe_bytes']} B · APK {pf['apk_bytes']} B",
         ])
     except Exception as exc:

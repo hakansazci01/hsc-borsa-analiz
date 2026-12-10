@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Performans bütçesi paneli görünümü (Meta ::DEV57) — salt okunur."""
 from __future__ import annotations
 

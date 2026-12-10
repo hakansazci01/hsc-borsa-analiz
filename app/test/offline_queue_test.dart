@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hsc_borsa_analiz/core/offline_queue.dart';
 
 void main() {
-  test('kopukken komut kuyruğa girer, bağlanınca tek sefer gönderilir', () async {
+  test('kopukken komut kuyruğa girer, bağlanınca tek sefer gönderilir',
+      () async {
     final storage = MemoryQueueStorage();
     final q = OfflineQueue(storage);
     await q.enqueue({'action': 'navigate', 'target': '/ana_panel'});

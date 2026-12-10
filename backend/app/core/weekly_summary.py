@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Haftalık özet salt-okunur görünümü (Meta ::DEV22). NO-GO korunur."""
 from __future__ import annotations
 

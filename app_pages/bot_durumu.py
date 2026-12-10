@@ -38,7 +38,9 @@ def _paper_bot_baslat() -> None:
         from ui import olasilik_motor as _om
 
         _om.save_config(True, "Yükselişte tut", "Atak")
-        exe = ROOT / ".venv" / "Scripts" / "python.exe"
+        exe = ROOT / ".venv" / "Scripts" / "pythonw.exe"
+        if not exe.exists():
+            exe = ROOT / ".venv" / "Scripts" / "python.exe"
         launcher = ROOT / "launch_all.py"
         if exe.exists() and launcher.exists():
             subprocess.Popen(
@@ -564,14 +566,24 @@ def _panel():
                      "BOĞA rejimi — Sürekli Küçük Kar modu, %1.5 kâr hedefi.")
         st.success(_bull_msg, icon=":material/check:")
 
-    # ATR BAZLI STOP göstergesi
-    atr_info = market_regime.atr_stop(reg["price"], "BTC_TRY")
-    a1, a2 = st.columns(2)
-    a1.metric("ATR(14)", f"{atr_info['atr']:,.2f}")
-    a2.metric("STOP MESAFESİ", f"%{atr_info['pct']:.2f}",
-              help=f"1.5 × ATR = {atr_info['distance']:,.2f} · stop {atr_info['stop']:,.2f}")
-    st.caption("Stop mesafesi = 1.5 × ATR(14) — NORMAL ve GRID modlarında geçerli. "
-               "Sabit %3 stop kaldırıldı.")
+    # ATR BAZLI STOP göstergesi (parametre kaynağı yoksa sayfa ÇÖKMEZ:
+    # canlı karar zaten fail-closed durur, panel bunu açıkça söyler).
+    try:
+        atr_info = market_regime.atr_stop(reg["price"], "BTC_TRY")
+    except Exception as _atr_exc:
+        st.warning(
+            f"ATR stop gösterilemiyor: {type(_atr_exc).__name__} — "
+            "aktif parametre kaynağı yok/bozuk (fail-closed). "
+            "Kanıtlı ilk yayın yapılmadan canlı karar parametre üretmez.",
+            icon=":material/warning:")
+        atr_info = None
+    if atr_info is not None:
+        a1, a2 = st.columns(2)
+        a1.metric("ATR(14)", f"{atr_info['atr']:,.2f}")
+        a2.metric("STOP MESAFESİ", f"%{atr_info['pct']:.2f}",
+                  help=f"1.5 × ATR = {atr_info['distance']:,.2f} · stop {atr_info['stop']:,.2f}")
+        st.caption("Stop mesafesi = 1.5 × ATR(14) — NORMAL ve GRID modlarında geçerli. "
+                   "Sabit %3 stop kaldırıldı.")
 
     # ARDIŞIK ZARAR SINIRI KALDIRILDI — sadece portföy %10 freni var
     st.markdown(

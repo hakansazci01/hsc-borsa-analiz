@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """::DEV225 — altın/gümüş kağıt çalışması; emir YOK, maliyet bilinmiyor."""
 from __future__ import annotations
 
 import random
 
-from ui import kiymetli_maden as km, order_gate
+from ui import kiymetli_maden as km
+from ui import order_gate
 
 
 def _seri(n: int = 600) -> dict[str, list[float]]:

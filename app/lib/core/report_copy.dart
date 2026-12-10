@@ -1,6 +1,7 @@
 // Denetim raporunu panoya kopyala (Meta ::DEV39) — native share YOK.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class ReportCopyClient {
   final String host;
@@ -8,8 +9,8 @@ class ReportCopyClient {
 
   Future<String?> fetch({int limit = 50}) async {
     try {
-      final req = await HttpClient().getUrl(
-          Uri.parse('http://$host:8010/report/text?limit=$limit'));
+      final req = await HttpClient()
+          .getUrl(Uri.parse('${apiBase(host)}/report/text?limit=$limit'));
       final resp = await req.close();
       if (resp.statusCode != 200) return null;
       final data = jsonDecode(await utf8.decoder.bind(resp).join());

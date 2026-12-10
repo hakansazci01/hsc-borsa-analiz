@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV215 — al/sat/kâr simülasyonu; gerçek emir YOK."""
 from __future__ import annotations
 

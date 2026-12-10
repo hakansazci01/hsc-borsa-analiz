@@ -5,12 +5,18 @@ class SummaryBadge {
   final String detail;
   final bool stale;
 
-  SummaryBadge({required this.verdict, required this.netText,
-    required this.detail, required this.stale});
+  SummaryBadge(
+      {required this.verdict,
+      required this.netText,
+      required this.detail,
+      required this.stale});
 
   /// Bağlantı yoksa veya veri bayatsa NET gösterilmez: NO-GO / N/A.
-  static SummaryBadge build({required bool connected, required bool stale,
-    double? net, DateTime? confirmedAt}) {
+  static SummaryBadge build(
+      {required bool connected,
+      required bool stale,
+      double? net,
+      DateTime? confirmedAt}) {
     final show = connected && !stale && net != null;
     final time = confirmedAt == null
         ? 'N/A'

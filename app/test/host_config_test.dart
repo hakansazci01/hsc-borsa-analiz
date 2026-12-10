@@ -15,6 +15,16 @@ void main() {
     expect(b.host, '10.0.2.2');
     expect(b.port, 8010);
 
+    // HTTPS tünel (hücresel erişim): şema korunur, varsayılan port 443.
+    final t = HostConfig.parse('https://ornek.trycloudflare.com');
+    expect(t.host, 'ornek.trycloudflare.com');
+    expect(t.port, 443);
+    expect(t.scheme, 'https');
+    expect(t.baseUrl, 'https://ornek.trycloudflare.com:443');
+    expect(t.wsUrl, 'wss://ornek.trycloudflare.com:443/ws/seq');
+    expect(t.authority, 'https://ornek.trycloudflare.com:443');
+    expect(t.valid, true);
+
     final bad = HostConfig.parse('  ');
     expect(bad.valid, false);
     final bad2 = HostConfig.parse('192.168.1.1:99999');

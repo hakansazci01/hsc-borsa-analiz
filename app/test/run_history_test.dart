@@ -5,7 +5,8 @@ import 'package:hsc_borsa_analiz/core/run_history.dart';
 void main() {
   test('run geçmişi nokta kontratı + fail-closed', () {
     final p = HistoryPoint.fromJson({
-      'at': '2026-11-25T15:00:00', 'net': -12.5,
+      'at': '2026-11-25T15:00:00',
+      'net': -12.5,
       'reason': 'net<=0: maliyet sonrası kâr yok',
     });
     expect(p.net, -12.5);

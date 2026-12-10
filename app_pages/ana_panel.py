@@ -24,6 +24,20 @@ st.set_page_config(page_title="Ana Panel", page_icon=":material/dashboard:", lay
 st.error("### DURAKLAT · Net: -0,216% · CANLI KAPALI", icon=":material/lock:")
 st.caption("Tüm görsel eklentiler tek ekranda. Sadece masraf sonrası NET geçerli.")
 
+# ::BTC — Akıllı Asistan özet kartı (arka plan thread'i yazar; salt okunur)
+try:
+    from ui import btc_asistan as _ba_card
+
+    _bs_card = _ba_card.durum_oku()
+    if _bs_card:
+        _bc1, _bc2, _bc3, _bc4 = st.columns(4)
+        _bc1.metric("BTC gözlem", _bs_card.get("decision") or "—")
+        _bc2.metric("BTC fiyatı (₺)", _bs_card.get("price") or "—")
+        _bc3.metric("RSI (15 dk)", _bs_card.get("rsi") or "—")
+        _bc4.metric("Son kayıt", _bs_card.get("updated_at") or "—")
+except Exception:
+    pass
+
 # ::DEV98 — izleme listesi + fiyat alarmı (aynı kullanıcı → PC + telefon senkron)
 try:
     from ui import watch_alerts as wa

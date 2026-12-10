@@ -8,7 +8,7 @@ python-dotenv>=1.0.0
 requests>=2.31.0
 streamlit>=1.57.0
 altair>=5.0.0
-borsapy>=0.11.0
+borsapy==0.6.0
 croniter>=2.0.0
 tomli>=2.0.0; python_version < "3.11"
 jsonschema>=4.20.0
@@ -16,3 +16,5 @@ jsonschema>=4.20.0
 psutil>=5.9
 # ::DEV50 — Windows kurulum köprüsü QR görseli (salt çizim, saf Python)
 segno>=1.6.0
+# P0-18 — şifreli yedek zarfı (AES-256-GCM + scrypt); sırlar düz yedeklenmez.
+cryptography>=42.0

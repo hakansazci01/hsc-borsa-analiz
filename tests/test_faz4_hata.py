@@ -297,3 +297,19 @@ def test_new_modules_have_no_network_or_order_calls() -> None:
                 assert leaf not in forbidden_calls, (relative, node.lineno, leaf)
         for needle in forbidden_strings:
             assert needle.lower() not in source.lower(), (relative, needle)
+
+
+def test_ensure_store_creates_empty_log_and_summary_available(
+    log_path: Path,
+) -> None:
+    """Sağlıklı sistemde kayıt dosyası var olur; özet fail-closed yerine
+    güvenilir-sıfır döner. Dosya yine silinirse fail-closed geri gelir."""
+    assert not log_path.exists()
+    assert error_log.summary()["available"] is False
+    error_log.ensure_store()
+    assert log_path.exists()
+    summary = error_log.summary()
+    assert summary["available"] is True
+    assert summary["counts"]["RET"] == 0
+    log_path.unlink()
+    assert error_log.summary()["available"] is False

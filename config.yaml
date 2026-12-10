@@ -55,6 +55,12 @@ signal:
   strong_sell: -4.0
 
 # Risk yonetimi
+# P0-20 — sinyal tazeliği (sn). Yok/geçersiz → sinyaller bayat sayılır (fail-closed).
+signal_max_age_sec: 120
+
+# P0-22 — yavaş çağrı eşiği (ms). Aşan çağrı denetime "latency_slow" olarak yazılır.
+latency_slow_ms: 1500
+
 risk:
   initial_capital: 100000.0      # Baslangic sermayesi (TL/USD)
   position_size_pct: 0.10        # Her isleme sermaye %%10'u

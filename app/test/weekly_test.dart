@@ -5,8 +5,11 @@ import 'package:hsc_borsa_analiz/core/weekly.dart';
 void main() {
   test('haftalık özet kontratı + fail-closed', () {
     final w = WeeklySnapshot.fromJson({
-      'decisions': 12, 'net_total': -45.5,
-      'top_reasons': [{'reason': 'net<=0', 'count': 7}],
+      'decisions': 12,
+      'net_total': -45.5,
+      'top_reasons': [
+        {'reason': 'net<=0', 'count': 7}
+      ],
       'risk_flags': ['yuksek_drawdown'],
     });
     expect(w.decisions, 12);

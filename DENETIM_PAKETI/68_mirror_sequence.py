@@ -20,7 +20,6 @@ import json
 import threading
 import time
 import uuid
-from pathlib import Path
 from typing import Any
 
 from ui import auth
@@ -98,9 +97,8 @@ def _log(device: str, action: str, detail: Any = "") -> None:
     ev = {"id": uuid.uuid4().hex[:12], "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
           "ts": time.time(), "device": device, "action": action,
           "detail": str(detail)[:200], "live_allowed": False}
-    with _LOCK:
-        with EVENTS.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(ev, ensure_ascii=False) + "\n")
+    with _LOCK, EVENTS.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(ev, ensure_ascii=False) + "\n")
 
 
 def enqueue(source: str, target: str, action: str, payload: Any = "") -> dict[str, Any]:

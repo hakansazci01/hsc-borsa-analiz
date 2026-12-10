@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV241 — TÜM coin kataloğu ve güncel fiyat (gerçek veri).
 
 Binance TR'nin kamuya açık sembol listesi API anahtarı istediği için
@@ -37,7 +36,7 @@ def _get(url: str, timeout: int = 20) -> Any:
 def semboller(fetch_json: Any = None) -> list[str]:
     """TR listesi + global USDT pariteleri, tek ve sıralı."""
     def uret() -> list[str]:
-        out = {s for s in tr_scalper.SYMBOLS}
+        out = set(tr_scalper.SYMBOLS)
         try:
             data = fetch_json(EXCHANGE_URL) if fetch_json else _get(EXCHANGE_URL)
             for row in data.get("symbols", []):

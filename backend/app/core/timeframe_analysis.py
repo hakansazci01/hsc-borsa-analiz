@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Zaman aralığı analizi salt-okunur görünümü (Meta ::DEV30)."""
 from __future__ import annotations
 

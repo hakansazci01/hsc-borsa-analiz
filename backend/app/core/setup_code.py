@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Kurulum kodu salt-okunur görünümü (Meta ::DEV35)."""
 from __future__ import annotations
 

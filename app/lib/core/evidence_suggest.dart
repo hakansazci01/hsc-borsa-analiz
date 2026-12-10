@@ -1,6 +1,7 @@
 // Kanıt formu akıllı doldurma (Meta ::DEV51) — önerir, kaydetmez, GO vermez.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 const List<String> kEvidenceCriteria = [
   'DSR ≥ 0.95',
@@ -29,8 +30,8 @@ class EvidenceSuggestClient {
 
   Future<EvidenceSuggestion?> fetch(String criterion) async {
     try {
-      final uri = Uri.parse('http://$host:8010/evidence/suggest').replace(
-          queryParameters: {'criterion': criterion});
+      final uri = Uri.parse('${apiBase(host)}/evidence/suggest')
+          .replace(queryParameters: {'criterion': criterion});
       final req = await HttpClient().getUrl(uri);
       final resp = await req.close();
       if (resp.statusCode != 200) return null;

@@ -6,6 +6,8 @@ fail-closed: False döner ve kullanıcıya elle kopyalama önerilir.
 """
 from __future__ import annotations
 
+import os
+
 
 def copy_text(text: object) -> bool:
     s = str(text or "")
@@ -17,7 +19,8 @@ def copy_text(text: object) -> bool:
         import subprocess
 
         p = subprocess.run(["clip"], input=s, text=True,
-                           capture_output=True, timeout=5, check=False)
+                           capture_output=True, timeout=5, check=False,
+                           creationflags=(0x08000000 if os.name == "nt" else 0))
         if p.returncode == 0:
             return True
     except (OSError, ValueError, subprocess.SubprocessError):

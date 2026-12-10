@@ -13,7 +13,6 @@ from typing import Any
 import yaml
 from dotenv import load_dotenv
 
-
 BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_PATH = BASE_DIR / "config.yaml"
 ENV_PATH = BASE_DIR / ".env"
@@ -22,7 +21,7 @@ ENV_PATH = BASE_DIR / ".env"
 class Config:
     def __init__(self, config_path: str | Path = CONFIG_PATH) -> None:
         load_dotenv(ENV_PATH)
-        with open(config_path, "r", encoding="utf-8") as f:
+        with open(config_path, encoding="utf-8") as f:
             self._raw: dict[str, Any] = yaml.safe_load(f)
 
     def get(self, *keys: str, default: Any = None) -> Any:

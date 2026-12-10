@@ -1,12 +1,13 @@
-# -*- coding: utf-8 -*-
 """::DEV122 — kullanıcı izleme listesine YENİ varlık ekleyebiliyor."""
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
-from ui import auth, watch_alerts as wa
+from ui import auth
+from ui import watch_alerts as wa
 
 ROOT = Path(__file__).resolve().parent.parent
 USER = "qa_symbol_ui"
@@ -24,10 +25,8 @@ def _app():
 
 
 def test_user_can_add_a_new_symbol():
-    try:
+    with contextlib.suppress(Exception):
         auth.register(USER, "SymbolTest123")
-    except Exception:
-        pass
     row = wa._all()
     row.pop(USER, None)
     wa._save(row)
@@ -39,20 +38,16 @@ def test_user_can_add_a_new_symbol():
         app.run()
         assert "SOL_TRY" in wa.snapshot(USER)["symbols"]
     finally:
-        try:
+        with contextlib.suppress(Exception):
             auth.delete_account(USER)
-        except Exception:
-            pass
         row = wa._all()
         row.pop(USER, None)
         wa._save(row)
 
 
 def test_invalid_symbol_is_rejected():
-    try:
+    with contextlib.suppress(Exception):
         auth.register(USER, "SymbolTest123")
-    except Exception:
-        pass
     row = wa._all()
     row.pop(USER, None)
     wa._save(row)
@@ -64,10 +59,8 @@ def test_invalid_symbol_is_rejected():
         assert wa.snapshot(USER)["symbols"] == []
         assert any("geçerli bir varlık" in str(w.value) for w in app.warning)
     finally:
-        try:
+        with contextlib.suppress(Exception):
             auth.delete_account(USER)
-        except Exception:
-            pass
         row = wa._all()
         row.pop(USER, None)
         wa._save(row)

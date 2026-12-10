@@ -17,7 +17,8 @@ void main() {
 
   testWidgets('kompakt banner taşma yapmaz', (t) async {
     await t.pumpWidget(MaterialApp(
-      home: Scaffold(body: SizedBox(width: 240, child: safetyBanner(compact: true))),
+      home: Scaffold(
+          body: SizedBox(width: 240, child: safetyBanner(compact: true))),
     ));
     expect(t.takeException(), isNull);
     expect(find.textContaining('GERÇEK EMİR YOK'), findsOneWidget);

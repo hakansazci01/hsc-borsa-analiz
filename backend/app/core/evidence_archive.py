@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Kanıt arşivi görünümü (Meta ::DEV62) — salt okunur / kontrollü üretim."""
 from __future__ import annotations
 

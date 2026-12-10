@@ -69,6 +69,24 @@ st.html(
 """
 )
 
+
+@st.fragment(run_every="5s")
+def _anlik_ekolayzer() -> None:
+    """Gerçek kaynaklardan anlık veri geçişleri (5 sn'de bir)."""
+    from ui import equalizer as _eq
+
+    satirlar = _eq.satirlar()
+    st.html(_eq.render_html(satirlar))
+    st.caption(
+        "Anlık veri ekolayzırı · 5 sn'de bir · gerçek kaynaklar: BTC/ETH 4h RSI(2), "
+        "kanıt ilerlemesi, merkezi kapı, kâğıt motor, maker dolum, Telegram, risk freni. "
+        "Yükseklik = ölçünün oranı; renk = durum (yeşil iyi · sarı orta · kırmızı kötü). "
+        "**paper-only/NO-GO.**"
+    )
+
+
+_anlik_ekolayzer()
+
 # L16 — offline / disconnected rendering; hardcoded `Canlı piyasa verisi bağlı`
 # yerine `truth_engine`, `data_freshness`, session, kill + source gerçek durum.
 try:

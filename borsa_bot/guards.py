@@ -26,7 +26,7 @@ class GuardSettings:
     min_spacing_bars: int = 2
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any] | None) -> "GuardSettings":
+    def from_dict(cls, data: dict[str, Any] | None) -> GuardSettings:
         data = data or {}
         return cls(**{k: data[k] for k in cls.__dataclass_fields__ if k in data})
 
@@ -51,8 +51,7 @@ class RiskGuards:
 
     def register_bar(self, bar_index: int, equity: float) -> None:
         """Zirve sermayeyi günceller (drawdown kademeleri için)."""
-        if equity > self.state.high_water_mark:
-            self.state.high_water_mark = equity
+        self.state.high_water_mark = max(self.state.high_water_mark, equity)
 
     def register_exit(
         self, bar_index: int, day: str, pnl_pct: float, reason: str

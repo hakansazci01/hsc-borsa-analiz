@@ -1,0 +1,59 @@
+# HSC Borsa Analiz - Systemd Service
+# Install: sudo cp hsc-borsa.service /etc/systemd/system/
+# Enable: sudo systemctl enable hsc-borsa
+# Start: sudo systemctl start hsc-borsa
+
+[Unit]
+Description=HSC Borsa Analiz Backend
+Documentation=https://github.com/hakan/hsc-borsa-analiz
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=hsc
+Group=hsc
+WorkingDirectory=/opt/hsc-borsa/backend
+EnvironmentFile=/opt/hsc-borsa/backend/.env
+ExecStart=/opt/hsc-borsa/backend/venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8010 --workers 4
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=mixed
+KillSignal=SIGINT
+TimeoutStopSec=30
+Restart=always
+RestartSec=10
+StartLimitInterval=60
+StartLimitBurst=3
+
+# Resource limits
+LimitNOFILE=65536
+LimitNPROC=4096
+MemoryLimit=2G
+CPUQuota=200%
+
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/hsc-borsa/backend/data /opt/hsc-borsa/backend/logs
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=hsc-borsa
+
+[Install]
+WantedBy=multi-user.target

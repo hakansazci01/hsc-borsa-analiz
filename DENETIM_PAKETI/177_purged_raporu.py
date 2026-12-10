@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV208 — Purged + holdout doğrulama raporu (emir YOK)."""
 from __future__ import annotations
 
@@ -10,16 +9,17 @@ SERIES = [("BTCUSDT", "1h"), ("ETHUSDT", "4h"),
 
 
 def build() -> str:
-    from ui import bnb_public_data as bd, public_klines as pk
+    from ui import bnb_public_data as bd
+    from ui import public_klines as pk
     from ui import purged_validation as pv
 
     rate = bd.usdtry()
     lines = [
         "# PURGED WALK-FORWARD + HOLDOUT DOĞRULAMA",
         "",
-        "Parametreler yalnızca eğitim bölümünde seçildi; embargo ile "
+        ("Parametreler yalnızca eğitim bölümünde seçildi; embargo ile "
         "aray açıldı; kazanan parametre dokunulmamış holdout'ta ölçüldü. "
-        "Gerçek emir YOK.",
+        "Gerçek emir YOK."),
         "",
         "| Seri | Parametre | Eğitim net % | Holdout net % | İşlem | DSR | PBO | Geçti |",
         "|---|---|---|---|---|---|---|---|",
@@ -42,11 +42,11 @@ def build() -> str:
         )
     lines += [
         "",
-        "**Yorum:** Eğitimdeki +%10–25'lik sonuçların çoğu holdout'ta "
+        ("**Yorum:** Eğitimdeki +%10–25'lik sonuçların çoğu holdout'ta "
         "kayboldu veya negatife döndü — bu, aşırı uyumun klasik işareti. "
         "En iyi aday (ETH 4s) holdout'ta pozitif kalsa da DSR 0,95 eşiğinin "
         "ve PBO 0,1 sınırının altında kaldı. Dolayısıyla hiçbir aday "
-        "gerçek emir için doğrulanmadı.",
+        "gerçek emir için doğrulanmadı."),
         "",
         "Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.",
         "",

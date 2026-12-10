@@ -1,0 +1,89 @@
+# HSC Borsa Analiz - Alertmanager Configuration
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: 'alerts@hsc-borsa.example.com'
+  smtp_auth_username: 'alerts@hsc-borsa.example.com'
+  smtp_auth_password: '${SMTP_PASSWORD}'
+  smtp_require_tls: true
+
+route:
+  group_by: ['alertname', 'job', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: 'default'
+  routes:
+    - match:
+        severity: critical
+      receiver: 'critical-alerts'
+      continue: true
+    - match:
+        severity: warning
+      receiver: 'warning-alerts'
+      continue: true
+    - match_re:
+        alertname: .*ConnectionLost.*
+      receiver: 'connection-alerts'
+
+receivers:
+  - name: 'default'
+    email_configs:
+      - to: 'team@hsc-borsa.example.com'
+        send_resolved: true
+        headers:
+          Subject: '[HSC] {{ .GroupLabels.alertname }} - {{ .Status }}'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#hsc-alerts'
+        title: 'HSC Alert: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}'
+        send_resolved: true
+
+  - name: 'critical-alerts'
+    email_configs:
+      - to: 'oncall@hsc-borsa.example.com'
+        send_resolved: true
+        headers:
+          Subject: '[HSC CRITICAL] {{ .GroupLabels.alertname }} - {{ .Status }}'
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#hsc-critical'
+        title: '🚨 HSC CRITICAL: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}'
+        color: '#FF0000'
+        send_resolved: true
+    pagerduty_configs:
+      - service_key: '${PAGERDUTY_KEY}'
+        severity: critical
+
+  - name: 'warning-alerts'
+    email_configs:
+      - to: 'team@hsc-borsa.example.com'
+        send_resolved: true
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#hsc-warnings'
+        title: '⚠️ HSC WARNING: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}'
+        color: '#FFA500'
+        send_resolved: true
+
+  - name: 'connection-alerts'
+    email_configs:
+      - to: 'infra@hsc-borsa.example.com'
+        send_resolved: true
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#hsc-infra'
+        title: '🔌 HSC Connection Alert: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}'
+        color: '#FF0000'
+        send_resolved: true
+
+inhibit_rules:
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'instance']

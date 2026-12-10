@@ -7,6 +7,7 @@ Bu adaptör, mevcut Binance TR implementasyonunu ExchangeBase arayüzüne uygun 
 
 from __future__ import annotations
 
+import functools
 import time
 import urllib.error
 import urllib.parse
@@ -39,12 +40,35 @@ if TYPE_CHECKING:
     pass
 
 
+def _gecikme_olc(ad: str):
+    """P0-22 — süre ölçümü. `ui.gecikme` yalnız ÇAĞRI anında import edilir
+    (borsa_bot paketi ui'ye bağımsız kalır, dairesel import yok)."""
+
+    def sar(fn):
+        @functools.wraps(fn)
+        def ic(self, path, *args, **kwargs):
+            from ui import gecikme
+
+            with gecikme.olc(f"{ad}:{path}") as olcum:
+                sonuc = fn(self, path, *args, **kwargs)
+                tur = gecikme.ikili_sonuc(sonuc)
+                if tur != "basarili":
+                    olcum.hata(tur)
+                return sonuc
+
+        return ic
+
+    return sar
+
+
 class BinanceTRExchange(ExchangeBase):
     """Binance TR borsa adaptörü."""
     
     # Binance TR sabitleri
     BASE_URL = "https://www.binance.tr"
     KLINES_BASE = "https://www.binance.tr/open/v1"
+    #: P0-17 — OCO bacak çifti (stop + hedef) tek istekte.
+    OCO_PATH = "/open/v1/orders/oco"
     DEPTH_BASE = "https://api.binance.me/api/v3"
     CLOCK_TOLERANCE_MS = 5000
     
@@ -78,7 +102,11 @@ class BinanceTRExchange(ExchangeBase):
                 "margin": False,
                 "futures": False,
                 "options": False,
-                "oco": False,
+                # P0-17 — Binance TR OCO'yu DESTEKLİYOR: "New OCO (SIGNED)"
+                # POST /open/v1/orders/oco (price/stopPrice/stopLimitPrice).
+                # İki bacak tek emir listesindedir; biri dolunca diğeri iptal.
+                "oco": True,
+                "oco_path": "/open/v1/orders/oco",
                 "webSocket": True,
             },
             is_testnet=self.testnet,
@@ -170,7 +198,8 @@ class BinanceTRExchange(ExchangeBase):
         return symbol.replace("_", "/")
     
     # ==================== Request Helper ====================
-    
+
+    @_gecikme_olc("tr_adapter")
     def _request(
         self,
         path: str,
@@ -456,6 +485,49 @@ class BinanceTRExchange(ExchangeBase):
                 error_message=f"Emir hatası: {exc}",
             )
     
+    def sinyal_yuku(self, sinyal: Any, *,
+                    max_yas_sec: float | None = None) -> dict[str, Any]:
+        """P0-19 — Emir yükü SÖZLEŞMEDEN üretilir (tek format, tek yer)."""
+        from ui import sinyal_sozlesmesi as ss
+
+        return ss.emir_yuku(ss.dogrula_ve_al(sinyal, max_yas_sec=max_yas_sec))
+
+    async def submit_signal(self, sinyal: Any, *,
+                            filters: Optional[dict[str, Any]] = None,
+                            request_fn: Optional[Any] = None,
+                            max_yas_sec: float | None = None,
+                            ) -> OrderResult:
+        """Sözleşmeli sinyali gönder — önce doğrula, sonra TEK kapıdan geçir.
+
+        Sözleşmeye uymayan sinyal ``sozlesme_ihlali`` ile ve AĞA ÇIKMADAN
+        reddedilir; yük doğrudan ``emir_niyetine()`` çıktısıdır.
+        """
+        from ui import order_gateway as gw
+        from ui import sinyal_sozlesmesi as ss
+
+        try:
+            temiz = ss.dogrula_ve_al(sinyal, max_yas_sec=max_yas_sec)
+        except ss.SozlesmeIhlali as exc:
+            ss.denetime_yaz({**exc.as_dict(),
+                             "symbol": str(getattr(sinyal, "symbol", "") or "")},
+                            kaynak="binance_tr.submit_signal")
+            return OrderResult(success=False,
+                               error_message=f"{exc.kod}:{exc.alan}:{exc.mesaj}")
+        yuk = ss.emir_yuku(temiz)
+        ok, data = gw.send_payload(
+            yuk, path=gw.ORDER_PATH,
+            request_fn=request_fn or self._request,
+            strategy=temiz.strategy, symbol=temiz.symbol, filters=filters,
+            reference_price=float(temiz.price) if temiz.price is not None else None,
+            reference_age_sec=1.0,
+        )
+        if ok:
+            return OrderResult(success=True, raw_response=data if isinstance(data, dict)
+                               else {"data": data})
+        reason = data.get("msg") if isinstance(data, dict) else str(data)
+        return OrderResult(success=False, error_message=str(reason)[:200],
+                           raw_response=data if isinstance(data, dict) else None)
+
     async def cancel_order(self, symbol: str, order_id: str, client_order_id: Optional[str] = None) -> OrderResult:
         """Emir iptal et."""
         # Binance TR cancel endpoint - order_gateway üzerinden
@@ -478,6 +550,82 @@ class BinanceTRExchange(ExchangeBase):
             results.append(await self.cancel_order(order.symbol, order.id))
         return results
     
+    async def place_oco_order(
+        self,
+        symbol: str,
+        side: OrderSide,
+        quantity: Decimal,
+        price: Decimal,
+        stop_price: Decimal,
+        stop_limit_price: Optional[Decimal] = None,
+        *,
+        filters: Optional[dict[str, Any]] = None,
+    ) -> tuple[OrderResult, OrderResult]:
+        """Gerçek OCO: "hedef limit" + "stop-limit" TEK istekte (P0-17).
+
+        Biri dolunca diğerini BORSA iptal eder; süreç çökse de koruma sürer.
+        Emir tam P0 kapısından geçer (``order_gateway`` → ``guard_order`` →
+        P0-16 niyet defteri); bacaklar risk AZALTAN olduğu için ``kapatma=True``.
+        """
+        from ui import order_gateway as gw
+
+        sym = self._symbol(symbol)
+        payload = {
+            "symbol": sym,
+            "side": 0 if side == OrderSide.BUY else 1,
+            "quantity": str(quantity),
+            "price": str(price),
+            "stopPrice": str(stop_price),
+            "stopLimitPrice": str(stop_limit_price
+                                  if stop_limit_price is not None else stop_price),
+        }
+        ok, data = gw.send_payload(
+            payload, path=self.OCO_PATH, request_fn=self._request,
+            strategy="binance_tr_oco", symbol=sym, kapatma=True, koruma=True,
+            filters=filters,
+            reference_price=float(price) if price else None,
+        )
+        if not ok:
+            hata = OrderResult(success=False, error_message=str(data)[:200],
+                               raw_response=data if isinstance(data, dict) else None)
+            return hata, hata
+        govde = (data.get("data") if isinstance(data, dict) else None) or {}
+        bacaklar = govde.get("orders") if isinstance(govde, dict) else None
+        bacaklar = bacaklar if isinstance(bacaklar, list) else []
+        list_id = govde.get("orderListId") if isinstance(govde, dict) else None
+        sonuc: list[OrderResult] = []
+        for bacak in bacaklar[:2]:
+            sonuc.append(OrderResult(
+                success=True,
+                order=Order(symbol=sym, side=side, type=OrderType.LIMIT,
+                            quantity=quantity, price=price,
+                            stop_price=stop_price),
+                raw_response={"orderListId": list_id,
+                              "order": bacak if isinstance(bacak, dict) else {},
+                              "oco": True},
+            ))
+        while len(sonuc) < 2:  # borsa bacakları ayrı döndürmediyse sözleşme bozulmaz
+            sonuc.append(OrderResult(success=True, raw_response={
+                "orderListId": list_id, "oco": True, "bacak": len(sonuc) + 1}))
+        return sonuc[0], sonuc[1]
+
+    async def cancel_oco_order(self, symbol: str, *, order_list_id: Any = None,
+                               order_ids: list[Any] | None = None) -> list[OrderResult]:
+        """OCO'nun HER İKİ bacağını iptal et (kill-switch/HALT dahil).
+
+        Binance TR'de bacak iptali mevcut ``DELETE /open/v1/orders`` ucuyla
+        yapılır; ``orderListId`` tek başına iptal edilebildiği belgelenmediği
+        için her bacak KENDİ ``orderId``'siyle iptal edilir (kısmi iptal yok).
+        """
+        hedefler = [oid for oid in (order_ids or []) if oid not in (None, "")]
+        if not hedefler and order_list_id not in (None, ""):
+            return [OrderResult(success=False,
+                                error_message="bacak orderId'leri verilmedi")]
+        sonuclar: list[OrderResult] = []
+        for oid in hedefler:
+            sonuclar.append(await self.cancel_order(symbol, str(oid)))
+        return sonuclar or [OrderResult(success=True)]
+
     async def get_order(self, symbol: str, order_id: str, client_order_id: Optional[str] = None) -> Optional[Order]:
         """Emir sorgula."""
         ok, data = self._request(

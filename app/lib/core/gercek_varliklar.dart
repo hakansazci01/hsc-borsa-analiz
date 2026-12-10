@@ -2,6 +2,7 @@
 // Salt okunur; emir göndermez. Veri yoksa fail-closed (null).
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class GercekOzet {
   final double nakit;
@@ -84,10 +85,11 @@ class GercekVarlikSnapshot {
     final rows = j['varliklar'];
     final o = j['ozet'];
     return GercekVarlikSnapshot(
-      ozet: GercekOzet.fromJson(o is Map<String, dynamic>
-          ? o : Map<String, dynamic>.from(o ?? {})),
+      ozet: GercekOzet.fromJson(
+          o is Map<String, dynamic> ? o : Map<String, dynamic>.from(o ?? {})),
       varliklar: rows is List
-          ? rows.whereType<Map>()
+          ? rows
+              .whereType<Map>()
               .map((m) => GercekVarlik.fromJson(Map<String, dynamic>.from(m)))
               .toList()
           : [],
@@ -102,7 +104,8 @@ class GercekVarlikClient {
 
   Future<GercekVarlikSnapshot?> fetch() async {
     try {
-      final req = await HttpClient().getUrl(Uri.parse('http://$host:8010/varliklar'));
+      final req =
+          await HttpClient().getUrl(Uri.parse('${apiBase(host)}/varliklar'));
       final resp = await req.close();
       if (resp.statusCode != 200) return null;
       final body = await utf8.decoder.bind(resp).join();

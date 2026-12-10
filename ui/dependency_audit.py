@@ -9,6 +9,7 @@ HARD RULES: emir YOK, ağ YOK, canlı izin YOK, brüt kâr yok.
 """
 
 from __future__ import annotations
+import os
 
 import subprocess
 import sys
@@ -53,7 +54,8 @@ def pip_check() -> dict[str, Any]:
     """Bozuk/çakışan bağımlılıkları tespit et (çevrimdışı)."""
     try:
         r = subprocess.run([sys.executable, "-m", "pip", "check"],
-                           capture_output=True, text=True, timeout=60, check=False)
+                           capture_output=True, text=True, timeout=60, check=False,
+                           creationflags=(0x08000000 if os.name == "nt" else 0))
         out = (r.stdout + r.stderr).strip()
         return {"ok": True, "clean": r.returncode == 0,
                 "output": out[:500], "live_allowed": False}

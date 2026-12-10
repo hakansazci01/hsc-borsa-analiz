@@ -1,6 +1,7 @@
 // Denetim raporu (Meta ::DEV29) — salt okunur HTML önizleme.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class AuditReport {
   final String sha256;
@@ -20,8 +21,8 @@ class AuditReportClient {
 
   Future<AuditReport?> fetch() async {
     try {
-      final req = await HttpClient().getUrl(
-          Uri.parse('http://$host:8010/report?limit=10'));
+      final req = await HttpClient()
+          .getUrl(Uri.parse('${apiBase(host)}/report?limit=10'));
       final resp = await req.close();
       if (resp.statusCode != 200) return null;
       final data = jsonDecode(await utf8.decoder.bind(resp).join());

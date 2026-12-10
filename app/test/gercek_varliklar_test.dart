@@ -26,9 +26,8 @@ void main() {
   });
 
   test('boş/hatalı veri fail-closed', () {
-    final s = GercekVarlikSnapshot.fromJson({
-      'ok': true, 'varliklar': [], 'ozet': {}
-    });
+    final s = GercekVarlikSnapshot.fromJson(
+        {'ok': true, 'varliklar': [], 'ozet': {}});
     expect(s.varliklar, isEmpty);
     expect(s.ozet.nakit, 0.0);
   });

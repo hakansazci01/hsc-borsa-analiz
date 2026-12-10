@@ -211,8 +211,11 @@ def test_p1_429_retry_after_respected_when_halt_disabled(monkeypatch, isolated_c
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     ok, data = b._request("/open/v1/test", method="GET")
     assert ok is True and data == {"code": 0, "data": {}}
-    assert len(calls) == 2
-    assert slept == [3.0], f"Retry-After dikkate alınmadı: {slept}"
+    assert len(calls) == 2  # tek retry
+    # İlk bekleme Retry-After'dan (3 sn) gelir; sonrasındaki pacing uykuları
+    # paylaşılan hız sınırlayıcı durumuna bağlıdır (tam listeye kilitlenme testi
+    # kırılgan yapıyordu). Sözleşme: Retry-After ilk uyku olarak uygulanır.
+    assert slept and slept[0] == 3.0, f"Retry-After dikkate alınmadı: {slept}"
 
 
 # ------------------------------------------------ 4) -1021 CLOCK SENKRONİZASYONU

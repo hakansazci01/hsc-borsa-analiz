@@ -1,18 +1,16 @@
 // Tema tercihi (Meta ::DEV56) — açık/koyu/otomatik, kalıcı, fail-closed.
 import 'dart:io';
 
+import 'data_dir.dart';
+
 import 'package:flutter/material.dart';
 
 const List<String> kThemeModes = ['açık', 'koyu', 'otomatik'];
 
 class ThemePrefs {
-  static final ValueNotifier<String> notifier =
-      ValueNotifier<String>(load());
+  static final ValueNotifier<String> notifier = ValueNotifier<String>(load());
 
-  static File get _file {
-    final base = Platform.environment['HSC_DATA_DIR'] ?? Directory.current.path;
-    return File('$base${Platform.pathSeparator}hsc_theme_mode');
-  }
+  static File get _file => appDataFile('hsc_theme_mode');
 
   static String load() {
     try {

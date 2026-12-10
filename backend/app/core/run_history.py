@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Run geçmişi salt-okunur görünümü (Meta ::DEV13). NO-GO korunur."""
 from __future__ import annotations
 

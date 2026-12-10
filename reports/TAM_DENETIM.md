@@ -28,4 +28,3 @@ Teknik altyapı (testler, arayüz, paketleme, kilitler, denetim zinciri) çalı�
 Bu yüzden teknik hazırlık ile yatırım kararı ayrı şeylerdir. Denetim temiz olsa bile veri, gerçek emir için izin vermiyor.
 
 Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.
-

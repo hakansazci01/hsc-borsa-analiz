@@ -1,0 +1,182 @@
+ {
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "https://hsc-borsa-analiz.com/schema/strategy-v1.json",
+   "title": "HSC Strategy Definition",
+   "description": "Strategy serialization schema for import/export and marketplace sharing",
+   "type": "object",
+   "required": ["name", "version", "author", "strategy_type", "parameters", "risk_limits"],
+   "properties": {
+     "name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100,
+       "description": "Strategy display name"
+     },
+     "version": {
+       "type": "string",
+       "pattern": "^\\d+\\.\\d+\\.\\d+$",
+       "description": "Semantic version (MAJOR.MINOR.PATCH)"
+     },
+     "author": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 100,
+       "description": "Strategy author name/handle"
+     },
+     "description": {
+       "type": "string",
+       "maxLength": 5000,
+       "description": "Human-readable strategy description"
+     },
+     "strategy_type": {
+       "type": "string",
+       "enum": [
+         "grid",
+         "dca",
+         "crash_bid",
+         "obi_vwap",
+         "micro_grid",
+         "mean_rev",
+         "momentum",
+         "arbitrage",
+         "market_making",
+         "custom"
+       ],
+       "description": "Built-in strategy type identifier"
+     },
+     "parameters": {
+       "type": "object",
+       "description": "Strategy-specific parameters (validated per strategy_type)",
+       "additionalProperties": true
+     },
+     "risk_limits": {
+       "type": "object",
+       "required": ["max_position_size", "max_drawdown_pct", "max_daily_loss_pct"],
+       "properties": {
+         "max_position_size": {
+           "type": "number",
+           "minimum": 0.01,
+           "maximum": 1.0,
+           "description": "Maximum position size as fraction of portfolio"
+         },
+         "max_drawdown_pct": {
+           "type": "number",
+           "minimum": 1,
+           "maximum": 100,
+           "description": "Maximum drawdown percentage before halt"
+         },
+         "max_daily_loss_pct": {
+           "type": "number",
+           "minimum": 1,
+           "maximum": 100,
+           "description": "Maximum daily loss percentage before halt"
+         },
+         "max_leverage": {
+           "type": "number",
+           "minimum": 1,
+           "maximum": 100,
+           "default": 1,
+           "description": "Maximum leverage (1x = spot only)"
+         },
+         "allowed_symbols": {
+           "type": "array",
+           "items": {"type": "string"},
+           "description": "Whitelist of allowed trading symbols"
+         },
+         "blocked_symbols": {
+           "type": "array",
+           "items": {"type": "string"},
+           "description": "Blacklist of blocked trading symbols"
+         },
+         "trading_hours": {
+           "type": "object",
+           "properties": {
+             "start": {"type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"},
+             "end": {"type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"},
+             "timezone": {"type": "string", "default": "UTC"}
+           },
+           "description": "Allowed trading hours (optional)"
+         }
+       },
+       "additionalProperties": false
+     },
+     "entry_rules": {
+       "type": "object",
+       "description": "Entry signal rules (optional, for documentation)",
+       "properties": {
+         "indicators": {
+           "type": "array",
+           "items": {"type": "string"}
+         },
+         "conditions": {
+           "type": "array",
+           "items": {"type": "string"}
+         },
+         "timeframes": {
+           "type": "array",
+           "items": {"type": "string"}
+         }
+       },
+       "additionalProperties": false
+     },
+     "exit_rules": {
+       "type": "object",
+       "description": "Exit signal rules (optional, for documentation)",
+       "properties": {
+         "take_profit_pct": {"type": "number", "minimum": 0},
+         "stop_loss_pct": {"type": "number", "minimum": 0},
+         "trailing_stop_pct": {"type": "number", "minimum": 0},
+         "max_hold_bars": {"type": "integer", "minimum": 1}
+       },
+       "additionalProperties": false
+     },
+     "metadata": {
+       "type": "object",
+       "properties": {
+         "created_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "Creation timestamp (ISO 8601)"
+         },
+         "updated_at": {
+           "type": "string",
+           "format": "date-time",
+           "description": "Last update timestamp (ISO 8601)"
+         },
+         "tags": {
+           "type": "array",
+           "items": {"type": "string"},
+           "description": "Searchable tags"
+         },
+         "category": {
+           "type": "string",
+           "enum": ["conservative", "moderate", "aggressive", "experimental"]
+         },
+         "backtest_results": {
+           "type": "object",
+           "properties": {
+             "period": {"type": "string"},
+             "total_return_pct": {"type": "number"},
+             "sharpe_ratio": {"type": "number"},
+             "max_drawdown_pct": {"type": "number"},
+             "win_rate_pct": {"type": "number"},
+             "profit_factor": {"type": "number"},
+             "dsr": {"type": "number"},
+             "pbo": {"type": "number"}
+           },
+           "description": "Verified backtest results (optional)"
+         },
+         "exchange": {
+           "type": "string",
+           "description": "Target exchange (e.g., binance_tr, binance_global)"
+         },
+         "asset_class": {
+           "type": "string",
+           "enum": ["crypto", "stock", "forex", "futures", "options"]
+         }
+       },
+       "additionalProperties": true
+     }
+   },
+   "additionalProperties": false
+ }

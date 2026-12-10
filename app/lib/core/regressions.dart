@@ -1,6 +1,7 @@
 // Regresyon alarmı (Meta ::DEV24) — öneri, otomatik uygulama YOK.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class RegressionAlert {
   final String code;
@@ -8,8 +9,11 @@ class RegressionAlert {
   final String rollbackSuggestion;
   final bool applied;
 
-  RegressionAlert({required this.code, required this.message,
-    required this.rollbackSuggestion, required this.applied});
+  RegressionAlert(
+      {required this.code,
+      required this.message,
+      required this.rollbackSuggestion,
+      required this.applied});
 
   factory RegressionAlert.fromJson(Map<String, dynamic> j) => RegressionAlert(
         code: (j['code'] ?? '').toString(),
@@ -25,8 +29,8 @@ class RegressionClient {
 
   Future<List<RegressionAlert>> fetch() async {
     try {
-      final req = await HttpClient().getUrl(
-          Uri.parse('http://$host:8010/regressions?limit=200'));
+      final req = await HttpClient()
+          .getUrl(Uri.parse('${apiBase(host)}/regressions?limit=200'));
       final resp = await req.close();
       if (resp.statusCode != 200) return [];
       final body = await utf8.decoder.bind(resp).join();
@@ -34,7 +38,8 @@ class RegressionClient {
       if (data is! Map<String, dynamic> || data['ok'] != true) return [];
       final rows = data['alerts'];
       if (rows is! List) return [];
-      return rows.whereType<Map>()
+      return rows
+          .whereType<Map>()
           .map((m) => RegressionAlert.fromJson(Map<String, dynamic>.from(m)))
           .toList();
     } catch (_) {

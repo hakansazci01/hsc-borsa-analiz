@@ -1,6 +1,8 @@
 // Mobil erişilebilirlik (Meta ::DEV55) — yazı boyutu + Semantics yardımcıları.
 import 'dart:io';
 
+import 'data_dir.dart';
+
 import 'package:flutter/widgets.dart';
 
 const List<String> kTextSizes = ['küçük', 'normal', 'büyük'];
@@ -18,10 +20,7 @@ class AccessibilityPrefs {
   static const double kNormal = 1.0;
   static const double kLarge = 1.15;
 
-  static File get _file {
-    final base = Platform.environment['HSC_DATA_DIR'] ?? Directory.current.path;
-    return File('$base${Platform.pathSeparator}hsc_text_size');
-  }
+  static File get _file => appDataFile('hsc_text_size');
 
   static String load() {
     try {

@@ -1,11 +1,10 @@
 // İlk açılış sihirbazı durumu (Meta ::DEV34) — tek bayrak, dart:io dosyası.
 import 'dart:io';
 
+import 'data_dir.dart';
+
 class Onboarding {
-  static File get _file {
-    final base = Platform.environment['HSC_DATA_DIR'] ?? Directory.current.path;
-    return File('$base${Platform.pathSeparator}hsc_onboarding_done');
-  }
+  static File get _file => appDataFile('hsc_onboarding_done');
 
   static Future<bool> needs() async {
     try {

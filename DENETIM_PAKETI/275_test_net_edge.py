@@ -1,11 +1,11 @@
-# -*- coding: utf-8 -*-
 """::DEV — net edge kapısı ve kesirli Kelly (maliyet sonrası kâr odaklılık)."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
-from ui import kar_tahmini as kt, net_edge as ne
+from ui import kar_tahmini as kt
+from ui import net_edge as ne
 
 
 def _yaz(path: Path, net_pctleri: list[float]) -> None:
@@ -27,7 +27,7 @@ def test_negatif_edge_emri_kapatir(monkeypatch, tmp_path):
     _yaz(led, [-1.0] * 12)
     monkeypatch.setattr(kt, "LEDGER", led)
     kt._CACHE["data"] = None
-    izin, gerekce, s = ne.karar()
+    izin, gerekce, _s = ne.karar()
     assert izin is False
     assert "negatif" in gerekce
     assert ne.kelly_orani() == 0.0 and ne.pozisyon_try(1000) == 0.0

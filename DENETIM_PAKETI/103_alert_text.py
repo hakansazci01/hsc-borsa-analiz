@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV112 — alarm metinlerini kullanıcıya sade Türkçe sunar.
 
 Teknik alan adları (symbol/direction/triggered) yalnızca denetim kayıtlarında

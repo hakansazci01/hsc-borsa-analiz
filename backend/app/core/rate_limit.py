@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ORK-5 — Binance TR API weight/rate-limit bütçesi (Anayasa Bölüm 3).
 
 429 → 418 IP ban (2 dk → 3 gün)Riskini önler: X-MBX-USED-WEIGHT her istekte

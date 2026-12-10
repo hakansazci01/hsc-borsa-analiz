@@ -1,4 +1,11 @@
-import sys, json, time, urllib.request, urllib.parse, hashlib, hmac
+import hashlib
+import hmac
+import json
+import sys
+import time
+import urllib.parse
+import urllib.request
+
 sys.path.insert(0, r"C:\Users\hakan\OneDrive\Desktop\al sat boto")
 from ui.secrets_access import get
 
@@ -16,4 +23,4 @@ assets = d.get("accountAssets") or []
 print("accountAssets sayisi:", len(assets))
 for a in assets:
     print(json.dumps(a, ensure_ascii=False)[:300])
-print("diger anahtarlar:", [k for k in d.keys() if k != "accountAssets"])
+print("diger anahtarlar:", [k for k in d if k != "accountAssets"])

@@ -23,4 +23,3 @@ Durum: **5/6** koşul tamam; hazır mı: **hayır**.
 5. Kullanıcı açıkça onay vermeli; bu analiz onay yerine geçmez.
 
 Bu koşullar sağlanmadan gerçek emir açmak, küçük sermayeyi komisyonlara kaybettirir.
-

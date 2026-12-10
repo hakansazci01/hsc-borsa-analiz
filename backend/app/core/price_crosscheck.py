@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Çapraz fiyat doğrulama salt-okunur görünümü (Meta ::DEV26)."""
 from __future__ import annotations
 
@@ -12,10 +11,14 @@ BASE = "https://www.binance.tr"
 
 def secondary(symbol: str) -> float | None:
     ticker = str(symbol).upper().replace("-", "").replace("_", "")
+    from ui import gecikme
+
     try:
-        with urllib.request.urlopen(
-                f"{BASE}/api/v3/ticker/price?symbol={ticker}", timeout=5) as r:
-            data = json.loads(r.read().decode("utf-8"))
+        # P0-22 — istemci çağrısı ölçülür (yavaşlık/zaman aşımı kayda geçer).
+        with gecikme.olc("fapi:price_crosscheck"):
+            with urllib.request.urlopen(
+                    f"{BASE}/api/v3/ticker/price?symbol={ticker}", timeout=5) as r:
+                data = json.loads(r.read().decode("utf-8"))
         price = float(data.get("price", 0))
         return price if math.isfinite(price) and price > 0 else None
     except Exception:

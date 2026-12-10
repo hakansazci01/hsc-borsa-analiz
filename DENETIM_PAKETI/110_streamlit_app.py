@@ -43,12 +43,14 @@ from ui.password_tools import generate_password, strength  # noqa: E402
 from ui.style import inject_modern_style  # noqa: E402
 
 # PWA: Android/iOS ana ekrana eklenebilir (manifest + service worker)
+# L8 — app `static` served at `/app/static`; JS `unsafe_allow_javascript`.
 st.html(
-    '<link rel="manifest" href="/static/manifest.json">'
+    '<link rel="manifest" href="/app/static/manifest.json">'
     '<meta name="theme-color" content="#22C55E">'
     '<script>if("serviceWorker" in navigator){'
-    'navigator.serviceWorker.register("/static/sw.js").catch(()=>{});}'
-    '</script>'
+    'navigator.serviceWorker.register("/app/static/sw.js")'
+    '.catch((err)=>{console.error("sw register failed", err);});}</script>',
+    unsafe_allow_javascript=True,
 )
 
 if _MOBILE:
@@ -84,11 +86,25 @@ if _MOBILE:
                      key="mobile_contrast_toggle", use_container_width=True):
             st.session_state.mobile_contrast = not _contrast
             st.rerun()
-    _mlayout.inject(bool(st.session_state.get("mobile_menu_open")),
-                    _scale, _contrast)
     if st.query_params.get("device") != "mobil":
         st.query_params["device"] = "mobil"  # sayfa gezinmesinde korunur
 
+if not _MOBILE:
+    # L1 — `_MOBILE` cihaz flag'i false olsa bile dar viewport'ta navigasyon
+    # kurtarma. Hamburger her zaman render edilir; wide viewport CSS ile gizlenir.
+    _menu_col, _ = st.columns([1, 5])
+    with _menu_col:
+        if st.button("☰" if not st.session_state.get("mobile_menu_open") else "✕",
+                     key="mobile_menu_toggle_narrow", help="Menüyü aç / kapat",
+                     use_container_width=True):
+            st.session_state.mobile_menu_open = not st.session_state.get(
+                "mobile_menu_open", False)
+            st.rerun()
+
+# ::DEV101 — mobil stilleri görünüm boyutuna göre uygula (media query karar verir).
+_mlayout.inject(bool(st.session_state.get("mobile_menu_open")),
+                float(st.session_state.get("mobile_scale", 1.0)),
+                bool(st.session_state.get("mobile_contrast", False)))
 inject_modern_style()
 
 
@@ -366,10 +382,12 @@ render_sidebar_ticker()
 guide_ui.render_global_guide()
 if not _is_main_page():
     # ::DEV117 — NO-GO güvencesi HER sayfada görünsün (ana sayfada zaten var).
-    st.caption("Kurgusal (paper) analiz · Gerçek emir gönderilmez · NO-GO")
+    # L12/L11 — hardcoded `paper-only` iddia yerine `truth_engine` dynamic
+    # `mode`, `kill`, `halt`, `edge`, `paper` + `kill_reason` özeti.
+    _safety()
 
 with st.sidebar:
-    if _MOBILE and st.session_state.get("mobile_menu_open"):
+    if st.session_state.get("mobile_menu_open"):
         if st.button("✕ Menüyü kapat", key="mobile_menu_close",
                      use_container_width=True):
             st.session_state.mobile_menu_open = False
@@ -426,6 +444,12 @@ except Exception:
     pass
 
 nav_pages = [
+        st.Page(
+            "app_pages/akilli_panel.py",
+                title="Akıllı Panel",
+                icon=":material/auto_awesome:",
+                help="Sade 3 adımda piyasa durumu, tek net karar ve kurgusal portföy; rejime göre yöntem önerisi.",
+            ),
         st.Page(
             "app_pages/varliklarim.py",
                 title="VARLIKLARIM",
@@ -549,14 +573,8 @@ nav_pages = [
                 help="Ne aldım, ne sattım, kâr/zarar, başarı oranları, işlem defteri — 10 sn'de bir yenilenen gerçek veri.",
             ),
         st.Page(
-            "app_pages/akilli_panel.py",
-                title="Akıllı Panel",
-                icon=":material/auto_awesome:",
-                help="Sade 3 adımda piyasa durumu, tek net karar ve kurgusal portföy; rejime göre yöntem önerisi.",
-            ),
-            st.Page(
-                "app_pages/ajans.py",
-                title="İşlem ajansı",
+            "app_pages/ajans.py",
+            title="İşlem ajansı",
                 icon=":material/psychology:",
                 help="Rejime uyarlanmış çoklu zaman dilimi uyumu ile tam işlem planı ve ön kontrol üretir.",
             ),
@@ -607,6 +625,24 @@ nav_pages = [
                 title="Canlı işlem",
                 icon=":material/bolt:",
                 help="Gerçek BIST fiyatları, KAP haberleri ve teknik sinyallerle anlık AL/BEKLE/SAT kararı üretir.",
+            ),
+            st.Page(
+                "app_pages/btc_asistan.py",
+                title="BTC Akıllı Asistan",
+                icon=":material/currency_bitcoin:",
+                help="BTC_TRY için 15 dk EMA/RSI gözlem asistanı — yalnızca danışmanlık, emir yok, NO-GO.",
+            ),
+            st.Page(
+                "app_pages/emir_provasi.py",
+                title="Emir Provası",
+                icon=":material/fact_check:",
+                help="Gerçek fiyat ve borsa filtreleriyle emir gövdesini doğrular — gönderim yok, NO-GO.",
+            ),
+            st.Page(
+                "app_pages/ilerleme.py",
+                title="Hedefe İlerleme",
+                icon=":material/trending_up:",
+                help="Kanıt eşiklerine yakınlık barı (10 sn tazeleme) — yetki değil, NO-GO.",
             ),
             st.Page(
                 "app_pages/risk.py",
@@ -732,8 +768,13 @@ page.run()
 
 # Cihaz aynası: sayfa gezinmesini olay olarak kaydet
 try:
-    _cur = getattr(page, "page", None)
-    _name = getattr(_cur, "title", None) or getattr(_cur, "url_path", None) or "?"
+    # st.navigation Page nesnesi döndürür; `.page` alt alanı her sürümde yok.
+    # Önce onu dene, yoksa nesnenin kendisini kullan → kayıtta "?" yerine
+    # gerçek sayfa adı (url_path) yazılır.
+    _cur = getattr(page, "page", None) or page
+    _name = (getattr(_cur, "title", None)
+             or getattr(_cur, "url_path", None)
+             or str(st.query_params.get("device", "")) or "?")
     _key = f"{st.session_state.get('mirror_device','?')}|{_name}"
     if st.session_state.get("mirror_last_page") != _key:
         _mirror.log_event(st.session_state.get("mirror_device", "MASAÜSTÜ"),

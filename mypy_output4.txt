@@ -1,0 +1,5 @@
+fix_test.py:7: error: unexpected character after line continuation character 
+[syntax]
+        \"assert \\\"critical = {'bot_durumu', 'otonom_durum'}\\\" in src,...
+          ^
+Found 1 error in 1 file (errors prevented further checking)

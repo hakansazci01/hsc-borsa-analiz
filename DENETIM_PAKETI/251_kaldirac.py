@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV239 — KALDIRAÇ HESAPLAYICI / RİSK SİMÜLATÖRÜ (kağıt).
 
 Kaldıraçlı işlemde yatırımcı marj (teminat) koyar, işlem tutarının

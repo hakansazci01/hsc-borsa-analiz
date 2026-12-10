@@ -1,14 +1,17 @@
 // GO açık hesap (Meta ::DEV43) — eşik açığı, GO vermez, salt okunur.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class GoGap {
   final int gapCount;
   final int evidenceEntered;
   final List<String> nextEvidence;
 
-  GoGap({required this.gapCount, required this.evidenceEntered,
-    required this.nextEvidence});
+  GoGap(
+      {required this.gapCount,
+      required this.evidenceEntered,
+      required this.nextEvidence});
 
   factory GoGap.fromJson(Map<String, dynamic> j) {
     final rows = j['next_evidence'];
@@ -26,7 +29,8 @@ class GoGapClient {
 
   Future<GoGap?> fetch() async {
     try {
-      final req = await HttpClient().getUrl(Uri.parse('http://$host:8010/go-gap'));
+      final req =
+          await HttpClient().getUrl(Uri.parse('${apiBase(host)}/go-gap'));
       final resp = await req.close();
       if (resp.statusCode != 200) return null;
       final data = jsonDecode(await utf8.decoder.bind(resp).join());

@@ -153,6 +153,37 @@ with _c2:
         st.caption("Yetki kapatıldı; denetim kaydı yazıldı.")
         st.rerun()
 
+# ------------------------------------------------- Ön yetki (sen yokken)
+st.divider()
+st.subheader("Ön yetki (sen yokken kullanılsın)", divider="gray")
+st.caption(
+    "Gitmeden önce bir kez yetki ver: sistem bu token'ı **yalnızca kanıt "
+    "eşikleri geçilirse** tüketir. Token süreli ve tek kullanımlıktır; "
+    "kanıt geçmezse harcanmaz. Sistem kendi kendine token ÜRETEMEZ."
+)
+_on = oy.on_yetki_durum()
+if _on.get("var"):
+    st.info(
+        f"Ön yetki var · kalan ~{int(_on.get('kalan_sn', 0)) // 60} dk · "
+        f"geçerli={_on.get('gecerli')} · tüketildi={_on.get('tuketildi')}")
+else:
+    st.caption("Bekleyen ön yetki yok.")
+_c3, _c4 = st.columns(2)
+with _c3:
+    _ttl = st.selectbox("Geçerlilik süresi", [6, 12, 24, 72], index=1,
+                        format_func=lambda h: f"{h} saat", key="oy_on_ttl")
+    if st.button("ÖN YETKİ OLUŞTUR", key="oy_on_create"):
+        _r = oy.on_yetki_olustur(ttl_saat=float(_ttl))
+        (st.success if _r.get("ok") else st.error)(
+            f"Ön yetki yazıldı ({_r.get('ttl_saat')} saat)."
+            if _r.get("ok") else "Ön yetki yazılamadı.")
+        st.rerun()
+with _c4:
+    st.caption("İptal: token hemen silinir, sistem arm edemez.")
+    if st.button("ÖN YETKİYİ İPTAL ET", key="oy_on_cancel"):
+        oy.on_yetki_iptal()
+        st.rerun()
+
 st.divider()
 st.caption(
     "Gerçek ALIM yetkisi artık TEK karar fonksiyonundan gelir "

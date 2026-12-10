@@ -4,8 +4,11 @@ import 'package:hsc_borsa_analiz/core/status_badge.dart';
 
 void main() {
   test('bağlı + taze → NET gösterilir, NO-GO korunur', () {
-    final b = SummaryBadge.build(connected: true, stale: false,
-      net: -12.5, confirmedAt: DateTime(2026, 11, 25, 20, 30));
+    final b = SummaryBadge.build(
+        connected: true,
+        stale: false,
+        net: -12.5,
+        confirmedAt: DateTime(2026, 11, 25, 20, 30));
     expect(b.verdict, 'NO-GO');
     expect(b.netText, '₺-12.50');
     expect(b.detail, contains('20:30'));

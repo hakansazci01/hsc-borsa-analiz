@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ORK-2 — WebSocket seq'li mesaj sözleşmesi (Anayasa Bölüm 6).
 
 `done` yalnızca etki gerçekten başarılıysa yazılır. State önce yazılır, etki

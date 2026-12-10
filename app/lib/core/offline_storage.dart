@@ -3,6 +3,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'data_dir.dart';
+
 import 'offline_queue.dart';
 
 class FileQueueStorage implements QueueStorage {
@@ -10,10 +12,7 @@ class FileQueueStorage implements QueueStorage {
 
   FileQueueStorage({this.fileName = 'hsc_offline_queue.json'});
 
-  File get _file {
-    final base = Platform.environment['HSC_DATA_DIR'] ?? Directory.current.path;
-    return File('$base${Platform.pathSeparator}$fileName');
-  }
+  File get _file => appDataFile(fileName);
 
   @override
   Future<List<Map<String, dynamic>>> load() async {

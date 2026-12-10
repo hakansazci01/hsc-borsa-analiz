@@ -58,6 +58,64 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "max_hold_sec": 7200,  # 2 saat: pozisyon sonsuza dek açık kalmaz
 }
 
+# ::DEV — GÜNLÜK KÂR DÖNGÜSÜ FRENİ: ölçüldü — 03.12'de 99 ALIM, 0 KAPATMA,
+# bakiye ₺1569→₺1051. Çeşitli sembolde art arda alım, komisyon kanaması
+# üretiyor (edge değil). Gün içinde gerçekleşen NET (maliyet sonrası) toplamı
+# negatifken YENİ sembol alımı durur; yalnızca açık pozisyon korunur/satılır.
+# Sermaye erimesi biter; kâr hedeflenir. Fren yalnızca ALIMI engeller,
+# KORUMA (stop/kâr alımı/zarar kesimi) asla frenlenmez.
+KAR_DONGUSU_FRENİ = True
+
+# ::DEV — AÇIK POZİSYON TAVANI: en fazla 2 gerçek pozisyon aynı anda açık.
+# Ölçüldü: çeşitlendirme kılıfıyla 10+ sembolde art arda alım → komisyon
+# kanaması (03.12: 99 ALIM, net −₺12). Sermaye tek yere toplanmaz; tavan,
+# churn'i ve kilitli sermayeyi sınırlar. Kâr odaklı, disiplinli.
+MAX_ACIK_POZISYON = 2
+
+
+def gunluk_gerceklesten_net() -> tuple[float, int]:
+    """Bugün kapatılmış gerçek emirlerin net TRY toplamı + işlem adedi."""
+    import json as _json
+
+    bugun = time.strftime("%d.%m.%Y")
+    toplam = 0.0
+    n = 0
+    try:
+        from ui import kullanici_emir as _kem
+        yol = _kem.LEDGER
+        with yol.open(encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    r = _json.loads(line)
+                except Exception:
+                    continue
+                if str(r.get("kind")) != "ORDER":
+                    continue
+                if str(r.get("date")) != bugun:
+                    continue
+                if str(r.get("side")) != "SELL":
+                    continue
+                res = r.get("result") or {}
+                if res.get("ok") and res.get("net") is not None:
+                    toplam += float(res.get("net"))
+                    n += 1
+    except (OSError, ValueError):
+        pass
+    return toplam, n
+
+
+def churn_freni() -> tuple[bool, str]:
+    """Günlük kâr döngüsü freni aktif mi? (aktif, gerekçe)."""
+    if not KAR_DONGUSU_FRENİ:
+        return False, ""
+    net, n = gunluk_gerceklesten_net()
+    if n > 0 and net < 0.0:
+        return True, (f"günlük net {net:+.2f} ₺ ({n} kapatma) — yeni alım yok")
+    return False, ""
+
 
 def _log(msg: str) -> None:
     try:
@@ -223,6 +281,164 @@ def pozisyon_stopu(entry: float, peak: float, px: float, atr_pct: float) -> floa
                peak * (1.0 - 2.0 * atr / 100.0))
 
 
+def fiyat_saglikli(onceki: float, yeni: float, *, tolerans_pct: float = 50.0) -> bool:
+    """Bir turda fiyatın %50'den fazla zıplaması veri hatası sayılır.
+
+    Ölçüldü: 08.12'de ALGOUSDT paper kaydı −%101 net yazdı (gross −%100,4);
+    giriş 6.5163 iken seri bir turda ~0'a düştü. Böyle bir sıçrama gerçek
+    piyasa hareketi değil, bozuk/yanlış kaynak verisidir. Kurgusal deftere
+    sahte keskin zarar yazılmaz; pozisyon son geçerli fiyatla bekletilir.
+    """
+    try:
+        o, n = float(onceki), float(yeni)
+    except (TypeError, ValueError):
+        return False
+    if o <= 0 or n <= 0:
+        return False
+    return abs(n - o) / o * 100.0 <= float(tolerans_pct)
+
+
+def korelasyon(a: list[float], b: list[float], n: int = 30) -> float:
+    """Son n kapanışın getiri korelasyonu; veri yetersizse 0 (engel yok)."""
+    try:
+        x = np.diff(np.asarray(a[-(n + 1):], dtype=float))
+        y = np.diff(np.asarray(b[-(n + 1):], dtype=float))
+    except (TypeError, ValueError):
+        return 0.0
+    if len(x) < 5 or len(y) < 5 or x.std() == 0 or y.std() == 0:
+        return 0.0
+    return float(np.corrcoef(x, y)[0, 1])
+
+
+def korelasyon_engeli(sym: str, positions: dict[str, Any], series: dict[str, list[float]],
+                      limit: float) -> str:
+    """Yeni pozisyon açık pozisyonlarla aşırı korele mi? Gerekçe veya ''."""
+    if sym not in series or float(limit) <= 0:
+        return ""
+    for acik in positions:
+        if acik not in series or acik == sym:
+            continue
+        c = korelasyon(series[acik], series[sym])
+        if c > float(limit):
+            return f"{sym} ~ {acik}: korelasyon {c:.2f} > {float(limit):.2f}"
+    return ""
+
+
+def gunluk_paper_net() -> tuple[float, int]:
+    """Bugün kapanan kâğıt işlemlerin net yüzde toplamı ve sayısı."""
+    bugun = time.strftime("%Y-%m-%d")
+    toplam = 0.0
+    n = 0
+    try:
+        with LEDGER.open(encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if r.get("side") != "SAT":
+                    continue
+                try:
+                    gun = time.strftime(
+                        "%Y-%m-%d", time.localtime(float(r.get("ts") or 0)))
+                    net = float(r.get("net_pct") or 0)
+                except (TypeError, ValueError):
+                    continue
+                if gun != bugun:
+                    continue
+                toplam += net
+                n += 1
+    except OSError:
+        pass
+    return toplam, n
+
+
+def bilesik_net() -> dict[str, Any]:
+    """Kapanan işlemlerin BİLEŞİK net getirisi (toplam metriğinden farklı).
+
+    Bir kayıt ≤ −%100 ise bileşik hesap geçersizdir (sermaye sıfırlanır);
+    uydurma yapılmaz, açıkça bildirilir.
+    """
+    nets: list[float] = []
+    try:
+        with LEDGER.open(encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if r.get("side") == "SAT" and r.get("net_pct") is not None:
+                    try:
+                        nets.append(float(r["net_pct"]))
+                    except (TypeError, ValueError):
+                        continue
+    except OSError:
+        return {"ok": False, "reason": "defter_okunamadi"}
+    if any(x <= -100.0 for x in nets):
+        return {"ok": False, "reason": "gecersiz_kayit(<=-100%)",
+                "islem": len(nets)}
+    eq = 1.0
+    for x in nets:
+        eq *= 1.0 + x / 100.0
+    return {"ok": True, "bilesik_pct": round((eq - 1.0) * 100.0, 2),
+            "islem": len(nets)}
+
+
+def trade_quality() -> dict[str, Any]:
+    """Kapanan işlemlerin MAE/MFE özeti (kalite analizi).
+
+    * MAE: işlem boyunca en kötü kümülatif getiri (acı/risk)
+    * MFE: en iyi kümülatif getiri (potansiyel)
+    * yakalama_orani = ortalama(net / mfe): kârın ne kadarı alındı
+    Eski kayıtlarda MAE/MFE yoktur; uydurulmaz (0 sayılır ve not düşülür).
+    """
+    nets: list[float] = []
+    maes: list[float] = []
+    mfes: list[float] = []
+    try:
+        with LEDGER.open(encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(r, dict) or r.get("side") != "SAT":
+                    continue
+                try:
+                    nets.append(float(r.get("net_pct") or 0))
+                except (TypeError, ValueError):
+                    continue
+                for liste, anahtar in ((maes, "mae_pct"), (mfes, "mfe_pct")):
+                    try:
+                        liste.append(float(r[anahtar]))
+                    except (KeyError, TypeError, ValueError):
+                        liste.append(0.0)
+    except OSError:
+        return {"ok": False, "reason": "defter_okunamadi"}
+    n = len(nets)
+    if n == 0:
+        return {"ok": True, "n": 0}
+    yakalama = [x / m for x, m in zip(nets, mfes) if m > 0]
+    return {
+        "ok": True, "n": n,
+        "mae_ort_pct": round(sum(maes) / n, 4),
+        "mfe_ort_pct": round(sum(mfes) / n, 4),
+        "net_ort_pct": round(sum(nets) / n, 4),
+        "yakalama_orani": (round(sum(yakalama) / len(yakalama), 4)
+                           if yakalama else None),
+        "not": "eski kayitlarda MAE/MFE yok; yalnizca yeni kayitlar anlamli",
+    }
+
+
 def real_fiyat(symbol: str, fallback: float = 0.0) -> float:
     """GERÇEK emir için canlı Binance TR fiyatı — bayat analiz fiyatı kullanılmaz.
 
@@ -306,6 +522,35 @@ def tick(fetch: Any = None) -> dict[str, Any]:
     series = _ileri_paper_serileri(series)
     if len(series) < 2:
         return {"ok": True, "ran": False, "reason": "fiyat verisi yok"}
+    # ::DEV — BAKİYE SENKRONİZASYONU: borsadaki GERÇEK varlıkları ledger'a yaz.
+    # 1) minNotional ≥ ₺10 + step ≥ satılabilir miktar olan her varlık ledger'a eklenir/güncellenir.
+    # 2) Ledger'da olan ama borsada 0 free balance olan varlıklar silinir (satılmış).
+    # 3) Eski toz_temizle() mantığı da içinde çalışır (minNotional/step altı ledger pozisyonları).
+    try:
+        from ui import kullanici_emir as _ke_sync
+
+        _eklenen = _ke_sync.bakiye_sync()
+        if _eklenen:
+            _log(f"BAKİYE SYNC EKLENDİ: {', '.join(_eklenen.keys())}")
+    except Exception as e:
+        _log(f"BAKİYE SYNC HATA (ekle): {e}")
+    try:
+        from ui import kullanici_emir as _ke_sync2
+
+        _silinen_sync = _ke_sync2.bakiye_sync_cagirt()
+        if _silinen_sync:
+            _log(f"BAKİYE SYNC SİLİNDİ (borsada 0): {', '.join(_silinen_sync)}")
+    except Exception as e:
+        _log(f"BAKİYE SYNC HATA (sil): {e}")
+    # Eski toz temizleme (ledger'daki minNotional/step altı pozisyonlar)
+    try:
+        from ui import kullanici_emir as _ke_sync3
+
+        _silinen_toz = _ke_sync3.toz_temizle()
+        if _silinen_toz:
+            _log(f"TOZ TEMİZLİK: {', '.join(_silinen_toz)} (minNotional/step altı, satılamaz)")
+    except Exception as e:
+        _log(f"TOZ TEMİZLİK HATA: {e}")
     # ::DEV234 — akıllı yaptırım: istatistiksel olarak DURDUR kararı
     # verilen sembol yeni kurgusal parça açamaz (gerçek emir kapısı ayrı).
     try:
@@ -456,6 +701,39 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                     _sembol_izinli = _try in ke.OTONOM_SEMBOLLER
                 if not _sembol_izinli or _s not in series:
                     continue
+                # ::DEV — MAKER YUVA DOLU: aynı sembolde bekleyen maker emir
+                # varsa YENİ emir açılmaz (çift emir / kilitli sermaye).
+                try:
+                    from ui import maker_emir as _mk_g
+                    if not _mk_g.izin(_try):
+                        _log(f"ALIM ATLANDI (maker emir bekliyor): {_try}")
+                        continue
+                except Exception:
+                    pass
+                # ::DEV — GÜNLÜK KÂR DÖNGÜSÜ FRENİ: bugün gerçekleşen net <0
+                # iken YENİ sembol alımı YOK. Yalnızca zaten açık pozisyon
+                # koruması (satış/stop/kâr alımı) sürer. Bakiye erimesi biter.
+                try:
+                    _fren, _fren_neden = churn_freni()
+                    if _fren and not ke.real_positions().get(_try):
+                        _log(f"ALIM ATLANDI (kâr döngüsü freni): {_try} — "
+                             f"{_fren_neden}")
+                        continue
+                except Exception:
+                    pass
+                # ::DEV — AÇIK POZİSYON TAVANI: MAX_ACIK_POZISYON+ pozisyon
+                # açıkken YENİ sembole giriş yok (çift emir / kilitli sermaye).
+                # Zaten açık sembolde ortalama düşürme (aynı coin) müstesna.
+                try:
+                    _acik = [k for k, v in ke.real_positions().items()
+                             if float(v.get("qty", 0)) > 0]
+                    if _try not in ke.real_positions() and \
+                            len(_acik) >= MAX_ACIK_POZISYON:
+                        _log(f"ALIM ATLANDI (pozisyon tavani {MAX_ACIK_POZISYON}): "
+                             f"{_try} — açık {', '.join(_acik[:4])}")
+                        continue
+                except Exception:
+                    pass
                 # ::DEV — İSTATİSTİKSEL KÂR OLASILIĞI: boş beklemek yerine
                 # gerçek kapanmış mumlardan ölçülen dip dönüşü / momentum edge.
                 _akilli_detay: dict[str, Any] = {}
@@ -551,14 +829,87 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                         _risk_try *= _oyk.KESIF_RISK_PAYI
                 except Exception:
                     pass
+                # ::DEV — Kar odaklı risk tavanı: tek emir sermayenin
+                # %0.50'sinden fazla riske girmez; Kademe C'de %0.125.
+                # Bu tavan, ölçülen risk boyutunu (ATR stop) aşarsa emri
+                # küçültür; aşmazsa değişmez. Sermaye erimesi sınırlı kalır.
+                try:
+                    from ui import otonom_yetki as _oyk2
+                    _sermaye = _nakit + sum(
+                        float(v.get("entry", 0)) * float(v.get("qty", 0))
+                        for v in ke.real_positions().values())
+                    _tavan_pct = (0.125
+                                  if str(_oyk2._durum_oku().get("kademe") or "") == "C"
+                                  else 0.50)
+                    _tavan_try = _sermaye * _tavan_pct / 100.0
+                    if _risk_try > _tavan_try > 0:
+                        _risk_try = _tavan_try
+                    # Kademe C keşif bütçesi: en fazla ₺50 harcanır
+                    if _tavan_pct < 0.50:
+                        _kesif_b = 50.0
+                        if _risk_try > _kesif_b > 0:
+                            _risk_try = _kesif_b
+                except Exception:
+                    pass
                 _cevre = (float(_st["config"].get("max_total_try", 100))
                            / max(1, int(_st["config"].get("max_orders", 2)))
                            if _rot_izin else 1e12)
                 _odenecek = min(float(_st.get("kalan_try", 0)), _nakit,
                                 _cevre, _risk_try if _risk_try > 0 else 1e12)
+                # ::DEV — BORSANIN MINNOTIONAL TAVANI: ₺10 altı emir borsada
+                # ret edilir (ölçüldü: SENT yeniden alımı ~₺8 → 8x GATEWAY RED
+                # notional_limit, sermaye erimesi + log gürültüsü). Ödeme
+                # miktarını minNotional'a YUKARI yuvarla; tavanları aşarsa
+                # emir YOK (fail-closed).
+                try:
+                    from ui import tr_scalper as _ts_min
+                    _minnot = float(_ts_min._filters(_try).get("min_notional", 0) or 0)
+                except Exception:
+                    _minnot = 0.0
+                if _minnot > 0 and 0 < _odenecek < _minnot:
+                    _odenecek = _minnot
+                if (_odenecek > float(_st.get("kalan_try", 0))
+                        or _odenecek > _nakit
+                        or _odenecek > _cevre):
+                    _log(f"ALIM ATLANDI (minNotional tavani asar): {_try} "
+                         f"risk ₺{_risk_try:.2f} < minNotional ₺{_minnot:.0f} "
+                         f"ve tavan aşımı")
+                    continue
                 _miktar = _odenecek / _fiyat if _fiyat > 0 else 0
                 if _miktar <= 0:
                     continue
+                # ::DEV — MAKER FİYATINA GÖRE MINNOTIONAL: emir maker fiyatından
+                # (BUY: px-1tick, daha düşük) dolacağı için notional risk fiyatına
+                # göre ₺10'un altına düşebilir (ölçüldü: QTUM 0.309×32.05=₺9.97,
+                # CHIP 7.28×1.3741=₺9.99 → 8x notional_limit ret'i). Maker
+                # fiyatına göre minNotional'ı SAKLI tutan en küçük adedi seç.
+                try:
+                    from ui import maker_emir as _mk_n
+                    _mk_fiyat = _mk_n.fiyat(_try, "BUY", _fiyat) or _fiyat
+                    if _mk_fiyat > 0 and _mk_fiyat < _fiyat:
+                        _minnot_now = _minnot if _minnot > 0 else 0.0
+                        if _minnot_now > 0:
+                            _gerekli_qty = _minnot_now / _mk_fiyat
+                            if _miktar * _mk_fiyat < _minnot_now:
+                                _miktar = max(_miktar, _gerekli_qty)
+                    # Step'e aşağı yuvarlama notionalı tekrar düşürür
+                    # (ölçüldü: CHIP 7.28→7.0 step → 7.0×1.3741=₺9.62).
+                    # Step yuvarlamanın ardından da minNotional'ı sağla.
+                    try:
+                        from ui import tr_scalper as _ts_step
+                        _step_v = float(_ts_step._filters(_try).get("step", 0) or 0)
+                    except Exception:
+                        _step_v = 0.0
+                    if _step_v > 0 and _minnot > 0:
+                        _efektif_mk = _mk_n.fiyat(_try, "BUY", _fiyat) or _fiyat
+                        if _efektif_mk > 0:
+                            _yuvarlak = int((_miktar + 1e-12) / _step_v) * _step_v
+                            if _yuvarlak * _efektif_mk < _minnot:
+                                _yuvarlak = (int(_minnot / _efektif_mk / _step_v) + 1) * _step_v
+                                if _yuvarlak * _efektif_mk >= _minnot:
+                                    _miktar = _yuvarlak
+                except Exception:
+                    pass
                 # ::DEV — aynı sembol stop ile satıldıysa hemen geri almayarak
                 # çift taraflı komisyon erimesini önle (kenar filtresi).
                 try:
@@ -618,6 +969,14 @@ def tick(fetch: Any = None) -> dict[str, Any]:
 
     par = RISK.get(str(cfg.get("risk")), RISK["Dengeli"])
     cost = float(fee_model.from_config().get("round_trip_taker_pct", 0))
+    try:
+        from ui import params as _params
+
+        _raw_corr = _params.get("corr_limit", 0.85)
+        # Açık 0 = sınır kapalı; `0.0 or 0.85` yanlışlıkla 0,85'e çeviriyordu.
+        _corr_limit = 0.85 if _raw_corr is None else float(_raw_corr)
+    except Exception:
+        _corr_limit = 0.85
 
     # ::DEV — GERÇEK SATIŞ / ROTASYON. Yalnızca bu sistemin aldığı pozisyonlar;
     # kullanıcının BNB'si gibi dış varlıklar asla otomatik satılmaz.
@@ -654,6 +1013,13 @@ def tick(fetch: Any = None) -> dict[str, Any]:
             # olmayan (ör. taramadan düşmüş) pozisyon da yönetilebilir.
             _px = real_fiyat(_try, float(series[_s][-1])
                              if _s in series else 0.0)
+            # Canlı kotasyon bozuksa (>%50 sıçrama) analiz serisine düş;
+            # sahte fiyatla GERÇEK emir gönderilmez (fail-closed).
+            if _s in series and float(series[_s][-1]) > 0 and not fiyat_saglikli(
+                    float(series[_s][-1]), _px):
+                _log(f"CANLI FİYAT ŞÜPHELİ {_try}: {_px:.6f} "
+                     f"(seri {float(series[_s][-1]):.6f}) — seri fiyatı kullanılır")
+                _px = float(series[_s][-1])
             if _px <= 0:
                 continue
             _down = False
@@ -684,10 +1050,59 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                 _atr = _atr if _atr > 0 else 2.0
             _peak = max(float(_pos.get("peak", _px)), _px)
             _entry = float(_pos.get("entry", _px))
+            # _prob, kısmi kâr alımından ÖNCE hesaplanmalı (önceki kodda sonra
+            # atanıyordu → UnboundLocalError → kısmi kâr satışı hep sessizce
+            # başarısız oluyordu).
+            _prob = float(probs[_s][-1]) if _s in probs else 0.0
             _stop = pozisyon_stopu(_entry, _peak, _px, _atr)
+            # ::DEV — KISMİ KÂR ALIMI: %5+ kârda pozisyonun %50'si satılır
+            # (sadece NORMAL mod, bir kez). tr_scalper.partial_profit ile
+            # aynı mantık; kâr cebe konur, kalan trailing stop ile devam eder.
+            _kari_pct = ((_px - _entry) / _entry * 100.0
+                         if _entry > 0 and _px > 0 else 0.0)
+            if (_kari_pct >= 5.0 and not _pos.get("partial_done")
+                    and not _pos.get("grid")):
+                _full_qty = float(_pos.get("qty", 0))
+                _sell_qty = round(_full_qty * 0.50, 8)
+                _adim_pp = float(_ts._filters(_try).get("step") or 0)
+                if _adim_pp > 0:
+                    _sell_qty = round(int((_sell_qty + 1e-12) / _adim_pp) * _adim_pp, 8)
+                _sell_qty = min(_sell_qty, _full_qty)
+                if _sell_qty > 0:
+                    _kar_cep = (_px - _entry) * _sell_qty
+                    _pos["partial_done"] = True
+                    _pos["partial_profit"] = round(
+                        float(_pos.get("partial_profit", 0)) + _kar_cep, 4)
+                    # Partial satış emri (kalan pozisyon reduce ile düşürülür,
+                    # tam silinmez — kilitli sermaye korunur).
+                    _rs_pp = ke.place_auto_sell(
+                        _kul, symbol=_try, qty=_sell_qty, price=_px,
+                        reason=f"kismi_kar_alimi ({_kari_pct:.1f}% kâr, %50)",
+                        probability=_prob)
+                    if _rs_pp.get("ok"):
+                        ke.reduce_real_position(_try, _sell_qty)
+                        _kalan_pp = float(ke.real_positions().get(_try, {}).get("qty", 0))
+                        _log(f"KISMİ KÂR ALIMI {_try}: {_sell_qty} adet sat @{_px:.4f} "
+                             f"({_kari_pct:.1f}% kâr, cebe {_kar_cep:.2f} ₺, "
+                             f"kalan {_kalan_pp} adet trailing ile)")
+                    else:
+                        _log(f"KISMİ KÂR ALIMI RED {_try}: "
+                             f"{str(_rs_pp.get('reason'))[:80]}")
+                    # ::DEV — kısmi kâr işaretleme/düzenlemesi deftere yazılır;
+                    # aksi halde _pos yalnızca bellekte kaldı ve her turda
+                    # yeniden tetiklenirdi (çift kısmi satış).
+                    try:
+                        _tum_poz_bilgi = ke._real_pos()
+                        if _try in _tum_poz_bilgi and isinstance(
+                                _tum_poz_bilgi[_try], dict):
+                            _tum_poz_bilgi[_try]["partial_done"] = True
+                            _tum_poz_bilgi[_try]["partial_profit"] = _pos[
+                                "partial_profit"]
+                            ke._save_real_pos(_tum_poz_bilgi)
+                    except Exception:
+                        pass
             _timeout = (time.time() - float(_pos.get("ts", time.time()))
                         > float(cfg.get("max_hold_sec", 21600)))
-            _prob = float(probs[_s][-1]) if _s in probs else 0.0
             # ::DEV — KÂR ODAKLI TAKTİK: zararla çıkılmaz. Stop
             # tetiklenmiş olsa bile fiyat hâlâ girişin üstündeyse
             # pozisyon korunur; zararlı pozisyonda düşüş sinyali /
@@ -706,8 +1121,20 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                 _miktar = round(int((_miktar + 1e-12) / _adim) * _adim, 8)
             if _miktar <= 0:
                 continue
+            # ::DEV — TAM POZİSYON KAPATMA: stop/zaman aşımı tetiklenmişse
+            # tüm satılabilir bakiyeyi TEK emirle sat. Art arda 4 parçalı
+            # stop-loss satışı ölçüldü (BTC ₺−40.37, her satışta stop yeniden
+            # hesaplanıyordu → churn). Tek emir = temiz kapanış, no bleed.
             _sebep = ("düşüş_öngörüsü" if _down else
                       "izleyen_atr_stop" if _px <= _stop else "zaman_aşımı")
+            if _sebep in ("izleyen_atr_stop", "zaman_aşımı"):
+                # Tüm bakiyeyi sat (step'e yuvarlanmış)
+                _miktar = _bal
+                _adim2 = float(_ts._filters(_try).get("step") or 0)
+                if _adim2 > 0:
+                    _miktar = round(int((_miktar + 1e-12) / _adim2) * _adim2, 8)
+                if _miktar <= 0:
+                    continue
             # ::DEV — İsteğe bağlı satışta geçici TR iskontosuna satma.
             # Koruyucu çıkışlar (stop / zaman aşımı) kapıdan muaftır.
             if _sebep == "düşüş_öngörüsü":
@@ -759,17 +1186,76 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                 "gross_pct": round(float(pos.get("acc", 0.0)) * 100, 6),
                 "net_pct": round(net * 100, 6),
                 "reason": "zaman_aşımı_veri_yok",
-                "cost_pct": round(cost * 100, 4)})
+                "cost_pct": round(cost * 100, 4),
+                "mae_pct": round(float(pos.get("mae", 0.0)) * 100, 6),
+                "mfe_pct": round(float(pos.get("mfe", 0.0)) * 100, 6)})
             _paper_forward_kayit(_kapatti)
+            try:
+                from ui import position_thesis as _tez_k
+
+                _tez_k.kapat(sym, exit_price=float(pos.get("last", price)),
+                             reason="zaman_aşımı_veri_yok", net_pct=net * 100.0)
+            except Exception:
+                pass
             del positions[sym]
             state.setdefault("son_sat", {})[sym] = time.time()
             actions.append(f"SAT {sym} net %{net*100:.3f} (veri yok, timeout)")
             continue
         price = float(series[sym][-1])
+        # VERİ BÜTÜNLÜĞÜ: bozuk fiyat sıçraması kurgusal deftere sahte
+        # −%100 zarar yazmasın. Son geçerli fiyatla beklet, turu atla.
+        if not fiyat_saglikli(float(pos.get("last", price)), price):
+            _log(f"FİYAT VERİSİ REDDEDİLDİ {sym}: "
+                 f"{float(pos.get('last', 0)):.6f} -> {price:.6f} "
+                 "(>%50 sıçrama) — paper PnL yazılmadı")
+            continue
         pos["acc"] = float(pos.get("acc", 0.0)) + (
             price - float(pos["last"])) / float(pos["last"])
         pos["last"] = price
         pos["peak"] = max(float(pos.get("peak", price)), price)
+        # MAE/MFE: işlem boyunca en kötü / en iyi kümülatif getiri (oran).
+        # Başlangıç 0'dır (giriş anı); aksi halde ilk zarar MFE'yi negatife çekerdi.
+        pos["mae"] = min(float(pos.get("mae", 0.0)), float(pos["acc"]))
+        pos["mfe"] = max(float(pos.get("mfe", 0.0)), float(pos["acc"]))
+        # KANITLI RSI(2) DİP DÖNÜŞÜ (paper-only): kendi çıkış kuralı vardır;
+        # 4 barlık kısa işlemde genel ATR trailing stop uygulanmaz.
+        if str(pos.get("strategy") or "") == "rsi2_rev":
+            try:
+                from ui import rsi2_rev as _rsi2
+
+                _yas_saat = (time.time() - float(pos.get("ts", time.time()))) / 3600.0
+                _cik, _neden = _rsi2.cikis_karari(
+                    float(pos["entry"]), price, _yas_saat)
+                if _cik:
+                    net = float(pos["acc"]) - cost
+                    state["net_pct_cum"] = float(state["net_pct_cum"]) + net * 100.0
+                    state["closed"] = int(state["closed"]) + 1
+                    _kapatti = _append_ledger({
+                        "side": "SAT", "symbol": sym,
+                        "gross_pct": round(float(pos["acc"]) * 100, 6),
+                        "net_pct": round(net * 100, 6),
+                        "reason": "rsi2_rev:" + _neden,
+                        "cost_pct": round(cost * 100, 4),
+                        "strategy": "rsi2_rev",
+                        "mae_pct": round(float(pos.get("mae", 0.0)) * 100, 6),
+                        "mfe_pct": round(float(pos.get("mfe", 0.0)) * 100, 6),
+                    })
+                    _paper_forward_kayit(_kapatti)
+                    try:
+                        from ui import position_thesis as _tez
+
+                        _tez.kapat(
+                            sym, exit_price=price, reason="rsi2_rev:" + _neden,
+                            net_pct=net * 100.0, strategy="rsi2_rev",
+                        )
+                    except Exception:
+                        pass
+                    del positions[sym]
+                    state.setdefault("son_sat", {})[sym] = time.time()
+                    actions.append(f"SAT {sym} RSI(2) net %{net*100:.3f} ({_neden})")
+            except Exception as exc:
+                _log(f"RSI2 çıkış hatası {sym}: {type(exc).__name__}")
+            continue
         recent = np.asarray(probs[sym][-3:], dtype=float)
         down = float(np.mean(recent)) < par["down_p"]
         atr = ts.atr_pct(series[sym])[-1]
@@ -793,8 +1279,18 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                 "gross_pct": round(float(pos["acc"]) * 100, 6),
                 "net_pct": round(net * 100, 6),
                 "reason": reason,
-                "cost_pct": round(cost * 100, 4)})
+                "cost_pct": round(cost * 100, 4),
+                "mae_pct": round(float(pos.get("mae", 0.0)) * 100, 6),
+                "mfe_pct": round(float(pos.get("mfe", 0.0)) * 100, 6)})
             _paper_forward_kayit(_kapatti)
+            try:
+                from ui import position_thesis as _tez_n
+
+                _tez_n.kapat(sym, exit_price=price, reason=reason,
+                             net_pct=net * 100.0,
+                             strategy=str(pos.get("strategy") or ""))
+            except Exception:
+                pass
             del positions[sym]
             # ::DEV — kısır döngü engeli: satılan coin aynı turda/hemen geri
             # alınmasın. Gerçek emir yolunda fee_guard.can_buy vardı; kağıt
@@ -802,11 +1298,118 @@ def tick(fetch: Any = None) -> dict[str, Any]:
             state.setdefault("son_sat", {})[sym] = time.time()
             actions.append(f"SAT {sym} net %{net*100:.3f} ({reason})")
 
+    # Boşalan parçaları önce KANITLI RSI(2) sinyaline ayır (yalnızca BTC/ETH,
+    # paper). Diğer adaylar OOS negatif olduğu için slotları onlarla doldurma.
+    slots = max(0, int(par["slices"]) - len(positions))
+    try:
+        from ui import rsi2_rev as _rsi2
+
+        bekleyen = state.setdefault("bekleyen_maker", {})
+        if not isinstance(bekleyen, dict):
+            bekleyen = {}
+            state["bekleyen_maker"] = bekleyen
+        _mstat = state.setdefault("maker_stats", {})
+        if not isinstance(_mstat, dict):
+            _mstat = {}
+            state["maker_stats"] = _mstat
+        for _k in ("deneme", "dolum", "iptal", "yer_yok", "sure_sn_toplam"):
+            _mstat.setdefault(_k, 0)
+        # 1) Bekleyen post-only emirleri işle: dolum veya süre sonu.
+        for _sym, _emr in list(bekleyen.items()):
+            if not isinstance(_emr, dict):
+                bekleyen.pop(_sym, None)
+                continue
+            _bars = _rsi2.dort_saatlik_barlar(_sym)
+            _doldu = _rsi2.dolum_kontrol(
+                float(_emr.get("limit") or 0), _bars, float(_emr.get("ts") or 0))
+            _suresi = time.time() >= float(_emr.get("expire") or 0)
+            if not _doldu and not _suresi:
+                continue
+            bekleyen.pop(_sym, None)
+            if not _doldu:
+                _mstat["iptal"] = int(_mstat.get("iptal", 0)) + 1
+                _log(f"MAKER İPTAL {_sym}: {_rsi2.MAKER_GECERLILIK_SAAT:.0f} saat içinde dolmadı")
+                continue
+            _mstat["dolum"] = int(_mstat.get("dolum", 0)) + 1
+            _mstat["sure_sn_toplam"] = round(
+                float(_mstat.get("sure_sn_toplam", 0))
+                + (time.time() - float(_emr.get("ts") or time.time())), 1)
+            if _sym in positions or slots <= 0:
+                _mstat["yer_yok"] = int(_mstat.get("yer_yok", 0)) + 1
+                _log(f"MAKER DOLDU ama yer yok {_sym} (pozisyon/dilim dolu)")
+                continue
+            _limit = float(_emr.get("limit") or 0)
+            if _limit <= 0 or not fiyat_saglikli(float(series[_sym][-2]) if _sym in series and len(series[_sym]) > 1 else _limit, _limit):
+                _log(f"MAKER DOLDU ama fiyat sağlıksız {_sym}: {_limit}")
+                continue
+            positions[_sym] = {
+                "entry": _limit, "last": _limit, "peak": _limit, "acc": 0.0,
+                "ts": time.time(), "strategy": "rsi2_rev",
+            }
+            try:
+                from ui import position_thesis as _tez_m
+
+                _tez_m.ac(
+                    _sym, price=_limit, strategy="rsi2_rev",
+                    thesis=f"Maker dolum: post-only limit {_limit:.4f} (RSI2 dip)",
+                    invalidation="%3 hedef veya 12 bar; RSI yönü tersine dönerse",
+                )
+            except Exception:
+                pass
+            _append_ledger({
+                "side": "AL", "symbol": _sym,
+                "probability": round(float(probs.get(_sym, [0])[-1]), 6),
+                "price": round(_limit, 8),
+                "cost_pct": round(cost * 100, 4), "paper": True,
+                "strategy": "rsi2_rev", "maker": True,
+            })
+            actions.append(f"AL {_sym} maker dolum @{_limit:.4f} (paper)")
+            slots -= 1
+        # 2) Yeni sinyal: hemen almak yerine post-only bekleyen emir koy.
+        for sym in _rsi2.MAJORS:
+            if slots <= 0 or sym not in series:
+                continue
+            if sym in positions or sym in bekleyen:
+                continue
+            _son_sat2 = float(state.get("son_sat", {}).get(sym, 0) or 0)
+            if time.time() - _son_sat2 < float(
+                    cfg.get("reentry_cooldown_sec", 1800)):
+                continue
+            _karar = _rsi2.karar_serisi(sym, series[sym])
+            if not _rsi2.giris_sinyali(sym, _karar):
+                continue
+            price = float(series[sym][-1])
+            if not fiyat_saglikli(float(series[sym][-2]), price):
+                continue
+            _kor = korelasyon_engeli(sym, positions, series, _corr_limit)
+            if _kor:
+                _log(f"AÇILMADI (korelasyon): {_kor}")
+                continue
+            _simdi = time.time()
+            bekleyen[sym] = {
+                "limit": _rsi2.maker_limit(float(_karar[-1])),
+                "ts": _simdi,
+                "expire": _simdi + _rsi2.MAKER_GECERLILIK_SAAT * 3600.0,
+                "karar_fiyat": float(_karar[-1]),
+            }
+            _mstat["deneme"] = int(_mstat.get("deneme", 0)) + 1
+            _log(f"MAKER BEKLEMEDE {sym}: limit "
+                 f"{bekleyen[sym]['limit']:.4f} ({_rsi2.MAKER_GECERLILIK_SAAT:.0f} saat)")
+    except Exception as exc:
+        _log(f"RSI2 giriş hatası: {type(exc).__name__}")
+
     # Boşalan parçaları en yüksek olasılıklılara dağıt (parçalı atak).
     slots = max(0, int(par["slices"]) - len(positions))
+    # KÂĞIT GÜNLÜK FREN: bugün kapanan kâğıt işlemler net negatifse zayıf
+    # (olasılık tabanlı) yeni alım açılmaz. RSI(2) kanıtlı yolu ayrıdır.
+    _pnet, _pn = gunluk_paper_net()
+    _paper_fren = _pn >= 3 and _pnet < 0.0
+    if _paper_fren:
+        _log(f"KÂĞIT GÜNLÜK FREN: {_pnet:+.2f}% ({_pn} kapanış) "
+             "— yeni genel alım yok (koruma serbest)")
     ranked = sorted(probs, key=lambda s: float(probs[s][-1]), reverse=True)
     for sym in ranked[:int(par["top_k"])]:
-        if slots <= 0:
+        if slots <= 0 or _paper_fren:
             break
         if sym in positions or sym not in series:
             continue
@@ -833,8 +1436,23 @@ def tick(fetch: Any = None) -> dict[str, Any]:
         except Exception:
             continue  # edge ölçülemiyorsa KAĞIT emir de yok (fail-closed)
         price = float(series[sym][-1])
+        _kor_g = korelasyon_engeli(sym, positions, series, _corr_limit)
+        if _kor_g:
+            _log(f"AÇILMADI (korelasyon): {_kor_g}")
+            continue
         positions[sym] = {"entry": price, "last": price,
                           "peak": price, "acc": 0.0, "ts": time.time()}
+        try:
+            from ui import position_thesis as _tez_gen
+
+            _tez_gen.ac(
+                sym, price=price, strategy=str(_stt.get("tur") or "edge"),
+                thesis=(f"olasılık %{p*100:.1f}, beklenen net "
+                        f"%{float(_beklenen):.2f} > 2x maliyet %{float(cost)*200:.2f}"),
+                invalidation="down sinyali / ATR stop / 6s zaman aşımı",
+            )
+        except Exception:
+            pass
         _append_ledger({"side": "AL", "symbol": sym,
                         "probability": round(p, 6), "price": round(price, 4),
                         "cost_pct": round(cost * 100, 4), "paper": True})
@@ -859,6 +1477,12 @@ def tick(fetch: Any = None) -> dict[str, Any]:
 def snapshot() -> dict[str, Any]:
     gate = order_gate.status()
     return {"ok": True, "config": load_config(), "state": _load_state(),
+            # Kalıcı maker sayaçları: canlı kâğıt defterde dolum/iptal oranı.
+            "maker_stats": dict(_load_state().get("maker_stats") or {}),
+            # net_pct_cum bir TOPLAMdır; bileşik getiri ayrı ve açıkça raporlanır.
+            "net_bilesik": bilesik_net(),
+            # İşlem kalitesi: MAE/MFE ve kâr yakalama oranı.
+            "trade_quality": trade_quality(),
             "paper_only": bool(gate.get("paper_only")),
             "live_allowed": bool(gate.get("live_allowed")),
             "verdict": gate.get("verdict"),

@@ -27,7 +27,8 @@ Widget disconnectGuide({required String host, required VoidCallback onRetry}) =>
               const Text('Bağlantı koptu — ne yapmalısınız?',
                   style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
-              const Text('Bekleyen komutlar kuyrukta güvenle saklanır; '
+              const Text(
+                  'Bekleyen komutlar kuyrukta güvenle saklanır; '
                   'veri kaybı yok, gerçek emir YOK, NO-GO korunur.',
                   style: TextStyle(fontSize: 12)),
               const SizedBox(height: 8),

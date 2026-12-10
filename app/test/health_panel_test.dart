@@ -5,10 +5,16 @@ import 'package:hsc_borsa_analiz/core/health_panel.dart';
 void main() {
   test('sağlık paneli JSON kontratı + fail-closed', () {
     final h = HealthSnapshot.fromJson({
-      'verdict': 'NO-GO', 'live_allowed': false,
-      'latency': {'p95_ms': 12.3}, 'sync': {'head_seq': 42},
-      'decisions': {'count': 2,
-        'top_reasons': [{'reason': 'net<=0', 'count': 2}]},
+      'verdict': 'NO-GO',
+      'live_allowed': false,
+      'latency': {'p95_ms': 12.3},
+      'sync': {'head_seq': 42},
+      'decisions': {
+        'count': 2,
+        'top_reasons': [
+          {'reason': 'net<=0', 'count': 2}
+        ]
+      },
     });
     expect(h.verdict, 'NO-GO');
     expect(h.latencyP95, '12.3 ms');

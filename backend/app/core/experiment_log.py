@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Kağıt üstü deney kayıt defteri görünümü (Meta ::DEV45).
 
 Yazma yalnızca kullanıcı kanıtı içindir: backtest çalıştırılmaz, emir YOK.

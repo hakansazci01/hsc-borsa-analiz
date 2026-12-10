@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — tüm gerçek TRY çiftlerinde fırsat avı (530 katalog / 306 borsa)."""
 from __future__ import annotations
 

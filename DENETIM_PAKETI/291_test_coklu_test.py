@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — 303 coin taramasında çoklu test/FDR düzeltmesi."""
 from __future__ import annotations
 

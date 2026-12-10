@@ -36,19 +36,21 @@ MTF_TF = "4h"
 
 
 def atr_mult() -> float:
-    """ATR stop çarpanını güncel params dosyasından taze okur."""
-    try:
-        return float(_params.get("atr_mult", ATR_MULT))
-    except (TypeError, ValueError):
-        return ATR_MULT
+    """ATR stop çarpanı — P0-24 AKTİF PARAMETRE KAYNAĞINDAN okunur.
+
+    Kaynak yok/bozuksa eski sabite DÖNÜLMEZ: `ParametreKaynagiYok` atılır
+    (fail-closed), böylece doğrulanmamış parametreyle karar verilmez.
+    """
+    from ui import parametre_kaynagi as _pk
+
+    return _pk.deger("atr_mult")
 
 
 def grid_step() -> float:
-    """Grid kademe aralığını (kesir) güncel params dosyasından taze okur."""
-    try:
-        return float(_params.get("grid_step_pct", GRID_STEP * 100)) / 100.0
-    except (TypeError, ValueError):
-        return GRID_STEP
+    """Grid kademe aralığı (kesir) — P0-24 aktif parametre kaynağından."""
+    from ui import parametre_kaynagi as _pk
+
+    return _pk.deger("grid_step_pct") / 100.0
 
 
 def _atr(frame, period: int = ATR_PERIOD) -> float:

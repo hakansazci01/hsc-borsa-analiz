@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ORK-1 — Deterministik client_order_id + duplicate koruması.
 
 Anayasa 4.3: aynı id ikinci kez gelirse RED, yeni emir oluşturulmaz, önceki

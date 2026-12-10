@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -81,10 +80,18 @@ def main() -> None:
         if app_alive():
             _log("Streamlit zaten ayakta — yeni süreç başlatılmadı")
             return
-        exe = str(ROOT / ".venv" / "Scripts" / "streamlit.exe")
+        # pythonw ile -m streamlit: pencereresiz (streamlit.exe başlatıcısı
+        # görünür konsol açıyordu). Yoksa eski streamlit.exe yedeği.
+        pyw = ROOT / ".venv" / "Scripts" / "pythonw.exe"
+        if pyw.exists():
+            cmd = [str(pyw), "-m", "streamlit", "run", "streamlit_app.py",
+                   "--server.port", "8501", "--server.headless", "true"]
+        else:
+            cmd = [str(ROOT / ".venv" / "Scripts" / "streamlit.exe"),
+                   "run", "streamlit_app.py", "--server.port", "8501",
+                   "--server.headless", "true"]
         subprocess.Popen(
-            [exe, "run", "streamlit_app.py", "--server.port", "8501",
-             "--server.headless", "true"],
+            cmd,
             cwd=str(ROOT),
             creationflags=0x00000008 | 0x00000200,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

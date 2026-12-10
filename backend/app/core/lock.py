@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ORK-1 — Sunucu tarafı işlem kilidi (Redis SET NX PX + fencing token).
 
 Anayasa 4.2: kilit alınamazsa bekle/backoff, asla zorla alma; bırakma yalnızca

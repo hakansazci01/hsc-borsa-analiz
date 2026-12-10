@@ -1,11 +1,13 @@
+# HSC Borsa Analiz - Docker Compose for local development
 # Anayasa v1.0 — ADIM 1 iskeleti. Secret .env içinde, repoda YOK.
 services:
   api:
-    image: python:3.12-slim
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: hsc-backend:local
     working_dir: /app
-    command: >
-      sh -c "pip install --no-cache-dir -r backend/requirements.txt &&
-             uvicorn backend.app.main:app --host 0.0.0.0 --port 8000"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     volumes:
       - .:/app
     ports:
@@ -13,9 +15,31 @@ services:
     environment:
       TIMESCALE_DSN: ${TIMESCALE_DSN:-}
       REDIS_URL: ${REDIS_URL:-}
+      PYTHONPATH: /app
     depends_on:
-      - timescaledb
-      - redis
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  streamlit:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    image: hsc-streamlit:local
+    working_dir: /app
+    command: streamlit run streamlit_app.py --server.port=8501 --server.address=0.0.0.0 --server.headless=true
+    volumes:
+      - .:/app
+    ports:
+      - "8501:8501"
+    environment:
+      TIMESCALE_DSN: ${TIMESCALE_DSN:-}
+      REDIS_URL: ${REDIS_URL:-}
+      PYTHONPATH: /app
+    depends_on:
+      - api
     restart: unless-stopped
 
   timescaledb:
@@ -28,6 +52,12 @@ services:
       - "5433:5432"
     volumes:
       - timescale_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hsc} -d ${POSTGRES_DB:-hsc}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     restart: unless-stopped
 
   redis:
@@ -37,10 +67,19 @@ services:
       - "6380:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
     restart: unless-stopped
 
   worker:
-    image: python:3.12-slim
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: hsc-worker:local
     working_dir: /app
     command: sh -c "echo 'outbox worker — ADIM 2' && sleep infinity"
     volumes:
@@ -48,6 +87,7 @@ services:
     environment:
       TIMESCALE_DSN: ${TIMESCALE_DSN:-}
       REDIS_URL: ${REDIS_URL:-}
+      PYTHONPATH: /app
     depends_on:
       - timescaledb
       - redis
@@ -56,3 +96,7 @@ services:
 volumes:
   timescale_data:
   redis_data:
+
+networks:
+  default:
+    name: hsc-network

@@ -1,12 +1,11 @@
-# -*- coding: utf-8 -*-
 """Regresyon alarmı salt-okunur görünümü (Meta ::DEV24). NO-GO."""
 from __future__ import annotations
 
 from typing import Any
 
 from backend.app.core.decision_audit import snapshot
-from backend.app.core.risk_metrics import metrics
 from backend.app.core.param_versions import versions
+from backend.app.core.risk_metrics import metrics
 
 
 def analyze(limit: int = 200) -> dict[str, Any]:

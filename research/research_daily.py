@@ -1,5 +1,8 @@
 """Gunluk (1d) gercek veride trend stratejileri — train/test dogrulamali."""
-import json, time, urllib.request, itertools
+import json
+import time
+import urllib.request
+
 import numpy as np
 import pandas as pd
 
@@ -19,7 +22,7 @@ def klines(sym, tf="1d", limit=1000):
 def ema(s,n): return s.ewm(span=n,adjust=False).mean()
 
 def sig(f,kind,p):
-    c,h,l,v=f["Close"],f["High"],f["Low"],f["Volume"]
+    c,h,l,_v=f["Close"],f["High"],f["Low"],f["Volume"]
     if kind=="ema_cross":
         a,b=ema(c,p[0]),ema(c,p[1])
         return ((a>b)&(a.shift(1)<=b.shift(1))).fillna(False),((a<b)&(a.shift(1)>=b.shift(1))).fillna(False)

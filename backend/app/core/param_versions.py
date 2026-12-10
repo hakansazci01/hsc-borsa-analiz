@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Parametre sürümleri salt-okunur görünümü (Meta ::DEV23). NO-GO."""
 from __future__ import annotations
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """SELF-HEALING HATA KURTARMA — Meta ::DEV20 + Gemini.
 
 Exponential backoff + jitter ile yeniden deneme; durum geçişleri
@@ -9,7 +8,10 @@ from __future__ import annotations
 
 import asyncio
 import random
-from typing import Any, Awaitable, Callable
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
 
 MAX_ATTEMPTS = 8
 

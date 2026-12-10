@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV212 — İşlem açılsaydı başarı olasılığı raporu (emir YOK)."""
 from __future__ import annotations
 
@@ -11,15 +10,17 @@ SERIES = [("ETHUSDT", "4h", 2.0, 3.0),
 
 
 def build() -> str:
-    from ui import basari_analizi as ba, bnb_public_data as bd, public_klines as pk
+    from ui import basari_analizi as ba
+    from ui import bnb_public_data as bd
+    from ui import public_klines as pk
 
     rate = bd.usdtry()
     lines = [
         "# İŞLEM AÇILSAYDI BAŞARI OLUR MUYDU?",
         "",
-        "Gerçek fiyatlar, eğitimde seçilen parametreler, dokunulmamış "
+        ("Gerçek fiyatlar, eğitimde seçilen parametreler, dokunulmamış "
         "holdout. Maliyet artık **tur başına bir kez** (gidiş-dönüş %0,6) "
-        "doğru uygulanıyor. Gerçek emir gönderilmedi.",
+        "doğru uygulanıyor. Gerçek emir gönderilmedi."),
         "",
         "| Seri | İşlem | Kazanma | Kâr faktörü | Net % | Bootstrap pozitif % | %5 persentil |",
         "|---|---|---|---|---|---|---|",
@@ -40,11 +41,11 @@ def build() -> str:
         )
     lines += [
         "",
-        "**Yorum:** En iyi adaylarda bile kazanma oranı düşük, kâr faktörü "
+        ("**Yorum:** En iyi adaylarda bile kazanma oranı düşük, kâr faktörü "
         "1'in altında veya pozitif sonuç çok az işleme dayanıyor. Bootstrap "
         "tekrarlamalarında %5 persentil belirgin negatif — yani kötü senaryo "
         "ihtimali yüksek. Bu nedenle işlem açılsaydı tutarlı bir başarı "
-        "beklenmezdi.",
+        "beklenmezdi."),
         "",
         "Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.",
         "",

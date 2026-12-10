@@ -83,3 +83,52 @@ def test_token_format_dogrulama():
     assert tgc.token_gecerli_format("BOT_TOKEN_BURAYA") is False
     assert tgc.token_gecerli_format("123:kisa") is False
     assert tgc.token_gecerli_format("") is False
+
+
+def test_btc_komutu_asistan_durumunu_soyler(tg_env):
+    durum = {"decision": "SAT", "price": 2381820.0, "rsi": 22.4,
+             "updated_at": "2026-12-08T18:41:02"}
+    r = tgc.handle_command(42, "/btc", btc_provider=lambda: durum)
+    assert r is not None and "SAT" in r and "NO-GO" in r and "emir yok" in r
+    # İzin listesinde olmayan sohbet BTC durumunu da göremez
+    assert tgc.handle_command(99, "/btc", btc_provider=lambda: durum) is None
+    # Kayıt yoksa dürüst "bekleniyor" yanıtı
+    r2 = tgc.handle_command(42, "/btc", btc_provider=lambda: {})
+    assert r2 is not None and "bekleniyor" in r2
+    assert "/btc" in tgc.HELP_TEXT
+
+
+def test_canli_islem_komutlari_izinli_sohbette(tg_env):
+    feed = {
+        "updated_at": "2026-12-08 20:20:00",
+        "ozet": {"nakit_try": 194.85, "varlik_degeri_try": 52.11,
+                 "acik_kz_try": 41.92, "gerceklesen_kz_try": 918.65,
+                 "odenen_komisyon_try": 26.02},
+        "bakiye_try": 267.05, "gun_net_try": -3.2, "fren_ihlal": False,
+        "son_karar": {"reason_code": "NO_GO", "net": -1.5},
+        "kapi": {"go": False, "paper_only": True},
+        "kar": {"gerceklesen_try": 918.65, "acik_kz_try": 41.92,
+                "toplam_try": 960.57, "medyan_net_pct": -0.304,
+                "beklenen_emir": 0, "guven": "DÜŞÜK"},
+        "ilk_varliklar": [{"sembol": "BTC_TRY", "kz_try": 24.17,
+                           "anlik_degeri_try": 24.17}],
+        "varlik_sayisi": 1,
+        "btc": {"decision": "SAT"}, "eth": {"decision": "BEKLE"},
+    }
+    for cmd, parca in (
+        ("/islem", "194.85"), ("/ozet", "KAPALI"),
+        ("/kar", "960.57"), ("/pozisyon", "BTC_TRY"),
+        ("/eth", "BEKLE"),
+    ):
+        r = tgc.handle_command(42, cmd, feed_provider=lambda: feed)
+        assert r is not None and parca in r, (cmd, r)
+        assert tgc.handle_command(99, cmd, feed_provider=lambda: feed) is None
+    for cmd in ("/islem", "/ozet", "/kar", "/eth"):
+        assert cmd in tgc.HELP_TEXT
+
+
+def test_feed_yoksa_komutlar_fail_closed(tg_env):
+    r = tgc.handle_command(42, "/islem", feed_provider=lambda: {})
+    assert r is not None and "fail-closed" in r
+    r2 = tgc.handle_command(42, "/ozet", feed_provider=lambda: {})
+    assert r2 is not None and "fail-closed" in r2

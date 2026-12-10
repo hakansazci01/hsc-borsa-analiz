@@ -1,6 +1,7 @@
 // Tek sayfa sağlık paneli (Meta ::DEV11) — salt okunur, NO-GO.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 String _sv(dynamic v) => v == null ? '—' : v.toString();
 
@@ -11,8 +12,12 @@ class HealthSnapshot {
   final String topReason;
   final int decisionCount;
 
-  HealthSnapshot({required this.verdict, required this.latencyP95,
-    required this.headSeq, required this.topReason, required this.decisionCount});
+  HealthSnapshot(
+      {required this.verdict,
+      required this.latencyP95,
+      required this.headSeq,
+      required this.topReason,
+      required this.decisionCount});
 
   factory HealthSnapshot.fromJson(Map<String, dynamic> j) {
     final lat = j['latency'];
@@ -36,7 +41,8 @@ class HealthClient {
 
   Future<HealthSnapshot?> fetch() async {
     try {
-      final req = await HttpClient().getUrl(Uri.parse('http://$host:8010/health/panel'));
+      final req =
+          await HttpClient().getUrl(Uri.parse('${apiBase(host)}/health/panel'));
       final resp = await req.close();
       if (resp.statusCode != 200) return null;
       final body = await utf8.decoder.bind(resp).join();

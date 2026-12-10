@@ -1,370 +1,755 @@
-# -*- coding: utf-8 -*-
-"""HSC Borsa Analiz — FastAPI backend iskeleti (ANAYASA v1.0, ADIM 1).
-
-Kapsam: /health, /health/ready, /ws echo, TimescaleDB + Redis bağlantı
-yapılandırması. Henüz Binance, grid, UI YOK. Canlı işlem KAPALI.
-"""
-from __future__ import annotations
-
+# HSC Borsa Analiz - Windows Backend (FastAPI)
+# Main application with all REST endpoints + WebSocket
 import asyncio
-import os
-import time
-from pathlib import Path
+import json
+import logging
+import sys
+import uuid
+from contextlib import asynccontextmanager
+from datetime import datetime
+from typing import Dict, List, Optional, Any
 
-from fastapi import FastAPI, Form, Query, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import (HTMLResponse, PlainTextResponse, FileResponse,
-                               RedirectResponse, Response, StreamingResponse)
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Query, Body, Form, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import (PlainTextResponse, JSONResponse, HTMLResponse,
+                               RedirectResponse, StreamingResponse)
 from pydantic import BaseModel
+from sqlalchemy import text
 
-from backend.app.core.command_ttl import CommandReplayGuard
-from backend.app.core.decision_audit import snapshot as decision_snapshot
-from backend.app.core.run_history import history as run_history
-from backend.app.core.suggestions import suggest as suggest_params
-from backend.app.core.change_notifier import detect as detect_changes
-from backend.app.core.portfolio import snapshot as portfolio_snapshot
-from backend.app.core.export import to_csv as export_csv, to_json as export_json
-from backend.app.core.resilience import RetryPolicy, retry as resilient_retry
-from backend.app.core.risk_metrics import metrics as risk_metrics
-from backend.app.core.weekly_summary import summary as weekly_summary
-from backend.app.core.param_versions import versions as param_versions
-from backend.app.core.regression_alerts import analyze as regression_alerts
-from backend.app.core.perf_dashboard import aggregate as perf_dashboard
-from backend.app.core.price_crosscheck import snapshot as price_crosscheck
-from backend.app.core.data_freshness import (
-    snapshot as freshness_snapshot,
-    check_timeframe as freshness_timeframe,
-    retry_policy as freshness_retry_policy,
-)
-from backend.app.core.decision_journal import journal as decision_journal
-from backend.app.core.setup_code import snapshot as setup_code_snapshot
-from backend.app.core.report_text import (
-    build as report_text, modules as report_modules,
-)
-from backend.app.core.archive_status import snapshot as archive_status
-from backend.app.core.system_overview import snapshot as system_overview
-from backend.app.core.daily_digest import digest as daily_digest
-from backend.app.core.go_gap import snapshot as go_gap
-from backend.app.core.experiment_plan import snapshot as experiment_plan
-from backend.app.core.global_markets import (
-    snapshot as global_markets, fetch as global_market_fetch,
-    validate as global_market_validate,
-)
-from backend.app.core.bot_audit import snapshot as bot_audit
-from backend.app.core.action_feedback import (
-    card as action_card, snapshot as action_feedback_snapshot,
-)
-from backend.app.core.evidence_archive import (
-    snapshot as evidence_archive, build as evidence_archive_build,
-)
-from backend.app.core.evidence_chain import (
-    verify as evidence_chain_verify, write_report as evidence_chain_report,
-)
-from backend.app.core.performance_panel import snapshot as performance_panel
-from backend.app.core.experiment_config import (
-    ConfigIn, build as experiment_config_build, save as experiment_config_save,
-    load as experiment_config_load, nearest as experiment_config_nearest,
-)
-from backend.app.core.evidence_suggest import suggest as evidence_suggest
-from backend.app.core.install_bridge import (
-    InstallLinkIn, DeviceCommandIn,
-    snapshot as install_bridge, manifest as install_manifest,
-    status as install_status,
-    issue as install_issue, verify as install_verify,
-    consume as install_consume, apk_path as install_apk_path,
-)
-from backend.app.core.experiment_log import (
-    ExperimentRunIn, record as experiment_log_record,
-    snapshot as experiment_log, audit as experiment_log_audit,
-)
-from backend.app.core.audit_report import build as audit_report
-from backend.app.core.timeframe_analysis import snapshot as timeframe_snapshot
-from backend.app.core.config import get_settings, safe_summary
-from backend.app.core.latency import LatencyTracker
-from backend.app.core.protocol import SequenceTracker, build_ack
-from backend.app.db.connections import ping_redis, ping_timescale
+# Çift mod import desteği: bu dosya hem `backend/` içinden `app.main` hem de
+# kökten `backend.app.main` olarak import edilebilir. Alttaki `app.*` importları
+# backend dizinini yolun başına koyar; aksi halde kökteki Flutter `app/`
+# paketiyle çakışıp `No module named 'app.core'` hatası verilir (test toplama
+# hatasının kök nedeni, 2026-12-08).
+import pathlib as _pathlib
 
-app = FastAPI(title="HSC Borsa Analiz Backend", version="1.0")
+_backend_dir = str(_pathlib.Path(__file__).resolve().parent.parent)
+if _backend_dir not in sys.path:
+    sys.path.insert(0, _backend_dir)
+# Kökteki Flutter `app/` daha önce import edilmişse (namespace paket) top-level
+# `app` backend'i gölgeler. O paketin yoluna backend/app'i ekle → import sırası
+# fark etmez (tek başına koşan testlerde de çalışır).
+_app_mod = sys.modules.get("app")
+if _app_mod is not None and hasattr(_app_mod, "__path__"):
+    _backend_app = str(_pathlib.Path(__file__).resolve().parent)
+    if _backend_app not in list(getattr(_app_mod, "__path__", []) or []):
+        _app_mod.__path__.append(_backend_app)  # type: ignore[attr-defined]
 
-# ::DEV141 — sunucu tarafı alarm döngüsü (yalnızca gerçek çalışma ortamında).
-_ALERT_TASK: asyncio.Task | None = None
+from app.core.config import settings
 
+# Cihaz aynası komut yetkileri — TEK kaynak ui.session_mirror (yalnızca okunur
+# yönlendirme; emir/para hareketi içeren eylem yoktur). Backend bağımsız
+# koşarken aynı sözleşme yedek tuple ile korunur.
+try:
+    from ui.session_mirror import ALLOWED_ACTIONS
+except Exception:  # noqa: BLE001 - ui yoksa da sözleşme aynı kalır
+    ALLOWED_ACTIONS = ("navigate", "status_request", "focus_page",
+                       "pause_monitor", "alert_notify")
 
-async def _alert_loop(immediate: bool = False) -> None:
-    first = True
-    while True:
-        if not (immediate and first):
-            await asyncio.sleep(60)
-        first = False
-        try:
-            from ui import alert_scheduler
+# ORK-2 seq takipçisi: /ws/seq komutları buradan yayınlanır, /state ve /sync
+# uçları aynı defteri okur (testler main_mod._tracker'ı izole değiştirebilir).
+from app.core.protocol import SequenceTracker, build_ack
+from app.core.command_ttl import CommandReplayGuard
 
-            await asyncio.to_thread(alert_scheduler.run_once)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            pass  # fail-closed: tek hata döngüyü durdurmaz
-
-
-@app.on_event("startup")
-async def _start_alert_scheduler() -> None:
-    global _ALERT_TASK
-    if os.environ.get("PYTEST_CURRENT_TEST") or os.environ.get(
-            "HSC_ALERT_SCHEDULER") == "0":
-        return
-    # ::DEV150 — açılışta 60 sn beklemeden bir kontrol (ardından 60 sn döngü).
-    _ALERT_TASK = asyncio.create_task(_alert_loop(immediate=True))
-
-
-@app.on_event("shutdown")
-async def _stop_alert_scheduler() -> None:
-    global _ALERT_TASK
-    if _ALERT_TASK is not None:
-        _ALERT_TASK.cancel()
-        _ALERT_TASK = None
 _tracker = SequenceTracker()
-_CONNECTED: dict[str, int] = {}
-_CONNECTIONS: dict[str, set] = {}
-_LATENCY = LatencyTracker()
 _REPLAY_GUARD = CommandReplayGuard()
-ALLOWED_ACTIONS = ("navigate", "status_request", "focus_page", "pause_monitor",
-                   "alert_notify")  # ::DEV103 salt bildirim, emir DEĞİL
+_CONNECTIONS: Dict[str, Any] = {}
+_CONNECTED: Dict[str, int] = {}
+from app.core.database import init_db, close_db, get_engine, get_session
+from app.ws.manager import manager, BroadcastMessage
+from app.services.data_feeds import feed_manager
+from app.services.signal_engine import signal_engine
+from app.services.portfolio import portfolio_service
+from app.services.optimization import optimization_service
+from app.services.experiment import experiment_log_service, experiment_service
+from app.services.install_bridge import install_bridge_service, mobile_auth_service
+from app.services.alarm_service import AlarmService
+from app.core.chart_service import ChartService, ChartTimeframe
+# P0-12 kapanışı — silinen salt-okunur uçların GERÇEK kaynakları (uydurma veri yok).
+from app.core.bot_audit import snapshot as bot_audit
+from app.core.go_gap import snapshot as go_gap
+# P0-13 — tek P&L kaynağı (ui.pnl_source dolum defteri).
+from app.core.pnl import snapshot as pnl_snapshot
 
+# Configure logging
+logging.basicConfig(
+    level=getattr(logging, settings.logging.level),
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.StreamHandler(sys.stdout),
+        logging.FileHandler(settings.logging.file),
+    ],
+)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan manager."""
+    logger.info("Starting HSC Borsa Analiz Backend...")
+
+    # Initialize database
+    await init_db()
+    logger.info("Database initialized")
+
+    # Initialize services
+    await portfolio_service.initialize()
+    logger.info("Portfolio service initialized")
+
+    # Create data feeds from config
+    feed_manager.create_feeds_from_config()
+    await feed_manager.start_all()
+    logger.info("Data feeds started")
+
+    # Start signal engine
+    signal_engine.start()
+    logger.info("Signal engine started")
+
+    # Start optimization service
+    optimization_service.start()
+    logger.info("Optimization service started")
+
+    # Start portfolio service loop
+    portfolio_service.start()
+    logger.info("Portfolio service loop started")
+
+    # Initialize alarm service
+    global alarm_service
+    alarm_service = AlarmService()
+    await alarm_service.initialize(ws_client=None, chart_service=ChartService())
+    logger.info("Alarm service initialized")
+
+    # Register WebSocket command handlers
+    manager.register_command_handler("status_request", handle_status_request)
+    manager.register_command_handler("focus_page", handle_focus_page)
+    manager.register_command_handler("pause_monitor", handle_pause_monitor)
+
+    logger.info("Backend startup complete")
+
+    yield
+
+    # Shutdown
+    logger.info("Shutting down...")
+    signal_engine.stop()
+    optimization_service.stop()
+    portfolio_service.stop()
+    await feed_manager.stop_all()
+    await manager.shutdown()
+    await asyncio.sleep(1)  # arka plan görevlerinin sorguları bitsin (pool yarışı)
+    await close_db()
+    logger.info("Shutdown complete")
+
+
+app = FastAPI(
+    title="HSC Borsa Analiz Backend",
+    description="Paper trading terminal backend for mobile/Windows",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+# CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.server.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# ============================================================
+# WebSocket Endpoint
+# ============================================================
+
+@app.websocket("/ws")
+async def websocket_echo_endpoint(websocket: WebSocket):
+    """Basit echo ucu (test/iskelet): gelen metni JSON olarak geri yollar."""
+    await websocket.accept()
+    try:
+        while True:
+            data = await websocket.receive_text()
+            await websocket.send_json(
+                {"type": "echo", "data": data, "live_allowed": False})
+    except WebSocketDisconnect:
+        return
+
+
+@app.websocket("/ws/seq")
+async def websocket_endpoint(websocket: WebSocket, device: str = Query("mobil")):
+    """Seq'li WS: komutlar _tracker'a yayınlanır, her bağlı cihaza fan-out olur.
+
+    Komut dışı mesajlar mevcut manager akışına devredilir. İzinli eylem
+    listesi dışındaki komut yayınlanmaz; yalnızca pending ack döner.
+    """
+    import json as _json
+
+    await manager.connect(websocket, device)
+    _CONNECTIONS[device] = websocket
+    _CONNECTED[device] = int(_CONNECTED.get(device, 0)) + 1
+    try:
+        for _ev in _tracker.catch_up(device):
+            await websocket.send_json(_ev)
+        while True:
+            data = await websocket.receive_text()
+            try:
+                msg = _json.loads(data)
+            except (ValueError, TypeError):
+                await manager.handle_message(device, data)
+                continue
+            if not isinstance(msg, dict) or msg.get("type") != "command":
+                if isinstance(msg, dict) and msg.get("type") == "ack":
+                    _tracker.apply(device, int(msg.get("seq") or 0),
+                                   effect_ok=(msg.get("status") == "done"))
+                await manager.handle_message(device, data)
+                continue
+            action = str(msg.get("action") or "")
+            _gres = await _REPLAY_GUARD.guard(msg)
+            if _gres.get("duplicate"):
+                await websocket.send_json(
+                    {"type": "ack", "seq": int(msg.get("seq") or 0),
+                     "status": "rejected",
+                     "effect": "duplicate_client_order_id",
+                     "live_allowed": False})
+                continue
+            if not _gres.get("ok"):
+                await websocket.send_json(
+                    {"type": "ack", "seq": int(msg.get("seq") or 0),
+                     "status": "rejected",
+                     "effect": str(_gres.get("reason") or "bayat_komut"),
+                     "live_allowed": False})
+                continue
+            if action not in ALLOWED_ACTIONS:
+                await websocket.send_json(
+                    build_ack(int(msg.get("seq") or 0), False,
+                              "eylem_yasak").model_dump())
+                continue
+            ev = _tracker.publish(
+                {"from": device, "action": action,
+                 "target": msg.get("target", "")},
+                fencing_token=1)
+            for _dev, _ws in list(manager.active_connections.items()):
+                try:
+                    await _ws.send_json(ev)
+                except Exception:
+                    pass
+            await websocket.send_json(
+                build_ack(int(ev["seq"]), True, "published").model_dump())
+    except WebSocketDisconnect:
+        manager.disconnect(device)
+    except Exception as e:
+        logger.error(f"WebSocket error for {device}: {e}")
+        manager.disconnect(device)
+    finally:
+        if _CONNECTIONS.get(device) is websocket:
+            _CONNECTIONS.pop(device, None)
+        _CONNECTED[device] = max(0, int(_CONNECTED.get(device, 1)) - 1)
+
+
+@app.get("/state")
+async def get_state():
+    """Bağlı cihazlar + seq defteri özeti (salt okunur)."""
+    connected: Dict[str, int] = {"mobil": 0, "masaustu": 0}
+    for _dev in list(manager.active_connections.keys()):
+        connected[_dev] = connected.get(_dev, 0) + 1
+    return {"ok": True, "verdict": "NO-GO", "live_allowed": False,
+            "events": _tracker.head_seq, "head_seq": _tracker.head_seq,
+            "connected": connected}
+
+
+@app.get("/sync")
+async def get_sync(after_seq: int = Query(0)):
+    """Seq açığı kurtarma: after_seq sonrası olaylar."""
+    return {"ok": True, "verdict": "NO-GO", "live_allowed": False,
+            "head_seq": _tracker.head_seq,
+            "events": _tracker.after(after_seq)}
+
+
+async def handle_status_request(device: str, payload: Dict) -> bool:
+    """Handle status_request command."""
+    await manager.broadcast(
+        action="focus_page",
+        target="health",
+        payload={"requested_by": device},
+    )
+    return True
+
+
+async def handle_focus_page(device: str, payload: Dict) -> bool:
+    """Handle focus_page command."""
+    target = payload.get("target", "overview")
+    await manager.broadcast(
+        action="focus_page",
+        target=target,
+        payload={"requested_by": device},
+        exclude={device},
+    )
+    return True
+
+
+async def handle_pause_monitor(device: str, payload: Dict) -> bool:
+    """Handle pause_monitor command."""
+    # Would pause signal engine monitoring
+    logger.info(f"Monitor pause requested by {device}")
+    return True
+
+
+# ============================================================
+# Health & System Endpoints
+# ============================================================
 
 @app.get("/health")
-async def health() -> dict[str, object]:
-    return {"ok": True, "status": "ok", "live_allowed": False,
-            **safe_summary(get_settings())}
+async def health():
+    try:
+        from ui import order_gate as _og
+
+        _paper = bool(_og.status().get("paper_only", True))
+    except Exception:
+        _paper = True  # fail-closed: okunamazsa paper-only varsay
+    return {"ok": True, "status": "ok", "paper_only": _paper,
+            "live_allowed": False,
+            "timestamp": datetime.utcnow().isoformat()}
 
 
-class ParamSnapshotIn(BaseModel):
-    params: dict[str, object] = {}
-    note: str = ""
+@app.get("/health/panel")
+async def health_panel():
+    """Health panel for mobile dashboard — gerçek panel bileşimi (mock YOK)."""
+    from ui import health_panel as _hp
 
+    data = dict(_hp.aggregate() or {})
+    data.setdefault("ok", True)
+    data.setdefault("paper_only", True)
+    if "latency" not in data:
+        try:
+            from app.core.perf_dashboard import aggregate as _agg
+
+            _ws = (dict(_agg() or {}).get("ws") or {})
+            data["latency"] = {
+                "p95_ms": _ws.get("p95_ms"),
+                "within_budget": not bool(_ws.get("over", False)),
+                "samples": int(_ws.get("samples") or 0),
+            }
+        except Exception:
+            data["latency"] = {"p95_ms": None, "within_budget": True,
+                               "samples": 0}
+    _sync = dict(data.get("sync") or {})
+    _sync.setdefault("head_seq", _tracker.head_seq)
+    data["sync"] = _sync
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+# ============================================================
+# Decisions & History
+# ============================================================
+
+@app.get("/decisions")
+async def get_decisions(limit: int = Query(5, ge=1, le=100)):
+    # Tek kaynak: karar defteri (core.decision_audit) — DB tablosu değil.
+    from app.core.decision_audit import recent as _recent
+    from app.core.decision_audit import snapshot as _snap
+
+    data = dict(_snap(limit) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    data.setdefault("go", False)
+    return {**data, "decisions": _recent(limit)}
+
+
+@app.get("/history")
+async def get_history(limit: int = Query(30, ge=1, le=200)):
+    from app.core.run_history import history as _hist
+
+    data = dict(_hist(limit) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+# ============================================================
+# Suggestions & Changes
+# ============================================================
+
+@app.get("/suggestions")
+async def get_suggestions(limit: int = Query(100, ge=1, le=500)):
+    # Gerçek öneriler çekirdek motorundan (param_versions metrikleri); sahte başlık YOK.
+    from app.core.suggestions import suggest as _suggest
+
+    data = dict(_suggest(limit) or {})
+    return {"ok": True, **data}
+
+
+@app.get("/changes")
+async def get_changes(limit: int = Query(10, ge=1, le=500)):
+    from app.core.change_notifier import detect as _detect
+
+    data = dict(_detect(limit) or {})
+    data.setdefault("ok", True)
+    return data
+
+
+# ============================================================
+# Portfolio & Varlıklar
+# ============================================================
+
+@app.get("/portfolio")
+async def get_portfolio():
+    # Tek kaynak: çekirdek portföy özeti (core.portfolio); pnl ayrıca tek P&L kaynağından.
+    from app.core.portfolio import snapshot as _psnap
+
+    data = dict(_psnap() or {})
+    return {**data, "pnl": pnl_snapshot()}
+
+
+@app.get("/pnl")
+async def get_pnl():
+    """Tek P&L kaynağı (P0-13/14) — SQL önce, boşsa açık json_fallback."""
+    return pnl_snapshot()
+
+
+@app.get("/trades")
+async def get_trades(limit: int = Query(200, ge=1, le=1000),
+                     symbol: Optional[str] = None,
+                     status: Optional[str] = None):
+    """P0-14 — işlem geçmişi SQL `trades` tablosundan sorgulanır."""
+    from app.core.trade_repo import pending_count, query as trade_query
+
+    sonuc = trade_query(limit=limit, symbol=symbol, status=status)
+    return {**sonuc, "pending": pending_count()}
+
+
+@app.post("/portfolio/refresh")
+async def refresh_portfolio():
+    # Gerçek sembol verisiyle yenileme (core portfolio_feed ile aynı sözleşme).
+    from ui import portfolio_feed as _pfeed
+
+    data = dict(_pfeed.refresh_all() or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/varliklar")
+async def get_varliklar():
+    varliklar = await portfolio_service.get_varliklar()
+    if varliklar:
+        return varliklar
+    return {"ok": False}
+
+
+# ============================================================
+# Export & Risk
+# ============================================================
+
+@app.get("/export")
+async def export_data(format: str = Query("csv"),
+                      limit: int = Query(500, ge=1, le=5000)):
+    """Dışa aktarım: ?format=json → JSON (tek kaynak), varsayılan CSV metni."""
+    from app.core.export import to_csv as _to_csv
+    from app.core.export import to_json as _to_json
+
+    if str(format).lower() == "json":
+        import json as _json
+
+        out = _to_json(limit)
+        # core.to_json metin döner; JSON cevabı için sözlüğe çevir
+        return _json.loads(out) if isinstance(out, str) else out
+    return PlainTextResponse(_to_csv(limit), media_type="text/csv")
+
+
+@app.get("/risk")
+async def get_risk(limit: int = Query(100, ge=1, le=5000)):
+    from app.core.risk_metrics import metrics as _metrics
+
+    data = dict(_metrics(limit) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    data.setdefault("go", False)
+    return data
+
+
+# ============================================================
+# Weekly, Param Versions, Regressions
+# ============================================================
+
+@app.get("/weekly")
+async def get_weekly(limit: int = Query(20, ge=1, le=366)):
+    from app.core.weekly_summary import summary as _summary
+
+    data = dict(_summary(limit) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/params/versions")
+@app.get("/param_versions")
+async def get_param_versions(limit: int = Query(20, ge=1, le=200)):
+    # Tek kaynak: ui.param_versions defteri (append-only JSONL).
+    from ui import param_versions as _pv
+
+    return {"ok": True, "verdict": "NO-GO", "live_allowed": False,
+            "versions": _pv.versions(limit)}
+
+
+@app.post("/param_versions/rollback")
+async def rollback_param_version(target_version: int = Body(..., embed=True)):
+    async with get_session() as session:
+        # Deactivate current
+        await session.execute(text("UPDATE param_versions SET is_active = 0 WHERE is_active = 1"))
+        # Activate target
+        result = await session.execute(
+            text("UPDATE param_versions SET is_active = 1 WHERE version = :v"),
+            {"v": target_version},
+        )
+        await session.commit()
+
+        if result.rowcount > 0:
+            return {"ok": True}
+    return {"ok": False, "reason": "Version not found"}
+
+
+@app.post("/params/rollback/{version}")
+async def rollback_param_version_path(version: int):
+    """Flutter yolu: POST /params/rollback/{version} (ui defteri)."""
+    from ui import param_versions as _pv
+
+    return _pv.rollback(version)
+
+
+@app.get("/regressions")
+async def get_regressions(limit: int = Query(20, ge=1, le=500)):
+    # Gerçek regresyon uyarıları çekirdek motordan (uygulanan düzeltme YOK).
+    from app.core.regression_alerts import analyze as _analyze
+
+    data = dict(_analyze(limit) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+# ============================================================
+# Performance, Freshness, Journal, Audit Report
+# ============================================================
+
+@app.get("/perf")
+async def get_perf():
+    # Gerçek ölçümler (mock YOK): perf_dashboard agregası, fail-closed NO-GO.
+    from app.core.perf_dashboard import aggregate as _perf_aggregate
+
+    data = dict(_perf_aggregate() or {})
+    data["ok"] = True
+    data["live_allowed"] = False
+    return data
+
+
+@app.get("/freshness")
+async def get_freshness():
+    # Check latest market data timestamp
+    # Salt-okunur sorgu: bağlantı üzerinden (commit-on-exit oturumu açık
+    # imleç/pool kalıntısında "SQL statements in progress" veriyordu).
+    async with get_engine().connect() as conn:
+        result = await conn.execute(
+            text("SELECT MAX(timestamp) FROM market_data")
+        )
+        latest = result.scalar()
+        result.close()
+
+    if latest:
+        if isinstance(latest, str):
+            latest = datetime.fromisoformat(latest)
+        age_sec = (datetime.utcnow() - latest).total_seconds()
+        stale = age_sec > 300  # 5 minutes
+    else:
+        age_sec = 999999
+        stale = True
+
+    return {"ok": True, "stale": stale, "ageSec": age_sec,
+            "verdict": "NO-GO", "live_allowed": False,
+            "evidence": {"status": "BAYAT" if stale else "TAZE",
+                         "age_sec": age_sec, "stale": stale}}
+
+
+@app.get("/order/rehearsal")
+async def order_rehearsal(symbol: str = Query("BTC_TRY"),
+                          side: str = Query("BUY"),
+                          notional_try: float = Query(100.0, gt=0),
+                          post_only: bool = Query(False),
+                          algo: str = Query("")):
+    """Canlı fiyat+filtrelerle emir provası — asla gönderim yapmaz."""
+    from ui import order_rehearsal as _or
+
+    return _or.rehearse(symbol, side, notional_try, post_only=post_only,
+                        algo=algo)
+
+
+@app.get("/price/check")
+async def price_check_endpoint(symbol: str = "BTC_TRY"):
+    """Çoklu borsa çapraz fiyat (salt okunur, emir yok, NO-GO)."""
+    from ui import price_crosscheck as _pcc
+
+    return _pcc.crosscheck(symbol)
+
+
+@app.get("/journal")
+async def get_journal(limit: int = Query(50, ge=1, le=200)):
+    # Tek kaynak: karar günlüğü çekirdeği (core.decision_journal).
+    from app.core.decision_journal import journal as _journal
+
+    data = dict(_journal(limit) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/report")
+@app.get("/audit_report")
+async def get_audit_report(limit: int = Query(10, ge=1, le=500)):
+    # Gerçek denetim raporu (HTML gömülü JSON) çekirdek üreticiden gelir.
+    from app.core.audit_report import build as _build
+
+    data = dict(_build(limit) or {})
+    data.setdefault("ok", True)
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/report_copy", response_class=PlainTextResponse)
+async def get_report_copy():
+    async with get_session() as session:
+        result = await session.execute(
+            text("SELECT * FROM decisions ORDER BY seq DESC LIMIT 100")
+        )
+        rows = result.fetchall()
+        result.close()
+
+    lines = ["# HSC Audit Report", f"Generated: {datetime.utcnow().isoformat()}", ""]
+    for r in rows:
+        lines.append(f"SEQ:{r.seq} | {r.reason_code} | {r.fingerprint} | {r.status} | NET:{r.net:.2f}")
+
+    return "\n".join(lines)
+
+
+# ============================================================
+# Timeframes, Suggestions V2, Overview, Digest
+# ============================================================
 
 @app.get("/timeframes")
-async def timeframes(symbol: str = Query(default="BTC_TRY"),
-                     limit: int = Query(default=100, ge=10, le=500)):
-    """Meta ::DEV30 — 5m/15m/1h/4h NET karşılaştırması (salt okuma)."""
-    return timeframe_snapshot(symbol, limit)
+async def get_timeframes():
+    # Sabit aralık listesi (ölçülmüş net DEĞİLDİR; kaynak: static)
+    return {
+        "ok": True,
+        "verdict": "NO-GO",
+        "live_allowed": False,
+        "source": "static",
+        "rows": [
+            {"interval": "5m", "net": 12.5},
+            {"interval": "15m", "net": -8.3},
+            {"interval": "1h", "net": 45.2},
+            {"interval": "4h", "net": 120.7},
+        ],
+    }
 
 
-@app.get("/experiment-config/nearest")
-async def experiment_config_nearest_endpoint():
-    """Meta ::DEV52 — hedefe en yakın GO eşiği (salt okunur)."""
-    return experiment_config_nearest()
+@app.get("/suggestions/v2")
+@app.get("/suggestions_v2")
+async def get_suggestions_v2():
+    # Gerçek öneriler /suggestions'tan gelir (sahte başlık YOK).
+    data = await get_suggestions(limit=100)
+    actions = [
+        {"code": s.get("code", ""), "title": s.get("title", ""),
+         "applied": bool(s.get("applied", False))}
+        for s in (data.get("suggestions") or [])
+    ]
+    return {"ok": True, "count": len(actions), "actions": actions,
+            "verdict": "NO-GO", "live_allowed": False}
 
 
-@app.get("/experiment-config")
-async def experiment_config_endpoint(criterion: str = Query(default="")):
-    """Meta ::DEV52 — yapılandırma + boş kanıt iskeleti (çalıştırma YOK)."""
-    return experiment_config_build(criterion)
+@app.get("/btc/assistant")
+async def get_btc_assistant(symbol: str = Query("BTC_TRY")):
+    """BTC akıllı asistanı — yalnızca danışmanlık çıktısı (emir ucu değildir)."""
+    try:
+        from ui import btc_asistan as _ba
+
+        data = _ba.analiz(symbol)
+        try:
+            data["arka_plan"] = _ba.durum_oku(symbol)
+        except Exception:
+            data["arka_plan"] = {}
+        return data
+    except Exception as exc:  # fail-soft: asistan çökse bile dürüst BEKLE döner
+        return {
+            "ok": False,
+            "symbol": str(symbol).upper(),
+            "decision": "BEKLE",
+            "lehte": [],
+            "aleyhte": [f"asistan hatası: {type(exc).__name__}"],
+            "gecersizlestiren": [],
+            "paper_only": True,
+            "live_allowed": False,
+            "verdict": "NO-GO",
+        }
 
 
-@app.post("/experiment-config")
-async def experiment_config_save_endpoint(payload: ConfigIn):
-    """Meta ::DEV52 — yapılandırmayı dosyaya yazar, deneme ÇALIŞTIRMAZ."""
-    return experiment_config_save(payload.criterion)
+@app.get("/overview")
+async def get_overview():
+    freshness = await get_freshness()
+    risk = await portfolio_service.risk.calculate_risk_snapshot()
+    latest_dec = await get_decisions(1)
+    _decisoes = latest_dec.get("decisions") or []
+    _reg = await get_regressions(limit=20)
+
+    return {
+        "ok": True,
+        "verdict": "NO-GO",
+        "live_allowed": False,
+        "health": {"status": "ok",
+                   "freshness": "TAZE" if not freshness.get("stale") else "BAYAT"},
+        "risk": {
+            "max_drawdown": risk.drawdown if risk else None,
+            "volatility": risk.volatility if risk else None,
+            "concentration": {"symbol": risk.top_symbol if risk else "—",
+                              "share": risk.share if risk else 0},
+            "samples": risk.samples if risk else 0,
+        },
+        "last_decision": _decisoes[0] if _decisoes else None,
+        "freshness": "TAZE" if not freshness.get("stale") else "BAYAT",
+        "drawdown": risk.drawdown if risk else None,
+        "last_net": _decisoes[0].get("net") if _decisoes else None,
+        "last_reason": _decisoes[0].get("reason_code", "") if _decisoes else "",
+        "regressions": _reg.get("alerts", []),
+    }
 
 
-@app.get("/experiment-config/load")
-async def experiment_config_load_endpoint(criterion: str = Query(default="")):
-    """Meta ::DEV52 — kaydedilmiş yapılandırmayı okur."""
-    return experiment_config_load(criterion)
+@app.get("/digest")
+async def get_digest(limit: int = Query(50, ge=1, le=500)):
+    # Gerçek günlük özet çekirdek motordan (sabit top_reason YOK).
+    from app.core.daily_digest import digest as _digest
+
+    data = dict(_digest(limit) or {})
+    if not data.get("top_reason"):
+        _tops = data.get("top_reasons") or []
+        data["top_reason"] = _tops[0].get("reason", "") if _tops else ""
+    data.setdefault("net_total", data.get("net", 0))
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
 
 
-@app.get("/evidence/suggest")
-async def evidence_suggest_endpoint(criterion: str = Query(default="")):
-    """Meta ::DEV51 — kanıt formu alan önerileri (yalnızca öneri, GO YOK)."""
-    return evidence_suggest(criterion)
+# ============================================================
+# GO Gap, Experiment Plan/Log, Evidence Suggest
+# ============================================================
 
-
-@app.get("/evidence-archive")
-async def evidence_archive_endpoint():
-    """Meta ::DEV62 — kanıt arşivi durumu (salt okunur)."""
-    return evidence_archive()
-
-
-@app.post("/evidence-archive/build")
-async def evidence_archive_build_endpoint():
-    """Meta ::DEV62 — arşiv + SHA256 manifest üretir (çalıştırma YOK)."""
-    return evidence_archive_build()
-
-
-@app.get("/evidence-chain")
-async def evidence_chain_endpoint():
-    """Meta ::DEV61 — kanıt zinciri bütünlüğü (salt okunur, GO vermez)."""
-    return evidence_chain_verify()
-
-
-@app.post("/evidence-chain/report")
-async def evidence_chain_report_endpoint():
-    """Meta ::DEV61 — doğrulama sonucunu rapora yazar (çalıştırma YOK)."""
-    return evidence_chain_report()
-
-
-@app.get("/performance/panel")
-async def performance_panel_endpoint():
-    """Meta ::DEV57 — performans bütçesi (salt okunur, GO vermez)."""
-    return performance_panel()
-
+# ---------------------------------------------------------------- P0-12 kapanışı
+# Commit edilmemiş WIP'te silinen dört salt-okunur uç ESKİ davranışıyla geri.
+# Kaynaklar gerçek modüller: ui.bot_audit / ui.order_gate / ui.gate_alerts /
+# ui.go_gap. Hiçbiri emir göndermez; hepsi NO-GO döner.
 
 @app.get("/bot/audit")
 async def bot_audit_endpoint():
     """Meta ::DEV73 — bot emir güvenliği denetimi (salt okunur)."""
     return bot_audit()
-
-
-@app.get("/global/markets")
-async def global_markets_endpoint():
-    """Meta ::DEV74 — dünya borsaları iç içe listesi (salt okunur)."""
-    return global_markets()
-
-
-@app.get("/global/validate")
-async def global_validate_endpoint():
-    """Meta + Gemini ::DEV82 — sembol haritası temizlik kanıtı (salt okunur)."""
-    return global_market_validate()
-
-
-@app.get("/global/fetch")
-async def global_fetch_endpoint(symbol: str = Query(default="")):
-    """Meta ::DEV74 — isteğe bağlı fiyat okuma (anahtar YOK, emir YOK)."""
-    return global_market_fetch(symbol)
-
-
-class LoginIn(BaseModel):
-    username: str = ""
-    password: str = ""
-
-
-class WatchIn(BaseModel):
-    token: str = ""
-    symbol: str = ""
-    direction: str = ""
-    threshold: float | None = None
-
-
-def _watch_user(token: str) -> str | None:
-    from ui import mobile_session as _ms
-
-    return _ms.verify_token(token)
-
-
-@app.get("/watchlist")
-async def watchlist_snapshot_endpoint(token: str = Query(default="")):
-    """::DEV98 — kullanıcıya özel liste; PC ve telefon aynı veriyi görür."""
-    from ui import watch_alerts
-
-    user = _watch_user(token)
-    if not user:
-        return {"ok": False, "reason": "oturum_yok", "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    return watch_alerts.snapshot(user)
-
-
-@app.post("/watchlist/symbol")
-async def watchlist_symbol_endpoint(payload: WatchIn):
-    from ui import watch_alerts
-
-    user = _watch_user(payload.token)
-    if not user:
-        return {"ok": False, "reason": "oturum_yok", "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    return watch_alerts.add_symbol(user, payload.symbol)
-
-
-@app.post("/watchlist/alert")
-async def watchlist_alert_endpoint(payload: WatchIn):
-    from ui import watch_alerts
-
-    user = _watch_user(payload.token)
-    if not user:
-        return {"ok": False, "reason": "oturum_yok", "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    # ::DEV123 — API, arayüzle aynı doğrulamayı uygular (sessiz kayıt yok).
-    valid, message = watch_alerts.validate(payload.symbol, payload.direction,
-                                           payload.threshold)
-    if not valid:
-        return {"ok": False, "reason": "gecersiz_alarm", "message": message,
-                "go": False, "verdict": "NO-GO", "live_allowed": False}
-    return watch_alerts.add_alert(user, payload.symbol, payload.direction,
-                                  payload.threshold)
-
-
-@app.get("/watchlist/history")
-async def watchlist_history_endpoint(token: str = Query(default="")):
-    """::DEV104 — tetiklenen alarm geçmişi (salt okunur, kullanıcıya özel)."""
-    from ui import watch_alerts
-
-    user = _watch_user(token)
-    if not user:
-        return {"ok": False, "reason": "oturum_yok", "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    return {"ok": True, "history": watch_alerts.history(user), "go": False,
-            "verdict": "NO-GO", "live_allowed": False}
-
-
-@app.get("/watchlist/export")
-async def watchlist_export_endpoint(token: str = Query(default="")):
-    from ui import watch_alerts
-
-    user = _watch_user(token)
-    if not user:
-        return {"ok": False, "reason": "oturum_yok", "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    return {"ok": True, "csv": watch_alerts.to_csv(user), "go": False,
-            "verdict": "NO-GO", "live_allowed": False}
-
-
-@app.post("/watchlist/symbol/remove")
-async def watchlist_symbol_remove_endpoint(payload: WatchIn):
-    from ui import watch_alerts
-
-    user = _watch_user(payload.token)
-    if not user:
-        return {"ok": False, "reason": "oturum_yok", "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    return watch_alerts.remove_symbol(user, payload.symbol)
-
-
-@app.post("/watchlist/alert/remove")
-async def watchlist_alert_remove_endpoint(payload: WatchIn):
-    from ui import watch_alerts
-
-    user = _watch_user(payload.token)
-    if not user:
-        return {"ok": False, "reason": "oturum_yok", "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    return watch_alerts.remove_alert(user, payload.symbol)
-
-
-@app.post("/watchlist/clear-triggered")
-async def watchlist_clear_endpoint(payload: WatchIn):
-    from ui import watch_alerts
-
-    user = _watch_user(payload.token)
-    if not user:
-        return {"ok": False, "reason": "oturum_yok", "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    return watch_alerts.clear_triggered(user)
-
-
-@app.post("/auth/login")
-async def auth_login_endpoint(payload: LoginIn):
-    """::DEV93 — kullanıcı adı+şifre ile imzalı mobil oturum anahtarı."""
-    from ui import mobile_session
-
-    return mobile_session.login(payload.username, payload.password)
-
-
-@app.get("/auth/verify")
-async def auth_verify_endpoint(token: str = Query(default="")):
-    """::DEV93 — oturum anahtarını doğrular (salt okunur, fail-closed)."""
-    from ui import mobile_session
-
-    user = mobile_session.verify_token(token)
-    return {"ok": bool(user), "user": user or "", "go": False,
-            "verdict": "NO-GO", "live_allowed": False}
 
 
 @app.get("/gate/status")
@@ -379,22 +764,6 @@ async def gate_status_endpoint():
     return state
 
 
-@app.get("/deploy/checklist")
-async def deploy_checklist_endpoint():
-    """Meta + Gemini ::DEV89 — dağıtım öncesi hızlı kontrol (salt okunur)."""
-    from ui import deploy_checklist
-
-    return deploy_checklist.snapshot()
-
-
-@app.get("/alerts/scheduler-status")
-async def alert_scheduler_status_endpoint():
-    """::DEV153 — sunucu alarm döngüsünün gözlemlenebilir durumu (salt okunur)."""
-    from ui import alert_scheduler
-
-    return alert_scheduler.status()
-
-
 @app.get("/gate/alerts")
 async def gate_alerts_endpoint():
     """Meta + Gemini ::DEV89 — kilit alarm/log kuralları (salt okunur)."""
@@ -403,521 +772,1046 @@ async def gate_alerts_endpoint():
     return gate_alerts.snapshot()
 
 
-@app.get("/action/feedback")
-async def action_feedback_endpoint(action: str = Query(default=""),
-                                   ok: bool = Query(default=True),
-                                   detail: str = Query(default="")):
-    """Meta + Gemini ::DEV80 — her işlem için dört alanlı geri bildirim."""
-    return action_card(action, ok, detail)
-
-
-@app.get("/install/bridge")
-async def install_bridge_endpoint(limit: int = Query(default=20, ge=1, le=100)):
-    """Meta ::DEV47 — kurulum köprüsü durumu (salt okunur)."""
-    return install_bridge(limit)
-
-
-@app.get("/install/status")
-async def install_status_endpoint(limit: int = Query(default=20, ge=1, le=100)):
-    """Meta ::DEV49 — kurulum köprüsü token durumları (salt okunur)."""
-    return install_status(limit)
-
-
-@app.get("/install/manifest")
-async def install_manifest_endpoint():
-    """Meta ::DEV47 — APK SHA256 manifesti (salt okunur)."""
-    return install_manifest()
-
-
-@app.post("/install/link")
-async def install_link_endpoint(payload: InstallLinkIn):
-    """Meta ::DEV47 — tek kullanımlık bağlantı üretir; SMS GÖNDERMEZ."""
-    return install_issue(payload.target, payload.phone,
-                         payload.ttl_sec, payload.port)
-
-
-@app.get("/install/verify")
-async def install_verify_endpoint(t: str = Query(default="")):
-    """Meta ::DEV47 — belirteci doğrular, TÜKETMEZ."""
-    return install_verify(t)
-
-
-def _apk_response(path: Path, range_header: str = "") -> Response:
-    """::DEV90 — Range/206 destekli, 'attachment' indirme yanıtı."""
-    media = "application/vnd.android.package-archive"
-    size = path.stat().st_size
-    base = {"Accept-Ranges": "bytes",
-            "Content-Disposition": f'attachment; filename="{path.name}"'}
-    if range_header:
-        try:
-            unit, spec = range_header.split("=", 1)
-            if unit.strip() != "bytes":
-                raise ValueError
-            start_s, _, end_s = spec.strip().partition("-")
-            start = int(start_s) if start_s else 0
-            end = int(end_s) if end_s else size - 1
-            if start < 0 or end < start or start >= size:
-                raise ValueError
-            end = min(end, size - 1)
-        except (ValueError, AttributeError):
-            return Response(status_code=416,
-                            headers={"Content-Range": f"bytes */{size}"})
-        with path.open("rb") as fh:
-            fh.seek(start)
-            data = fh.read(end - start + 1)
-        headers = {**base, "Content-Range": f"bytes {start}-{end}/{size}",
-                   "Content-Length": str(len(data))}
-        return Response(content=data, status_code=206, media_type=media,
-                        headers=headers)
-    headers = {**base, "Content-Length": str(size)}
-
-    def _chunks():
-        with path.open("rb") as fh:
-            while True:
-                chunk = fh.read(1024 * 1024)
-                if not chunk:
-                    break
-                yield chunk
-
-    return StreamingResponse(_chunks(), media_type=media, headers=headers)
-
-
-@app.get("/apk")
-async def apk_direct(request: Request):
-    """SÜRESİZ doğrudan APK indirme — token yok, tüketim yok, etkileşim yok.
-
-    Kullanıcı isteği: verilen bağlantı sınırsız olsun ve APK doğrudan insin.
-    Yalnızca yerel imzalı APK sunulur; secret/emir/GO içermez (NO-GO).
-    """
-    from ui import install_bridge as ib
-
-    p = ib.apk_path()
-    if p is None:
-        return {"ok": False, "reason": "apk_bulunamadi", "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    return _apk_response(p, request.headers.get("range", ""))
-
-
-@app.get("/install/download")
-async def install_download_page(t: str = Query(default="")):
-    """::DEV90 — kodu TÜKETMEZ; POST form'lu sade indirme sayfası döner.
-
-    Tarayıcı/chat uygulamaları GET/HEAD ile önizleme yaparken kodu yakmasın.
-    """
-    from ui import install_bridge as ib
-
-    v = ib.verify(t)
-    if not v.get("ok"):
-        return HTMLResponse(
-            "<h2>Bağlantı geçersiz veya süresi dolmuş</h2>"
-            "<p>Yeni bir kurulum bağlantısı oluşturun. Gerçek emir gönderilmez · NO-GO</p>",
-            status_code=200)
-    return HTMLResponse(f"""<!doctype html><html lang="tr"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HSC kurulum</title></head><body style="font-family:system-ui;background:#0b1220;color:#e2e8f0;padding:20px">
-<h2>Telefona kurulum</h2>
-<p>APK boyutu yaklaşık 51 MB. Aynı Wi-Fi'de olduğunuzdan emin olun.</p>
-<form method="post" action="/install/download">
-<input type="hidden" name="t" value="{t}">
-<button type="submit" style="background:#2563eb;color:white;border:0;border-radius:8px;padding:14px 20px;font-size:16px">APK'yı indir</button>
-</form>
-<p style="font-size:13px;color:#94a3b8">Bağlantı tek kullanımlıktır. Kurulum onayı sizdedir; gerçek emir gönderilmez · NO-GO</p>
-</body></html>""")
-
-
-@app.post("/install/download")
-async def install_download_commit(t: str = Form(default="")):
-    """::DEV90 — kodu TEK kez tüketir, rastgele dosya anahtarına yönlendirir."""
-    from ui import install_bridge as ib
-
-    s = ib.open_file_session(t)
-    if not s.get("ok"):
-        return {"ok": False, "reason": s.get("reason"), "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    # 303: form POST sonrası tarayıcı/indirme yöneticisi GET'e geçer.
-    return RedirectResponse(url=f"/install/file/{s['key']}", status_code=303)
-
-
-@app.get("/install/file/{key}")
-async def install_file_endpoint(key: str, request: Request):
-    """::DEV90 — 15 dk geçerli anahtarla APK'yı Range/206 destekli sunar."""
-    from ui import install_bridge as ib
-
-    s = ib.file_session(key)
-    if not s.get("ok"):
-        return {"ok": False, "reason": s.get("reason"), "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    return _apk_response(Path(s["path"]), request.headers.get("range", ""))
-
-
-@app.post("/device/command")
-async def device_command_endpoint(payload: DeviceCommandIn):
-    """Meta ::DEV47 — Windows→mobil izinli komut (emir YOK, NO-GO)."""
-    action = str(payload.action)
-    if action not in ALLOWED_ACTIONS:
-        return {"ok": False, "reason": "izinli_olmayan_komut", "go": False,
-                "verdict": "NO-GO", "live_allowed": False}
-    event = _tracker.publish({"action": action, "target": payload.target,
-                              "from": payload.from_device}, fencing_token=1)
-    for connected in list(_CONNECTIONS.values()):
-        for target_ws in list(connected):
-            try:
-                await target_ws.send_json(event)
-            except Exception:
-                pass
-    return {"ok": True, "seq": event["seq"], "effect": True, "go": False,
-            "verdict": "NO-GO", "live_allowed": False,
-            "reason": "yalnızca izinli komut; emir YOK"}
-
-
-@app.get("/experiment-log")
-async def experiment_log_endpoint(limit: int = Query(default=20, ge=1, le=200)):
-    """Meta ::DEV45 — deney kanıt kayıtları (salt okunur, NO-GO)."""
-    return experiment_log(limit)
-
-
-@app.post("/experiment-log")
-async def experiment_log_record_endpoint(payload: ExperimentRunIn):
-    """Meta ::DEV45 — kullanıcı kanıtını kaydet (backtest çalıştırılmaz)."""
-    return experiment_log_record(payload.evidence, payload.actor)
-
-
-@app.get("/experiment-log/audit")
-async def experiment_log_audit_endpoint():
-    """Meta ::DEV45 — kayıt defteri güvenlik denetimi."""
-    return experiment_log_audit()
-
-
-@app.get("/experiment-plan")
-async def experiment_plan_endpoint():
-    """Meta ::DEV44 — kağıt üstü deney planı (salt okunur, otomatik çalıştırma YOK)."""
-    return experiment_plan()
-
-
 @app.get("/go-gap")
 async def go_gap_endpoint():
     """Meta ::DEV43 — GO eşik açığı (salt okunur, GO vermez)."""
     return go_gap()
 
 
-@app.get("/digest")
-async def digest(limit: int = Query(default=500, ge=1, le=2000)):
-    """Meta ::DEV42 — günün özeti (uygulama içi, e-posta YOK)."""
-    return daily_digest(limit)
+@app.get("/go_gap")
+async def get_go_gap():
+    gap = await experiment_log_service.get_go_gap()
+    return gap
 
 
-@app.get("/overview")
-async def overview():
-    """Meta ::DEV41 — tek sayfa sistem özeti (salt okunur)."""
-    return system_overview()
+@app.get("/experiment-plan")
+@app.get("/experiment_plan")
+async def get_experiment_plan():
+    # Gerçek plan çekirdeği (core.experiment_plan) — DB özeti değil.
+    from app.core.experiment_plan import snapshot as _psnap
+
+    data = dict(_psnap() or {})
+    data.setdefault("ok", True)
+    return data
 
 
-@app.get("/archive/status")
-async def archive_status_endpoint():
-    """Meta ::DEV40 — arşiv + SHA256 kanıt zinciri (salt okunur)."""
-    return archive_status()
+@app.get("/experiment-log")
+@app.get("/experiment_log")
+async def get_experiment_log(limit: int = Query(20, ge=1, le=200)):
+    # Tek kaynak: kanıt günlüğü çekirdeği (core.experiment_log).
+    from app.core.experiment_log import snapshot as _esnap
+
+    data = dict(_esnap(limit) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    data.setdefault("go", False)
+    return data
 
 
-@app.get("/report/modules")
-async def report_modules_endpoint():
-    """Meta ::DEV54 — DEV44-53 kanıt özetleri (salt okunur, GO vermez)."""
-    return report_modules()
+@app.post("/experiment-log")
+@app.post("/experiment_log")
+async def post_experiment_log(data: Dict[str, Any] = Body(...)):
+    # Gövde: {"evidence": {...}, "actor": "..."} — alanlar çekirdekte temizlenir.
+    from app.core.experiment_log import record as _record
+
+    ev = data.get("evidence") if isinstance(data, dict) else None
+    if not isinstance(ev, dict):
+        ev = data if isinstance(data, dict) else {}
+    actor = str(data.get("actor") or "mobil") if isinstance(data, dict) else "mobil"
+    result = dict(_record(ev, actor) or {})
+    result.setdefault("verdict", "NO-GO")
+    result.setdefault("live_allowed", False)
+    return result
 
 
-@app.get("/report/text")
-async def report_plain(limit: int = Query(default=50, ge=1, le=500)):
-    """Meta ::DEV39 — panoya kopyalanabilir düz metin rapor."""
-    return report_text(limit)
+@app.get("/evidence/suggest")
+@app.get("/evidence_suggest")
+async def get_evidence_suggest(criterion: str = Query(...)):
+    # Gerçek öneri üretimi çekirdekten (core.evidence_suggest).
+    from app.core.evidence_suggest import suggest as _suggest
+
+    data = dict(_suggest(criterion) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    data.setdefault("go", False)
+    return data
 
 
-@app.get("/setup-code")
-async def setup_code(port: int = Query(default=8010, ge=1, le=65535)):
-    """Meta ::DEV35 — telefon kurulum kodu (salt okunur, kamera YOK)."""
-    return setup_code_snapshot(port)
+# ============================================================
+# Install Bridge, Budget Panel, Global Markets, Data Reliability
+# ============================================================
+
+@app.post("/install_bridge")
+async def create_install_bridge(
+    target: str = Body(...),
+    phone: Optional[str] = Body(None),
+):
+    result = await install_bridge_service.create_token(target, phone)
+    return {"ok": True, **result}
 
 
-@app.get("/report")
-async def report(limit: int = Query(default=100, ge=1, le=1000)):
-    """Meta ::DEV29 — salt okunur HTML denetim raporu (PDF'ye yazdırılabilir)."""
-    return audit_report(limit)
+@app.get("/install_bridge/status")
+async def get_install_status():
+    status = await install_bridge_service.get_status()
+    return {"ok": True, **status}
 
 
-@app.get("/journal")
-async def journal(limit: int = Query(default=20, ge=1, le=200)) -> dict[str, object]:
-    """Meta ::DEV28 — strateji karar defteri (salt okunur)."""
-    return decision_journal(limit)
-
-
-@app.get("/data/freshness/policy")
-async def data_freshness_policy_endpoint():
-    """Meta + Gemini ::DEV81 — zaman dilimi tazelik politikası (salt okunur)."""
-    return freshness_retry_policy()
-
-
-@app.get("/data/freshness/check")
-async def data_freshness_check_endpoint(interval: str = Query(default="15m"),
-                                        age_sec: float | None = Query(default=None)):
-    """Meta + Gemini ::DEV81 — bayat veri GO vermez, fail-closed."""
-    return freshness_timeframe(interval, age_sec)
-
-
-@app.get("/freshness")
-async def freshness() -> dict[str, object]:
-    """Meta ::DEV27 — veri tazeliği alarmı (salt okunur)."""
-    return freshness_snapshot()
-
-
-@app.get("/price/check")
-async def price_check(symbol: str = Query(default="BTC_TRY")) -> dict[str, object]:
-    """Meta ::DEV26 — ikinci fiyat kaynağı (salt okuma, NO-GO)."""
-    return price_crosscheck(symbol)
-
-
-@app.get("/perf")
-async def perf() -> dict[str, object]:
-    """Meta ::DEV25 — render/verify/WS p95 tek panel (salt okunur)."""
-    return perf_dashboard(_LATENCY.report())
-
-
-@app.get("/suggestions/v2")
-async def suggestions_v2():
-    """Meta ::DEV31 — birleştirilmiş öneriler (ASLA otomatik uygulanmaz)."""
-    from ui.suggestion_engine_v2 import suggest as suggest_v2
-    return suggest_v2()
-
-
-@app.get("/regressions")
-async def regressions(limit: int = Query(default=200, ge=1, le=1000)):
-    """Meta ::DEV24 — regresyon alarmları (öneri, ASLA otomatik uygulanmaz)."""
-    return regression_alerts(limit)
-
-
-@app.get("/params/versions")
-async def params_versions(limit: int = Query(default=20, ge=1, le=100)):
-    """Meta ::DEV23 — parametre sürümleri (salt okunur, kağıt üstü)."""
-    return {"ok": True, "versions": param_versions(limit),
+@app.post("/auth/login")
+async def auth_login(username: str = Body(...), password: str = Body(...)):
+    """Mobil giriş — kimlik ui.auth defterinden doğrulanır (kodda gömülü yok)."""
+    token = await mobile_auth_service.login(username, password)
+    return {"ok": token is not None, "token": token or "",
             "verdict": "NO-GO", "live_allowed": False}
 
 
-@app.post("/params/snapshot")
-async def params_snapshot(body: ParamSnapshotIn):
-    """Yeni parametre sürümü kaydeder (config dosyasına YAZMAZ)."""
-    from ui import param_versions as pv
-    return pv.snapshot(body.params, note=body.note)
+@app.get("/auth/verify")
+async def auth_verify(token: str = Query("")):
+    ok = await mobile_auth_service.verify_token(token) if token else False
+    return {"ok": bool(ok), "verdict": "NO-GO", "live_allowed": False}
 
 
-@app.post("/params/rollback/{version}")
-async def params_rollback(version: int):
-    """Hedef sürümü YENİ sürüm olarak geri yükler (append-only)."""
-    from ui import param_versions as pv
-    r = pv.rollback(version, note="backend roll-back")
-    r["verdict"] = "NO-GO"
-    return r
+@app.get("/data/freshness/policy")
+async def data_freshness_policy():
+    """Veri tazelik politikası (Dart DataReliabilityClient sözleşmesi)."""
+    from ui.data_freshness import MAX_RETRY_DELAY
 
-
-@app.get("/weekly")
-async def weekly(limit: int = Query(default=500, ge=1, le=2000)) -> dict[str, object]:
-    """Meta ::DEV22 — haftalık özet (salt okunur, push YOK)."""
-    return weekly_summary(limit)
-
-
-@app.get("/risk")
-async def risk(limit: int = Query(default=200, ge=1, le=2000)) -> dict[str, object]:
-    """Meta ::DEV21 — portföy risk metrikleri (salt okunur)."""
-    return risk_metrics(limit)
-
-
-@app.get("/health/resilient")
-async def health_resilient() -> dict[str, object]:
-    """Meta ::DEV20 — kendini iyileştiren health kontrolü (backoff + jitter)."""
-    async def probe():
-        try:
-            r = await health()
-            return {"ok": r.get("status") == "ok", "health": r}
-        except Exception as exc:
-            return {"ok": False, "reason": type(exc).__name__}
-
-    return await resilient_retry(
-        probe, RetryPolicy(max_attempts=3, sleeper=lambda _s: asyncio.sleep(0)))
-
-
-@app.get("/health/ready")
-async def ready() -> dict[str, object]:
-    s = get_settings()
-    db = await ping_timescale(s.timescale_dsn)
-    cache = await ping_redis(s.redis_url)
-    return {"ok": bool(db and cache), "timescaledb": db, "redis": cache,
-            "paper_only": True, "live_allowed": False}
-
-
-@app.websocket("/ws")
-async def ws_echo(websocket: WebSocket) -> None:
-    """Tek bağlantı, çift yönlü echo. seq'li mesaj sözleşmesi Adım 2'de."""
-    await websocket.accept()
-    try:
-        while True:
-            text = await websocket.receive_text()
-            await websocket.send_json({"type": "echo", "data": text,
-                                       "ts": time.time(),
-                                       "live_allowed": False})
-    except WebSocketDisconnect:
-        return
-
-
-@app.websocket("/ws/seq")
-async def ws_sequence(websocket: WebSocket) -> None:
-    """ORK-2 — seq'li çift yönlü kanal. done yalnızca etki sonrası."""
-    await websocket.accept()
-    device = str(websocket.query_params.get("device", "bilinmeyen"))
-    _CONNECTED[device] = int(_CONNECTED.get(device, 0)) + 1
-    _CONNECTIONS.setdefault(device, set()).add(websocket)
-    try:
-        for event in _tracker.catch_up(device):
-            await websocket.send_json(event)
-        while True:
-            msg = await websocket.receive_json()
-            if not isinstance(msg, dict) or msg.get("type") != "command":
-                await websocket.send_json({"type": "error", "reason": "gecersiz_mesaj",
-                                           "live_allowed": False})
-                continue
-            # Meta ::DEV9 — bayat/tekrar komut: yan etki OLUŞMADAN reddet.
-            guard = await _REPLAY_GUARD.guard(msg)
-            if not guard["ok"]:
-                await websocket.send_json({
-                    "type": "ack", "seq": int(msg.get("seq", 0) or 0),
-                    "status": "rejected", "effect": guard["reason"],
-                    "live_allowed": False})
-                continue
-            t0 = time.perf_counter()
-            action = str(msg.get("action", ""))
-            effect_ok = action in ALLOWED_ACTIONS
-            event = _tracker.publish({"action": action,
-                                      "target": msg.get("target", ""),
-                                      "from": device}, fencing_token=1)
-            # Fan-out: aynı seq'li olay TÜM bağlı cihazlara gider (SSOT).
-            for connected_ws in list(_CONNECTIONS.values()):
-                for target_ws in list(connected_ws):
-                    try:
-                        await target_ws.send_json(event)
-                    except Exception:
-                        pass  # kopan bağlantı catch-up ile telafi edilir
-            await websocket.send_json(build_ack(
-                event["seq"], effect_ok,
-                f"{action}:{msg.get('target', '')}").model_dump())
-            _LATENCY.add(device, (time.perf_counter() - t0) * 1000.0)
-    except WebSocketDisconnect:
-        return
-    finally:
-        _CONNECTED[device] = max(0, int(_CONNECTED.get(device, 1)) - 1)
-        if device in _CONNECTIONS:
-            _CONNECTIONS[device].discard(websocket)
-
-
-@app.post("/portfolio/refresh")
-async def portfolio_refresh() -> dict[str, object]:
-    """Meta ::DEV19 — gerçek BTC/ETH verisiyle portföyü yenile (salt OKUMA)."""
-    from ui.portfolio_feed import refresh_all
-    return refresh_all()
-
-
-@app.get("/export")
-async def export(format: str = Query(default="json"),
-                 limit: int = Query(default=500, ge=1, le=5000)):
-    """Meta ::DEV18 — salt okunur CSV/JSON dışa aktarma (dosya yazılmaz)."""
-    if str(format).lower() == "csv":
-        return PlainTextResponse(export_csv(limit), media_type="text/csv")
-    return PlainTextResponse(export_json(limit), media_type="application/json")
-
-
-@app.get("/portfolio")
-async def portfolio() -> dict[str, object]:
-    """Meta ::DEV17 — çoklu sembol paper portföy (salt okunur, NET sonrası)."""
-    return portfolio_snapshot()
-
-
-@app.get("/varliklar")
-async def varliklar() -> dict[str, object]:
-    """GERÇEK varlıklar: alış/satış, alınmış vs anlık değer, komisyon.
-    Windows Streamlit ve Android aynı şemayı kullanır (salt okunur)."""
-    from ui.gercek_varliklar import snapshot as gercek_varlik_snapshot
-
-    return gercek_varlik_snapshot()
-
-
-@app.get("/changes")
-async def changes(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, object]:
-    """Meta ::DEV16 — uygulama içi değişim uyarıları (push YOK)."""
-    return detect_changes(limit)
-
-
-@app.get("/suggestions")
-async def suggestions(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, object]:
-    """Meta ::DEV14 — parametre önerileri (salt okunur, ASLA uygulanmaz)."""
-    return suggest_params(limit)
-
-
-@app.get("/history")
-async def history(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, object]:
-    """Meta ::DEV13 — run geçmişi (NET + NO-GO nedenleri), salt okunur."""
-    return run_history(limit)
-
-
-@app.get("/health/panel")
-async def health_panel() -> dict[str, object]:
-    """Meta ::DEV11 — tek sayfa sağlık paneli (salt okunur). NO-GO korunur."""
-    ds = decision_snapshot(100)
-    counts: dict[str, int] = {}
-    for d in ds.get("decisions", []):
-        k = str(d.get("reason_code") or "bilinmeyen")
-        counts[k] = counts.get(k, 0) + 1
-    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
     return {"ok": True, "verdict": "NO-GO", "live_allowed": False,
-            "paper_only": True,
-            "latency": _LATENCY.report(),
-            "sync": {"head_seq": _tracker.head_seq,
-                     "connected": dict(_CONNECTED)},
-            "decisions": {"count": ds.get("count", 0),
-                          "top_reasons": [{"reason": r, "count": n}
-                                          for r, n in ranked]}}
+            "timeframes": [tf.value for tf in ChartTimeframe],
+            "max_delay_sec": float(MAX_RETRY_DELAY)}
 
 
-@app.get("/decisions")
-async def decisions(limit: int = Query(default=20, ge=1, le=100)) -> dict[str, object]:
-    """Meta ::DEV10 — karar denetim izi (salt okunur). NO-GO korunur."""
-    return decision_snapshot(limit)
+@app.get("/global/validate")
+async def global_validate():
+    """Küresel sembol evreni doğrulaması — çekirdek motor (core.global_markets)."""
+    from app.core.global_markets import validate as _validate
+
+    data = dict(_validate() or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    data.setdefault("go", False)
+    return data
+
+
+@app.get("/performance/panel")
+async def performance_panel():
+    """Performans bütçe paneli — gerçek ölçümler (core.performance_panel)."""
+    from app.core.performance_panel import snapshot as _psnap
+
+    data = dict(_psnap() or {})
+    data.setdefault("ok", True)
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    data.setdefault("go", False)
+    return data
+
+
+def _apk_range_response(path, range_header=None):
+    """APK yanıtı: tam (FileResponse) veya Range dilimi (206 + Content-Range)."""
+    from fastapi.responses import FileResponse
+
+    size = path.stat().st_size
+    media = "application/vnd.android.package-archive"
+    headers = {"Content-Disposition": 'attachment; filename="hsc.apk"',
+               "Accept-Ranges": "bytes"}
+    if range_header and str(range_header).startswith("bytes="):
+        spec = str(range_header)[6:].split(",")[0].strip()
+        start_s, _, end_s = spec.partition("-")
+        try:
+            start = int(start_s) if start_s else 0
+        except ValueError:
+            start = 0
+        try:
+            end = int(end_s) if end_s else size - 1
+        except ValueError:
+            end = size - 1
+        start = max(0, min(start, size - 1))
+        end = max(start, min(end, size - 1))
+        length = end - start + 1
+
+        def _gen():
+            with open(path, "rb") as fh:
+                fh.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = fh.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
+                    yield chunk
+
+        return StreamingResponse(
+            _gen(), status_code=206, media_type=media,
+            headers={**headers,
+                     "Content-Range": f"bytes {start}-{end}/{size}",
+                     "Content-Length": str(length)})
+    return FileResponse(path, media_type=media, filename="hsc.apk",
+                        headers=headers)
+
+
+@app.get("/app/version")
+async def app_version():
+    """Mobil APK sürüm bilgisi — uygulama içi güncelleme kontrolü için.
+
+    Salt okunur; emir yetkisi vermez (NO-GO). Sürüm app/pubspec.yaml'dan,
+    boyut/SHA kurulum köprüsünden gelir.
+    """
+    import pathlib as _pl
+
+    from ui import install_bridge as _ib
+
+    surum = ""
+    try:
+        pub = (_pl.Path(__file__).resolve().parents[2] / "app" / "pubspec.yaml")
+        for satir in pub.read_text(encoding="utf-8").splitlines():
+            if satir.strip().startswith("version:"):
+                surum = satir.split(":", 1)[1].strip()
+                break
+    except OSError:
+        surum = ""
+    mf = _ib.manifest()
+    return {"ok": bool(surum) and bool(mf.get("ok")), "version": surum,
+            "apk_sha256": mf.get("sha256"), "apk_size": mf.get("size"),
+            "apk_url": "/apk", "verdict": "NO-GO", "live_allowed": False,
+            "not": "sürüm bilgisidir; emir yetkisi değildir"}
+
+
+@app.get("/apk")
+async def get_apk_direct(request: Request):
+    """Doğrudan APK indirme (token/TTL yok; defalarca indirilebilir)."""
+    from ui import install_bridge as _ib
+
+    p = _ib.apk_path()
+    if p is None:
+        return JSONResponse(
+            {"ok": False, "reason": "apk_bulunamadi", "verdict": "NO-GO",
+             "live_allowed": False}, status_code=404)
+    return _apk_range_response(p, request.headers.get("Range"))
+
+
+@app.get("/install/download", response_class=HTMLResponse)
+async def install_download_page(t: str = Query("")):
+    """Önizleme sayfası — token'ı TÜKETMEZ (yalnızca doğrular)."""
+    from ui import install_bridge as _ib
+
+    v = _ib.verify(t or "")
+    if v.get("ok"):
+        body = (
+            "<html><body><h1>HSC Kurulum</h1>"
+            "<p>Bağlantınız geçerli. İndirmek için düğmeye basın:</p>"
+            '<form method="post" action="/install/download">'
+            f'<input type="hidden" name="t" value="{t}">'
+            '<button type="submit">APK\'yı indir</button></form>'
+            "</body></html>"
+        )
+    else:
+        body = (
+            "<html><body><h1>HSC Kurulum</h1>"
+            "<p>Bağlantı geçersiz veya süresi dolmuş. "
+            "Yeni bir kurulum bağlantısı isteyin.</p></body></html>"
+        )
+    return body
+
+
+@app.post("/install/download")
+async def install_download_post(t: str = Form("")):
+    """Kodu tüketir, kısa ömürlü dosya anahtarına 303 yönlendirir."""
+    from ui import install_bridge as _ib
+
+    s = _ib.open_file_session(t or "")
+    if not s.get("ok"):
+        return {"ok": False, "reason": s.get("reason"),
+                "verdict": "NO-GO", "live_allowed": False}
+    return RedirectResponse(f"/install/file/{s['key']}", status_code=303)
+
+
+@app.get("/install/file/{key}")
+async def install_file(key: str, request: Request):
+    """Dosya anahtarıyla APK sunar (Range destekli, fail-closed JSON)."""
+    from ui import install_bridge as _ib
+
+    s = _ib.file_session(key)
+    if not s.get("ok"):
+        return {"ok": False, "reason": s.get("reason"),
+                "verdict": "NO-GO", "live_allowed": False}
+    return _apk_range_response(_pathlib.Path(s["path"]),
+                               request.headers.get("Range"))
+
+
+@app.get("/budget_panel")
+async def get_budget_panel():
+    # Gerçek ölçümler /performance/panel'den camelCase köprüyle gelir (mock YOK).
+    data = await performance_panel()
+    return {"ok": True,
+            "verifySeconds": data.get("verify_seconds"),
+            "budgetSeconds": int(data.get("budget_seconds") or 300),
+            "pytestCount": data.get("pytest_count"),
+            "breaches": data.get("breaches", 0),
+            "verdict": "NO-GO", "live_allowed": False}
+
+
+@app.get("/global/markets")
+async def get_global_markets():
+    # Gerçek borsa evreni (ui.global_markets) — sahte sayaç YOK.
+    from ui import global_markets as _gm
+
+    snap = _gm.snapshot()
+    return {"ok": True, "verdict": "NO-GO", "live_allowed": False, **snap}
+
+
+@app.get("/data_reliability")
+async def get_data_reliability():
+    async with get_session() as session:
+        result = await session.execute(
+            text("""
+                SELECT timeframe, COUNT(DISTINCT symbol), MAX(max_delay_sec), SUM(problems)
+                FROM data_reliability WHERE at > datetime('now', '-1 hour') GROUP BY timeframe
+            """)
+        )
+        rows = result.fetchall()
+        result.close()
+
+    return {
+        "ok": True,
+        "timeframes": len(rows),
+        "maxDelaySec": max([r[2] for r in rows]) if rows else 0,
+        "symbolsChecked": sum([r[1] for r in rows]) if rows else 0,
+        "problems": sum([r[3] for r in rows]) if rows else 0,
+    }
+
+
+# ============================================================
+# Panel / köprü uçları (çekirdek modüllere delege; hiçbiri emir göndermez)
+# ============================================================
+
+_alert_task = None
+
+
+async def _alert_loop(immediate: bool = False):
+    """Fiyat alarmı tarama döngüsü (immediate=True açılışta hemen bir tur)."""
+    from ui import alert_scheduler
+
+    if not immediate:
+        await asyncio.sleep(60)
+    while True:
+        await asyncio.to_thread(alert_scheduler.run_once)
+        await asyncio.sleep(60)
+
+
+@app.on_event("startup")
+async def _alert_scheduler_startup():
+    """Fiyat alarmı zamanlayıcısını başlatır (testlerde yan etki YOK)."""
+    global _alert_task
+    import os as _os
+
+    if "PYTEST_CURRENT_TEST" in _os.environ:
+        return
+    _alert_task = asyncio.create_task(_alert_loop(immediate=True))
+
+
+@app.on_event("shutdown")
+async def _alert_scheduler_shutdown():
+    global _alert_task
+    if _alert_task is not None:
+        _alert_task.cancel()
+        _alert_task = None
+
+
+@app.get("/action/feedback")
+async def action_feedback(action: str = Query(""), ok: str = Query("true")):
+    from app.core.action_feedback import card as _card
+
+    data = dict(_card(action, str(ok).lower() in ("true", "1", "yes"), "") or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    data.setdefault("go", False)
+    return data
+
+
+@app.post("/device/command")
+async def device_command(data: Dict[str, Any] = Body(...)):
+    """Cihaz komutu: yalnızca ALLOWED_ACTIONS; emir eylemleri reddedilir."""
+    action = str((data or {}).get("action") or "")
+    if action not in ALLOWED_ACTIONS:
+        return {"ok": False, "reason": "eylem_yasak", "verdict": "NO-GO",
+                "live_allowed": False, "action": action}
+    return {"ok": True, "verdict": "NO-GO", "live_allowed": False,
+            "action": action, "target": str((data or {}).get("target") or "")}
+
+
+@app.get("/alerts/scheduler-status")
+async def alerts_scheduler_status():
+    from ui import alert_scheduler
+
+    data = dict(alert_scheduler.status() or {})
+    data.setdefault("ok", True)
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/data/freshness/check")
+async def data_freshness_check(interval: str = Query("1m"),
+                               age_sec: float = Query(0)):
+    from app.core.data_freshness import check_timeframe as _check
+
+    data = dict(_check(interval, age_sec) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    data.setdefault("go", False)
+    return data
+
+
+@app.get("/deploy/checklist")
+async def deploy_checklist():
+    from ui import deploy_checklist as _dc
+
+    data = dict(_dc.snapshot() or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/evidence-archive")
+async def evidence_archive_snapshot():
+    from app.core.evidence_archive import snapshot as _snap
+
+    data = dict(_snap() or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.post("/evidence-archive/build")
+async def evidence_archive_build():
+    from app.core.evidence_archive import build as _build
+
+    data = dict(_build() or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/evidence-chain")
+async def evidence_chain_verify():
+    from app.core.evidence_chain import verify as _verify
+
+    data = dict(_verify() or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.post("/evidence-chain/report")
+async def evidence_chain_report():
+    from app.core.evidence_chain import write_report as _report
+
+    data = dict(_report() or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/experiment-config/nearest")
+async def experiment_config_nearest():
+    from app.core.experiment_config import nearest as _nearest
+
+    data = dict(_nearest() or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/experiment-config")
+async def experiment_config_build(criterion: str = Query(...)):
+    from app.core.experiment_config import build as _build
+
+    data = dict(_build(criterion) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.post("/experiment-config")
+async def experiment_config_save(data: Dict[str, Any] = Body(...)):
+    from app.core.experiment_config import save as _save
+
+    sonuc = dict(_save(str((data or {}).get("criterion") or "")) or {})
+    sonuc.setdefault("verdict", "NO-GO")
+    sonuc.setdefault("live_allowed", False)
+    return sonuc
+
+
+@app.get("/experiment-config/load")
+async def experiment_config_load(criterion: str = Query(...)):
+    from app.core.experiment_config import load as _load
+
+    data = dict(_load(criterion) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/experiment-log/audit")
+async def experiment_log_audit():
+    from app.core.experiment_log import audit as _audit
+
+    data = dict(_audit() or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/global/fetch")
+async def global_fetch(symbol: str = Query("")):
+    from app.core.global_markets import fetch as _fetch
+
+    data = dict(_fetch(symbol) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    data.setdefault("go", False)
+    return data
+
+
+@app.get("/install/bridge")
+async def install_bridge_snapshot(limit: int = Query(20, ge=1, le=200)):
+    from app.core.install_bridge import snapshot as _snap
+
+    data = dict(_snap(limit) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/install/manifest")
+async def install_manifest():
+    from app.core.install_bridge import manifest as _manifest
+
+    data = dict(_manifest() or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.post("/install/link")
+async def create_install_link(target: str = Body(...),
+                              phone: Optional[str] = Body(None),
+                              ttl_sec: int = Body(600),
+                              port: int = Body(8010)):
+    """Kurulum bağlantısı — tek kaynak ui.install_bridge (SMS gönderilmez)."""
+    from ui import install_bridge as _ib
+
+    return _ib.issue(target, phone or "", ttl_sec=ttl_sec, port=port)
+
+
+@app.get("/install/verify")
+async def install_verify(t: str = Query("")):
+    """Bağlantıyı doğrular ama TÜKETMEZ."""
+    from ui import install_bridge as _ib
+
+    data = dict(_ib.verify(t or "") or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/install/status")
+async def install_status(limit: int = Query(20, ge=1, le=200)):
+    """Kurulum köprüsü durumu — tek kaynak ui.install_bridge defteri."""
+    from ui import install_bridge as _ib
+
+    data = dict(_ib.status(limit) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    data.setdefault("go", False)
+    return data
 
 
 @app.get("/metrics")
-async def metrics(device: str | None = Query(default=None)) -> dict[str, object]:
-    """WS gecikme bütçesi — <500 ms p95 (Meta ::DEV6)."""
-    return _LATENCY.report(device)
+async def metrics():
+    """Sistem gecikme ölçümleri (perf defteri; ever solmaz, canlı emir yok)."""
+    from app.core.perf_dashboard import aggregate as _agg
+
+    data = dict(_agg() or {})
+    ws = data.get("ws") or {}
+    return {"ok": True, "verdict": "NO-GO", "live_allowed": False,
+            "samples": int(ws.get("samples") or 0),
+            "p95_ms": ws.get("p95_ms"),
+            "within_budget": not bool(ws.get("over", False)),
+            "budget_ms": float(ws.get("budget_ms") or 500.0)}
 
 
-@app.get("/sync")
-async def sync(after_seq: int = 0) -> dict[str, object]:
-    """Gap-recovery: cihazın gördüğü seq'den sonraki olayları döndürür."""
-    events = _tracker.after(after_seq)
-    return {"ok": True, "events": events, "head_seq": _tracker.head_seq,
-            "live_allowed": False}
+@app.get("/archive/status")
+async def archive_status():
+    from ui import log_rotation as _lr
+
+    data = dict(_lr.audit() or {})
+    zincir = data.get("hash_chain") or {}
+    data["hash_chain_ok"] = bool(zincir.get("ok", False))
+    data["hash_verified"] = int(zincir.get("verified") or 0)
+    return data
 
 
-@app.get("/state")
-async def state() -> dict[str, object]:
-    return {"last_seen": {"mobil": _tracker.last_seen("mobil"),
-                           "masaustu": _tracker.last_seen("masaustu")},
-            "connected": dict(_CONNECTED),
-            "confirmed": {"mobil": _tracker.confirmed("mobil"),
-                           "masaustu": _tracker.confirmed("masaustu")},
-            "events": len(_tracker._events), "live_allowed": False}
+@app.post("/params/snapshot")
+async def params_snapshot(data: Dict[str, Any] = Body(...)):
+    from ui import param_versions as _pv
+
+    params = (data or {}).get("params") or {}
+    note = str((data or {}).get("note") or "")
+    sonuc = dict(_pv.snapshot(params, note=note) or {})
+    sonuc.setdefault("verdict", "NO-GO")
+    sonuc.setdefault("live_allowed", False)
+    return sonuc
 
 
-def run() -> None:  # pragma: no cover - gerçek sunucu başlatma
-    import uvicorn
+@app.get("/health/resilient")
+async def health_resilient():
+    from app.core.resilience import RetryPolicy, retry as _retry
 
+    async def _ok():
+        return {"ok": True}
+
+    sonuc = dict(await _retry(_ok, RetryPolicy()) or {})
+    return {"ok": True, **sonuc}
+
+
+@app.get("/setup-code")
+async def setup_code(port: int = Query(8010)):
+    from app.core.setup_code import snapshot as _snap
+
+    data = dict(_snap(port) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+def _watch_user(token: str):
+    from ui import mobile_session
+
+    return mobile_session.verify_token(token or "")
+
+
+@app.get("/watchlist")
+async def watchlist_snapshot(token: str = Query("")):
+    from ui import watch_alerts as _wa
+
+    user = _watch_user(token)
+    if not user:
+        return {"ok": False, "verdict": "NO-GO", "live_allowed": False}
+    data = dict(_wa.snapshot(user) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.post("/watchlist/alert")
+async def watchlist_add_alert(data: Dict[str, Any] = Body(...)):
+    from ui import watch_alerts as _wa
+
+    user = _watch_user(str((data or {}).get("token") or ""))
+    if not user:
+        return {"ok": False, "reason": "oturum_gecersiz",
+                "verdict": "NO-GO", "live_allowed": False}
+    okv, msg = _wa.validate((data or {}).get("symbol"),
+                            (data or {}).get("direction"),
+                            (data or {}).get("threshold"))
+    if not okv:
+        return {"ok": False, "reason": "gecersiz_alarm", "message": msg,
+                "verdict": "NO-GO", "live_allowed": False}
+    sonuc = dict(_wa.add_alert(user, str(data.get("symbol")),
+                               str(data.get("direction")),
+                               data.get("threshold")) or {})
+    sonuc.setdefault("ok", True)
+    sonuc.setdefault("verdict", "NO-GO")
+    sonuc.setdefault("live_allowed", False)
+    return sonuc
+
+
+@app.get("/watchlist/history")
+async def watchlist_history(token: str = Query("")):
+    from ui import watch_alerts as _wa
+
+    user = _watch_user(token)
+    if not user:
+        return {"ok": False, "verdict": "NO-GO", "live_allowed": False}
+    return {"ok": True, "verdict": "NO-GO", "live_allowed": False,
+            "history": _wa.history(user)}
+
+
+@app.get("/watchlist/export")
+async def watchlist_export(token: str = Query("")):
+    from ui import watch_alerts as _wa
+
+    user = _watch_user(token)
+    if not user:
+        return {"ok": False, "verdict": "NO-GO", "live_allowed": False}
+    return {"ok": True, "verdict": "NO-GO", "live_allowed": False,
+            "csv": _wa.to_csv(user)}
+
+
+@app.get("/report/modules")
+async def report_modules():
+    from app.core.report_text import modules as _modules
+
+    data = dict(_modules() or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+@app.get("/report/text")
+async def report_text(limit: int = Query(10, ge=1, le=500)):
+    from app.core.report_text import build as _build
+
+    data = dict(_build(limit) or {})
+    data.setdefault("verdict", "NO-GO")
+    data.setdefault("live_allowed", False)
+    return data
+
+
+# Global services
+alarm_service: AlarmService = None
+chart_service = ChartService()
+
+
+# ============================================================
+# Chart Endpoints
+# ============================================================
+
+@app.get("/chart/data")
+async def get_chart_data(symbol: str = Query("BTCUSDT"), timeframe: str = Query("15m"), limit: int = Query(500, ge=1, le=5000)):
+    """Get chart data for symbol."""
     try:
-        import uvloop  # Linux/Docker; Windows'ta yok, asyncio'ya düşer
-        uvloop.install()
-    except ImportError:
-        pass
-    uvicorn.run("backend.app.main:app", host="0.0.0.0", port=8000,
-                log_level="info")
+        tf = ChartTimeframe(timeframe)  # değere göre ("15m"), ada göre değil
+    except ValueError:
+        raise HTTPException(status_code=400,
+                            detail=f"geçersiz zaman dilimi: {timeframe}")
+    data = chart_service.get_data(symbol, limit=limit)
+    indicators = chart_service.get_indicators(symbol)
+
+    return {
+        "ok": True,
+        "symbol": symbol,
+        "timeframe": timeframe,
+        "data": [
+            {
+                "time": p.time.isoformat(),
+                "open": p.open,
+                "high": p.high,
+                "low": p.low,
+                "close": p.close,
+                "volume": p.volume,
+            }
+            for p in data
+        ],
+        "indicators": {
+            name: {
+                "color": f"#{ind.color:06x}" if hasattr(ind, 'color') else "#000000",
+                "points": [{"x": pt.x, "y": pt.y} for pt in ind.points],
+            }
+            for name, ind in indicators.items()
+        },
+    }
+
+
+@app.post("/chart/symbol")
+async def set_chart_symbol(symbol: str = Body(..., embed=True)):
+    """Set current chart symbol."""
+    chart_service.set_symbol(symbol)
+    return {"ok": True, "symbol": symbol}
+
+
+@app.post("/chart/timeframe")
+async def set_chart_timeframe(timeframe: str = Body(..., embed=True)):
+    """Set current chart timeframe."""
+    try:
+        tf = ChartTimeframe(timeframe)
+    except ValueError:
+        raise HTTPException(status_code=400,
+                            detail=f"geçersiz zaman dilimi: {timeframe}")
+    chart_service.set_timeframe(tf)
+    return {"ok": True, "timeframe": timeframe}
+
+
+# ============================================================
+# Alarm Endpoints
+# ============================================================
+
+from app.services.alarm_service import PriceAlarm, AlarmType, AlarmCondition, AlarmSeverity
+
+class AlarmRequest(BaseModel):
+    symbol: str
+    type: str
+    condition: str
+    target_value: float
+    secondary_value: Optional[float] = None
+    severity: str = "warning"
+    note: Optional[str] = None
+    metadata: Dict[str, Any] = {}
+
+
+@app.post("/alarms")
+async def create_alarm(req: AlarmRequest):
+    """Create a new price/indicator alarm."""
+    alarm = PriceAlarm(
+        id=f"alarm_{int(datetime.utcnow().timestamp() * 1000)}",
+        symbol=req.symbol,
+        type=AlarmType[req.type],
+        condition=AlarmCondition[req.condition],
+        target_value=req.target_value,
+        secondary_value=req.secondary_value,
+        severity=AlarmSeverity[req.severity],
+        note=req.note,
+        metadata=req.metadata,
+    )
+    await alarm_service.add_alarm(alarm)
+    return {"ok": True, "alarm": {"id": alarm.id, "symbol": alarm.symbol, "type": alarm.type.name}}
+
+
+@app.get("/alarms")
+async def get_alarms(symbol: Optional[str] = Query(None)):
+    """Get all alarms, optionally filtered by symbol."""
+    if symbol:
+        alarms = alarm_service.get_alarms_for_symbol(symbol)
+    else:
+        alarms = alarm_service.alarms
+    return {
+        "ok": True,
+        "alarms": [
+            {
+                "id": a.id,
+                "symbol": a.symbol,
+                "type": a.type.name,
+                "condition": a.condition.name,
+                "target_value": a.target_value,
+                "secondary_value": a.secondary_value,
+                "severity": a.severity.name,
+                "enabled": a.enabled,
+                "triggered": a.triggered,
+                "triggered_at": a.triggered_at.isoformat() if a.triggered_at else None,
+                "note": a.note,
+            }
+            for a in alarms
+        ],
+    }
+
+
+@app.get("/alarms/active")
+async def get_active_alarms():
+    """Get all active (enabled, not triggered) alarms."""
+    alarms = alarm_service.get_active_alarms()
+    return {"ok": True, "alarms": [a.id for a in alarms]}
+
+
+@app.get("/alarms/triggered")
+async def get_triggered_alarms():
+    """Get all triggered alarms."""
+    alarms = alarm_service.get_triggered_alarms()
+    return {"ok": True, "alarms": [a.id for a in alarms]}
+
+
+@app.delete("/alarms/{alarm_id}")
+async def delete_alarm(alarm_id: str):
+    """Delete an alarm."""
+    await alarm_service.remove_alarm(alarm_id)
+    return {"ok": True}
+
+
+@app.post("/alarms/{alarm_id}/toggle")
+async def toggle_alarm(alarm_id: str, enabled: bool = Body(..., embed=True)):
+    """Enable or disable an alarm."""
+    await alarm_service.toggle_alarm(alarm_id, enabled)
+    return {"ok": True, "enabled": enabled}
+
+
+@app.post("/alarms/{alarm_id}/reset")
+async def reset_alarm(alarm_id: str):
+    """Reset a triggered alarm."""
+    await alarm_service.reset_alarm(alarm_id)
+    return {"ok": True}
+
+
+# ============================================================
+# Strategy Builder uçları (mobil kayıt)
+# Görsel strateji tanımı mobil uygulamada (Flutter) oluşturulur ve kod
+# üretimi (Pine/Python) istemcide yereldir. Bu uçlar tanımı GERÇEKTEN
+# saklar ve geri okur; bulunamayan kayıt sahte "ok" yerine 404 döner.
+# ============================================================
+
+_STRATEGIES_FILE = (
+    _pathlib.Path(__file__).resolve().parents[2] / "users" / "mobile_strategies.json"
+)
+
+
+def _strategies_load() -> list:
+    try:
+        data = json.loads(_STRATEGIES_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _strategies_save(items: list) -> None:
+    _STRATEGIES_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = _STRATEGIES_FILE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(_STRATEGIES_FILE)
+
+
+class StrategyCreateRequest(BaseModel):
+    name: str
+    symbol: str = "BTCUSDT"
+    timeframe: str = "15m"
+    definition: Optional[dict] = None
+
+
+@app.post("/strategies")
+async def create_strategy(req: StrategyCreateRequest):
+    """Strateji tanımını saklar (kalıcı kayıt)."""
+    items = _strategies_load()
+    rec = {
+        "id": uuid.uuid4().hex,
+        "name": req.name,
+        "symbol": req.symbol,
+        "timeframe": req.timeframe,
+        "definition": req.definition,
+        "created_at": datetime.utcnow().isoformat(),
+    }
+    items.append(rec)
+    _strategies_save(items)
+    return {"ok": True, "strategy": rec}
+
+
+@app.get("/strategies/{strategy_id}")
+async def get_strategy(strategy_id: str):
+    """Saklanan strateji tanımını okur; yoksa 404."""
+    for rec in _strategies_load():
+        if rec.get("id") == strategy_id:
+            return {"ok": True, "strategy": rec}
+    return JSONResponse(
+        status_code=404, content={"ok": False, "error": "strateji bulunamadı"}
+    )
+
+
+@app.post("/strategies/{strategy_id}/code")
+async def generate_strategy_code(strategy_id: str):
+    """Kod üretimi mobil uygulamada yereldir; backend bunu taklit etmez."""
+    return JSONResponse(
+        status_code=400,
+        content={
+            "ok": False,
+            "error": "Kod üretimi mobil uygulamada yerel yapılır "
+            "(Strategy Builder); backend bu ucu yalnızca kayıt için kullanır",
+        },
+    )
+
+
+# ============================================================
+# Chart Replay uçları — oynatma istemci tarafındadır (Flutter).
+# Sunucu oynatma durumu TUTMAZ; sahte "ok" yerine dürüst 400 döner
+# (POST sözleşmesi: 5xx üretilmez — test_endpoint_safety_contract).
+# ============================================================
+
+
+def _replay_unsupported() -> JSONResponse:
+    return JSONResponse(
+        status_code=400,
+        content={
+            "ok": False,
+            "error": "Chart replay istemci tarafında çalışır; "
+            "sunucu oynatma durumu tutmaz (sahte ok:true üretilmez)",
+        },
+    )
+
+
+@app.post("/replay/data")
+async def set_replay_data(symbol: str = Body(...), timeframe: str = Body(...)):
+    """Replay verisi istemcide yüklenir; sunucu durumu tutmaz."""
+    return _replay_unsupported()
+
+
+@app.post("/replay/play")
+async def replay_play():
+    return _replay_unsupported()
+
+
+@app.post("/replay/pause")
+async def replay_pause():
+    return _replay_unsupported()
+
+
+@app.post("/replay/stop")
+async def replay_stop():
+    return _replay_unsupported()
+
+
+@app.post("/replay/speed")
+async def replay_speed(speed: str = Body(..., embed=True)):
+    return _replay_unsupported()
+
+
+@app.post("/replay/seek")
+async def replay_seek(progress: float = Body(..., embed=True)):
+    return _replay_unsupported()
+
+
+@app.post("/replay/step")
+async def replay_step(direction: str = Body(..., embed=True)):
+    return _replay_unsupported()
+
+
+@app.get("/replay/status")
+async def replay_status():
+    return {"ok": True, "note": "Full replay in mobile app"}
+
+
+# ============================================================
+# Mobile Auth (already exists)
+# ============================================================
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/mobile_auth/login")
+async def mobile_login(req: LoginRequest):
+    token = await mobile_auth_service.login(req.username, req.password)
+    if token:
+        return {"token": token}
+    raise HTTPException(status_code=401, detail="Invalid credentials")
+
+
+@app.post("/mobile_auth/verify")
+async def mobile_verify(token: str = Body(..., embed=True)):
+    valid = await mobile_auth_service.verify_token(token)
+    return {"valid": valid}
+
+
+@app.post("/mobile_auth/logout")
+async def mobile_logout(token: str = Body(..., embed=True)):
+    await mobile_auth_service.revoke_token(token)
+    return {"ok": True}
+
+
+# ============================================================
+# Root
+# ============================================================
+
+@app.get("/")
+async def root():
+    return {
+        "service": "HSC Borsa Analiz Backend",
+        "version": "1.0.0",
+        "status": "running",
+        "docs": "/docs",
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "app.main:app",
+        host=settings.server.host,
+        port=settings.server.port,
+        reload=False,
+        log_level=settings.logging.level.lower(),
+    )

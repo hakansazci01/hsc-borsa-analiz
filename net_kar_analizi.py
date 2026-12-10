@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV182 — Sade Türkçe net kâr analizini gerçek sistem verilerinden yazar.
 
 Çalıştırma: .venv\\Scripts\\python.exe net_kar_analizi.py
@@ -23,10 +22,12 @@ def _settings() -> dict:
 
 
 def build() -> str:
-    from ui import fee_model, net_kar_plani as nk, order_gate
+    from ui import fee_model, order_gate
+    from ui import net_kar_plani as nk
 
     cost = fee_model.from_config(_settings())
-    pct = lambda key: float(cost.get(key, 0.0)) * 100.0
+    def pct(key):
+        return float(cost.get(key, 0.0)) * 100.0
     round_trip = pct("round_trip_taker_pct")
     breakdown = (
         f"Komisyon iki kez %{pct('commission_pct'):.3f}, alış-satış farkı bir kez "
@@ -79,7 +80,7 @@ def build() -> str:
         "5. Gerçek emirler kapalıdır; yalnızca doğrulanmış kanıt ve açık onay ",
         "durumu değiştirebilir.",
         "",
-        f"## Güncel maliyet ve kanıt durumu",
+        "## Güncel maliyet ve kanıt durumu",
         "",
         f"- Gidiş-dönüş işlem maliyeti: **%{round_trip:.3f}** (yapılandırmadan okundu).",
         f"- Döküm: {breakdown}",
@@ -91,8 +92,8 @@ def build() -> str:
         f"- {plain['baslik']}: {plain['aciklama']}",
         f"- Gerekli brüt kenar (işlem başına): **%{example['required_gross_edge_pct']:.3f}**"
         if example.get("required_gross_edge_pct") else "- Yeterli net beklenti yok; işlem açılmaz.",
-        f"- İşlem başına risk bütçesi: **₺{example['risk_budget']:.2f}** "
-        f"(başlangıç ₺100, örnek %1 risk).",
+        (f"- İşlem başına risk bütçesi: **₺{example['risk_budget']:.2f}** "
+        f"(başlangıç ₺100, örnek %1 risk)."),
         "- Bu sayılar yalnızca nasıl hesaplandığını gösterir; gerçek piyasada ",
         "aynı sonuç tekrarlanmaz.",
         "",

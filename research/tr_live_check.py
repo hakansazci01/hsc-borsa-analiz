@@ -1,4 +1,5 @@
 import sys
+
 sys.path.insert(0, r"C:\Users\hakan\OneDrive\Desktop\al sat boto")
 from ui import binance_tr_bot as b
 
@@ -6,7 +7,13 @@ status = b.account_status()
 print("hesap:", "OK" if status.get("ok") else status.get("reason"))
 if status.get("ok"):
     print("bakiye varligi:", [x.get("asset") for x in status.get("balances", [])])
-    import json, urllib.request, hashlib, hmac, time, urllib.parse
+    import hashlib
+    import hmac
+    import json
+    import time
+    import urllib.parse
+    import urllib.request
+
     from ui.secrets_access import get
     params = {"timestamp": int(time.time() * 1000), "recvWindow": 5000}
     q = urllib.parse.urlencode(params)

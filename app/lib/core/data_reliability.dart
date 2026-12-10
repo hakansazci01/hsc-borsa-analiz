@@ -2,6 +2,7 @@
 // Üstel geri çekilme + tazelik sınırı + sembol haritası temizlik kanıtı.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class DataReliability {
   final int timeframes;
@@ -9,11 +10,14 @@ class DataReliability {
   final int symbolsChecked;
   final int problems;
 
-  DataReliability({required this.timeframes, required this.maxDelaySec,
-    required this.symbolsChecked, required this.problems});
+  DataReliability(
+      {required this.timeframes,
+      required this.maxDelaySec,
+      required this.symbolsChecked,
+      required this.problems});
 
-  factory DataReliability.fromJson(Map<String, dynamic> policy,
-      Map<String, dynamic> validation) {
+  factory DataReliability.fromJson(
+      Map<String, dynamic> policy, Map<String, dynamic> validation) {
     final tf = policy['timeframes'];
     return DataReliability(
       timeframes: tf is List ? tf.length : 0,
@@ -31,9 +35,11 @@ class DataReliabilityClient {
 
   Future<DataReliability?> fetch() async {
     try {
-      final p = await _get('http://$host:8010/data/freshness/policy');
-      final v = await _get('http://$host:8010/global/validate');
-      if (p == null || v == null || p['ok'] != true || v['ok'] != true) return null;
+      final p = await _get('${apiBase(host)}/data/freshness/policy');
+      final v = await _get('${apiBase(host)}/global/validate');
+      if (p == null || v == null || p['ok'] != true || v['ok'] != true) {
+        return null;
+      }
       if (p['verdict'] != 'NO-GO' || v['verdict'] != 'NO-GO') return null;
       return DataReliability.fromJson(p, v);
     } catch (_) {

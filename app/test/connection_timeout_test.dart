@@ -21,8 +21,10 @@ void main() {
 
   test('test_connection zaman aşımı ve fail-closed kodu', () {
     final src = File('lib/main.dart').readAsStringSync();
-    expect(src.contains('Future<bool> _testConnection(HostConfig cfg)'), isTrue);
-    expect(src.contains("req.close().timeout(const Duration(seconds: 5))"), isTrue);
+    expect(
+        src.contains('Future<bool> _testConnection(HostConfig cfg)'), isTrue);
+    expect(src.contains("req.close().timeout(const Duration(seconds: 5))"),
+        isTrue);
     expect(src.contains('client.close(force: true)'), isTrue);
     expect(src.contains('onTimeout: () => false'), isTrue);
   });

@@ -6,8 +6,6 @@ okunur yönlendirme komutları sağlar.
 
 from __future__ import annotations
 
-import time
-
 import streamlit as st
 
 from ui import session_mirror as sm

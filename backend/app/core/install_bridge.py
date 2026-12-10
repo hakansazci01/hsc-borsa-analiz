@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Güvenli kurulum köprüsü salt-okunur/kontrollü görünümü (Meta ::DEV47)."""
 from __future__ import annotations
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV200 — BNB açık veri adaptörü; uydurma veri YOK."""
 from __future__ import annotations
 

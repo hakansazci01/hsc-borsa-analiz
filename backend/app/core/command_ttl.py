@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Meta ::DEV9 + Gemini — bayat komut TTL + replay guard.
 
 Kopuk cihaz yeniden bağlanınca kuyruktaki ESKİ komutlar oynatılmamalı:
@@ -11,7 +10,7 @@ ile aynı sözleşmeyi kullanır. Canlı emir YOK, NO-GO korunur.
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from backend.app.core.idempotency import MemoryIdempotencyStore
@@ -38,9 +37,9 @@ def parse_epoch(value: Any) -> float | None:
     except ValueError:
         pass
     try:
-        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(text)
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
+            dt = dt.replace(tzinfo=UTC)
         return dt.timestamp()
     except (ValueError, TypeError):
         return None

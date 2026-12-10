@@ -38,8 +38,8 @@ def _score(
         details["RSI"] = f"Nötr ({rsi:.1f})"
 
     # ---- MACD ----
-    macd = float(last.get("MACD", 0)) if pd.notna(last.get("MACD")) else 0.0
-    macd_sig = float(last.get("MACD_Signal", 0)) if pd.notna(last.get("MACD_Signal")) else 0.0
+    float(last.get("MACD", 0)) if pd.notna(last.get("MACD")) else 0.0
+    float(last.get("MACD_Signal", 0)) if pd.notna(last.get("MACD_Signal")) else 0.0
     macd_hist = float(last.get("MACD_Hist", 0)) if pd.notna(last.get("MACD_Hist")) else 0.0
     w = float(weights.get("macd", 1.5))
     if bool(last.get("MACD_Cross_Up", False)):
@@ -59,8 +59,8 @@ def _score(
 
     # ---- Trend (SMA duzeni) ----
     close = float(last["Close"])
-    sma50 = float(last.get("SMA_50", close)) if pd.notna(last.get("SMA_50")) else close
-    sma200 = float(last.get("SMA_200", close)) if pd.notna(last.get("SMA_200")) else close
+    float(last.get("SMA_50", close)) if pd.notna(last.get("SMA_50")) else close
+    float(last.get("SMA_200", close)) if pd.notna(last.get("SMA_200")) else close
     w = float(weights.get("trend", 1.0))
     if bool(last.get("Trend_Bullish", False)):
         score += w
@@ -192,6 +192,74 @@ def classify(score: float, thresholds: dict[str, float]) -> str:
     if score <= float(thresholds.get("sell", -2.0)):
         return "SELL"
     return "NEUTRAL"
+
+
+def sinyal_olustur(
+    ham: dict[str, Any] | None = None,
+    *,
+    symbol: str,
+    qty: Any,
+    price: Any = None,
+    strategy: str,
+    side: str | None = None,
+    ts: float | None = None,
+    reason: str = "",
+    meta: dict[str, Any] | None = None,
+):
+    """P0-19 — Zincirin ÜRETİCİ ucu: serbest sözlük yerine tipli ``Sinyal``.
+
+    ``ham`` = ``generate_signal()`` çıktısı (score/signal/last_close/...).
+    Yön verilmezse ``ham["signal"]``'den türetilir; NÖTR sinyal emre
+    dönüşmez (``notr_sinyal``). Güven = |score|/5. Eksik/bozuk alan
+    ``SozlesmeIhlali`` ile reddedilir — varsayılan UYDURULMAZ.
+
+    P0-20 — ``ham`` verilmezse (manuel panel, pozisyon kapatma) sınıf/skor
+    yoktur; ``side`` zorunludur ve ``confidence=None`` kalır (UYDURULMAZ).
+    """
+    import time as _time
+
+    from ui import sinyal_sozlesmesi as ss
+
+    ek = dict(meta or {})
+    if ham is None:
+        # Sınıf/skor YOK: güven uydurulmaz, sınıf meta'ya yazılmaz.
+        if side is None:
+            raise ss.SozlesmeIhlali("side", "sinif_yok")
+        yon = ss.Side.coz(side)
+        sinif = ""
+        guven = None
+    else:
+        if not isinstance(ham, dict) or not ham:
+            raise ss.SozlesmeIhlali("signal", "ham_sinyal_yok")
+        sinif = str(ham.get("signal") or "").strip().upper()
+        if side is None:
+            if sinif in ("BUY", "STRONG_BUY"):
+                yon = ss.Side.BUY
+            elif sinif in ("SELL", "STRONG_SELL"):
+                yon = ss.Side.SELL
+            else:
+                raise ss.SozlesmeIhlali("side", f"notr_sinyal:{sinif or 'yok'}",
+                                        kod="notr_sinyal")
+        else:
+            yon = ss.Side.coz(side)
+            if sinif in ("NEUTRAL", "") or sinif not in (
+                    "BUY", "STRONG_BUY", "SELL", "STRONG_SELL"):
+                raise ss.SozlesmeIhlali("side", f"notr_sinyal:{sinif or 'yok'}",
+                                        kod="notr_sinyal")
+        try:
+            skor = float(ham.get("score", 0.0) or 0.0)
+        except (TypeError, ValueError):
+            skor = 0.0
+        guven = min(1.0, abs(skor) / 5.0)
+        ek.setdefault("signal", sinif)
+        ek.setdefault("score", round(skor, 2))
+        if ham.get("last_close") is not None:
+            ek.setdefault("last_close", ham.get("last_close"))
+    # Fiyat YALNIZ çağırandan: piyasa emri için None kalır (last_close meta'da).
+    return ss.dogrula_ve_al(ss.Sinyal(
+        symbol=symbol, side=yon, qty=qty, price=price,
+        strategy=strategy, ts=float(ts if ts is not None else _time.time()),
+        reason=reason, confidence=guven, meta=ek))
 
 
 def generate_signal(df: pd.DataFrame, cfg: dict) -> dict[str, Any]:

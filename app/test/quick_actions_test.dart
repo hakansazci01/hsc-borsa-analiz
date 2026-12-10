@@ -28,8 +28,9 @@ void main() {
         ),
       ),
     ));
-    expect(find.ancestor(
-        of: find.text('Durum sorgula'), matching: find.byType(Semantics)),
+    expect(
+        find.ancestor(
+            of: find.text('Durum sorgula'), matching: find.byType(Semantics)),
         findsWidgets);
     handle.dispose();
   });

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Değişim bildirimi salt-okunur görünümü (Meta ::DEV16). Push YOK."""
 from __future__ import annotations
 

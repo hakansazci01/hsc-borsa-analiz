@@ -13,6 +13,14 @@ class SetupCode {
     return (total % 65536).toRadixString(16).toUpperCase().padLeft(4, '0');
   }
 
+  /// Panodaki metin geçerli HSC1 koduysa host:port döner; değilse null.
+  /// (Adres ekranı açılırken otomatik doldurma için.)
+  static String? hostFromClipboard(String? text) {
+    final s = (text ?? '').trim();
+    if (s.isEmpty) return null;
+    return decode(s);
+  }
+
   /// Koddan host:port çıkarır. Hatalı/eksik kod fail-closed döner.
   static String? decode(String code) {
     final s = code.trim();
@@ -30,8 +38,11 @@ class SetupCode {
       if (cut <= 0) return null;
       final host = raw.substring(0, cut);
       final port = int.parse(raw.substring(cut + 1));
-      if (host.isEmpty || host.contains(RegExp(r'\s')) ||
-          host.contains('://') || port <= 0 || port > 65535) {
+      if (host.isEmpty ||
+          host.contains(RegExp(r'\s')) ||
+          host.contains('://') ||
+          port <= 0 ||
+          port > 65535) {
         return null;
       }
       return '$host:$port';

@@ -25,7 +25,8 @@ void main() {
     expect(installWizardSteps.join(' '), contains('IP'));
   });
 
-  testWidgets('rehber 4 adımı ve okunabilir SMS metnini gösterir', (tester) async {
+  testWidgets('rehber 4 adımı ve okunabilir SMS metnini gösterir',
+      (tester) async {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(child: InstallWizardGuide(smsUri: uri)),

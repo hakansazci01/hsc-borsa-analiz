@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
 """::DEV240 — gerçek bakiye okuma ve parçalı rotasyon planı."""
 from __future__ import annotations
 
-from ui import order_gate, sermaye_rotasyonu as sr
+from ui import order_gate
+from ui import sermaye_rotasyonu as sr
 
 
 def _hesap():

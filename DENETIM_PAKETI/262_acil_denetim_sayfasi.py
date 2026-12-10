@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ACİL DENETİM — HERŞEYİ SAT / TRY'YE GEÇ + 72s rapor + K/Z panosu."""
 from __future__ import annotations
 
@@ -7,8 +6,8 @@ import time
 
 import streamlit as st
 
-from ui import (acil_denetim as ad, binance_tr_bot, kill_switch,
-                kullanici_emir as ke)
+from ui import acil_denetim as ad
+from ui import binance_tr_bot, kill_switch
 
 st.set_page_config(page_title="Acil Denetim",
                    page_icon=":material/emergency:", layout="wide")

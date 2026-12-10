@@ -329,6 +329,34 @@ def bracket_kur(symbol: str, giris: Any, stop: Any, hedef: Any, qty: Any, *,
     simdi = time.strftime("%Y-%m-%dT%H:%M:%S")
 
     if mod == MOD_BORSA:
+        # P0-20 — bacaklar sözleşme hattından geçer; geçmezse AĞA ÇIKMAZ.
+        from borsa_bot import signals as _sig
+        from ui import sinyal_sozlesmesi as _ss
+
+        try:
+            _sinyal = _sig.sinyal_olustur(
+                None, symbol=str(symbol), side="SELL", qty=deger["qty"],
+                price=deger["hedef"], strategy="oco_bracket",
+                reason="oco.bracket_kur",
+                meta={"stop": deger["stop"], "giris": deger["giris"],
+                      "kaynak": "oco.bracket_kur"})
+        except _ss.SozlesmeIhlali as _exc:
+            _ss.denetime_yaz({**_exc.as_dict(), "symbol": str(symbol)},
+                             kaynak="oco.bracket_kur")
+            _yaz({"tip": "ret", "reason_code": _exc.kod, "gerekce": _exc.alan,
+                  "symbol": str(symbol), "at": simdi}, state_path)
+            return {"ok": False, "reason_code": _exc.kod, "gerekce": _exc.alan,
+                    "mod": None, "anahtar": anahtar, "bacaklar": [],
+                    "uyari": "", "degerler": deger, "alan": _exc.alan}
+        _kapi = _ss.uretim_hatti(_sinyal, kaynak="oco.bracket_kur")
+        if not _kapi["ok"]:
+            _yaz({"tip": "ret", "reason_code": _kapi["reason_code"],
+                  "gerekce": _kapi["alan"], "symbol": str(symbol),
+                  "at": simdi}, state_path)
+            return {"ok": False, "reason_code": _kapi["reason_code"],
+                    "gerekce": _kapi["alan"], "mod": None, "anahtar": anahtar,
+                    "bacaklar": [], "uyari": "", "degerler": deger,
+                    "alan": _kapi["alan"]}
         payload = {
             "symbol": str(symbol).upper(),
             "side": 1,                       # bacaklar SELL (pozisyon kapatma)
@@ -496,8 +524,26 @@ def _yerel_kapat(symbol: str, qty: float, fiyat: float, reason: str, *,
     """Stop tetiklendi → PİYASA emriyle kapat (kapatma=True; kill/HALT muaf)."""
     from ui import order_gateway as gw
 
-    payload = {"symbol": str(symbol).upper(), "side": 1, "type": 2,
-               "quantity": _qstr(qty)}
+    # P0-20 — kapatma yolu da sözleşme doğrulamasından geçer (ağa çıkmadan).
+    from borsa_bot import signals as _sig
+    from ui import sinyal_sozlesmesi as _ss
+
+    try:
+        _sinyal = _sig.sinyal_olustur(
+            None, symbol=str(symbol), side="SELL", qty=float(qty),
+            price=(float(fiyat) if fiyat else None),
+            strategy="oco_yerel_kapat", reason=str(reason),
+            meta={"kaynak": "oco._yerel_kapat"})
+    except _ss.SozlesmeIhlali as _exc:
+        _ss.denetime_yaz({**_exc.as_dict(), "symbol": str(symbol)},
+                         kaynak="oco._yerel_kapat")
+        return {"ok": False, "data": None, "reason_code": _exc.kod,
+                "alan": _exc.alan}
+    _kapi = _ss.uretim_hatti(_sinyal, kaynak="oco._yerel_kapat")
+    if not _kapi["ok"]:
+        return {"ok": False, "data": None, "reason_code": _kapi["reason_code"],
+                "alan": _kapi["alan"]}
+    payload = _ss.emir_yuku(_kapi["sinyal"], tip=2)
     ok, data = gw.send_payload(
         payload, path=gw.ORDER_PATH,
         request_fn=request_fn or _varsayilan_request(),

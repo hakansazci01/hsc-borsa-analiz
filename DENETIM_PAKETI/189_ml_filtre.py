@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV214 — Maliyet farkındalıklı tahmin filtresi (numpy, temiz walk-forward).
 
 2026 literatüründeki fikir: zayıf sinyali işleme çevirme; tahmin büyüklüğü

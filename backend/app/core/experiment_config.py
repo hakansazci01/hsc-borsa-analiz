@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Deneme yapılandırması görünümü (Meta ::DEV52) — çalıştırma YOK."""
 from __future__ import annotations
 

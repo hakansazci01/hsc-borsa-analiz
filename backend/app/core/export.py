@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """SALT OKUNUR DIŞA AKTARMA — Meta ::DEV18 + Gemini.
 
 Karar izi + portföy geçmişini CSV/JSON olarak üretir. Sunucuda DOSYA YAZMAZ,
@@ -12,9 +11,6 @@ import json
 import os
 from pathlib import Path
 from typing import Any
-
-from backend.app.core.decision_audit import recent as decision_rows
-from backend.app.core.portfolio import snapshot as portfolio_snapshot
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_DECISIONS = ROOT / "users" / "decision_audit.jsonl"

@@ -36,8 +36,9 @@ SAFE_PARAMS = {"t": "", "criterion": "DSR ≥ 0.95", "limit": 100,
 def _dart_endpoints() -> set[str]:
     paths: set[str] = set()
     for p in CORE.glob("*.dart"):
-        for m in re.finditer(r"8010/([A-Za-z0-9/_-]+)", p.read_text(
-                encoding="utf-8")):
+        # Eski biçim: http://$host:8010/yol · Yeni biçim: ${apiBase(host)}/yol
+        for m in re.finditer(r"(?:8010|apiBase\(host\)\})/([A-Za-z0-9/_-]+)",
+                             p.read_text(encoding="utf-8")):
             path = "/" + m.group(1).rstrip("/")
             if "$" not in path:
                 paths.add(path)

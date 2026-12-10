@@ -8,8 +8,8 @@ void main() {
     final old = DateTime.now().microsecondsSinceEpoch - 120000000; // 120 sn
 
     // Cihaz kopukken üç komut gelir; biri bayat.
-    await q.enqueue({'action': 'navigate', 'client_order_id': 'A',
-      'queued_epoch': old});
+    await q.enqueue(
+        {'action': 'navigate', 'client_order_id': 'A', 'queued_epoch': old});
     await q.enqueue({'action': 'status_request', 'client_order_id': 'B'});
     await q.enqueue({'action': 'focus_page', 'client_order_id': 'C'});
     expect(q.pendingCount, 3);

@@ -20,4 +20,3 @@ Rejim filtresi (trendde işlem, yatayda sessiz), oynaklık eşiği ve taker/make
 **Yorum:** Kısa pencerede görünen pozitif sonuç, veri uzatılınca kayboldu. Bu, kuralın gerçek bir üstünlüğü değil, veri penceresine aşırı uyum (overfitting) olduğunu gösterir. DSR/PBO bu hatayı yakaladı; GO verilmedi.
 
 Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.
-

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV141 — alarmlar uygulama kapalıyken de sunucuda değerlendiriliyor."""
 from __future__ import annotations
 
@@ -39,7 +38,7 @@ def test_run_once_enqueues_for_each_user(monkeypatch):
 
 
 def test_scheduler_errors_are_observable(monkeypatch):
-    from ui import alert_feed, alert_scheduler, auth, mirror_sequence as ms
+    from ui import alert_feed, alert_scheduler, auth
 
     monkeypatch.setattr(auth, "_load_accounts", lambda: {"ahmet": {}})
     monkeypatch.setattr(alert_feed, "pending_symbols", lambda u: ["BTC_TRY"])
@@ -69,6 +68,7 @@ def test_users_without_pending_alerts_are_skipped(monkeypatch):
 
 def test_scheduler_status_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as client:

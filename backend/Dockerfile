@@ -1,0 +1,57 @@
+# HSC Borsa Analiz - Multi-stage Docker Build
+# Stage 1: Build dependencies
+FROM python:3.12-slim as builder
+
+WORKDIR /app
+
+# Install build dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements first for better caching
+COPY requirements.txt .
+
+# Install Python dependencies
+RUN pip install --no-cache-dir --user -r requirements.txt
+
+# Stage 2: Runtime
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Install runtime dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user
+RUN groupadd -r hsc && useradd -r -g hsc hsc
+
+# Copy Python packages from builder
+COPY --from=builder /root/.local /home/hsc/.local
+
+# Copy application code
+COPY --chown=hsc:hsc . .
+
+# Create necessary directories
+RUN mkdir -p logs data && chown -R hsc:hsc logs data
+
+# Switch to non-root user
+USER hsc
+
+# Add user local bin to PATH
+ENV PATH=/home/hsc/.local/bin:$PATH
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl -f http://localhost:8010/health || exit 1
+
+# Expose ports
+EXPOSE 8010 9090
+
+# Run the application
+CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8010", "--workers", "4"]

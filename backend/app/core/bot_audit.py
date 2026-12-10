@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Bot güvenlik denetimi görünümü (Meta ::DEV73) — salt okunur."""
 from __future__ import annotations
 

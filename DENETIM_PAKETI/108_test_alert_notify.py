@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV103 — fiyat alarmı karşı cihaza salt bildirim olarak gider."""
 from __future__ import annotations
 
@@ -8,9 +7,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_allowed_action_and_endpoint():
-    from backend.app.main import ALLOWED_ACTIONS
     from fastapi.testclient import TestClient
-    from backend.app.main import app
+
+    from backend.app.main import ALLOWED_ACTIONS, app
 
     assert "alert_notify" in ALLOWED_ACTIONS
     with TestClient(app) as c:
@@ -26,7 +25,7 @@ def test_allowed_action_and_endpoint():
 
 def test_wiring():
     mirror = (ROOT / "app_pages" / "cihaz_aynasi.py").read_text(encoding="utf-8")
-    panel = (ROOT / "app_pages" / "ana_panel.py").read_text(encoding="utf-8")
+    (ROOT / "app_pages" / "ana_panel.py").read_text(encoding="utf-8")
     assert 'action == "alert_notify"' in mirror
     assert "st.toast(" in mirror
     entry = (ROOT / "streamlit_app.py").read_text(encoding="utf-8")

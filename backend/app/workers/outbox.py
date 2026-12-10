@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """ORK-3 — Outbox pattern: DB yazımı + olay aynı transaction'da, yayın kaybolmaz.
 
 Anayasa 2.3: DB yazımı + outbox satırı AYNI transaction'da. Ayrı worker outbox'u
@@ -8,7 +7,10 @@ from __future__ import annotations
 
 import json
 import time
-from typing import Any, Awaitable, Callable
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
 
 MAX_ATTEMPTS = 5
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Dünya borsaları görünümü (Meta ::DEV74) — salt okunur."""
 from __future__ import annotations
 

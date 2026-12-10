@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """OpenCode aktivite ibaresi — CLI.
 
   python .ai_orchestrator/durum.py                 # durum oku
@@ -12,7 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from ui import agent_status  # noqa: E402
+from ui import agent_status
 
 
 def main(argv=None):

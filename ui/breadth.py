@@ -15,11 +15,14 @@ import streamlit as st
 
 
 @st.cache_data(ttl="5m", show_spinner=False)
-def compute(limit: int = 800) -> dict[str, Any]:
+def compute(limit: int = 40) -> dict[str, Any]:
     try:
         from ui.screener import scan_all
 
-        rows = scan_all("close > 0", limit=limit)
+        # Örneklem yeterli: tüm evreni (800) taramak sayfayı saatlerce
+        # bekletiyordu (ölçüldü). Evrene yayılmış küçük örnek + 75 sn sınır.
+        rows = scan_all("close > 0", limit=limit, universe_limit=limit,
+                        timeout_sec=75.0)
     except Exception:
         return {"ready": False, "note": "Tarama verisi alınamadı; genişlik hesaplanamadı."}
     if not rows:

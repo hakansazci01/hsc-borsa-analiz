@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV201 — BNB + TL gerçek veri test raporu (emir YOK)."""
 from __future__ import annotations
 
@@ -8,14 +7,14 @@ ROOT = Path(__file__).resolve().parent
 
 
 def build() -> str:
-    from ui import bnb_public_data as bd, cost_aware_strategy as cas
+    from ui import bnb_public_data as bd
     from ui import regime_strategy as rs
 
     lines = [
         "# BNB VE TL — GERÇEK VERİ TESTİ",
         "",
-        "BNB için borsapy veri yok; anahtarsız Binance public BNB/USDT "
-        "mumları ve açık USD/TRY kuru kullanıldı. Gerçek emir gönderilmedi.",
+        ("BNB için borsapy veri yok; anahtarsız Binance public BNB/USDT "
+        "mumları ve açık USD/TRY kuru kullanıldı. Gerçek emir gönderilmedi."),
         "",
     ]
     for iv in ("1h", "4h"):
@@ -39,15 +38,15 @@ def build() -> str:
     lines += [
         "## TL (TRY)",
         "",
-        "Türk Lirası nakit para birimidir; alım-satım sinyali üretmez. "
-        "Bakiyede tutulması tek başına kâr veya zarar demek değildir.",
+        ("Türk Lirası nakit para birimidir; alım-satım sinyali üretmez. "
+        "Bakiyede tutulması tek başına kâr veya zarar demek değildir."),
         "",
         "## Sınırlar ve yorum",
         "",
-        "- Public endpoint 2000 bar istense bile 1000 bar döndürüyor; "
-        "BNB için uzun pencere doğrulaması yapılamadı.",
-        "- USD/TRY kurundan kaynaklanan ek maliyet modele dahil değil; "
-        "gerçek koşullarda sonuç daha da kötü olabilir.",
+        ("- Public endpoint 2000 bar istense bile 1000 bar döndürüyor; "
+        "BNB için uzun pencere doğrulaması yapılamadı."),
+        ("- USD/TRY kurundan kaynaklanan ek maliyet modele dahil değil; "
+        "gerçek koşullarda sonuç daha da kötü olabilir."),
         "- Tüm adaylar komisyon sonrası net negatif; DSR eşik altında.",
         "",
         "Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.",

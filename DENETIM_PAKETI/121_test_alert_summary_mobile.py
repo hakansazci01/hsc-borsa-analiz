@@ -1,7 +1,7 @@
-# -*- coding: utf-8 -*-
 """::DEV121 — alarm özeti telefonda tek satır, PC'de üç kart."""
 from __future__ import annotations
 
+import contextlib
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -13,10 +13,8 @@ USER = "qa_alert_summary"
 
 
 def test_mobile_summary_is_single_line():
-    try:
+    with contextlib.suppress(Exception):
         auth.register(USER, "SummaryTest123")
-    except Exception:
-        pass
     try:
         app = AppTest.from_file(str(ROOT / "app_pages" / "ana_panel.py"),
                                 default_timeout=180)
@@ -33,7 +31,5 @@ def test_mobile_summary_is_single_line():
         labels = [m.label for m in app.metric]
         assert "Bekleyen alarm" not in labels  # üç kart mobilde yok
     finally:
-        try:
+        with contextlib.suppress(Exception):
             auth.delete_account(USER)
-        except Exception:
-            pass

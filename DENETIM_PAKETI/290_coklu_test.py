@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — ÇOKLU TEST DÜZELTMESİ (Benjamini-Hochberg FDR).
 
 303 coin tarayıp en iyi 17'sini seçmek, test sayısı hesaba katılmadığında

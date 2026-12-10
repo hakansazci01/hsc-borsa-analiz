@@ -1,6 +1,7 @@
 // Uygulama içi değişim bildirimi (Meta ::DEV16) — push YOK, NO-GO.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class ChangeAlert {
   final List<String> changes;
@@ -23,8 +24,8 @@ class ChangeClient {
 
   Future<ChangeAlert?> fetch() async {
     try {
-      final req = await HttpClient().getUrl(
-          Uri.parse('http://$host:8010/changes?limit=100'));
+      final req = await HttpClient()
+          .getUrl(Uri.parse('${apiBase(host)}/changes?limit=100'));
       final resp = await req.close();
       if (resp.statusCode != 200) return null;
       final body = await utf8.decoder.bind(resp).join();

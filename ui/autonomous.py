@@ -246,7 +246,9 @@ def apply(decision: dict[str, Any]) -> None:
         return
     if not _runner_alive():
         root = Path(__file__).resolve().parent.parent
-        exe = str(root / ".venv" / "Scripts" / "python.exe")
+        exe = str(root / ".venv" / "Scripts" / "pythonw.exe")
+        if not Path(exe).exists():
+            exe = str(root / ".venv" / "Scripts" / "python.exe")
         if not Path(exe).exists():
             exe = sys.executable
         subprocess.Popen(

@@ -29,8 +29,10 @@ void main() {
 
   testWidgets('kart dört alanı ve sonucu gösterir', (tester) async {
     await tester.pumpWidget(const MaterialApp(
-      home: Scaffold(body: ActionFeedbackCard(
-          action: 'install.link', detail: 'Tek kullanımlık bağlantı hazır.')),
+      home: Scaffold(
+          body: ActionFeedbackCard(
+              action: 'install.link',
+              detail: 'Tek kullanımlık bağlantı hazır.')),
     ));
     expect(find.textContaining('Ne yaptım?'), findsOneWidget);
     expect(find.textContaining('Nasıl?'), findsOneWidget);

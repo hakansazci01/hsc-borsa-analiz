@@ -1,10 +1,9 @@
-# -*- coding: utf-8 -*-
 """::DEV234 — akıllı yaptırım istatistikleri ve kademeli kararlar."""
 from __future__ import annotations
 
 import json
 
-from ui import akilli_yaptirim as ay, order_gate
+from ui import akilli_yaptirim as ay
 
 
 def _ledger(tmp_path, nets):

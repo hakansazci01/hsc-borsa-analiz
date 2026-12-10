@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV200 — BNB için anahtarsız gerçek veri (Binance public + USD/TRY).
 
 borsapy BNB'yi desteklemediği için açık endpoint'ler kullanılır.

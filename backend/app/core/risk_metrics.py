@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Risk metrikleri salt-okunur görünümü (Meta ::DEV21). NO-GO korunur."""
 from __future__ import annotations
 

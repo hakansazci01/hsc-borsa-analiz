@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
 """::DEV206 — ATR izleyen stop adayı, gerçek emir YOK."""
 from __future__ import annotations
 
-from ui import order_gate, trailing_strategy as ts
+from ui import order_gate
+from ui import trailing_strategy as ts
 
 
 def test_atr_and_backtest_are_finite():

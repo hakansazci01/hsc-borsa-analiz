@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KAPSAMLI PERFORMANS PROFİLİ — Meta ::DEV25 + Gemini.
 
 Render/verify bütçeleri + WS p95 tek panel. Salt okunur, emir YOK,

@@ -13,7 +13,6 @@ import streamlit as st
 
 from ui import audit_log, auth
 
-
 MARKER = "disclosure_accepted.json"
 
 

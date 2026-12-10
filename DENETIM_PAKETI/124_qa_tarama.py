@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """TAM QA TARAMASI — Meta ::DEV63.
 
 Bir kullanıcı + uzman gözüyle: TÜM Streamlit sayfaları, TÜM GET
@@ -19,12 +18,14 @@ sys.path.insert(0, str(ROOT))
 # ::DEV147 — salt okunur taramada sunucu alarm döngüsü çalışmasın.
 os.environ.setdefault("HSC_ALERT_SCHEDULER", "0")
 
-from streamlit.testing.v1 import AppTest  # noqa: E402
+import contextlib
 
-from backend.app.main import app  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-from ui import auth  # noqa: E402
-from ui.core import default_settings  # noqa: E402
+from fastapi.testclient import TestClient
+from streamlit.testing.v1 import AppTest
+
+from backend.app.main import app
+from ui import auth
+from ui.core import default_settings
 
 REPORT = ROOT / "reports" / "QA_TARAMASI_RAPORU.md"
 # ::DEV119 — alt sayfalar + ANA BETİK (global zamanlayıcı/kurulum da taranır)
@@ -38,19 +39,15 @@ LEAK = re.compile(r"\b(?:ui|app_pages|tests|reports)/[A-Za-z0-9_./-]+\.(?:py|jso
 
 
 def _setup() -> dict:
-    try:
+    with contextlib.suppress(Exception):
         auth.delete_account(USER)
-    except Exception:
-        pass
     auth.register(USER, "QaPass12345")
     return default_settings()
 
 
 def _teardown() -> None:
-    try:
+    with contextlib.suppress(Exception):
         auth.delete_account(USER)
-    except Exception:
-        pass
 
 
 def scan_pages(settings: dict) -> list[dict]:
@@ -123,8 +120,8 @@ def main() -> None:
     lines = [
         "# TAM QA TARAMASI RAPORU (::DEV63)",
         "",
-        f"Tarih: {time.strftime('%Y-%m-%dT%H:%M:%S')} · Süre: "
-        f"{time.perf_counter() - t0:.1f} sn",
+        (f"Tarih: {time.strftime('%Y-%m-%dT%H:%M:%S')} · Süre: "
+        f"{time.perf_counter() - t0:.1f} sn"),
         f"Sayfa: {len(pages)} · hatalı: {len(bad_pages)}",
         f"Endpoint: {len(endpoints)} · hatalı: {len(bad_endpoints)}",
         "Karar: NO-GO · gerçek emir YOK · salt okunur tarama",
@@ -141,9 +138,9 @@ def main() -> None:
     for e in endpoints:
         lines.append(f"| {e['path']} | {e['status']} | {e['verdict']} | "
                      f"{e['go']} | {e['live']} |")
-    lines.extend(["", "::DEV119 — tarama artık ANA BETİĞİ de içerir. Ana betikteki global "
+    lines.extend(["", ("::DEV119 — tarama artık ANA BETİĞİ de içerir. Ana betikteki global "
                   "zamanlayıcı ve kurulum akışı da hatasız açılır. Global NO-GO satırı "
-                  "içerik caption'ları gerçek uygulamada her sayfada görünür; QA izole AppTest ile yakalamaz.", ""])
+                  "içerik caption'ları gerçek uygulamada her sayfada görünür; QA izole AppTest ile yakalamaz."), ""])
     try:
         from ui import replay_fingerprint
 
@@ -151,8 +148,8 @@ def main() -> None:
     except Exception as exc:
         fp = f"hata:{type(exc).__name__}"
     lines.extend(["", f"Replay parmak izi: {fp} (::DEV171 — kanıtın kod sürümü)", ""])
-    lines.extend(["", "Bulunan eksikler için kök neden + farklı yöntem "
-                  "`HATA_VE_DENETIM_LOGU.md` içinde kaydedilir.", ""])
+    lines.extend(["", ("Bulunan eksikler için kök neden + farklı yöntem "
+                  "`HATA_VE_DENETIM_LOGU.md` içinde kaydedilir."), ""])
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text("\n".join(lines), encoding="utf-8")
     print(f"QA: {len(pages)} sayfa, {len(bad_pages)} hatalı · "

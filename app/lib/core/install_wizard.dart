@@ -50,7 +50,8 @@ class InstallWizardGuide extends StatelessWidget {
         if (text.isNotEmpty) ...[
           const SizedBox(height: 6),
           Text('Gönderilecek SMS (${phoneOf(smsUri)}):',
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              style:
+                  const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
           SelectableText(text, style: const TextStyle(fontSize: 11)),
         ],
         const SizedBox(height: 6),

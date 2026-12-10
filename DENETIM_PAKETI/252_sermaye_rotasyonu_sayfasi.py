@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """SERMAYE ROTASYONU — gerçek hesap bakiyesi ve gerçek fiyatlarla plan."""
 from __future__ import annotations
 

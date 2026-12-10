@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GO açık hesap salt-okunur görünümü (Meta ::DEV43)."""
 from __future__ import annotations
 

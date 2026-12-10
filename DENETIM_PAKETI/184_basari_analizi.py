@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV211 — "İşlem açılsaydı başarılı olur muyduk?" analizi.
 
 Gerçek fiyatlar, eğitimde seçilen parametreler, dokunulmamış holdout.
@@ -12,7 +11,9 @@ from typing import Any
 
 import numpy as np
 
-from ui import cost_aware_strategy as cas, order_gate, trailing_strategy as ts
+from ui import cost_aware_strategy as cas
+from ui import order_gate
+from ui import trailing_strategy as ts
 
 
 def _trade_returns(hold: list[float], lam: float, trail: float) -> list[float]:

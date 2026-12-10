@@ -57,7 +57,7 @@ def c_compile() -> str:
     for d in ("borsa_bot", "ui", "app_pages", "tests", "research"):
         files += [str(p.relative_to(ROOT)) for p in (ROOT / d).rglob("*.py")]
     r = subprocess.run([sys.executable, "-m", "compileall", "-q", *files],
-                       cwd=str(ROOT), capture_output=True, text=True)
+                       cwd=str(ROOT), capture_output=True, text=True, check=False)
     need(r.returncode == 0, r.stdout[-500:] + r.stderr[-500:])
     return f"{len(files)} dosya derlendi, 0 hata"
 
@@ -65,7 +65,7 @@ def c_compile() -> str:
 def c_pytest() -> str:
     r = subprocess.run([sys.executable, "-m", "pytest", "tests", "-q",
                         "--disable-warnings", "-p", "no:cacheprovider"],
-                       cwd=str(ROOT), capture_output=True, text=True, timeout=300)
+                       cwd=str(ROOT), capture_output=True, text=True, timeout=300, check=False)
     tail = (r.stdout + r.stderr)[-600:]
     need(r.returncode == 0, tail)
     line = [x for x in r.stdout.splitlines() if "passed" in x]
@@ -74,7 +74,7 @@ def c_pytest() -> str:
 
 def c_runall() -> str:
     r = subprocess.run([sys.executable, "tests/run_all.py"], cwd=str(ROOT),
-                       capture_output=True, text=True, timeout=300)
+                       capture_output=True, text=True, timeout=300, check=False)
     tail = (r.stdout + r.stderr)[-400:]
     need(r.returncode == 0, tail)
     return [x for x in r.stdout.splitlines() if "test geçti" in x][-1]
@@ -166,7 +166,7 @@ def c_trial_ledger(tmp: Path) -> str:
 
     p = tmp / "ledger.jsonl"
     kw = {"strategy": "audit", "params": {"a": 1}, "data_range": {"rows": 100}, "path": p}
-    a = tl.record(**kw)
+    tl.record(**kw)
     b = tl.record(**kw)
     need(b.get("duplicate") is True, "dedupe çalışmıyor")
     need(len(p.read_text(encoding="utf-8").splitlines()) == 1, "defter şişti")
@@ -261,7 +261,7 @@ def main() -> int:
 
     print("=" * 70)
     print(f"SONUÇ: {passed}/{len(RESULTS)} PASS" + ("" if failed == 0 else f", {failed} FAIL"))
-    print(f"Rapor: reports/DOGRULAMA_RAPORU.md")
+    print("Rapor: reports/DOGRULAMA_RAPORU.md")
     print("=" * 70)
     return 0 if failed == 0 else 1
 

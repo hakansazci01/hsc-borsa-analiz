@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV239 — kaldıraç simülatörü: eğitim, gerçek emir YOK."""
 from __future__ import annotations
 

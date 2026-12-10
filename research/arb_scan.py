@@ -1,5 +1,7 @@
 """Capraz piyasa arbitraji: TRY paritesi vs (USDT paritesi * USDTRY)."""
-import json, urllib.request
+import json
+import urllib.request
+
 
 def get(url):
     with urllib.request.urlopen(url, timeout=12) as r:

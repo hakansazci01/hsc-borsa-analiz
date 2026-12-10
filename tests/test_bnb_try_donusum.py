@@ -1,6 +1,7 @@
 """::DEV — kullanıcı onaylı BNB→TRY dönüşümü: SAT yönü ve yarı miktar."""
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from ui import bnb_try_donusum as bd
@@ -67,7 +68,14 @@ def test_kill_switch_veya_arm_kapali_engeller(monkeypatch):
 def test_sayfa_baglantisi_ve_sat_yonu():
     root = Path(__file__).resolve().parent.parent
     mod = (root / "ui" / "tr_scalper.py").read_text(encoding="utf-8")
-    assert '"side": 1' in mod  # Binance TR: 1=SAT
+    assert "int(side) == 1" in mod  # Binance TR: 1=SAT
+    assert '"SELL" if int(side) == 1 else "BUY"' in mod
+    from ui import sinyal_sozlesmesi as ss
+
+    s = ss.Sinyal(symbol="BNB_TRY", side=ss.Side.SELL, qty=1.0,
+                  price=100.0, strategy="test", ts=time.time())
+    payload = ss.emir_yuku(s, tip=1)
+    assert payload["side"] == 1  # Binance TR: 1=SAT
     emir = (root / "ui" / "kullanici_emir.py").read_text(encoding="utf-8")
     assert 'side_int = 0 if side == "BUY" else 1' in emir  # 0=AL, 1=SAT
     page = (root / "app_pages" / "kullanici_karari.py").read_text(encoding="utf-8")

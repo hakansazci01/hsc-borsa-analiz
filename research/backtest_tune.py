@@ -1,8 +1,9 @@
 """Gercek 1-dk Binance verisiyle komsu ayar arama (komisyon sonrası net)."""
+import itertools
 import json
 import sys
 import urllib.request
-import itertools
+
 import pandas as pd
 
 sys.path.insert(0, r"C:\Users\hakan\OneDrive\Desktop\al sat boto")
@@ -39,11 +40,11 @@ def indicators(f):
 
 
 def simulate(f, oversold, tp, sl, maxhold=15):
-    c, rsi, e9, e20, vol = indicators(f)
+    c, rsi, e9, e20, _vol = indicators(f)
     trades = []
     i = 30
     while i < len(c) - 1:
-        up = e9.iloc[i] > e20.iloc[i]
+        e9.iloc[i] > e20.iloc[i]
         # sadece asiri satim + ilk yukselis (en cok sinyal ureten bacak)
         entry = None
         if rsi.iloc[i] < oversold and c.iloc[i] > c.iloc[i-1]:
@@ -55,7 +56,7 @@ def simulate(f, oversold, tp, sl, maxhold=15):
         exit_px = None
         reason = ""
         for j in range(ei + 1, min(ei + maxhold + 1, len(c))):
-            hi, lo, cl = f["High"].iloc[j], f["Low"].iloc[j], c.iloc[j]
+            _hi, lo, cl = f["High"].iloc[j], f["Low"].iloc[j], c.iloc[j]
             if cl >= px * (1 + tp):
                 exit_px, reason = px * (1 + tp), "tp"
                 break

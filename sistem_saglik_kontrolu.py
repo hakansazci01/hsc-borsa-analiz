@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """SİSTEM SAĞLIK KONTROLÜ — salt okunur, gerçek kanıtlarla.
 
 Kullanıcı "sistemi en iyi şekilde çalıştığından emin ol" dediğinde
@@ -16,16 +15,18 @@ Kontroller:
   8. Risk frenleri: günlük/haftalık/DD ihlali yok mu?
   9. Dağıtım: EXE + APK güncel mi, denetim paketi SHA doğru mu?
  10. Test: pytest kısa regresyon (ayrı çalıştırılır, burada özetlenir).
+ 11. Webhook alıcısı dinliyor mu + gece hiperparametre raporu taze mi?
 """
 from __future__ import annotations
+import os
 
 import hashlib
 import json
-import os
 import re
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -48,10 +49,11 @@ def _proc(cmd_parca):
     try:
         r = subprocess.run(
             ["powershell", "-NoProfile", "-Command",
-             "Get-CimInstance Win32_Process -Filter \"Name like '%python%'\" | "
+             ("Get-CimInstance Win32_Process -Filter \"Name like '%python%'\" | "
              "Select-Object ProcessId,ParentProcessId,CommandLine | "
-             "ConvertTo-Json -Compress -Depth 3"],
-            capture_output=True, text=True, timeout=20)
+             "ConvertTo-Json -Compress -Depth 3")],
+            capture_output=True, text=True, timeout=20, check=False,
+            creationflags=(0x08000000 if os.name == "nt" else 0))
         rows = json.loads(r.stdout or "[]")
     except Exception:
         return []
@@ -119,7 +121,8 @@ def kontrol():
           "negatifse gerçek sermaye AÇILMAZ")
 
     # 3 — otonom yetki
-    from ui import otonom_yetki as oy, order_gate as og
+    from ui import order_gate as og
+    from ui import otonom_yetki as oy
     d = oy.durum()
     _ekle(s, OK if not d.get("armed") else UYARI, "otonom yetki (kanıt)",
           f"armed={d.get('armed')} verdict={d.get('verdict')} "
@@ -151,7 +154,8 @@ def kontrol():
           f"{len(pos or {})} pozisyon, sahip={sahip}, yabancı={yabanci}")
     # Satılabilirlik: tarama izni düşmüş olsa bile kayıtlı pozisyon SATılmalı.
     # Bu kontrol olmadan "satış her zaman açık" iddiası sessizce yalan oluyordu.
-    from ui import firsat_avcilari as fa, order_gateway as og
+    from ui import firsat_avcilari as fa
+    from ui import order_gateway as og
 
     satilamayan = [k for k in (pos or {})
                    if not og._sembol_izinli_mi(k, "SELL", og.limits())]
@@ -175,6 +179,17 @@ def kontrol():
     vh = pk.veri_hazir(None, tarama_gerekli=True)
     _ekle(s, OK if vh.get("ok") else UYARI, "veri tazeliği",
           f"ok={vh.get('ok')} eksik={vh.get('eksik')}")
+    try:
+        from ui import price_crosscheck as _pcc
+
+        _cc = _pcc.crosscheck("BTC_TRY")
+        _ekle(s, OK if _cc.get("status") == "OK" else UYARI,
+              "çapraz fiyat (çoklu borsa)",
+              f"durum={_cc.get('status')} kaynak={_cc.get('secondary_source')} "
+              f"sapma%={_cc.get('deviation_pct')}")
+    except Exception as exc:
+        _ekle(s, UYARI, "çapraz fiyat (çoklu borsa)",
+              f"okunamadı: {type(exc).__name__}")
 
     # 7 — maliyet / slippage
     kayma = pk.olculen_kayma()
@@ -192,9 +207,142 @@ def kontrol():
     _ekle(s, OK if not ihlal else HATA, "risk frenleri",
           f"ihlal={ihlal or 'yok'} bakiye={rs.get('balance')}")
 
-    # 9 — dağıtım
+    # 8b — webhook alıcısı + gece hiperparametre raporu
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8787/health",
+                                    timeout=3) as _resp:
+            _wh = json.loads(_resp.read().decode("utf-8"))
+        _ekle(s, OK if _wh.get("running") and _wh.get("secret_configured")
+              else UYARI, "webhook alıcısı",
+              f"port={_wh.get('port')} sır={'var' if _wh.get('secret_configured') else 'YOK'} "
+              f"kabul={_wh.get('accepted')} ret={_wh.get('rejected')} "
+              f"son={_wh.get('last_at')}")
+    except Exception as exc:
+        _ekle(s, UYARI, "webhook alıcısı",
+              f"dinlenmiyor ({type(exc).__name__}) — tr_runner/webhook kapalı olabilir")
+    _ho_path = ROOT / "users" / "hyperopt_state.json"
+    _ho = _json(_ho_path)
+    if _ho:
+        _ho_yas = time.time() - _ho_path.stat().st_mtime
+        _ho_best = _ho.get("best") or {}
+        _ekle(s, OK if _ho_yas < 36 * 3600 and _ho.get("verdict") == "ONERI"
+              else UYARI, "gece hiperparametre raporu",
+              f"yaş={_ho_yas / 3600:.1f}sa eniyi={_ho_best.get('ad')} "
+              f"net%{_ho_best.get('net_pct')} (öneri, uygulanmadı)")
+    else:
+        _ekle(s, UYARI, "gece hiperparametre raporu", "rapor yok (03:00 görevi çalışmadı mı?)")
+
+    # 8c — Telegram kontrolü yapılandırması (thread tr_runner içindedir)
+    try:
+        from ui import telegram_control as _tgc
+
+        _tg = _tgc.status()
+        _ekle(s, OK if _tg.get("configured") else UYARI, "telegram kontrolü",
+              f"yapılandırma={'var' if _tg.get('configured') else 'yok'} "
+              f"izinli={_tg.get('allowlist_count')} son={_tg.get('last_at') or '—'} "
+              f"(komutlar yalnızca izinli sohbette)")
+        _feed_yas = None
+        _feed = _tg.get("feed_guncelleme")
+        if _feed:
+            try:
+                _feed_yas = time.time() - time.mktime(
+                    time.strptime(str(_feed), "%Y-%m-%dT%H:%M:%S"))
+            except (ValueError, TypeError):
+                _feed_yas = None
+        _ekle(s, OK if _feed_yas is not None and 0 <= _feed_yas < 180 else UYARI,
+              "telegram canlı akış",
+              f"son={_feed or '—'} yaş={int(_feed_yas)}sn "
+              "(/islem /ozet /kar /pozisyon — salt okunur)"
+              if _feed_yas is not None else "feed yok — /islem komutu fail-closed")
+    except Exception as exc:
+        _ekle(s, UYARI, "telegram kontrolü", f"okunamadı: {type(exc).__name__}")
+
+    # 8d — mobil backend (uvicorn :8010; mobil uygulama + /apk bu porta bağlı)
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8010/health",
+                                    timeout=3) as _resp:
+            _be = json.loads(_resp.read().decode("utf-8"))
+        _ekle(s, OK if _resp.status == 200 else UYARI, "mobil backend :8010",
+              f"durum={_be.get('status')} (launch_all başlatır)")
+    except Exception as exc:
+        _ekle(s, UYARI, "mobil backend :8010",
+              f"dinlenmiyor ({type(exc).__name__}) — mobil uygulama/bağlantı "
+              "kurulumu çalışmaz; launch_all.py backend'i başlatır")
+
+    # 8e — BTC/ETH asistanı arka plan kaydı (tr_runner thread'i yazar)
+    for _sym, _ad in (("BTC_TRY", "BTC asistanı (arka plan)"),
+                      ("ETH_TRY", "ETH asistanı (arka plan)")):
+        try:
+            from ui import btc_asistan as _ba
+
+            _bs = _ba.durum_oku(_sym)
+            _p = _ba.state_yolu(_sym)
+            _yas = (time.time() - _p.stat().st_mtime) if _bs else None
+            _ekle(s, OK if _bs and _yas is not None and _yas < 400 else UYARI,
+                  _ad,
+                  f"karar={_bs.get('decision')} fiyat={_bs.get('price')} "
+                  f"yaş={int(_yas)}sn (60 sn'de bir kayıt)"
+                  if _bs else "durum dosyası yok — thread çalışmıyor olabilir")
+        except Exception as exc:
+            _ekle(s, UYARI, _ad, f"okunamadı: {type(exc).__name__}")
+
+    # 8f — strateji taraması (yalnızca ÖNERİ; konfig/emir değiştirmez)
+    try:
+        _rd = _json(ROOT / "users" / "strategy_research.json")
+        _res = _rd.get("sonuclar") or {}
+        _en_iyi = None
+        _bh = None
+        for _sym, _v in _res.items():
+            _bh = _v.get("benchmark_bh_oos_pct") if _bh is None else _bh
+            for _ad, _s in ((_v or {}).get("split") or {}).items():
+                _alfa = _s.get("oos_excess_vs_bh_pct")
+                if isinstance(_alfa, (int, float)) and (
+                        _en_iyi is None or _alfa > _en_iyi[0]):
+                    _en_iyi = (float(_alfa), _sym, _ad, _s.get("oos_net_pct"))
+        _ekle(
+            s,
+            OK if _en_iyi and _en_iyi[0] > 0 and _rd.get("live_allowed") is False
+            else UYARI,
+            "strateji taraması (ÖNERİ)",
+            (f"en iyi alfa %{_en_iyi[0]:+.2f} BTC tutma üstü "
+             f"({_en_iyi[1]} {_en_iyi[2]}, OOS %{_en_iyi[3]:+.2f}) "
+             "— yalnızca öneri, otomatik uygulanmaz")
+            if _en_iyi else "tarama yok (scripts/strateji_tara.py)",
+        )
+    except Exception as exc:
+        _ekle(s, UYARI, "strateji taraması (ÖNERİ)",
+              f"okunamadı: {type(exc).__name__}")
+
+    # 8g — otonom kontrol dosyası (tüm veri/süreç envanteri, sır içermez)
+    try:
+        _ok = _json(ROOT / "users" / "otonom_kontrol.json")
+        _canli = sum(1 for v in (_ok.get("surecler") or {}).values()
+                     if v.get("calisiyor"))
+        _ekle(s, OK if _ok and _canli >= 4 else UYARI,
+              "otonom kontrol envanteri",
+              f"saat={_ok.get('ts')} süreç={_canli} "
+              f"dosya={len(_ok.get('dosyalar') or {})} — kapı NO-GO korunur"
+              if _ok else "dosya yok — ilk saatlik turda yazılır")
+    except Exception as exc:
+        _ekle(s, UYARI, "otonom kontrol envanteri",
+              f"okunamadı: {type(exc).__name__}")
+
+    # 8h — emir provası (gerçek fiyat+filtre; gönderim YOK)
+    try:
+        from ui import order_rehearsal as _or
+
+        _rp = _or.rehearse("BTC_TRY", "BUY", 100.0)
+        _ekle(s, OK if _rp.get("price") and _rp.get("tick") is not None else UYARI,
+              "emir provası (gerçek veri)",
+              f"BTC ₺{_rp.get('price')} · miktar={_rp.get('quantity')} · "
+              f"hazir={_rp.get('hazir')} · gönderim=yok · NO-GO")
+    except Exception as exc:
+        _ekle(s, UYARI, "emir provası (gerçek veri)",
+              f"okunamadı: {type(exc).__name__}")
+
+    # 9 — dağıtım (Flutter APK yolu: build/app/outputs/flutter-apk/)
     for p in (ROOT / "dist_windows" / "HSC_Borsa_Analiz.exe",
-              ROOT / "app" / "build" / "app" / "outputs" / "apk" / "release"
+              ROOT / "app" / "build" / "app" / "outputs" / "flutter-apk"
               / "app-release.apk",
               ROOT / "DENETIM_PAKETI.zip"):
         _ekle(s, OK if p.exists() else UYARI, f"dağıtım {p.name}",

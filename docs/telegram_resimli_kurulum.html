@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HSC Telegram Kurulumu — Resimli Adım Adım</title>
+<style>
+  body { font-family: "Segoe UI", system-ui, sans-serif; background:#0f141b; color:#e8eef4; margin:0; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 18px 60px; }
+  h1 { font-size: 30px; margin: 8px 0 4px; }
+  .sub { color:#9fb4c7; font-size:17px; line-height:1.5; }
+  .step { display:flex; gap:18px; margin:34px 0; align-items:flex-start; }
+  .no { flex:0 0 52px; width:52px; height:52px; border-radius:50%; background:#2ea6ff; color:#fff;
+        font-size:26px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .body { flex:1; min-width:0; }
+  .body h2 { margin:6px 0 8px; font-size:23px; }
+  .body p, .body li { font-size:17px; line-height:1.55; color:#d5e2ee; }
+  .body p { margin:6px 0; }
+  .uyari { background:#3a2b12; border:1px solid #8a6d2f; border-radius:12px; padding:12px 16px; margin:10px 0; }
+  .ipucu { background:#12283c; border:1px solid #24567d; border-radius:12px; padding:12px 16px; margin:10px 0; }
+  code, .mono { font-family: Consolas, monospace; background:#1c2733; padding:2px 8px; border-radius:6px; color:#ffd479; }
+  .phone { width:300px; max-width:100%; margin:14px auto; border:10px solid #05080c; border-radius:38px;
+           overflow:hidden; background:#0e1621; box-shadow:0 12px 30px rgba(0,0,0,.5); }
+  .ph-head { background:#17212b; color:#fff; padding:12px 14px; display:flex; align-items:center; gap:10px; }
+  .ph-head .avatar { width:38px; height:38px; border-radius:50%; background:#0088cc; display:flex;
+                     align-items:center; justify-content:center; font-weight:800; color:#fff; }
+  .ph-head .t1 { font-size:16px; font-weight:700; }
+  .ph-head .t2 { font-size:12px; color:#8fa6bb; }
+  .ph-body { padding:14px 12px 20px; min-height:150px; background:#0e1621; }
+  .msg { max-width:82%; padding:9px 12px; border-radius:14px; margin:8px 0; font-size:14.5px; line-height:1.45; }
+  .msg.bot { background:#182533; color:#e8eef4; border-bottom-left-radius:4px; }
+  .msg.me { background:#2b5278; color:#fff; margin-left:auto; border-bottom-right-radius:4px; }
+  .msg .who { display:block; font-size:11px; color:#7fd0ff; font-weight:700; margin-bottom:3px; }
+  .search { background:#17212b; padding:10px 12px; }
+  .search .box { background:#0e1621; border-radius:10px; padding:10px 12px; color:#8fa6bb; font-size:15px; }
+  .rowitem { display:flex; gap:12px; align-items:center; padding:10px 12px; }
+  .rowitem .avatar { width:44px; height:44px; border-radius:50%; background:#0088cc; color:#fff;
+                     display:flex; align-items:center; justify-content:center; font-weight:800; }
+  .rowitem .n1 { font-weight:700; color:#fff; font-size:16px; }
+  .rowitem .n2 { color:#8fa6bb; font-size:13px; }
+  .badge { color:#4db8e8; font-size:13px; }
+  img.shot { width:100%; border-radius:14px; border:1px solid #2b3d4f; margin:12px 0; }
+  .cap { color:#9fb4c7; font-size:14px; margin-top:-4px; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; font-size:16px; }
+  th, td { border:1px solid #2b3d4f; padding:10px 12px; text-align:left; }
+  th { background:#182533; }
+  .check label { display:flex; gap:10px; align-items:flex-start; background:#141e29; border:1px solid #2b3d4f;
+                border-radius:12px; padding:12px 14px; margin:8px 0; font-size:16.5px; line-height:1.45; cursor:pointer; }
+  .check input { width:22px; height:22px; margin-top:2px; }
+  .small { color:#8fa6bb; font-size:14px; }
+  .temsil { text-align:center; color:#8fa6bb; font-size:13px; margin-top:4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📱 HSC Telegram Kurulumu — Resimli, Adım Adım</h1>
+  <p class="sub">Bu bot, telefonunuzdan HSC'ye mesaj atıp bakiyenizi sormanıza ve sistemi
+  durdurmanıza yarar — WhatsApp'ta birine mesaj atar gibi. Kod yazmayacaksınız;
+  yalnızca 4 adım var. Tahmini süre: <b>3 dakika</b>.</p>
+
+  <div class="step">
+    <div class="no">1</div>
+    <div class="body">
+      <h2>Telegram'ı açın, <span class="mono">@BotFather</span> arayın</h2>
+      <p>Ekranın üstündeki arama çubuğuna <b>BotFather</b> yazın ve çıkan
+      <b>BotFather</b> sohbetine dokunun (mavi tik işareti olan).</p>
+      <div class="phone">
+        <div class="search"><div class="box">🔍 BotFather</div></div>
+        <div class="ph-body" style="padding:0">
+          <div class="rowitem">
+            <div class="avatar">B</div>
+            <div><div class="n1">BotFather <span class="badge">✔</span></div>
+            <div class="n2">bot · resmî bot oluşturma asistanı</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="temsil">Temsili çizim — telefonunuzdaki görünüm buna benzer.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="no">2</div>
+    <div class="body">
+      <h2><span class="mono">/start</span> yazın, sonra <span class="mono">/newbot</span> yazın</h2>
+      <p>Mesaj kutusuna önce <code>/start</code>, sonra <code>/newbot</code> yazıp gönderin.
+      BotFather size sırayla iki soru soracak.</p>
+      <div class="phone">
+        <div class="ph-head"><div class="avatar">B</div>
+          <div><div class="t1">BotFather ✔</div><div class="t2">bot</div></div></div>
+        <div class="ph-body">
+          <div class="msg me">/newbot</div>
+          <div class="msg bot"><span class="who">BotFather</span>
+            Alright, a new bot. How are we going to call it? Please choose a name for your bot:</div>
+        </div>
+      </div>
+      <p class="temsil">Temsili çizim.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="no">3</div>
+    <div class="body">
+      <h2>Botunuza isim verin</h2>
+      <p>İlk soruda botun görünen adını yazın, örneğin: <code>HSC Asistanım</code></p>
+      <p>İkinci soruda <b>kullanıcı adı</b> ister. Bu ad <b>bot</b> ile bitmeli, örneğin:
+      <code>hsc_asistan_bot</code></p>
+      <div class="uyari">⚠️ Kullanıcı adı doluysa (alınmışsa) sonuna rakam ekleyin:
+      <code>hsc_asistan2026_bot</code> gibi. Boşluk ve Türkçe karakter kullanmayın.</div>
+      <div class="phone">
+        <div class="ph-head"><div class="avatar">B</div>
+          <div><div class="t1">BotFather ✔</div><div class="t2">bot</div></div></div>
+        <div class="ph-body">
+          <div class="msg me">HSC Asistanım</div>
+          <div class="msg bot"><span class="who">BotFather</span>
+            Good. Now let's choose a username for your bot. It must end in `bot`:</div>
+          <div class="msg me">hsc_asistan_bot</div>
+        </div>
+      </div>
+      <p class="temsil">Temsili çizim.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="no">4</div>
+    <div class="body">
+      <h2>Token'ı kopyalayın (botunuzun anahtarı)</h2>
+      <p>BotFather size şöyle bir mesaj gönderir. Ortasındaki uzun metin
+      <b>token</b>'dır; bunu kopyalayın:</p>
+      <div class="phone">
+        <div class="ph-head"><div class="avatar">B</div>
+          <div><div class="t1">BotFather ✔</div><div class="t2">bot</div></div></div>
+        <div class="ph-body">
+          <div class="msg bot"><span class="who">BotFather</span>
+            Done! Congratulations on your new bot.<br>
+            Use this token to access the HTTP API:<br>
+            <span class="mono">123456789:AA••••••••••••••••••••••••••</span><br>
+            Keep your token secure and store it safely.</div>
+        </div>
+      </div>
+      <div class="uyari">🔒 Token, botunuzun şifresidir. <b>Kimseyle paylaşmayın,
+      bana da yazmayın.</b> Yalnızca bir sonraki adımda HSC paneline yapıştıracaksınız.</div>
+      <p class="temsil">Temsili çizim — token'ın üstü güvenlik için kapatıldı.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="no">5</div>
+    <div class="body">
+      <h2>Kendi botunuza <span class="mono">/start</span> gönderin</h2>
+      <p>BotFather'ın mesajındaki linke dokunup kendi botunuzun sohbetini açın
+      ve <code>/start</code> yazın. (Panel, kim olduğunuzu bu mesajdan anlayacak.)</p>
+      <div class="phone">
+        <div class="ph-head"><div class="avatar">H</div>
+          <div><div class="t1">HSC Asistanım</div><div class="t2">bot</div></div></div>
+        <div class="ph-body">
+          <div class="msg me">/start</div>
+        </div>
+      </div>
+      <p class="temsil">Temsili çizim.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="no">6</div>
+    <div class="body">
+      <h2>Şimdi bilgisayarda: HSC paneli → Ayarlar</h2>
+      <p>Bu ekrandaki sırayı izleyin (ekran görüntüsü gerçek panelden):</p>
+      <img class="shot" src="telegram_images/ayarlar-telegram.jpeg" alt="Ayarlar sayfası Telegram bölümü">
+      <ol>
+        <li><b>"Telegram bildirimlerini etkinleştir"</b> anahtarını <b>açın</b>.</li>
+        <li><b>Bot token</b> kutusuna 4. adımda kopyaladığınız token'ı yapıştırın.</li>
+        <li><b>"Chat ID'yi otomatik algıla"</b> düğmesine basın — ID kendiliğinden dolacak.</li>
+        <li><b>"Telegram bilgilerini kaydet"</b> düğmesine basın.</li>
+        <li><b>"Telegram test bildirimi"</b> düğmesine basın — telefonunuza bildirim gelmeli.</li>
+      </ol>
+      <div class="ipucu">💡 Token kutusunun sağındaki 👁 simgesi yazdığınızı görmenizi sağlar.
+      Yapıştırdığınızı kontrol etmek için kullanabilirsiniz.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="no">7</div>
+    <div class="body">
+      <h2>Botunuzu deneyin</h2>
+      <p>Telefonunuzdan kendi botunuza şu komutları yazabilirsiniz:</p>
+      <table>
+        <tr><th>Yazdığınız</th><th>Botun cevabı</th></tr>
+        <tr><td><code>/yardim</code></td><td>Komut listesi</td></tr>
+        <tr><td><code>/bakiye</code></td><td>Canlı portföy bakiyeniz</td></tr>
+        <tr><td><code>/durum</code></td><td>Kapı özeti (NO-GO / HALT durumu)</td></tr>
+        <tr><td><code>/durdur</code></td><td>Sistemi 24 saat durdurur (HALT)</td></tr>
+      </table>
+      <div class="phone">
+        <div class="ph-head"><div class="avatar">H</div>
+          <div><div class="t1">HSC Asistanım</div><div class="t2">bot</div></div></div>
+        <div class="ph-body">
+          <div class="msg me">/bakiye</div>
+          <div class="msg bot"><span class="who">HSC Asistanım</span>Bakiye (canlı): ••••• TL</div>
+          <div class="msg me">/durum</div>
+          <div class="msg bot"><span class="who">HSC Asistanım</span>Kapı: NO-GO · paper_only=True · HALT/KILL: temiz</div>
+        </div>
+      </div>
+      <p class="temsil">Temsili çizim — tutarlar örnek olarak kapatıldı.</p>
+      <div class="uyari">ℹ️ 6. adımda kaydettikten sonra komutların çalışması için işçilerin
+      yeniden başlaması gerekir. Bana <b>"kaydettim"</b> deyin; başlatıp canlı test edeceğim.
+      Durumu <b>Sistem Durumu</b> sayfasında da görebilirsiniz:</div>
+      <img class="shot" src="telegram_images/sistem-durumu.jpeg" alt="Sistem Durumu sayfası webhook ve telegram durumu">
+      <p class="cap">Şimdilik "Telegram kontrolü: kapalı" yazıyor; kurulumdan sonra
+      "yapılandırılmış" olacak.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="no">✓</div>
+    <div class="body check">
+      <h2>Kontrol listeniz</h2>
+      <label><input type="checkbox"> @BotFather ile bot oluşturdum ve token aldım</label>
+      <label><input type="checkbox"> Kendi botuma /start gönderdim</label>
+      <label><input type="checkbox"> Ayarlar'da token yapıştırdım, Chat ID algıladım, kaydettim</label>
+      <label><input type="checkbox"> Telegram bildirim anahtarını açtım, test bildirimi telefonuma geldi</label>
+      <label><input type="checkbox"> "kaydettim" dedim — şimdi ben başlatıp canlı test edeceğim 🎉</label>
+    </div>
+  </div>
+
+  <p class="small">Ayrıca bkz: docs/TELEGRAM_KURULUM.md ·
+  Token yalnızca bu bilgisayardaki panelde saklanır; bot emir gönderemez, yalnızca sorularınızı cevaplar ve sistemi durdurabilir.</p>
+</div>
+</body>
+</html>

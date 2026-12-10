@@ -51,9 +51,9 @@ def main() -> int:
         return 0
 
     if args.command == "backtest":
+        from borsa_bot.backtest import run_backtest
         from borsa_bot.data import fetch
         from borsa_bot.indicators import add_cross_flags, compute_indicators
-        from borsa_bot.backtest import run_backtest
 
         symbol = args.symbol
         df = fetch(symbol, cfg)

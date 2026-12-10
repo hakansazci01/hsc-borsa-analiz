@@ -1,6 +1,12 @@
 """Daha genis gercek veri aramasi: 4 giris mantigi x 2 zaman dilimi."""
-import json, sys, time, urllib.request, itertools
+import itertools
+import json
+import sys
+import time
+import urllib.request
+
 import pandas as pd
+
 sys.path.insert(0, r"C:\Users\hakan\OneDrive\Desktop\al sat boto")
 
 PAIRS = ["XRP_TRY", "DOGE_TRY", "ADA_TRY", "TRX_TRY", "LTC_TRY", "LINK_TRY", "FORM_TRY"]

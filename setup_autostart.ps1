@@ -15,7 +15,7 @@
 $ErrorActionPreference = 'Stop'
 
 $root       = if ($PSScriptRoot) { $PSScriptRoot } else { (Get-Location).Path }
-$py         = Join-Path $root '.venv\Scripts\python.exe'
+$py         = Join-Path $root '.venv\Scripts\pythonw.exe'
 $launcher   = Join-Path $root 'launch_all.py'
 $log        = Join-Path $root 'users\autostart.log'
 $startupDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'

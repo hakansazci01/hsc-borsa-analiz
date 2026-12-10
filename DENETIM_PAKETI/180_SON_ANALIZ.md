@@ -42,4 +42,3 @@ Gerçek fiyatlarla test yapıldı; gerçek emir gönderilmedi. Gemini ile ortak 
 Teknik altyapı çalışıyor; ancak istatistiksel kanıt ve sermaye derinliği gerçek emir için yeterli değil. Bu yüzden **gerçek para ile işlem açılmadı**. Bu bir bahane değil, ölçülmüş sonuçtur: kanıt eşikleri geçilmediği sürece gerçek risk alınmaz.
 
 Karar: **NO-GO** — `live_allowed=false`.
-

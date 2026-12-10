@@ -5,7 +5,9 @@ import 'package:hsc_borsa_analiz/core/suggestions.dart';
 void main() {
   test('öneri JSON kontratı + fail-closed', () {
     final s = Suggestion.fromJson({
-      'code': 'azalt_turnover', 'title': 'Turnover azalt', 'applied': false,
+      'code': 'azalt_turnover',
+      'title': 'Turnover azalt',
+      'applied': false,
     });
     expect(s.code, 'azalt_turnover');
     expect(s.title, 'Turnover azalt');

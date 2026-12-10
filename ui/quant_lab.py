@@ -402,12 +402,19 @@ def research() -> dict[str, Any]:
 
     trades = [{"type": "EXIT", "pnl_pct": float(x) * 100} for x in best_test_rets]
     best_ev = ev_mod.trade_evidence(trades)
+    # Maks drawdown: en iyi konfigin dış örneklem getiri eğrisinden GERÇEK
+    # zirve-dip ölçümü (önce None yazılıyordu → kapıda 'eksik/geçersiz').
+    _eq = _pk = _dd = 0.0
+    for _x in best_test_rets:
+        _eq += float(_x) * 100.0
+        _pk = max(_pk, _eq)
+        _dd = max(_dd, _pk - _eq)
     verdict_metrics = {
         "dsr": dsr.get("dsr"),
         "pbo": pbo.get("pbo"),
         "oos_expectancy": best_ev.get("expectancy_pct", 0) / 100 if best_ev.get("available") else None,
         "trades": best_ev.get("n", 0),
-        "max_drawdown_pct": None,
+        "max_drawdown_pct": round(_dd, 4),
     }
     try:
         edge = ledger.write_edge_verdict(

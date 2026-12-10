@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV234 — AKILLI YAPTIRIM: istatistikle kademeli kısıt kararı.
 
 Kullanıcı: "teknik yeteneklerini geliştir, akıllı yaptırımlar için
@@ -21,7 +20,8 @@ from typing import Any
 
 import numpy as np
 
-from ui import financial_analytics as fa, order_gate
+from ui import financial_analytics as fa
+from ui import order_gate
 
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER = ROOT / "users" / "olasilik_motor_ledger.jsonl"

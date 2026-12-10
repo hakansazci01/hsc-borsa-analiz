@@ -13,7 +13,8 @@ void main() {
   });
 
   test('anahtar deposu fail-closed', () async {
-    final dir = '${Directory.systemTemp.path}/hsc_auth_test_${DateTime.now().microsecondsSinceEpoch}';
+    final dir =
+        '${Directory.systemTemp.path}/hsc_auth_test_${DateTime.now().microsecondsSinceEpoch}';
     expect(await MobileAuthStore.load(dir: dir), isNull);
     await MobileAuthStore.save('token123', dir: dir);
     expect(await MobileAuthStore.load(dir: dir), 'token123');
@@ -30,7 +31,8 @@ void main() {
     expect(main.contains('fullUiTarget.value'), isTrue);
     expect(full.contains('WebViewWidget'), isTrue);
     expect(full.contains('CANLI İŞLEM KAPALI'), isTrue);
-    expect(full.contains('WebViewCookieManager'), isTrue); // anahtar URL'de değil
+    expect(
+        full.contains('WebViewCookieManager'), isTrue); // anahtar URL'de değil
     expect(full.contains('NavigationDecision.prevent'), isTrue); // whitelist
   });
 }

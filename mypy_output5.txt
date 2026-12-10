@@ -1,0 +1,5 @@
+fix_main.py:5: error: unterminated string literal (detected at line 6) 
+[syntax]
+        'app = FastAPI(title=\
+         ^
+Found 1 error in 1 file (errors prevented further checking)

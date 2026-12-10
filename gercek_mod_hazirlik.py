@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV186 — Sade Türkçe hazırlık analizini yazar (modu AÇMAZ)."""
 from __future__ import annotations
 

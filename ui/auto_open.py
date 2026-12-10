@@ -16,6 +16,7 @@ varsayılan olarak paper-only tutulur.
 """
 
 from __future__ import annotations
+import os
 
 import contextlib
 import subprocess
@@ -40,6 +41,7 @@ def run_tests() -> tuple[bool, int, int, str]:
         proc = subprocess.run(
             [exe, "tests/run_all.py"], cwd=str(ROOT),
             capture_output=True, text=True, timeout=600, check=False,
+            creationflags=(0x08000000 if os.name == "nt" else 0),
         )
         out = proc.stdout + proc.stderr
     except Exception as exc:

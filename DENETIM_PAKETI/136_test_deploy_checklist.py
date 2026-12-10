@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Meta + Gemini ::DEV89 — dağıtım öncesi hızlı kontrol listesi."""
 from __future__ import annotations
 
@@ -47,6 +46,7 @@ def test_kill_switch_blocks_readiness(tmp_path, monkeypatch):
 
 def test_endpoint():
     from fastapi.testclient import TestClient
+
     from backend.app.main import app
 
     with TestClient(app) as c:

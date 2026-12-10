@@ -5,7 +5,6 @@ Bildirim katmani: konsol, JSON/CSV dosya ve istege bagli Telegram.
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +39,7 @@ def save_results(results: list[dict[str, Any]], cfg: dict[str, Any]) -> None:
         import csv
 
         if results:
-            keys = sorted({key for row in results for key in row.keys()})
+            keys = sorted({key for row in results for key in row})
             with open(path, "w", newline="", encoding="utf-8") as f:
                 writer = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore")
                 writer.writeheader()

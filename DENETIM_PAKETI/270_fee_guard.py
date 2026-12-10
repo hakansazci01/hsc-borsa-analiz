@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — GERÇEK komisyon ölçümü + churn (sat→hemen-al) koruması.
 
 Kaynak: Binance TR /open/v1/account/spot alanındaki

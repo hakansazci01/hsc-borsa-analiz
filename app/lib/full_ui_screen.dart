@@ -6,6 +6,8 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'core/host_config.dart';
+
 final ValueNotifier<String?> fullUiTarget = ValueNotifier<String?>(null);
 
 class FullUiScreen extends StatefulWidget {
@@ -22,7 +24,12 @@ class _FullUiScreenState extends State<FullUiScreen> {
   bool _initialized = false;
   bool _loading = true;
 
-  String get _origin => 'http://${widget.host}:8501';
+  /// Host "ip:port" gelebilir; LAN varsayılanı yalnız IP + 8501'dir.
+  String get _hostOnly => HostConfig.parse(widget.host).host;
+
+  // Web arayüzü adresi: ayarlıysa (tünel) o kullanılır, yoksa LAN varsayılanı.
+  String _origin = '';
+  String _uiHost = '';
 
   @override
   void initState() {
@@ -32,19 +39,28 @@ class _FullUiScreenState extends State<FullUiScreen> {
   }
 
   Future<void> _setup() async {
+    HostConfig uiCfg;
+    try {
+      final kayitli = await HostConfig.loadUi();
+      uiCfg = kayitli ?? HostConfig(host: _hostOnly, port: 8501);
+    } catch (_) {
+      uiCfg = HostConfig(host: _hostOnly, port: 8501);
+    }
+    _uiHost = uiCfg.host;
+    _origin = uiCfg.baseUrl;
     // Anahtar URL'ye YAZILMAZ; WebView çerezi olarak ayarlanır.
     try {
       final cookies = WebViewCookieManager();
       await cookies.setCookie(WebViewCookie(
         name: 'hsc_token',
         value: widget.token,
-        domain: widget.host,
+        domain: _uiHost,
         path: '/',
       ));
       await cookies.setCookie(WebViewCookie(
         name: 'hsc_device',
         value: 'mobil',
-        domain: widget.host,
+        domain: _uiHost,
         path: '/',
       ));
     } catch (_) {}
@@ -52,8 +68,8 @@ class _FullUiScreenState extends State<FullUiScreen> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(NavigationDelegate(
         onNavigationRequest: (request) {
-          // Sadece PC host'una izin ver — token dışarı sızdırılamaz.
-          return Uri.parse(request.url).host == widget.host
+          // Sadece arayüz host'una izin ver — token dışarı sızdırılamaz.
+          return Uri.parse(request.url).host == _uiHost
               ? NavigationDecision.navigate
               : NavigationDecision.prevent;
         },
@@ -73,7 +89,8 @@ class _FullUiScreenState extends State<FullUiScreen> {
     final page = fullUiTarget.value;
     if (page == null || page.isEmpty) return;
     fullUiTarget.value = null;
-    final clean = page.replaceFirst(RegExp(r'^/'), '').replaceFirst(RegExp(r'\.py$'), '');
+    final clean =
+        page.replaceFirst(RegExp(r'^/'), '').replaceFirst(RegExp(r'\.py$'), '');
     _controller?.loadRequest(Uri.parse('$_origin/$clean?device=mobil'));
   }
 
@@ -105,15 +122,21 @@ class _FullUiScreenState extends State<FullUiScreen> {
       body: Stack(children: [
         if (_initialized && _controller != null)
           WebViewWidget(controller: _controller!)
-        else const Center(child: CircularProgressIndicator()),
-        if (_loading && _initialized) const Center(child: CircularProgressIndicator()),
+        else
+          const Center(child: CircularProgressIndicator()),
+        if (_loading && _initialized)
+          const Center(child: CircularProgressIndicator()),
       ]),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Özet kartlarına dön',
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Icon(Icons.dashboard),
+      floatingActionButton: Padding(
+        // Mobil alt menünün üzerine binmesin (Cihaz sekmesine dokunmayı
+        // engelliyordu; ölçüldü 2026-12-10).
+        padding: const EdgeInsets.only(bottom: 64),
+        child: FloatingActionButton(
+          tooltip: 'Özet kartlarına dön',
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Icon(Icons.dashboard),
+        ),
       ),
     );
   }
-
 }

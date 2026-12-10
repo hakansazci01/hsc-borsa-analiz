@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget Background -->
+    <color name="widget_background">#1E1E1E</color>
+    <color name="widget_border">#333333</color>
+
+    <!-- Text Colors -->
+    <color name="widget_text_primary">#FFFFFF</color>
+    <color name="widget_text_secondary">#AAAAAA</color>
+
+    <!-- Connection Status Colors -->
+    <color name="widget_connected">#4CAF50</color>
+    <color name="widget_connecting">#FF9800</color>
+    <color name="widget_disconnected">#F44336</color>
+
+    <!-- NET Colors -->
+    <color name="widget_net_positive">#4CAF50</color>
+    <color name="widget_net_negative">#F44336</color>
+    <color name="widget_net_neutral">#FFFFFF</color>
+
+    <!-- Divider -->
+    <color name="widget_divider">#333333</color>
+
+    <!-- NO-GO Badge -->
+    <color name="widget_nogo_badge_bg">#B71C1C</color>
+
+    <!-- Notification Color -->
+    <color name="notification_color">#009688</color>
+</resources>

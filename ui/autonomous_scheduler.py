@@ -226,10 +226,59 @@ def run_forever(check_every: int = 30) -> None:
                     _done("hyperopt", p)
                 except Exception as exc:
                     ops._log(f"zamanlı görev hatası (hyperopt): {type(exc).__name__}: {str(exc)[:120]}")
+            # Gece strateji taraması — gerçek veri, maliyet sonrası, BTC tutma
+            # karşılaştırmalı. Yalnızca ÖNERİ; config'e UYGULANMAZ.
+            p2 = _due("strateji_tarama", "03:30")
+            if p2:
+                try:
+                    from ui import nightly_strategy_scan
+
+                    _sr = nightly_strategy_scan.run_nightly()
+                    _alfa = _sr.get("en_iyi_alfa") or {}
+                    ops._log(
+                        f"gece strateji taraması: en iyi alfa "
+                        f"%{float(_alfa.get('excess_vs_bh_pct') or 0):.2f} "
+                        f"({_alfa.get('symbol')} {_alfa.get('strategy')}) "
+                        "— yalnızca öneri, uygulanmadı · NO-GO"
+                    )
+                    _done("strateji_tarama", p2)
+                except Exception as exc:
+                    ops._log(f"zamanlı görev hatası (strateji tarama): {type(exc).__name__}: {str(exc)[:120]}")
             p = _due_hourly("health")
             if p:
                 try:
                     ops.health_check()
+                    try:
+                        from ui import otonom_kontrol
+
+                        _ok = otonom_kontrol.run()
+                        _say = sum(
+                            1 for v in _ok["surecler"].values()
+                            if v.get("calisiyor")
+                        )
+                        ops._log(
+                            f"otonom kontrol: {_say}/{len(_ok['surecler'])} süreç "
+                            "canlı, durum dosyaları envanterlendi "
+                            "(users/otonom_kontrol.json) — NO-GO korunur"
+                        )
+                    except Exception as exc:
+                        ops._log(f"otonom kontrol hatası: {type(exc).__name__}")
+                    # Ön yetki: insan gitmeden önce bıraktıysa ve kanıt eşikleri
+                    # geçilirse arm et. Token yoksa hiçbir şey olmaz (kendi kendine
+                    # yetkilendirme YOK).
+                    try:
+                        from ui import otonom_yetki as _oy_on
+
+                        _on = _oy_on.on_yetki_durum()
+                        if _on.get("var") and _on.get("gecerli"):
+                            _r_on = _oy_on.on_yetki_arm()
+                            ops._log(
+                                "ön yetki: " + ("ARM edildi (kanıt geçti)"
+                                                if _r_on.get("ok") else
+                                                f"bekliyor — {str(_r_on.get('reason'))[:120]}")
+                            )
+                    except Exception as exc:
+                        ops._log(f"ön yetki hatası: {type(exc).__name__}")
                     _done("health", p)
                 except Exception as exc:
                     ops._log(f"sağlık kontrolü başarısız, tekrar denenecek: {type(exc).__name__}")

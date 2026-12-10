@@ -6,6 +6,12 @@ Token/izin listesi yapılandırılmamışsa kontrol KAPALIDIR (polling başlamaz
 Komutlar (yalnızca izin listesindeki sohbetler):
 - ``/bakiye``  — canlı portföy bakiyesi (sahip sohbetine)
 - ``/durum``   — merkezi kapı özeti (sayı içermez)
+- ``/islem``   — canlı bakiye/K-Z/komisyon (15 sn'de bir tazelenir)
+- ``/ozet``    — bakiyeli sistem özeti + son karar
+- ``/kar``     — gerçek dolumlardan kâr özeti
+- ``/pozisyon``— açık varlıklar (ilk 5)
+- ``/btc``     — BTC asistanı son gözlemi (danışmanlık)
+- ``/eth``     — ETH asistanı son gözlemi (danışmanlık)
 - ``/durdur``  — HALT yazar (24 sa); kaldırma yalnızca paneldeki onaylı akışla
 - ``/yardim``  — komut listesi
 
@@ -118,6 +124,8 @@ def status() -> dict[str, Any]:
         "last_command": cur.get("last_command") or _LAST_COMMAND or None,
         "last_at": cur.get("updated_at"),
         "processed": int(cur.get("processed") or _PROCESSED or 0),
+        "feed_guncelleme": (read_cached().get("updated_at")
+                            if configured() else None),
         "verdict": "NO-GO",
         "live_allowed": False,
     }
@@ -138,18 +146,53 @@ def _durum_provider() -> dict[str, Any]:
     return st
 
 
+def _btc_provider() -> dict[str, Any]:
+    """BTC asistanı arka plan durumu (ağ çağrısı yok, dosya okur)."""
+    from ui import btc_asistan
+
+    return btc_asistan.durum_oku()
+
+
 def _halt_provider() -> Any:
     from ui import kill_switch
 
     return kill_switch.halt("telegram_durdur")
 
 
+def _feed_provider() -> dict[str, Any]:
+    """Canlı işlem akışının son önbelleği (ağ isteği YOK)."""
+    from ui import telegram_feed
+
+    return telegram_feed.read_cached()
+
+
+def read_cached() -> dict[str, Any]:
+    """Feed önbelleği — durum satırı için (ağ YOK)."""
+    from ui import telegram_feed
+
+    return telegram_feed.read_cached()
+
+
+def _read_feed(provider: Callable[[], dict[str, Any]] | None) -> dict[str, Any]:
+    try:
+        return (provider or _feed_provider)() or {}
+    except Exception:
+        return {}
+
+
 HELP_TEXT = (
     "HSC Kontrol — komutlar:\n"
     "/bakiye — canlı portföy bakiyesi\n"
     "/durum — merkezi kapı özeti\n"
+    "/islem — canlı bakiye/K-Z/komisyon\n"
+    "/ozet — bakiyeli sistem özeti + son karar\n"
+    "/kar — gerçek dolumlardan kâr özeti\n"
+    "/pozisyon — açık varlıklar (ilk 5)\n"
+    "/btc — BTC asistanı son gözlemi\n"
+    "/eth — ETH asistanı son gözlemi\n"
     "/durdur — HALT yaz (24 saat)\n"
-    "/yardim — bu liste"
+    "/yardim — bu liste\n"
+    "Tümü salt okunur; emir gönderilmez (paper-only/NO-GO)."
 )
 
 
@@ -168,6 +211,8 @@ def _touch_state() -> None:
 def handle_command(chat_id: Any, text: str, *,
                    balance_provider: Callable[[], float] | None = None,
                    durum_provider: Callable[[], dict[str, Any]] | None = None,
+                   btc_provider: Callable[[], dict[str, Any]] | None = None,
+                   feed_provider: Callable[[], dict[str, Any]] | None = None,
                    halt_provider: Callable[[], Any] | None = None) -> str | None:
     """Tek komutu işler. İzin listesinde olmayan sohbete sessizce None döner."""
     global _LAST_COMMAND, _PROCESSED
@@ -194,6 +239,61 @@ def handle_command(chat_id: Any, text: str, *,
                          f"HALT/KILL: {st.get('trip') or 'temiz'}")
             except Exception:
                 reply = "Durum okunamadı (fail-closed)."
+        elif cmd in ("/islem", "/islemler", "/bakiye2"):
+            from ui import telegram_feed as _tf
+
+            feed = _read_feed(feed_provider)
+            reply = _tf.mesaj_islem(feed) if feed.get("ozet") else (
+                "Canlı işlem akışı henüz tazelenmedi (fail-closed); "
+                "birkaç saniye sonra tekrar deneyin."
+            )
+        elif cmd in ("/ozet", "/summary"):
+            from ui import telegram_feed as _tf
+
+            feed = _read_feed(feed_provider)
+            reply = _tf.mesaj_ozet(feed) if feed.get("updated_at") else (
+                "Canlı özet henüz tazelenmedi (fail-closed)."
+            )
+        elif cmd == "/kar":
+            from ui import telegram_feed as _tf
+
+            feed = _read_feed(feed_provider)
+            reply = _tf.mesaj_kar(feed) if feed.get("updated_at") else (
+                "Kâr akışı henüz tazelenmedi (fail-closed)."
+            )
+        elif cmd in ("/pozisyon", "/pozisyonlar"):
+            from ui import telegram_feed as _tf
+
+            reply = _tf.mesaj_pozisyon(_read_feed(feed_provider))
+        elif cmd == "/btc":
+            try:
+                bs = (btc_provider or _btc_provider)() or {}
+                if bs.get("decision"):
+                    reply = (
+                        f"BTC asistanı: {bs.get('decision')} · "
+                        f"₺{bs.get('price')} · RSI {bs.get('rsi')} · "
+                        f"{bs.get('updated_at')} "
+                        "(salt danışmanlık, paper-only/NO-GO, emir yok)"
+                    )
+                else:
+                    reply = ("BTC asistanı kaydı bekleniyor "
+                             "(arka plan thread'i ilk turda yazar).")
+            except Exception:
+                reply = "BTC asistanı okunamadı (fail-closed)."
+        elif cmd == "/eth":
+            from ui import telegram_feed as _tf
+
+            feed = _read_feed(feed_provider)
+            eth = feed.get("eth") or {}
+            if eth.get("decision"):
+                reply = (
+                    f"ETH asistanı: {eth.get('decision')} · "
+                    f"₺{eth.get('price')} · RSI {eth.get('rsi')} · "
+                    f"{eth.get('updated_at')} "
+                    "(salt danışmanlık, paper-only/NO-GO, emir yok)"
+                )
+            else:
+                reply = "ETH asistanı kaydı bekleniyor (arka plan thread'i yazar)."
         elif cmd == "/durdur":
             try:
                 (halt_provider or _halt_provider)()
@@ -282,6 +382,12 @@ def start() -> dict[str, Any]:
         return {**status(), "disabled": True,
                 "reason": "token ve/veya izin listesi tanımlı değil"}
     _STOP.clear()
+    try:
+        from ui import telegram_feed
+
+        telegram_feed.start()
+    except Exception:
+        pass
     thread = threading.Thread(target=_run, name="telegram-control", daemon=True)
     thread.start()
     _THREAD = thread
@@ -290,5 +396,11 @@ def start() -> dict[str, Any]:
 
 def stop() -> None:
     _STOP.set()
+    try:
+        from ui import telegram_feed
+
+        telegram_feed.stop()
+    except Exception:
+        pass
     if _THREAD is not None:
         _THREAD.join(timeout=5.0)

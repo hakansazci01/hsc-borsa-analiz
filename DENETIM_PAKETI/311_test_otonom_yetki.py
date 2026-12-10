@@ -1,6 +1,7 @@
-# -*- coding: utf-8 -*-
-"""::DEV309 — OTONOM YETKİ: kanıt geçmeden gerçek alım YOK, kanıt geçince
-SİSTEM KENDİ AÇAR (insan tıklaması yok), kanıt düşünce ANINDA kapatır.
+"""::DEV309 — OTONOM YETKİ (P0-12 ile güncellendi): kanıt geçmeden gerçek
+alım YOK; kanıt geçince sistem yalnızca ÖNERİ üretir, yetkiyi AÇAN tek yol
+İNSAN eylemidir (insan kilidi + onay ifadesi ya da HUMAN_ARM token'ı).
+Kanıt düşünce yetki ANINDA kapatılır.
 
 Ölçülen sözleşmeler:
 - `otonom_armed` yalnızca SHA256'i edge dosyasıyla uyan, GO, süresi dolmamış
@@ -8,20 +9,23 @@ SİSTEM KENDİ AÇAR (insan tıklaması yok), kanıt düşünce ANINDA kapatır.
 - Kill-switch / HALT yetkinin her zaman üstündedir.
 - `degerlendir` yalnızca temel kriterler + (Kademe A) makine denetimi veya
   (Kademe B) sembol kanıtı GEÇTİİNDE arma eder.
-- Yetki ARMED iken alım kotasını KENDİ açar; DISARM iken kapatır.
+- Kota da yalnızca insan arm ettiğinde açılır; DISARM iken kapatır.
 - Satış (`place_auto_sell`) kota/onay dosyasına BAĞLI DEĞİLDİR.
 """
 from __future__ import annotations
 
 import json
 from datetime import datetime
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-import pytest
+from ui import kullanici_emir as ke
+from ui import order_gate as og
+from ui import otonom_yetki as oy
+from ui import risk_brakes as rb
+from ui import trial_ledger
 
-from ui import (kullanici_emir as ke, otonom_yetki as oy,
-                order_gate as og, risk_brakes as rb,
-                trial_ledger)
+if TYPE_CHECKING:
+    from pathlib import Path
 
 KOD = trial_ledger.code_version()
 SURE = 48.0  # kademe A: 6 saat; kademe B: 1 saat → test için 48 sn
@@ -47,8 +51,13 @@ def _guc_oluştur(tmp_path: Path, monkeypatch, *, kod: str = KOD) -> None:
         "measured_at": datetime.now().isoformat(), "code_version": kod,
         "paper_go": True, "human_audit_ok": False, "failed_criteria": [],
     }
+    # P0-10: kapı imza ister → kanıt imzalanarak yazılır (sandbox sırrı).
+    from ui import edge_sign
+
+    edge_sign.SECRET_FILE.parent.mkdir(parents=True, exist_ok=True)
+    edge_sign.SECRET_FILE.write_bytes(b"t" * 32)
     (tmp_path / "edge_verdict.json").write_text(
-        json.dumps(edge, ensure_ascii=False), encoding="utf-8")
+        json.dumps(edge_sign.imzala(edge), ensure_ascii=False), encoding="utf-8")
     monkeypatch.setattr(oy, "EDGE_FILE", tmp_path / "edge_verdict.json")
     monkeypatch.setattr(oy, "STATE", tmp_path / "otonom_yetki.json")
     monkeypatch.setattr(oy, "DENETIM", tmp_path / "otonom_denetim.json")
@@ -79,7 +88,9 @@ def _guc_oluştur(tmp_path: Path, monkeypatch, *, kod: str = KOD) -> None:
 def _temel_gecerli(monkeypatch) -> None:
     # _temel_kriterler iç içe `from ui import ...` yaptığı için üsleri
     # modül nesneleri üzerinden monkeypatchle (canlı users/ dosyalarına dokunma).
-    from ui import firsat_avcilari as fa, pazar_korumasi as pk, statistiksel_edge as se
+    from ui import firsat_avcilari as fa
+    from ui import pazar_korumasi as pk
+    from ui import statistiksel_edge as se
 
     _gecerli_rb(monkeypatch)
     monkeypatch.setattr(pk, "veri_hazir", lambda *a, **k: {"ok": True, "eksik": []})
@@ -94,6 +105,15 @@ def _temel_gecerli(monkeypatch) -> None:
         "izin": True, "tur": "dip_donusu", "neden": "test",
         "atr_pct": 1.0, "dip_ort_pct": 0.8})
     monkeypatch.setattr(fa, "izinli", lambda s: True)
+
+
+def _insan_arm(monkeypatch, user: str = "testu") -> dict:
+    """P0-12: yetki YALNIZCA insan eylemiyle arm edilir (insan kilidi taklidi)."""
+    monkeypatch.setattr(og, "insan_kilidi", lambda: True)
+    onay = og.canli_bayraklar()["onay_ifadesi"]
+    r = oy.arm_canli(yol="insan_kilidi", user=user, phrase=onay)
+    assert r.get("ok") is True, r
+    return r
 
 
 def test_kanit_yoksa_yetki_acilmaz(monkeypatch, tmp_path):
@@ -120,18 +140,22 @@ def test_kanit_gecince_otonom_kendi_acar(monkeypatch, tmp_path):
                          stat={"izin": True, "tur": "dip_donusu",
                                "neden": "test", "atr_pct": 1.0},
                          force=True)
-    assert res["armed"] is True
-    assert res["kademe"] in ("A", "B")
+    # P0-12: kanıt geçince yalnızca ÖNERİ üretilir; yetki kendiliğinden AÇILMAZ.
+    assert res["armed"] is False
+    assert (res.get("oneri") or {}).get("kademe") in ("A", "B")
+    assert ke.auto_status("testu").get("aktif") is not True
+    # İnsan arm edince yetki ve kota açılır; iz insan eyleminden gelir.
+    _insan_arm(monkeypatch)
     st = oy._durum_oku()
     assert st["armed"] is True
     assert st["edge_sha256"] == oy.edge_sha256()
-    # Kota otomatik açılmış olmalı (izole kullanıcı).
+    assert st["arm_yolu"] == "insan_kilidi" and st["armed_by"] == "testu"
     st_auto = ke.auto_status("testu")
     assert st_auto.get("aktif") is True
     # Merkezi kapı artık otonom kaynakla GO.
     assert og.status()["go"] is True
     assert og.status()["kaynak"] in ("otonom", "insan")
-    assert oy.hazir() is True
+    assert oy.hazir() is True, og.canli_yetki()
 
 
 def test_kademe_c_kar_merkezli_kesif_yetkisi(monkeypatch, tmp_path):
@@ -160,8 +184,9 @@ def test_kademe_c_kar_merkezli_kesif_yetkisi(monkeypatch, tmp_path):
             "holdout_ort_pct": 4.55, "maliyet_pct": 0.7,
             "mom_olay": 14, "p_value": 0.271, "atr_pct": 7.5}
     res = oy.degerlendir(sembol="VANA_TRY", stat=stat, force=True)
-    assert res["armed"] is True
-    assert res["kademe"] == "C"
+    assert res["armed"] is False
+    assert (res.get("oneri") or {}).get("kademe") == "C"
+    _insan_arm(monkeypatch)
     assert oy.hazir() is True
     assert og.otonom_armed() is True
     assert og.status()["go"] is True
@@ -190,6 +215,7 @@ def test_kanal_dusunce_aninda_kapanir(monkeypatch, tmp_path):
                    stat={"izin": True, "tur": "dip_donusu",
                          "neden": "t", "atr_pct": 1.0},
                    force=True)
+    _insan_arm(monkeypatch)
     assert oy.hazir() is True
     # Kanıt düşsün: edge dosyası değişir (SHA256 bağı kopar).
     edge = oy.EDGE_FILE.read_text(encoding="utf-8")
@@ -208,6 +234,7 @@ def test_kill_switch_her_zaman_ustundur(monkeypatch, tmp_path):
                    stat={"izin": True, "tur": "dip_donusu",
                          "neden": "t", "atr_pct": 1.0},
                    force=True)
+    _insan_arm(monkeypatch)
     (tmp_path / "KILL_SWITCH").write_text("test", encoding="utf-8")
     assert oy.hazir() is False
     assert og.status()["go"] is False
@@ -243,6 +270,7 @@ def test_uzeri_dolunca_kendiliinden_kapanir(monkeypatch, tmp_path):
                    stat={"izin": True, "tur": "momentum",
                          "neden": "t", "atr_pct": 1.0},
                    force=True)
+    _insan_arm(monkeypatch)
     assert oy.hazir() is True
     # 49 sn ilerle → süre dolsun.
     monkeypatch.setattr(oy.time, "time", lambda: oy._durum_oku()["expires"] + 1.0)

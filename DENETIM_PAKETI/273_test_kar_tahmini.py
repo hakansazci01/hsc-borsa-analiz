@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — gün sonu kâr tahmini gerçek veriden hesaplanır, uydurmaz."""
 from __future__ import annotations
 

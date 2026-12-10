@@ -1,6 +1,7 @@
 import sys
+
 sys.path.insert(0, r"C:\Users\hakan\OneDrive\Desktop\al sat boto")
-from ui import quant_lab, tr_scalper, autonomous
+from ui import autonomous, quant_lab, tr_scalper
 
 COINS = ("BTCUSDT", "ETHUSDT", "XRPUSDT", "DOGEUSDT", "ADAUSDT",
          "LINKUSDT", "BNBUSDT", "SOLUSDT")

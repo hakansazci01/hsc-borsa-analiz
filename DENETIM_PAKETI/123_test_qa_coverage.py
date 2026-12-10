@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV119 — QA taraması ana betiği de kapsamalı."""
 from __future__ import annotations
 

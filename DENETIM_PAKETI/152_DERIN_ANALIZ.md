@@ -33,4 +33,3 @@ Bu koşullarda gerçek parayla işlem açmak, bakiyeyi komisyonlara kaybettirme 
 6. Kullanıcının açık onayı ve bilinçli `armed` açılışı.
 
 Şu an karar: **NO-GO** — gerçek emir kapalı.
-

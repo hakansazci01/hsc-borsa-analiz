@@ -197,8 +197,8 @@ def render(user: str | None = None) -> dict[str, Any]:
     elif aktif:
         baslik = "KULLANICI ONAYLI MOD AÇIK — KANIT HENÜZ GEÇMEDİ"
     else:
-        baslik = ("OTONOM KANIT BEKLİYOR — GERÇEK ALIM YOK "
-                  "(insan onayı GEREKMEZ) · satış açık")
+        baslik = ("OTONOM KANIT BEKLİYOR · GERÇEK ALIM YOK · "
+                  "satış ve koruma açık")
     st.markdown(
         f'<div style="padding:12px 16px;border:2px solid {color};border-radius:14px;'
         f'background:rgba(0,0,0,.25);margin-bottom:10px;">'

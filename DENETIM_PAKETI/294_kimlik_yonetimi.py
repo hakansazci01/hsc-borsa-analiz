@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KİMLİK VE ERİŞİM GÖRÜNÜMÜ — Windows + Android ortak, salt okunur rapor.
 
 Kullanıcı talebi: girilen kullanıcı adı/şifreleri görebilmek ve mobil
@@ -9,10 +8,10 @@ Bu modül emir göndermez, secret/API anahtarı açığa çıkarmaz, NO-GO korur
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any
 
-from ui import auth, mirror_sequence as ms, setup_code
+from ui import auth, setup_code
+from ui import mirror_sequence as ms
 
 ALGO = f"PBKDF2-HMAC-SHA256 · {auth.ITERATIONS:,} tur · 16 byte tuz"
 

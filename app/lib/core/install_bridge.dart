@@ -1,6 +1,7 @@
 // Güvenli kurulum köprüsü (Meta ::DEV47) — SMS API anahtarı YOK, son onay kullanıcıda.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 import 'package:flutter/services.dart';
 
@@ -30,9 +31,15 @@ class InstallLink {
   final String sha256;
   final List<String> steps;
 
-  InstallLink({required this.url, required this.smsUri, required this.token,
-    required this.phone, required this.target, required this.expiresIn,
-    required this.sha256, required this.steps});
+  InstallLink(
+      {required this.url,
+      required this.smsUri,
+      required this.token,
+      required this.phone,
+      required this.target,
+      required this.expiresIn,
+      required this.sha256,
+      required this.steps});
 
   factory InstallLink.fromJson(Map<String, dynamic> j) {
     final s = j['steps'];
@@ -56,8 +63,11 @@ class InstallStatus {
   final int expired;
   final int total;
 
-  InstallStatus({required this.active, required this.used, required this.expired,
-    required this.total});
+  InstallStatus(
+      {required this.active,
+      required this.used,
+      required this.expired,
+      required this.total});
 
   factory InstallStatus.fromJson(Map<String, dynamic> j) {
     final c = j['counts'];
@@ -76,8 +86,8 @@ class InstallBridgeClient {
 
   Future<InstallStatus?> fetchStatus() async {
     try {
-      final req = await HttpClient().getUrl(
-          Uri.parse('http://$host:8010/install/status?limit=5'));
+      final req = await HttpClient()
+          .getUrl(Uri.parse('${apiBase(host)}/install/status?limit=5'));
       final resp = await req.close();
       if (resp.statusCode != 200) return null;
       final data = jsonDecode(await utf8.decoder.bind(resp).join());
@@ -89,14 +99,14 @@ class InstallBridgeClient {
     }
   }
 
-  Future<InstallLink?> create({required String target, required String phone,
-    int ttl = 600}) async {
+  Future<InstallLink?> create(
+      {required String target, required String phone, int ttl = 600}) async {
     try {
-      final req = await HttpClient().postUrl(
-          Uri.parse('http://$host:8010/install/link'));
+      final req = await HttpClient()
+          .postUrl(Uri.parse('${apiBase(host)}/install/link'));
       req.headers.contentType = ContentType.json;
-      req.write(jsonEncode({'target': target, 'phone': phone,
-          'ttl_sec': ttl, 'port': 8010}));
+      req.write(jsonEncode(
+          {'target': target, 'phone': phone, 'ttl_sec': ttl, 'port': 8010}));
       final resp = await req.close();
       final data = jsonDecode(await utf8.decoder.bind(resp).join());
       if (data is! Map<String, dynamic> || data['ok'] != true) return null;

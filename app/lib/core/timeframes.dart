@@ -1,6 +1,7 @@
 // Çoklu zaman aralığı analizi (Meta ::DEV30) — salt okuma, NO-GO.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class TimeframeRow {
   final String interval;
@@ -26,7 +27,8 @@ class TimeframeSnapshot {
     final rows = j['rows'];
     return TimeframeSnapshot(
       rows: rows is List
-          ? rows.whereType<Map>()
+          ? rows
+              .whereType<Map>()
               .map((m) => TimeframeRow.fromJson(Map<String, dynamic>.from(m)))
               .toList()
           : [],
@@ -41,8 +43,8 @@ class TimeframeClient {
 
   Future<TimeframeSnapshot?> fetch() async {
     try {
-      final req = await HttpClient().getUrl(
-          Uri.parse('http://$host:8010/timeframes?symbol=BTC_TRY'));
+      final req = await HttpClient()
+          .getUrl(Uri.parse('${apiBase(host)}/timeframes?symbol=BTC_TRY'));
       final resp = await req.close();
       if (resp.statusCode != 200) return null;
       final data = jsonDecode(await utf8.decoder.bind(resp).join());

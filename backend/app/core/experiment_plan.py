@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Kağıt üstü deney planı salt-okunur görünümü (Meta ::DEV44)."""
 from __future__ import annotations
 

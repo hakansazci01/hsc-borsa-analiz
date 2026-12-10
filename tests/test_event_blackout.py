@@ -188,3 +188,12 @@ def test_panel_satirlari_sonraki_olayi_gosterir(monkeypatch):
     _takvim(monkeypatch, [_olay(datetime.now().astimezone() + timedelta(minutes=60))])
     b = er.blackout()
     assert b["sonraki"] and b["sonraki"]["kalan_dk"] > 0
+
+
+def test_gece_yarisi_sonraki_olay_kaybolmaz():
+    """23:55'te 00:20 olayı 'yarın' sayılır; aynı güne sabitlenmez."""
+    simdi = datetime(2026, 12, 8, 23, 55, 0).astimezone()
+    b = er.blackout(simdi=simdi, olaylar=[_olay(datetime(2026, 1, 1, 0, 20))])
+    assert b["sonraki"] is not None
+    assert 0 < b["sonraki"]["kalan_dk"] <= 30
+    assert b["sonraki"]["time"] == "00:20"

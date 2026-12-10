@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KALDIRAÇ SİMÜLATÖRÜ — eğitim/kağıt, gerçek emir YOK."""
 from __future__ import annotations
 

@@ -1,14 +1,17 @@
 // Dünya borsaları (Meta ::DEV74) — salt okunur, anahtar YOK, emir YOK.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class GlobalMarkets {
   final int exchangeCount;
   final int symbolCount;
   final int regionCount;
 
-  GlobalMarkets({required this.exchangeCount, required this.symbolCount,
-    required this.regionCount});
+  GlobalMarkets(
+      {required this.exchangeCount,
+      required this.symbolCount,
+      required this.regionCount});
 
   factory GlobalMarkets.fromJson(Map<String, dynamic> j) {
     final rows = j['regions'];
@@ -26,8 +29,8 @@ class GlobalMarketsClient {
 
   Future<GlobalMarkets?> fetch() async {
     try {
-      final req = await HttpClient().getUrl(
-          Uri.parse('http://$host:8010/global/markets'));
+      final req = await HttpClient()
+          .getUrl(Uri.parse('${apiBase(host)}/global/markets'));
       final resp = await req.close();
       if (resp.statusCode != 200) return null;
       final data = jsonDecode(await utf8.decoder.bind(resp).join());

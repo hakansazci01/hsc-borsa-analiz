@@ -1,0 +1,1 @@
+import os; os.makedirs(r'C:\\Users\\hakan\\OneDrive\\Desktop\\al sat boto\\.github\\workflows', exist_ok=True); open(r'C:\\Users\\hakan\\OneDrive\\Desktop\\al sat boto\\.github\\workflows\\ci.yml', 'w', encoding='utf-8').write(open(r'C:\\Users\\hakan\\OneDrive\\Desktop\\al sat boto\\ci_content.txt', encoding='utf-8').read()); print('Created ci.yml')

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Denetim raporu salt-okunur görünümü (Meta ::DEV29)."""
 from __future__ import annotations
 

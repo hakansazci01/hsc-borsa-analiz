@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """WS gecikme bütçesi — Meta ::DEV6 (<500 ms p95). Canlı emir YOK."""
 from __future__ import annotations
 

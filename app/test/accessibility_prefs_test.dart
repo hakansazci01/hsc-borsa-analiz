@@ -24,16 +24,16 @@ void main() {
         ),
       ),
     ));
-    expect(find.ancestor(
-        of: find.text('NO-GO'), matching: find.byType(Semantics)),
+    expect(
+        find.ancestor(of: find.text('NO-GO'), matching: find.byType(Semantics)),
         findsWidgets);
     handle.dispose();
   });
 
   testWidgets('büyük yazıda taşma / exception yok', (t) async {
     await t.pumpWidget(MediaQuery(
-      data: const MediaQueryData().copyWith(
-          textScaler: TextScaler.linear(AccessibilityPrefs.kLarge)),
+      data: const MediaQueryData()
+          .copyWith(textScaler: TextScaler.linear(AccessibilityPrefs.kLarge)),
       child: const MaterialApp(
         home: Scaffold(
           body: Center(

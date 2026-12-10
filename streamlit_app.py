@@ -627,6 +627,24 @@ nav_pages = [
                 help="Gerçek BIST fiyatları, KAP haberleri ve teknik sinyallerle anlık AL/BEKLE/SAT kararı üretir.",
             ),
             st.Page(
+                "app_pages/btc_asistan.py",
+                title="BTC Akıllı Asistan",
+                icon=":material/currency_bitcoin:",
+                help="BTC_TRY için 15 dk EMA/RSI gözlem asistanı — yalnızca danışmanlık, emir yok, NO-GO.",
+            ),
+            st.Page(
+                "app_pages/emir_provasi.py",
+                title="Emir Provası",
+                icon=":material/fact_check:",
+                help="Gerçek fiyat ve borsa filtreleriyle emir gövdesini doğrular — gönderim yok, NO-GO.",
+            ),
+            st.Page(
+                "app_pages/ilerleme.py",
+                title="Hedefe İlerleme",
+                icon=":material/trending_up:",
+                help="Kanıt eşiklerine yakınlık barı (10 sn tazeleme) — yetki değil, NO-GO.",
+            ),
+            st.Page(
                 "app_pages/risk.py",
                 title="Akıllı risk merkezi",
                 icon=":material/shield:",
@@ -750,8 +768,13 @@ page.run()
 
 # Cihaz aynası: sayfa gezinmesini olay olarak kaydet
 try:
-    _cur = getattr(page, "page", None)
-    _name = getattr(_cur, "title", None) or getattr(_cur, "url_path", None) or "?"
+    # st.navigation Page nesnesi döndürür; `.page` alt alanı her sürümde yok.
+    # Önce onu dene, yoksa nesnenin kendisini kullan → kayıtta "?" yerine
+    # gerçek sayfa adı (url_path) yazılır.
+    _cur = getattr(page, "page", None) or page
+    _name = (getattr(_cur, "title", None)
+             or getattr(_cur, "url_path", None)
+             or str(st.query_params.get("device", "")) or "?")
     _key = f"{st.session_state.get('mirror_device','?')}|{_name}"
     if st.session_state.get("mirror_last_page") != _key:
         _mirror.log_event(st.session_state.get("mirror_device", "MASAÜSTÜ"),

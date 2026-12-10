@@ -1,12 +1,10 @@
-# -*- coding: utf-8 -*-
 """::DEV228 — birleşik kâr odaklı kağıt katmanı; emir YOK."""
 from __future__ import annotations
 
 import random
 
-import numpy as np
-
-from ui import kar_odakli as ko, order_gate
+from ui import kar_odakli as ko
+from ui import order_gate
 
 
 def _seri(n: int = 600) -> list[float]:

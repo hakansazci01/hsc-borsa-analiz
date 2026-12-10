@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Adım 1 — TimescaleDB / Redis bağlantı denetimi (fail-closed).
 
 Gerçek servis yoksa/erişilemezse `False` döner, istisna dışarı sızmaz.

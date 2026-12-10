@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV107 — alarm bildirimi sıralı kuyruğa GERÇEKTEN giriyor mu?"""
 from __future__ import annotations
 
@@ -6,7 +5,8 @@ import json
 
 import pytest
 
-from ui import mirror_sequence as mq, session_mirror as sm
+from ui import mirror_sequence as mq
+from ui import session_mirror as sm
 
 
 @pytest.fixture(autouse=True)
@@ -106,7 +106,8 @@ def test_batch_stops_at_other_command(monkeypatch):
     mq.enqueue("MASAÜSTÜ", "MOBİL", "alert_notify", "ALARM-2",
                user="ahmet", idempotency_key="alert|c2")
     seen: list[str] = []
-    effect = lambda c: seen.append(str(c.get("payload"))) or {"ok": True}
+    def effect(c):
+        return seen.append(str(c.get("payload"))) or {"ok": True}
 
     out = mq.apply_notify("MOBİL", effect=effect, user="ahmet")
     assert out["delivered"] == 1 and seen == ["ALARM-1"]

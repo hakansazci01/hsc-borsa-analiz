@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — haftalık zarar freni (ISO hafta, yerel saat, fail-closed).
 
 Belge §4/§7: günlük limit tek günü korur; üst üste üç gün %3 zararda
@@ -11,7 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from ui import check_gate, kill_switch, risk_brakes as rb
+from ui import check_gate, kill_switch
+from ui import risk_brakes as rb
 
 
 @pytest.fixture

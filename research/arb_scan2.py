@@ -1,6 +1,10 @@
 """Gercek cift fiyatlarla capraz kur farki taramasi."""
-import json, urllib.request, time
+import json
+import time
+import urllib.request
+
 import pandas as pd
+
 
 def get(url):
     for a in range(3):

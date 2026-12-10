@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Dış Yapay Zeka Köprüsü (Baş Mimar / Meta AI görüşü).
 
 Kural: API anahtarı .env içinde, ASLA kodda/logda/caption'da.

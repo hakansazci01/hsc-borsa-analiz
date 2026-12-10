@@ -6,8 +6,10 @@ void main() {
   test('decision JSON kontratı + fail-closed', () {
     final d = Decision.fromJson({
       'reason_code': 'net<=0: maliyet sonrası kâr yok',
-      'fingerprint': '7616cd01c7a6', 'device': 'masaustu',
-      'status': 'NO-GO', 'net': -287.27,
+      'fingerprint': '7616cd01c7a6',
+      'device': 'masaustu',
+      'status': 'NO-GO',
+      'net': -287.27,
     });
     expect(d.status, 'NO-GO');
     expect(d.reasonCode, contains('net<=0'));

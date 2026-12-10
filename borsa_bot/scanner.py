@@ -4,17 +4,17 @@ Tarama katmani: tum sembolleri analiz eder, siralar ve sonuclari dondurur.
 
 from __future__ import annotations
 
-from typing import Any
-
-import pandas as pd
+from typing import TYPE_CHECKING, Any
 
 from borsa_bot.alerts import alert, save_results
 from borsa_bot.backtest import run_backtest
-from borsa_bot.config import Config
 from borsa_bot.data import fetch
 from borsa_bot.indicators import add_cross_flags, compute_indicators
 from borsa_bot.signals import generate_signal
 from borsa_bot.visualize import plot_symbol
+
+if TYPE_CHECKING:
+    from borsa_bot.config import Config
 
 
 class Scanner:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV194 — Kanıt biriktirme özetini sade Türkçe rapora yazar (emir YOK)."""
 from __future__ import annotations
 
@@ -23,15 +22,15 @@ def build() -> str:
     return "\n".join([
         "# KANIT BİRİKTİRME RAPORU",
         "",
-        "Gerçek geçmiş fiyatlarla, gerçek komisyon/kayma düşülerek kağıt "
-        "üstü çalıştırıldı. Gerçek emir gönderilmedi.",
+        ("Gerçek geçmiş fiyatlarla, gerçek komisyon/kayma düşülerek kağıt "
+        "üstü çalıştırıldı. Gerçek emir gönderilmedi."),
         "",
-        f"- Oturum: {s['sessions']} · işlem: {s['trades']} · "
-        f"kazanç: {s['wins']} · kayıp: {s['losses']}",
+        (f"- Oturum: {s['sessions']} · işlem: {s['trades']} · "
+        f"kazanç: {s['wins']} · kayıp: {s['losses']}"),
         f"- Toplam net: %{s['net_pct_total']:.6f}",
         f"- İşlem başına net beklenti: {exp_text}",
-        f"- Sayısal eşik geçildi mi: {'evet' if s['ready'] else 'hayır'} "
-        f"(en az {s['min_sessions']} oturum, {s['min_trades']} işlem)",
+        (f"- Sayısal eşik geçildi mi: {'evet' if s['ready'] else 'hayır'} "
+        f"(en az {s['min_sessions']} oturum, {s['min_trades']} işlem)"),
         "",
         f"**Yorum:** {edge}",
         "",

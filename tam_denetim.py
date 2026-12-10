@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV202 — Tam denetim: tüm kanıtları tek sade Türkçe raporda toplar.
 
 Salt okunur. Gerçek emir açmaz, GO vermez.
@@ -31,8 +30,7 @@ def _qa() -> str:
 
 
 def build() -> str:
-    from ui import deploy_checklist, gercek_mod_hazirlik, kanit_biriktirme
-    from ui import order_gate
+    from ui import deploy_checklist, gercek_mod_hazirlik, kanit_biriktirme, order_gate
 
     check = deploy_checklist.snapshot()
     hazir = gercek_mod_hazirlik.snapshot()
@@ -62,33 +60,33 @@ def build() -> str:
         "",
         f"- Kesin doğrulama: {passed}/{total} · hepsi geçti mi: {all_pass}",
         f"- Tam QA: {_qa()}",
-        f"- Dağıtım kontrol listesi: {check['passed']}/{check['total']} · "
-        f"hazır: {check['ready']}",
+        (f"- Dağıtım kontrol listesi: {check['passed']}/{check['total']} · "
+        f"hazır: {check['ready']}"),
         f"- Denetim paketi: {file_count} dosya · SHA256 manifest: {manifest_ok}",
         "",
         "## Güvenlik ve karar",
         "",
-        f"- Kağıt üstü mod: {gate.get('paper_only')} · gerçek emir: "
-        f"{gate.get('live_allowed')} · karar: **{gate.get('verdict')}**",
+        (f"- Kağıt üstü mod: {gate.get('paper_only')} · gerçek emir: "
+        f"{gate.get('live_allowed')} · karar: **{gate.get('verdict')}**"),
         f"- Edge kanıtı GO mu: {edge.get('go')}",
         *[f"  - {r}" for r in edge.get("reasons", [])[:5]],
-        f"- Gerçek mod hazırlığı: {hazir['passed']}/{hazir['total']} · "
-        f"hazır: {hazir['ready']}",
-        f"- Kanıt biriktirme: {kanit['sessions']} oturum · {kanit['trades']} işlem "
-        f"· işlem başına net %{kanit['expectancy_pct']}",
+        (f"- Gerçek mod hazırlığı: {hazir['passed']}/{hazir['total']} · "
+        f"hazır: {hazir['ready']}"),
+        (f"- Kanıt biriktirme: {kanit['sessions']} oturum · {kanit['trades']} işlem "
+        f"· işlem başına net %{kanit['expectancy_pct']}"),
         "",
         "## Denetim sonucu",
         "",
-        "Teknik altyapı (testler, arayüz, paketleme, kilitler, denetim zinciri) "
+        ("Teknik altyapı (testler, arayüz, paketleme, kilitler, denetim zinciri) "
         "çalışıyor ve doğrulandı. Buna karşın **gerçek parayla işlem açmak için "
         "gerekli maliyet sonrası net kâr kanıtı yok**: DSR eşik altında, PBO "
-        "yüksek, paper-forward ve insan denetimi onaylanmadı.",
+        "yüksek, paper-forward ve insan denetimi onaylanmadı."),
         "",
-        "Bu yüzden teknik hazırlık ile yatırım kararı ayrı şeylerdir. "
-        "Denetim temiz olsa bile veri, gerçek emir için izin vermiyor.",
+        ("Bu yüzden teknik hazırlık ile yatırım kararı ayrı şeylerdir. "
+        "Denetim temiz olsa bile veri, gerçek emir için izin vermiyor."),
         "",
-        f"Karar: **{gate.get('verdict')}** — gerçek emir kapalı, "
-        "`live_allowed=false`.",
+        (f"Karar: **{gate.get('verdict')}** — gerçek emir kapalı, "
+        "`live_allowed=false`."),
         "",
     ]) + "\n"
 

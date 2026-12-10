@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -15,9 +16,16 @@ _GERCEK_ILERI_SERILERI = m._ileri_paper_serileri
 
 
 @pytest.fixture(autouse=True)
-def _paper_serileri_kapali(monkeypatch):
+def _paper_serileri_kapali(monkeypatch, tmp_path):
     """Motor testleri sabit seri kullanır; canlı tarama adayları sızmasın."""
     monkeypatch.setattr(m, "_ileri_paper_serileri", lambda series: series)
+    from ui import position_thesis as _tez
+    from ui import rsi2_rev as _rsi2
+
+    monkeypatch.setattr(_rsi2, "karar_serisi",
+                        lambda s, yedek=None: list(yedek or []))
+    monkeypatch.setattr(_rsi2, "dort_saatlik_barlar", lambda s, fetch=None: [])
+    monkeypatch.setattr(_tez, "THESES", tmp_path / "position_thesis.jsonl")
 
 
 def _isolate(monkeypatch, tmp_path):
@@ -148,6 +156,20 @@ def test_gercek_emir_yolu_risk_boyutu_uretir(monkeypatch, tmp_path):
 
     monkeypatch.setattr(se, "analiz", lambda s: {
         "izin": True, "tur": "dip_donusu", "neden": "test", "atr_pct": 1.0})
+    # Dışa bağımlılıkları nötrle: test emir yolunu ölçer, canlı tarama/korumayı
+    # değil. Aksi halde başka testlerin bıraktığı duruma göre kırılgan olur.
+    from ui import firsat_avcilari as _fa
+    from ui import pazar_korumasi as _pk
+
+    monkeypatch.setattr(_fa, "izinli", lambda s: True)
+    monkeypatch.setattr(_pk, "veri_hazir", lambda *a, **k: {"ok": True, "eksik": []})
+    monkeypatch.setattr(_pk, "olculen_kayma", lambda *a, **k: {
+        "n": 40, "medyan_pct": -0.12, "ortalama_pct": -0.3,
+        "kaynak": "ölçülen", "order_sent": False})
+    monkeypatch.setattr(_pk, "maliyet_pct", lambda *a, **k: {
+        "toplam_pct": 0.5, "komisyon_pct": 0.4, "kayma_pct": 0.0,
+        "marj_pct": 0.1, "kayma_kaynagi": "ölçülen",
+        "komisyon_kaynagi": "canlı bursa"})
     # ::DEV — TRY bakiyesi < ₺10 olursa tüm alımlar atlanır; risk boyutu 0
     # olursa emir sıfırlanır. İzole ortamda borsadan bakiye gelmediği için sun.
     monkeypatch.setattr(_ts, "available_try", lambda: 5000.0)
@@ -204,6 +226,20 @@ def test_acik_pozisyonlu_coin_tekrar_alinmaz(monkeypatch, tmp_path):
 
     monkeypatch.setattr(se, "analiz", lambda s: {
         "izin": True, "tur": "dip_donusu", "neden": "test", "atr_pct": 1.0})
+    # Dışa bağımlılıkları nötrle: test emir yolunu ölçer, canlı tarama/korumayı
+    # değil. Aksi halde başka testlerin bıraktığı duruma göre kırılgan olur.
+    from ui import firsat_avcilari as _fa
+    from ui import pazar_korumasi as _pk
+
+    monkeypatch.setattr(_fa, "izinli", lambda s: True)
+    monkeypatch.setattr(_pk, "veri_hazir", lambda *a, **k: {"ok": True, "eksik": []})
+    monkeypatch.setattr(_pk, "olculen_kayma", lambda *a, **k: {
+        "n": 40, "medyan_pct": -0.12, "ortalama_pct": -0.3,
+        "kaynak": "ölçülen", "order_sent": False})
+    monkeypatch.setattr(_pk, "maliyet_pct", lambda *a, **k: {
+        "toplam_pct": 0.5, "komisyon_pct": 0.4, "kayma_pct": 0.0,
+        "marj_pct": 0.1, "kayma_kaynagi": "ölçülen",
+        "komisyon_kaynagi": "canlı bursa"})
     # ::DEV — TRY bakiyesi < ₺10 olursa tüm alımlar atlanır; risk boyutu 0
     # olursa emir sıfırlanır. İzole ortamda borsadan bakiye gelmediği için sun.
     monkeypatch.setattr(_ts, "available_try", lambda: 5000.0)
@@ -360,6 +396,12 @@ def test_real_fiyat_canli_tr_fiyatini_kullanir(monkeypatch):
 
 def test_paper_attack_opens_and_closes_with_chained_ledger(monkeypatch, tmp_path):
     _isolate(monkeypatch, tmp_path)
+    # Bu test defter zincirini ölçer; korelasyon sınırı ayrı testte doğrulanır.
+    from ui import params as _prm
+
+    monkeypatch.setattr(
+        _prm, "get",
+        lambda ad, default=None: 0.0 if ad == "corr_limit" else default)
     monkeypatch.setattr(order_gate, "status",
                         lambda: {"paper_only": True, "live_allowed": False,
                                  "verdict": "NO-GO"})
@@ -420,3 +462,193 @@ def test_config_roundtrip(monkeypatch, tmp_path):
     cfg = m.save_config(True, "Yükselişte tut", "Atak")
     assert cfg["enabled"] is True and cfg["risk"] == "Atak"
     assert m.load_config() == cfg
+
+
+def test_korelasyon_engeli_korele_pozisyonu_bloklar():
+    rng = np.random.default_rng(7)
+    ortak = rng.normal(0, 1, 60)
+    a = list(100.0 + np.cumsum(ortak))
+    b = list(50.0 + np.cumsum(ortak * 0.8 + rng.normal(0, 0.05, 60)))
+    assert m.korelasyon(a, b) > 0.85
+    assert m.korelasyon(a, [100.0] * 60) == 0.0
+    engel = m.korelasyon_engeli(
+        "BTCUSDT", {"ETHUSDT": {}}, {"BTCUSDT": a, "ETHUSDT": b}, 0.85)
+    assert "BTCUSDT" in engel and "ETHUSDT" in engel
+    assert m.korelasyon_engeli("BTCUSDT", {}, {"BTCUSDT": a}, 0.85) == ""
+    # Ters yön (negatif korelasyon) çeşitlendirir: engellenmez.
+    c = [300.0 - x for x in a]
+    assert m.korelasyon(a, c) < 0
+    assert m.korelasyon_engeli(
+        "XUSDT", {"YUSDT": {}}, {"XUSDT": a, "YUSDT": c}, 0.85) == ""
+
+
+def test_gunluk_paper_net_ve_bilesik_net(monkeypatch, tmp_path):
+    _isolate(monkeypatch, tmp_path)
+    now = time.time()
+    rows = [
+        {"side": "SAT", "net_pct": 1.0, "ts": now},
+        {"side": "SAT", "net_pct": -3.0, "ts": now},
+        {"side": "AL", "net_pct": None, "ts": now},
+    ]
+    m.LEDGER.write_text("\n".join(json.dumps(r) for r in rows) + "\n",
+                        encoding="utf-8")
+    toplam, n = m.gunluk_paper_net()
+    assert n == 2 and toplam == pytest.approx(-2.0)
+    b = m.bilesik_net()
+    assert b["ok"] is True and b["islem"] == 2
+    assert b["bilesik_pct"] == pytest.approx((1.01 * 0.97 - 1) * 100, abs=0.01)
+    # ≤ −%100 kayıt bileşik hesabı geçersiz kılar (uydurma yok).
+    m.LEDGER.write_text(
+        json.dumps({"side": "SAT", "net_pct": -101.0, "ts": now}) + "\n",
+        encoding="utf-8")
+    sonuc = m.bilesik_net()
+    assert sonuc["ok"] is False and "gecersiz" in sonuc["reason"]
+
+
+def test_fiyat_saglikli_bozuk_sicramayi_reddeder():
+    # 08.12 ALGOUSDT: giriş 6.5163, bir turda ~0 → −%101 sahte paper zararı.
+    assert m.fiyat_saglikli(6.5163, 6.40) is True
+    assert m.fiyat_saglikli(6.5163, 6.60) is True
+    assert m.fiyat_saglikli(6.5163, 0.0) is False
+    assert m.fiyat_saglikli(6.5163, 0.004) is False
+    assert m.fiyat_saglikli(6.5163, 13.2) is False
+    assert m.fiyat_saglikli(0.0, 6.5) is False
+
+
+def test_bozuk_fiyat_paper_pnl_yazmaz(monkeypatch, tmp_path):
+    """Bozuk seri sıçraması kapanış/PnL üretmez; sonraki turda normal devam eder."""
+    import time as _t
+
+    _isolate(monkeypatch, tmp_path)
+    monkeypatch.setattr(order_gate, "status",
+                        lambda: {"paper_only": True, "live_allowed": False,
+                                 "verdict": "NO-GO"})
+    m.save_config(True, "Yükselişte tut", "Atak")
+    st = m._load_state()
+    st["positions"] = {
+        "TESTUSDT": {"entry": 100.0, "last": 100.0, "peak": 100.0,
+                     "acc": 0.0, "qty": 1.0, "ts": _t.time(), "user": "testu"}
+    }
+    m._atomic(m.STATE, json.dumps(st, ensure_ascii=False, indent=2))
+    seri = {s: _prices() for s in ("BTCUSDT", "ETHUSDT", "SOLUSDT")}
+    seri["TESTUSDT"] = [100.0] * 100 + [0.01]  # yapay %99.99 düşüş
+    monkeypatch.setattr(m, "_ileri_paper_serileri", lambda s: s)
+    ilk = m.tick(fetch=lambda: seri)
+    assert ilk["ran"] is True
+    assert m.LEDGER.exists() is False  # sahte SAT/PnL yazılmadı
+    assert "TESTUSDT" in m._load_state()["positions"]
+
+
+def test_rsi2_kanitli_sinyal_paper_pozisyon_acar(monkeypatch, tmp_path):
+    """BTC RSI(2)<10 ise önce MAKER bekleyen emir; dolumda paper AL açılır."""
+    _isolate(monkeypatch, tmp_path)
+    monkeypatch.setattr(order_gate, "status",
+                        lambda: {"paper_only": True, "live_allowed": False,
+                                 "verdict": "NO-GO"})
+    m.save_config(True, "Atak", "Atak")
+    from ui import statistiksel_edge as _se
+
+    monkeypatch.setattr(_se, "analiz",
+                        lambda s: {"izin": False, "tur": "yok", "neden": "test"})
+    seri = {s: _prices() for s in ("BTCUSDT", "ETHUSDT", "SOLUSDT")}
+    seri["BTCUSDT"] = [100.0] * 100 + [99.0, 98.0]  # RSI(2) dip
+    monkeypatch.setattr(m, "_ileri_paper_serileri", lambda s: s)
+    sonuc = m.tick(fetch=lambda: seri)
+    assert sonuc["ran"] is True
+    st = m._load_state()
+    assert "BTCUSDT" not in st["positions"]  # hemen alınmaz
+    emr = st["bekleyen_maker"]["BTCUSDT"]
+    limit = float(emr["limit"])
+    assert limit < float(emr["karar_fiyat"])  # maker: kapanışın altı
+    # Bir sonraki 4h barında low limitin altına indi → dolum
+    from ui import rsi2_rev as _r
+
+    bar = [(float(emr["ts"]) + 1) * 1000.0, limit, limit, limit * 0.99, limit, 1.0]
+    monkeypatch.setattr(_r, "dort_saatlik_barlar",
+                        lambda s, fetch=None: [bar] if s == "BTCUSDT" else [])
+    m.tick(fetch=lambda: seri)
+    st2 = m._load_state()
+    pos = st2["positions"].get("BTCUSDT")
+    assert pos is not None and pos.get("strategy") == "rsi2_rev"
+    assert pos["entry"] == limit
+    assert "BTCUSDT" not in st2.get("bekleyen_maker", {})
+    satirlar = m.LEDGER.read_text(encoding="utf-8").splitlines()
+    assert any("rsi2_rev" in x and '"maker": true' in x for x in satirlar)
+    ms = st2.get("maker_stats") or {}
+    assert ms.get("deneme") == 1 and ms.get("dolum") == 1 and ms.get("iptal") == 0
+    assert (m.snapshot().get("maker_stats") or {}).get("dolum") == 1
+
+
+def test_maker_emri_sure_sonunda_iptal(monkeypatch, tmp_path):
+    _isolate(monkeypatch, tmp_path)
+    monkeypatch.setattr(order_gate, "status",
+                        lambda: {"paper_only": True, "live_allowed": False,
+                                 "verdict": "NO-GO"})
+    m.save_config(True, "Atak", "Atak")
+    from ui import statistiksel_edge as _se
+
+    monkeypatch.setattr(_se, "analiz",
+                        lambda s: {"izin": False, "tur": "yok", "neden": "test"})
+    seri = {s: _prices() for s in ("BTCUSDT", "ETHUSDT", "SOLUSDT")}
+    seri["BTCUSDT"] = [100.0] * 100 + [99.0, 98.0]
+    monkeypatch.setattr(m, "_ileri_paper_serileri", lambda s: s)
+    m.tick(fetch=lambda: seri)
+    st = m._load_state()
+    st["bekleyen_maker"]["BTCUSDT"]["expire"] = 1.0
+    m._atomic(m.STATE, json.dumps(st, ensure_ascii=False, indent=2))
+    # İkinci turda dip sinyali YOK (yükselen seri) → yeni bekleyen emir açılmaz.
+    m.tick(fetch=lambda: {s: _prices() for s in ("BTCUSDT", "ETHUSDT", "SOLUSDT")})
+    st2 = m._load_state()
+    assert "BTCUSDT" not in st2.get("bekleyen_maker", {})
+    assert "BTCUSDT" not in st2["positions"]
+    assert (st2.get("maker_stats") or {}).get("iptal") == 1
+
+
+def test_mae_mfe_deftere_yazilir(monkeypatch, tmp_path):
+    """Kapanan işlemin MAE/MFE değerleri deftere yazılır (kalite analizi)."""
+    import time as _t
+
+    _isolate(monkeypatch, tmp_path)
+    monkeypatch.setattr(order_gate, "status",
+                        lambda: {"paper_only": True, "live_allowed": False,
+                                 "verdict": "NO-GO"})
+    m.save_config(True, "Atak", "Atak")
+    st = m._load_state()
+    st["positions"] = {"TESTUSDT": {"entry": 100.0, "last": 100.0,
+                                    "peak": 100.0, "acc": 0.0,
+                                    "ts": _t.time() - 100000}}
+    m._atomic(m.STATE, json.dumps(st, ensure_ascii=False, indent=2))
+    seri = {s: _prices() for s in ("BTCUSDT", "ETHUSDT", "SOLUSDT")}
+    seri["TESTUSDT"] = [100.0] * 149 + [95.0]
+    probs = {s: np.full(150, 0.8) for s in seri}
+    monkeypatch.setattr(m.op, "probabilities", lambda *_a, **_k: probs)
+    from ui import statistiksel_edge as se
+
+    monkeypatch.setattr(se, "analiz",
+                        lambda s: {"izin": False, "tur": "yok", "neden": "test"})
+    m.tick(fetch=lambda: seri)
+    rows = [json.loads(x) for x in
+            m.LEDGER.read_text(encoding="utf-8").splitlines()]
+    sat = [r for r in rows
+           if r.get("side") == "SAT" and r.get("symbol") == "TESTUSDT"]
+    assert sat, rows
+    assert sat[-1]["mae_pct"] < 0     # en kötü nokta zarardı
+    assert sat[-1]["mfe_pct"] == 0.0  # hiç kâra geçmedi
+
+
+def test_trade_quality_ozeti(monkeypatch, tmp_path):
+    _isolate(monkeypatch, tmp_path)
+    rows = [
+        {"side": "SAT", "net_pct": 2.0, "mae_pct": -1.0, "mfe_pct": 4.0},
+        {"side": "SAT", "net_pct": -1.0, "mae_pct": -3.0, "mfe_pct": 1.0},
+        {"side": "SAT", "net_pct": 0.5},  # eski kayıt: MAE/MFE yok
+        {"side": "AL", "price": 1},
+    ]
+    m.LEDGER.write_text("\n".join(json.dumps(r) for r in rows) + "\n",
+                        encoding="utf-8")
+    q = m.trade_quality()
+    assert q["ok"] is True and q["n"] == 3
+    assert q["mae_ort_pct"] == pytest.approx((-1.0 - 3.0) / 3, abs=1e-3)
+    assert q["mfe_ort_pct"] == pytest.approx((4.0 + 1.0) / 3, abs=1e-3)
+    assert q["yakalama_orani"] == pytest.approx((2 / 4 + -1 / 1) / 2, abs=1e-3)
+    assert "eski kayitlarda" in q["not"]

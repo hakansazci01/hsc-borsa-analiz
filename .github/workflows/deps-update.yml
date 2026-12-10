@@ -1,0 +1,83 @@
+# Dependency update workflow - runs weekly to update requirements.lock.txt
+name: Dependency Updates
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"  # Weekly Monday 02:00 UTC
+  workflow_dispatch:  # Manual trigger
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-python-deps:
+    name: Update Python Dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements*.txt
+
+      - name: Install uv
+        run: pip install uv
+
+      - name: Generate requirements.lock.txt
+        run: |
+          # Compile main dependencies
+          uv pip compile pyproject.toml -o requirements.lock.txt --generate-hashes
+          # Also compile dev dependencies
+          uv pip compile pyproject.toml --extra dev -o requirements-dev.lock.txt --generate-hashes
+
+      - name: Check for changes
+        id: check
+        run: |
+          if git diff --quiet requirements.lock.txt requirements-dev.lock.txt; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create Pull Request
+        if: steps.check.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "deps(pip): update locked dependencies"
+          title: "chore(deps): update Python dependencies"
+          body: |
+            Automated dependency update from `uv pip compile`.
+            
+            This PR updates `requirements.lock.txt` and `requirements-dev.lock.txt` 
+            with the latest compatible versions from `pyproject.toml`.
+          branch: deps/update-python-dependencies
+          delete-branch: true
+          labels: dependencies, python
+
+  update-actions:
+    name: Update GitHub Actions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update Actions
+        uses: actions/actions-dependency-update@v1
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          labels: dependencies, github-actions

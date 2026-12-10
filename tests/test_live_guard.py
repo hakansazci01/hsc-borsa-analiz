@@ -533,7 +533,21 @@ def test_professional_features() -> None:
     assert "BOTU ACİL DURDUR" in panel and "BOTU TEKRAR BAŞLAT" in panel
 
 
+def _parametre_kaynagi_varsayilan() -> None:
+    """P0-24 — canlı karar aktif parametre kaynağından okur.
+
+    Bu testler VARSAYILAN davranışı (ATR 1.5, grid %1) doğrular; kaynak
+    yoksa motor fail-closed durur, bu yüzden geçerli bir sürüm yayınlanır.
+    """
+    from ui import parametre_kaynagi as pk
+
+    pk.yayinla({"atr_mult": 1.5, "grid_step_pct": 1.0}, kosum_id="test:varsayilan",
+               dogrulama={"islem_sayisi": 120, "dsr": 0.97, "pbo": 0.05,
+                          "oos_expectancy": 0.4, "egitim_dogrulama_ayri": True})
+
+
 def test_regime_grid_atr_and_mtf() -> None:
+    _parametre_kaynagi_varsayilan()
     """5 yeni özellik: rejim, grid, ATR stop, ardışık zarar, multi-timeframe."""
     from pathlib import Path
 
@@ -584,6 +598,7 @@ def test_regime_grid_atr_and_mtf() -> None:
 
 
 def test_step2_grid_mode() -> None:
+    _parametre_kaynagi_varsayilan()
     """Adım 2: YATAY'da Grid 5 kademe alır, AYI'da Grid yapılmaz, BOĞA'da normal mod."""
     from pathlib import Path
 
@@ -624,6 +639,7 @@ def test_step2_grid_mode() -> None:
 
 
 def test_step3_atr_stop() -> None:
+    _parametre_kaynagi_varsayilan()
     """Adım 3: ATR stop = 1.5*ATR(14), yüksek vols· genişler, düşük vols· daralır."""
     from pathlib import Path
 

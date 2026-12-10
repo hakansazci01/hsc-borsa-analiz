@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GÜNÜN ÖZETİ — Meta ::DEV42. Son 24 saat, salt okunur, e-posta YOK."""
 from __future__ import annotations
 

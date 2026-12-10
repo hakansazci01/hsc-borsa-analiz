@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """İşlem geri bildirimi görünümü (Meta + Gemini ::DEV80) — salt okunur."""
 from __future__ import annotations
 

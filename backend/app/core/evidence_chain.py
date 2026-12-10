@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Kanıt zinciri görünümü (Meta ::DEV61) — salt okunur doğrulama."""
 from __future__ import annotations
 

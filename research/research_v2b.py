@@ -1,5 +1,7 @@
-import json, time, urllib.request
-import numpy as np
+import json
+import time
+import urllib.request
+
 import pandas as pd
 
 FEE = 0.001

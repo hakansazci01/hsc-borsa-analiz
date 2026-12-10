@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Kanıt formu öneri görünümü (Meta ::DEV51) — önerir, KAYDETMEZ."""
 from __future__ import annotations
 

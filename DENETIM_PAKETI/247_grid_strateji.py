@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV237 — Grid (ızgara) stratejisi — KAĞIT, maliyet farkındalıklı.
 
 Fiyatın altına/üstüne belirli yüzde aralıklarla alım-satım seviyeleri

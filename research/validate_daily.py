@@ -1,5 +1,8 @@
 """Gunluk pullback(50) stratejisini coklu coin'de derin dogrula."""
-import json, urllib.request, time
+import json
+import time
+import urllib.request
+
 import numpy as np
 import pandas as pd
 

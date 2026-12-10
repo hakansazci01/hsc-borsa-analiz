@@ -15,14 +15,16 @@ from __future__ import annotations
 import json
 import logging
 import time
-from datetime import datetime, timezone
-from pathlib import Path
-from typing import Optional
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 import pandas as pd
 import yfinance as yf
 
 from borsa_bot.config import BASE_DIR, Config
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -70,9 +72,9 @@ def _clean(df: pd.DataFrame, symbol: str) -> pd.DataFrame:
 
 def _validate_ohlc(df: pd.DataFrame, symbol: str) -> None:
     """OHLC invariantleri: pozitif fiyatlar, Low <= Open/Close <= High."""
-    o, h, l, c = (pd.to_numeric(df[k], errors="coerce") for k in ("Open", "High", "Low", "Close"))
+    o, h, low, c = (pd.to_numeric(df[k], errors="coerce") for k in ("Open", "High", "Low", "Close"))
     v = pd.to_numeric(df["Volume"], errors="coerce")
-    ok = (o > 0) & (h > 0) & (l > 0) & (c > 0) & (h >= o) & (h >= c) & (h >= l) & (l <= o) & (l <= c) & (v >= 0)
+    ok = (o > 0) & (h > 0) & (low > 0) & (c > 0) & (h >= o) & (h >= c) & (h >= low) & (low <= o) & (low <= c) & (v >= 0)
     bad = int((~ok).sum())
     if bad:
         raise ValueError(
@@ -112,8 +114,8 @@ def _log_fallback(symbol: str, reason: str, adjusted: bool, period: str, interva
 def fetch(
     symbol: str,
     cfg: Config,
-    period: Optional[str] = None,
-    interval: Optional[str] = None,
+    period: str | None = None,
+    interval: str | None = None,
 ) -> pd.DataFrame:
     """
     Bir sembol için OHLCV verisini döndürür.
@@ -146,7 +148,7 @@ def fetch(
                 continue
             frame = _clean(cached, symbol)
             _validate_ohlc(frame, symbol)
-            fetched_at = datetime.fromtimestamp(candidate.stat().st_mtime, tz=timezone.utc).isoformat()
+            fetched_at = datetime.fromtimestamp(candidate.stat().st_mtime, tz=UTC).isoformat()
             return _stamp(frame, source, auto_adjust, fetched_at)
 
     primary_error = ""
@@ -194,5 +196,5 @@ def fetch(
     if use_cache:
         CACHE_DIR.mkdir(exist_ok=True)
         df.to_csv(_cache_path(symbol, period, interval, auto_adjust, source))
-    fetched_at = datetime.now(timezone.utc).isoformat()
+    fetched_at = datetime.now(UTC).isoformat()
     return _stamp(df, source, adjusted, fetched_at)

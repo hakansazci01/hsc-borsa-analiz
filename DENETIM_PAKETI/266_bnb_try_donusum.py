@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KULLANICI ONAYLI BNB → TRY dönüşümü (gerçek satış, tek seferlik).
 
 Otonom alım için TRY bakiyesi yetersiz olduğunda kullanılır. Yalnızca
@@ -10,9 +9,9 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from ui import binance_tr_bot
+from ui import binance_tr_bot, order_gate
 from ui import kullanici_emir as ke
-from ui import order_gate, tr_scalper as ts
+from ui import tr_scalper as ts
 
 SYMBOL = "BNB_TRY"
 

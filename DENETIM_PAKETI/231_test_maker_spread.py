@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
 """::DEV229 — kağıt maker/spread simülasyonu; emir YOK."""
 from __future__ import annotations
 
-from ui import maker_spread as ms, order_gate
+from ui import maker_spread as ms
+from ui import order_gate
 
 
 def _book(spread_pct: float = 0.5) -> dict[str, float]:

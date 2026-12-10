@@ -1,0 +1,46 @@
+# HSC Borsa Analiz - Development Dockerfile
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    libpq-dev \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create non-root user
+RUN groupadd -r hsc && useradd -r -g hsc hsc
+
+# Install Python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Install development dependencies
+RUN pip install --no-cache-dir \
+    watchdog \
+    debugpy \
+    pytest \
+    pytest-asyncio \
+    pytest-cov \
+    black \
+    isort \
+    mypy \
+    ruff
+
+# Copy application code
+COPY --chown=hsc:hsc . .
+
+# Create necessary directories
+RUN mkdir -p logs data && chown -R hsc:hsc logs data
+
+# Switch to non-root user
+USER hsc
+
+# Expose ports
+EXPOSE 8010 9090 5678
+
+# Run with debug support
+CMD ["python", "-m", "debugpy", "--listen", "0.0.0.0:5678", "--wait-for-client", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8010", "--reload", "--reload-dir", "/app/app"]

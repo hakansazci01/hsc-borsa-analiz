@@ -5,7 +5,9 @@ import 'package:hsc_borsa_analiz/core/suggestions_v2.dart';
 void main() {
   test('birleşik öneri kontratı + fail-closed', () {
     final s = SuggestionV2.fromJson({
-      'actions': [{'title': 'Risk ve regresyon birlikte kötüleşti'}],
+      'actions': [
+        {'title': 'Risk ve regresyon birlikte kötüleşti'}
+      ],
       'count': 1,
     });
     expect(s.count, 1);

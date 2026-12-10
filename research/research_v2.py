@@ -2,7 +2,10 @@
 Gerçek Binance verisiyle strateji arama — dis orneklem dogrulamali.
 Kurallar: %0,2 komisyon, en az 20 islem, train'de sec -> test'te dogrula.
 """
-import json, time, urllib.request, itertools
+import json
+import time
+import urllib.request
+
 import numpy as np
 import pandas as pd
 
@@ -86,7 +89,7 @@ def backtest(f, name, p, tp=None, sl=None, maxhold=30):
         px = c.iloc[i]
         exit_px, reason = None, ""
         for j in range(i+1, min(i+maxhold+1, len(c))):
-            cl, hi, lo = c.iloc[j], f["High"].iloc[j], f["Low"].iloc[j]
+            cl, _hi, lo = c.iloc[j], f["High"].iloc[j], f["Low"].iloc[j]
             if tp and cl >= px*(1+tp):
                 exit_px, reason = px*(1+tp), "tp"; break
             if sl and lo <= px*(1-sl):

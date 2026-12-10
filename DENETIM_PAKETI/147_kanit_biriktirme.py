@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV193 — GERÇEK geçmiş fiyatlarla kağıt üstü kanıt biriktirme.
 
 Tek bir saat yerine, gerçek mum verisi üzerinde birden çok oturumda
@@ -39,7 +38,8 @@ def session(symbol: str, *, interval: str = "1m", limit: int = 500,
     if source is None:
         from ui import binance_tr_bot as bt
 
-        source = lambda sym, iv, lim: bt.klines(sym, interval=iv, limit=lim)
+        def source(sym, iv, lim):
+            return bt.klines(sym, interval=iv, limit=lim)
     try:
         frame = source(symbol, interval, limit)
     except Exception as exc:

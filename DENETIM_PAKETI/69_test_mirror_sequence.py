@@ -51,7 +51,7 @@ def test_drain_all_in_order(tmp_path, monkeypatch):
 
 def test_idempotent_timeout(tmp_path, monkeypatch):
     _clear(tmp_path, monkeypatch)
-    e = m.enqueue("MOBİL", "MASAÜSTÜ", "navigate", "A")
+    m.enqueue("MOBİL", "MASAÜSTÜ", "navigate", "A")
     first = m.apply_next("MASAÜSTÜ")
     again = m.apply_next("MASAÜSTÜ")
     assert first["applied"] is True

@@ -605,7 +605,9 @@ with st.expander("CANLI ANALİZ — anlık alım/satım, kâr, süre, zarar (PAP
         from pathlib import Path as _P
 
         root = _P(__file__).resolve().parent.parent
-        venv_py = root / ".venv" / "Scripts" / "python.exe"
+        venv_py = root / ".venv" / "Scripts" / "pythonw.exe"
+        if not venv_py.exists():
+            venv_py = root / ".venv" / "Scripts" / "python.exe"
         exe = str(venv_py) if venv_py.exists() else sys.executable
         subprocess.Popen(
             [exe, "-m", "ui.tr_runner"], cwd=str(root),
@@ -708,7 +710,9 @@ with st.expander("OTONOM YÖNETİCİ — sürekli analiz, kendini test eder", ic
         import subprocess
 
         root = Path(__file__).resolve().parent.parent
-        exe = str(root / ".venv" / "Scripts" / "python.exe")
+        exe = str(root / ".venv" / "Scripts" / "pythonw.exe")
+        if not Path(exe).exists():
+            exe = str(root / ".venv" / "Scripts" / "python.exe")
         if not Path(exe).exists():
             exe = sys.executable
         subprocess.Popen(

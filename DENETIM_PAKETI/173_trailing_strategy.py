@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV206 — Trend + ATR izleyen stop, maliyet farkındalıklı.
 
 Araştırma: trend izleme, az sayıda büyük kazanç ve çok sayıda küçük
@@ -13,7 +12,8 @@ from typing import Any
 
 import numpy as np
 
-from ui import cost_aware_strategy as cas, fee_model, order_gate, scientific
+from ui import cost_aware_strategy as cas
+from ui import fee_model, order_gate, scientific
 
 
 def atr_pct(prices: list[float], window: int = 20) -> list[float]:
@@ -37,13 +37,13 @@ def backtest(prices: list[float], *, cost_pct: float, lam: float = 2.0,
     sig = cas.trend_signal(prices)
     atr = atr_pct(prices)
     threshold = lam * cost_pct / 100.0
-    position, peak, entry, trade_ret, closed = 0, 0.0, 0.0, 0.0, []
+    position, peak, _entry, trade_ret, closed = 0, 0.0, 0.0, 0.0, []
     for i in range(1, len(prices)):
         price = prices[i]
         if position == 0:
             if sig[i - 1] > threshold and atr[i - 1] > 0:
                 # ::DEV212 — tur başına BİR maliyet (gidiş-dönüş toplamı).
-                position, entry, peak, trade_ret = 1, price, price, -cost_pct / 100.0
+                position, _entry, peak, trade_ret = 1, price, price, -cost_pct / 100.0
         else:
             trade_ret += (price - prices[i - 1]) / prices[i - 1]
             peak = max(peak, price)

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """KÂR ODAKLI TAKTİK — kullanıcının stratejisi, tek kaynak, denetlenebilir.
 
 "Sabit yere kalmayalım; piyasada olup akıllı kâr ettirecek coinleri
@@ -13,7 +12,9 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from ui import firsat_avcilari as fa, kullanici_emir as ke, rotasyon as rz
+from ui import firsat_avcilari as fa
+from ui import kullanici_emir as ke
+from ui import rotasyon as rz
 
 # Tur maliyeti: hesabın gerçek taker oranı × 2 + güvenlik marjı.
 VARSAYILAN_TUR_MALIYET_PCT = 0.25

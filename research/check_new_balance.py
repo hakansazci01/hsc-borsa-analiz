@@ -1,6 +1,9 @@
 import sys
+
 sys.path.insert(0, r"C:\Users\hakan\OneDrive\Desktop\al sat boto")
-from ui import binance_tr_bot as b, tr_scalper as t, quant_lab as q
+from ui import binance_tr_bot as b
+from ui import quant_lab as q
+from ui import tr_scalper as t
 
 s = b.account_status()
 print("HESAP:", s.get("ok"))

@@ -12,4 +12,3 @@ Parametreler yalnızca eğitim bölümünde seçildi; embargo ile aray açıldı
 **Yorum:** Eğitimdeki +%10–25'lik sonuçların çoğu holdout'ta kayboldu veya negatife döndü — bu, aşırı uyumun klasik işareti. En iyi aday (ETH 4s) holdout'ta pozitif kalsa da DSR 0,95 eşiğinin ve PBO 0,1 sınırının altında kaldı. Dolayısıyla hiçbir aday gerçek emir için doğrulanmadı.
 
 Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.
-

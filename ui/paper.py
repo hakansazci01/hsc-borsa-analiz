@@ -19,13 +19,47 @@ from ui.stream import live_quote
 from ui.trade_engine import build_decision
 
 
+def _motor():
+    """P0-23 — paper motoru `backend/app/services/paper_engine.py`.
+
+    Panel süreci backend'i `sys.path`te görmeyebilir; bu yüzden çağrı anında
+    yol eklenir (panel davranışı değişmez, tek durum kaynağı motordur).
+    """
+    try:
+        from app.services import paper_engine
+
+        return paper_engine
+    except ImportError:
+        import sys
+        from pathlib import Path
+
+        kok = Path(__file__).resolve().parent.parent
+        if str(kok / "backend") not in sys.path:
+            sys.path.insert(0, str(kok / "backend"))
+        # Kök repo'daki Flutter `app/` (namespace paket) backend'in
+        # `app.services` paketini gölgeliyor olabilir: backend/app yolu eklenir.
+        app_mod = sys.modules.get("app")
+        if app_mod is not None and hasattr(app_mod, "__path__"):
+            try:
+                _paths = list(getattr(app_mod, "__path__", []) or [])
+                _backend_app = str(kok / "backend" / "app")
+                if _backend_app not in _paths:
+                    app_mod.__path__.append(_backend_app)  # type: ignore[attr-defined]
+            except Exception:
+                pass
+        from app.services import paper_engine
+
+        return paper_engine
+
+
 def load_positions(username: str) -> list[dict[str, Any]]:
-    data = auth.read_json(auth.portfolio_path(username), [])
-    return data if isinstance(data, list) else []
+    """P0-23 — pozisyonlar TEK kaynaktan: paper motoru."""
+    return _motor().portfoy(username)
 
 
 def save_positions(username: str, positions: list[dict[str, Any]]) -> None:
-    auth.write_json(auth.portfolio_path(username), positions)
+    """P0-23 — yazma da motora gider (kilitli, atomik)."""
+    _motor().portfoy_kaydet(username, positions)
 
 
 def open_position(
@@ -104,21 +138,17 @@ def open_position(
         raise ValueError(f"Kurgusal pozisyon engellendi (permission): {_perm_denied}")
     if _kill:
         raise ValueError(f"Kurgusal pozisyon engellendi (kill switch): {_kill}")
-    position = {
-        "id": f"{symbol}_{int(datetime.now().timestamp())}",
-        "symbol": symbol.upper(),
-        "qty": qty_f,
-        "entry_price": price_f,
-        "stop": float(stop) if stop else None,
-        "target": float(target) if target else None,
-        "confidence": int(confidence),
-        "reason": reason,
-        "opened_at": auth._now(),
-        "peak_price": price_f,  # takip stop için girişten itibaren tepe fiyat
-    }
-    positions = load_positions(username)
-    positions.append(position)
-    save_positions(username, positions)
+    # P0-23 — dolum ARTIK motorda: bakiye/guard/eşleşme/pozisyon tek yerde.
+    sonuc = _motor().calistir(
+        username, symbol=symbol, side="BUY", qty=qty_f, price=price_f,
+        strategy="paper_panel", stop=stop, target=target,
+        confidence=confidence, reason=reason,
+        niyet=(f"paper:{str(username).lower()}:{symbol.upper()}:"
+               f"{auth._now()}:{qty_f}:{price_f}"),
+    )
+    if not sonuc.get("ok"):
+        raise ValueError(str(sonuc.get("mesaj") or sonuc.get("reason_code")))
+    position = dict(sonuc.get("pozisyon") or {})
     auth.append_history(username, {
         "time": auth._now(), "type": "PAPER_AL", "symbol": symbol.upper(),
         "price": price, "qty": qty, "confidence": confidence,
@@ -134,14 +164,14 @@ def close_position(
     target = next((p for p in positions if p.get("id") == position_id), None)
     if not target:
         return None
-    positions = [p for p in positions if p.get("id") != position_id]
-    save_positions(username, positions)
-    pnl_pct = (exit_price / target["entry_price"] - 1) * 100
-    pnl_amount = (exit_price - target["entry_price"]) * target["qty"]
+    # P0-23 — satış da motorda: kasa + pozisyon güncellemesi + dolum kaydı.
+    motor_sonuc = _motor().kapat(username, position_id, exit_price, reason)
+    if motor_sonuc is None:
+        return None
     record = {
-        "time": auth._now(), "type": "PAPER_SAT", "symbol": target["symbol"],
-        "entry": target["entry_price"], "exit": round(exit_price, 4),
-        "pnl_pct": round(pnl_pct, 2), "pnl_amount": round(pnl_amount, 2),
+        "time": auth._now(), "type": "PAPER_SAT", "symbol": motor_sonuc["symbol"],
+        "entry": motor_sonuc["entry"], "exit": motor_sonuc["exit"],
+        "pnl_pct": motor_sonuc["pnl_pct"], "pnl_amount": motor_sonuc["pnl_amount"],
         "reason": reason,
         "confidence": target.get("confidence", 0),
         "entry_signal": target.get("reason", ""),

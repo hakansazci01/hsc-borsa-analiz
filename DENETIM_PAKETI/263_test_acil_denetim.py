@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV244 — acil satış, 72s rapor ve K/Z panosu (emir taklit, ağ yok)."""
 from __future__ import annotations
 

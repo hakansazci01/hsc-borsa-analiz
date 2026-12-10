@@ -5,7 +5,9 @@ import 'package:hsc_borsa_analiz/core/daily_digest.dart';
 void main() {
   test('özet kontratı + fail-closed', () {
     final d = DailyDigest.fromJson({
-      'decisions': 9, 'nogo_count': 9, 'net_total': -12.5,
+      'decisions': 9,
+      'nogo_count': 9,
+      'net_total': -12.5,
       'top_reason': 'net<=0',
     });
     expect(d.decisions, 9);

@@ -524,6 +524,11 @@ def drawdown_breached(balance: float) -> tuple[bool, str]:
     if not math.isfinite(balance_f):
         return True, ("drawdown balance sonlu sayı değil (NaN/Inf) — "
                       "fail-closed: yeni emir YOK")
+    # 0 bakiye pratikte API okuma hatasıdır; zirveye karşı drawdown sanıp
+    # yanlış HALT üretmek yerine "ölçülemedi" say. (yaşandı: bakiye=0 → ihlal)
+    if balance_f <= 0:
+        return False, ("bakiye 0/okunamadı — drawdown değerlendirilmedi "
+                       "(yanlış HALT yok)")
     try:
         st = reset_daily_if_needed(balance_f)
         peak_in = st.get("day_peak_balance", 0.0)

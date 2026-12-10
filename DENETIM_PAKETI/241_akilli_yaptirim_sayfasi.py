@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """AKILLI YAPTIRIMLAR — sembol bazlı istatistik ve kademeli karar paneli."""
 from __future__ import annotations
 
 import streamlit as st
 
-from ui import akilli_yaptirim as ay, order_gate
+from ui import akilli_yaptirim as ay
+from ui import order_gate
 
 st.set_page_config(page_title="Akıllı Yaptırımlar",
                    page_icon=":material/gavel:", layout="wide")

@@ -19,4 +19,3 @@
 **Yorum:** Modellerin brüt sinyali olsa bile komisyon, spread ve kayma sonrası net getiri negatif veya sıfıra yakın. Bu, gerçek parayla işlem açmak için yeterli kenar olmadığını gösterir.
 
 Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.
-

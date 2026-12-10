@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Karar izi SALT OKUNUR görünümü — Meta ::DEV10.
 
 Streamlit tarafında yazılan append-only ledger'ı Android/Windows Flutter

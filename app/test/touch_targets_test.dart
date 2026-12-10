@@ -38,8 +38,8 @@ void main() {
 
   testWidgets('büyük yazıda taşma yok', (t) async {
     await t.pumpWidget(MediaQuery(
-      data: const MediaQueryData().copyWith(
-          textScaler: TextScaler.linear(1.15)),
+      data:
+          const MediaQueryData().copyWith(textScaler: TextScaler.linear(1.15)),
       child: MaterialApp(
         home: Scaffold(
           body: touchButton(

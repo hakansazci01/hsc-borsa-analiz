@@ -1,0 +1,41 @@
+# Code Owners - Required reviewers for specific paths
+# Order matters: last matching pattern wins
+
+# Critical trading/safety files - require admin approval
+/ui/order_gateway.py @hakan
+/ui/order_gate.py @hakan
+/ui/kill_switch.py @hakan
+/ui/order_integrity.py @hakan
+/ui/tr_scalper.py @hakan
+/ui/autonomous_ops.py @hakan
+/ui/check_gate.py @hakan
+/ui/binance_tr_bot.py @hakan
+
+# Backend API - core services
+/backend/app/main.py @hakan
+/backend/app/core/*.py @hakan
+/backend/app/db/*.py @hakan
+
+# Configuration - security sensitive
+config.yaml @hakan
+.env.example @hakan
+docker-compose.yml @hakan
+backend/Dockerfile @hakan
+Dockerfile.streamlit @hakan
+
+# CI/CD - infrastructure
+/.github/workflows/*.yml @hakan
+/.github/dependabot.yml @hakan
+/.github/CODEOWNERS @hakan
+
+# Tests - critical path tests
+/tests/test_p0_musthave.py @hakan
+/tests/test_p1_data.py @hakan
+/tests/test_backend_step1.py @hakan
+/tests/test_endpoint_safety_contract.py @hakan
+/tests/test_live_guard.py @hakan
+
+# Documentation
+README.md @hakan
+SECURITY.md @hakan
+PROJE_ANAYASASI.md @hakan

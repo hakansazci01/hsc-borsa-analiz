@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV210 — hesap bazlı kâr politikası; gerçek emir YOK."""
 from __future__ import annotations
 

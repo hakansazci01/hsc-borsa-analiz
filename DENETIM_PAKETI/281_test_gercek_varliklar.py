@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — gerçek varlıklar tek kaynağı: alınmış vs anlık değer + komisyon."""
 from __future__ import annotations
 

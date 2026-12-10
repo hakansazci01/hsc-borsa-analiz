@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HSC Borsa Analiz</string>
+    <string name="widget_name">HSC Borsa Analiz</string>
+    <string name="widget_configure_title">Widget Ayarları</string>
+    <string name="widget_configure_subtitle">PC IP adresini girin, widget otomatik güncellenecek</string>
+    <string name="widget_config_host_hint">PC IP:Port (örn: 192.168.1.42:8010)</string>
+    <string name="widget_config_port_hint">Port (varsayılan 8010)</string>
+    <string name="widget_config_auto_refresh">Otomatik Yenileme</string>
+    <string name="yes">Evet</string>
+    <string name="no">Hayır</string>
+    <string name="widget_config_save">Kaydet ve Ekle</string>
+    <string name="widget_refresh">Yenile</string>
+</resources>

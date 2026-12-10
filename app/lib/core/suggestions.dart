@@ -1,6 +1,7 @@
 // Parametre önerileri (Meta ::DEV14) — salt okunur, ASLA uygulanmaz.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
 
 class Suggestion {
   final String code;
@@ -22,8 +23,8 @@ class SuggestionClient {
 
   Future<List<Suggestion>> fetch() async {
     try {
-      final req = await HttpClient().getUrl(
-          Uri.parse('http://$host:8010/suggestions?limit=100'));
+      final req = await HttpClient()
+          .getUrl(Uri.parse('${apiBase(host)}/suggestions?limit=100'));
       final resp = await req.close();
       if (resp.statusCode != 200) return [];
       final body = await utf8.decoder.bind(resp).join();
@@ -31,7 +32,8 @@ class SuggestionClient {
       if (data is! Map<String, dynamic> || data['ok'] != true) return [];
       final rows = data['suggestions'];
       if (rows is! List) return [];
-      return rows.whereType<Map>()
+      return rows
+          .whereType<Map>()
           .map((m) => Suggestion.fromJson(Map<String, dynamic>.from(m)))
           .toList();
     } catch (_) {

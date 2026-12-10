@@ -5,9 +5,14 @@ import 'package:hsc_borsa_analiz/core/global_markets.dart';
 void main() {
   test('iç içe yapı kontratı', () {
     final g = GlobalMarkets.fromJson({
-      'exchange_count': 30, 'symbol_count': 90,
-      'regions': [{'region': 'Avrupa'}, {'region': 'Asya'}],
-      'verdict': 'NO-GO', 'go': false,
+      'exchange_count': 30,
+      'symbol_count': 90,
+      'regions': [
+        {'region': 'Avrupa'},
+        {'region': 'Asya'}
+      ],
+      'verdict': 'NO-GO',
+      'go': false,
     });
     expect(g.exchangeCount, 30);
     expect(g.symbolCount, 90);

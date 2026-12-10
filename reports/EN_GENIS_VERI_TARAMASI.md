@@ -24,4 +24,3 @@ Dört sinyal ailesi (trend, geri dönüş, kırılım, momentum) × üç maliyet
 **Yorum:** 240 adayın ikisi pozitif net gösterdi (BTCUSDT_TRY 1h trend taker +%2,33; BNBUSDT_TRY 1h trend maker +%0,68), ancak DSR 0,48–0,54 ve PBO 0,23–0,57 ile istatistiksel eşiklerin altında kaldı. Yani bu pozitif net şans/aşırı uyum olabilir; gerçek bir kenar kanıtı değildir. Diğer 238 aday komisyon sonrası negatifti.
 
 Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.
-

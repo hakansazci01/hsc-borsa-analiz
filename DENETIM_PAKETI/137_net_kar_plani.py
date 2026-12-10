@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV182 — GÜN SONU NET KÂR PLANI (kağıt üstü, gerçek emir YOK).
 
 Araştırma (2026): kâr, komisyon + spread + kayma DÜŞÜLDÜKTEN SONRA

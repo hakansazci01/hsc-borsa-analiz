@@ -76,6 +76,8 @@ def _git_head() -> str:
         out = subprocess.run(
             ["git", "rev-parse", "HEAD"], cwd=str(_ROOT),
             capture_output=True, text=True, timeout=10, check=False,
+            # pythonw altında konsol penceresi açılmasın
+            creationflags=(0x08000000 if os.name == "nt" else 0),
         )
         head = (out.stdout or "").strip()
         result = head[:12] if head else "unknown"

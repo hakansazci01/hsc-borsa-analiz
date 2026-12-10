@@ -28,7 +28,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from borsa_bot.config import Config
-from ui import audit_log, auth, live_guard, log_store
+from ui import audit_log, auth, gecikme, live_guard, log_store
 from ui.secrets_access import get
 
 if TYPE_CHECKING:
@@ -160,6 +160,7 @@ def _symbol(symbol: str) -> str:
     return value if "_" in value else value[:-4] + "_" + value[-4:]
 
 
+@gecikme.olculu("tr_api", sonuc_fn=gecikme.ikili_sonuc)
 def _request(
     path: str,
     params: dict[str, Any] | None = None,
@@ -432,14 +433,27 @@ def execute(
             return {"ok": False, "reason": "Bu emir zaten kayıtlı (tekrar gönderilmedi)."}
 
     side_code = 0 if str(side).upper() in ("BUY", "AL") else 1
-    payload: dict[str, Any] = {
-        "symbol": sym,
-        "side": side_code,
-        "type": 1,  # LIMIT
-        "quantity": str(qty),
-        "price": str(price),
-        "timeInForce": "GTC",
-    }
+    # P0-20 — SÖZLEŞME HATTI: doğrulanmamış sinyal ağa ÇIKMAZ.
+    from borsa_bot import signals as _sig
+    from ui import sinyal_sozlesmesi as _ss
+
+    try:
+        _sinyal = _sig.sinyal_olustur(
+            None, symbol=sym, side=("SELL" if side_code == 1 else "BUY"),
+            qty=float(qty), price=float(price), strategy="manual_panel",
+            reason=f"binance_tr.execute:{str(side).upper()}",
+            meta={"kaynak": "binance_tr_bot.execute"})
+    except _ss.SozlesmeIhlali as _exc:
+        _ss.denetime_yaz({**_exc.as_dict(), "symbol": sym},
+                         kaynak="binance_tr_bot.execute")
+        return {"ok": False, "reason": f"{_exc.kod}:{_exc.alan}",
+                "reason_code": _exc.kod, "alan": _exc.alan}
+    _kapi = _ss.uretim_hatti(_sinyal, kaynak="binance_tr_bot.execute")
+    if not _kapi["ok"]:
+        return {"ok": False, "reason": f"{_kapi['reason_code']}:{_kapi['alan']}",
+                "reason_code": _kapi["reason_code"], "alan": _kapi["alan"]}
+    payload: dict[str, Any] = _ss.emir_yuku(_kapi["sinyal"], tip=1)
+    payload["timeInForce"] = "GTC"
     from ui import order_gateway
 
     success, data = order_gateway.send_payload(

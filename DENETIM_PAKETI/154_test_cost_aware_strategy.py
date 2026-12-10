@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV196 — maliyet-farkındalıklı strateji, gerçek emir YOK."""
 from __future__ import annotations
 

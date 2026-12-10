@@ -303,3 +303,15 @@ def test_klines_uses_binance_tr_bot_constant(monkeypatch) -> None:
     assert frame is not None and not frame.empty
     assert seen == [("BTC_TRY", "1m", 3)]
     assert "fetched_at" in frame.attrs
+
+
+def test_sifir_bakiye_drawdown_ihlali_degildir():
+    """Bakiye okunamayınca (0) zirveye karşı yanlış HALT üretilmez.
+
+    Yaşandı: API bir an yanıt vermedi → bakiye 0 → dd_breached=True yanlış alarm.
+    """
+    from ui import risk_brakes as rb
+
+    ihlal, mesaj = rb.drawdown_breached(0.0)
+    assert ihlal is False
+    assert "okunamad" in mesaj.lower()

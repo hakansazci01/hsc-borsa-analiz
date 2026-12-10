@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'SilentlyContinue'
 $root = 'C:\Users\hakan\OneDrive\Desktop\al sat boto'
-$py = Join-Path $root '.venv\Scripts\python.exe'
+$py = Join-Path $root '.venv\Scripts\pythonw.exe'  # pencereresiz: Start-Process WT penceresi acmasin
 $app = Join-Path $root 'launch_app.py'
 $mods = @('ui.watchdog_runner','ui.tr_runner','ui.autonomous_scheduler','ui.autonomous','ui.olasilik_motor')
 $log = Join-Path $root 'users\keepalive.log'

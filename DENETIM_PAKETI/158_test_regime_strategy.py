@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """::DEV198 — rejim filtreli adaylar, gerçek emir YOK."""
 from __future__ import annotations
 
 import numpy as np
 
-from ui import order_gate, regime_strategy as rs
+from ui import order_gate
+from ui import regime_strategy as rs
 
 
 def test_regime_and_volatility_are_bounded():

@@ -104,6 +104,12 @@ class BybitExchange(ExchangeBase):
                 "margin": False,
                 "futures": False,
                 "options": False,
+                # P0-17 — Bybit SPOT'ta tek API çağrısında OCO yaratma
+                # belgelenmemiştir: `takeProfit`/`stopLoss` alanları spot limit
+                # emre eklenebiliyor ancak "bir bacak dolunca diğeri iptal"
+                # garantisi API sözleşmesinde YOK (OcoOrder yalnız sorgu/iptal
+                # filtresi olarak listelenir). Bu yüzden bayrak False kalır ve
+                # ui.oco YEREL koruma moduna düşer (süreç çökerse uyarı verir).
                 "oco": False,
                 "webSocket": True,
             },

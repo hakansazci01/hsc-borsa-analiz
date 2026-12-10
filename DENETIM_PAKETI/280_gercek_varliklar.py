@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — GERÇEK VARLIKLAR / ALIM-SATIM DEFTERİ (Windows + Android tek kaynak).
 
 Borsadaki gerçek bakiyeler, gerçek dolum kayıtları ve canlı fiyatları tek bir
@@ -18,7 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from ui import binance_tr_bot as _bt
-from ui import fee_guard, kullanici_emir as _ke, sembol_katalogu as _kat
+from ui import fee_guard
+from ui import sembol_katalogu as _kat
 
 ROOT = Path(__file__).resolve().parent.parent
 LEDGER = ROOT / "users" / "kullanici_emirler.jsonl"
@@ -97,14 +97,13 @@ def snapshot() -> dict[str, Any]:
         if d["side"] == "BUY":
             p["qty"] += d["qty"]
             p["cost"] += d["notional"] + f
-        else:
-            if p["qty"] > 0:
-                sat = min(d["qty"], p["qty"])
-                avg = p["cost"] / p["qty"]
-                maliyet_uzeri = avg * sat
-                gerceklesen += d["notional"] - f - maliyet_uzeri
-                p["qty"] -= sat
-                p["cost"] -= maliyet_uzeri
+        elif p["qty"] > 0:
+            sat = min(d["qty"], p["qty"])
+            avg = p["cost"] / p["qty"]
+            maliyet_uzeri = avg * sat
+            gerceklesen += d["notional"] - f - maliyet_uzeri
+            p["qty"] -= sat
+            p["cost"] -= maliyet_uzeri
 
     # Borsadaki GERÇEK bakiyeler → varlık kartları
     varliklar: list[dict[str, Any]] = []

@@ -138,6 +138,20 @@ def _row_ts(row: dict[str, Any]) -> float | None:
 
 
 # ------------------------------------------------------------------ yazım
+def ensure_store() -> Path:
+    """Kayıt dosyasını yoksa boş olarak oluşturur (sağlıklı sistemde hep var).
+
+    Dosya yokluğu ile 'okunamıyor' ayrımı korunur: dosya bir kez oluşunca
+    silinmesi/bozulması fail-closed olarak görünür (sıfırlar 'hata yok'
+    anlamına gelmez). Çağıran: tr_runner açılışı.
+    """
+    path = Path(LOG_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if not path.exists():
+        path.touch()
+    return path
+
+
 def record_error(
     event_type: str,
     reason_code: str,

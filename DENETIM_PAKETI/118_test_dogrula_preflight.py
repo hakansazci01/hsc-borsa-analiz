@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV115 — doğrulama ön hazırlığı servisleri açar, kontrolü gevşetmez."""
 from __future__ import annotations
 

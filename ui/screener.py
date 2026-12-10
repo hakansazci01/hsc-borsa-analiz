@@ -32,7 +32,11 @@ HELP_TEXT = (
 
 
 @st.cache_data(ttl="60s", max_entries=40, show_spinner=False)
-def scan_all(condition: str, limit: int = 80) -> tuple[dict[str, Any], ...]:
+def scan_all(condition: str, limit: int = 80,
+             universe_limit: int | None = None,
+             timeout_sec: float = 180.0) -> tuple[dict[str, Any], ...]:
+    import concurrent.futures
+
     import borsapy as bp
 
     # Test ortamında hız için evreni kısıtla (pytest, streamlit test)
@@ -40,9 +44,29 @@ def scan_all(condition: str, limit: int = 80) -> tuple[dict[str, Any], ...]:
         universe = list(load_companies().keys())[:20]  # ilk 20 hisse
     else:
         universe = list(load_companies().keys())
+    # Genişlik gibi örneklem yeterli olan çağrılar tüm evreni taramasın;
+    # evrene yayılmış örnek al (ilk N değil).
+    if universe_limit and int(universe_limit) < len(universe):
+        n = max(1, int(universe_limit))
+        adim = max(1, len(universe) // n)
+        universe = universe[::adim][:n]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        df = bp.scan(universe, condition, period="3mo", interval="1d")
+        # borsapy engellenebilir/ağ bekleyebilir: sayfa sonsuza kadar donmasın.
+        havuz = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        gelecek = havuz.submit(
+            bp.scan, universe, condition, period="3mo", interval="1d")
+        try:
+            df = gelecek.result(timeout=float(timeout_sec))
+        except concurrent.futures.TimeoutError:
+            havuz.shutdown(wait=False, cancel_futures=True)
+            return ()
+        except Exception:
+            havuz.shutdown(wait=False)
+            return ()
+        # ÖNEMLİ: wait=True kapanış, zaman aşımını etkisiz kılıyordu
+        # (ölçüldü: 60 sn sınırına rağmen 671 sn bekleme).
+        havuz.shutdown(wait=False)
     if df is None or df.empty:
         return ()
     rows: list[dict[str, Any]] = []

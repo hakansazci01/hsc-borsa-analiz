@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV — MD şartnamesi: rejim filtreli akıllı giriş + risk bazlı boyut.
 
 Kaynak: binance_tr_algoritmik_sistem.md §3 ve §4.
@@ -57,9 +56,9 @@ def _adx(rows: list[list[Any]], n: int = 14) -> float:
         return 0.0
     trs, plus, minus = [], [], []
     for i in range(1, len(rows)):
-        h, l, pc = float(rows[i][2]), float(rows[i][3]), float(rows[i - 1][4])
-        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
-        up, dn = h - float(rows[i - 1][2]), float(rows[i - 1][3]) - l
+        h, low, pc = float(rows[i][2]), float(rows[i][3]), float(rows[i - 1][4])
+        trs.append(max(h - low, abs(h - pc), abs(low - pc)))
+        up, dn = h - float(rows[i - 1][2]), float(rows[i - 1][3]) - low
         plus.append(up if up > dn and up > 0 else 0.0)
         minus.append(dn if dn > up and dn > 0 else 0.0)
     if not trs:
@@ -75,8 +74,8 @@ def _atr_pct(rows: list[list[Any]], n: int = 14) -> float:
         return 0.0
     trs = []
     for i in range(-n, 0):
-        h, l, pc = float(rows[i][2]), float(rows[i][3]), float(rows[i - 1][4])
-        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
+        h, low, pc = float(rows[i][2]), float(rows[i][3]), float(rows[i - 1][4])
+        trs.append(max(h - low, abs(h - pc), abs(low - pc)))
     px = float(rows[-1][4])
     return (sum(trs) / n / px * 100.0) if px > 0 else 0.0
 
@@ -189,10 +188,23 @@ def hizli_kontrol(sembol_usdt: str) -> tuple[bool, str, dict[str, Any]]:
 
 
 def pozisyon_try(equity: float, entry: float, atr_pct: float) -> tuple[float, float]:
-    """Risksal boyut: %0,5 risk, stop=1.5*ATR, azami %25 sermaye."""
+    """Risksal boyut: %0,5 risk, stop=1.5*ATR, azami %25 sermaye.
+
+    ::DEV — Volatilite hedefi: hedef günlük getiri %2 (ATR bazlı).
+    ATR > hedefse pozisyon küçültülür, düşükse büyütülür — böylece
+    her pozisyon yaklaşık aynı $ risk taşır (volatilite hedefi).
+    Tavan: %0,5 risk ve %25 sermaye.
+    """
     equity = max(0.0, float(equity))
     stop_pct = max(MIN_STOP_PCT, ATR_MULT * float(atr_pct) / 100.0)
     risk = equity * RISK_PER_TRADE
+    # Volatilite hedefi: günlük hedef getiri %2. ATR bu hedefin üzerine
+    # çıkarsa riskal boyut orantılı küçülür (target-vol scaling).
+    TARGET_VOL_PCT = 2.0
+    atr_d = float(atr_pct) / 100.0
+    if atr_d > 0:
+        scale = min(1.0, TARGET_VOL_PCT / 100.0 / atr_d)
+        risk *= scale
     qty_by_risk = risk / (entry * stop_pct) if entry > 0 and stop_pct > 0 else 0.0
     cap = equity * MAX_POSITION_FRACTION / entry if entry > 0 else 0.0
     return round(min(qty_by_risk, cap) * entry, 2), round(stop_pct, 5)

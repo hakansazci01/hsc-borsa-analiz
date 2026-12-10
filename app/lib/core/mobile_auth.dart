@@ -2,6 +2,9 @@
 // Şifre yalnızca POST gövdesinde gider, saklanmaz; gerçek emir YOK, NO-GO.
 import 'dart:convert';
 import 'dart:io';
+import 'api_base.dart';
+
+import 'data_dir.dart';
 
 class MobileAuthClient {
   final String host;
@@ -9,8 +12,8 @@ class MobileAuthClient {
 
   Future<Map<String, dynamic>?> login(String username, String password) async {
     try {
-      final req = await HttpClient().postUrl(
-          Uri.parse('http://$host:8010/auth/login'));
+      final req =
+          await HttpClient().postUrl(Uri.parse('${apiBase(host)}/auth/login'));
       req.headers.contentType = ContentType.json;
       req.write(jsonEncode({'username': username, 'password': password}));
       final resp = await req.close().timeout(const Duration(seconds: 8));
@@ -24,12 +27,14 @@ class MobileAuthClient {
 
   Future<bool> verify(String token) async {
     try {
-      final req = await HttpClient().getUrl(
-          Uri.parse('http://$host:8010/auth/verify?token=$token'));
+      final req = await HttpClient()
+          .getUrl(Uri.parse('${apiBase(host)}/auth/verify?token=$token'));
       final resp = await req.close().timeout(const Duration(seconds: 8));
       final data = jsonDecode(await utf8.decoder.bind(resp).join());
-      return resp.statusCode == 200 && data is Map && data['ok'] == true
-          && data['verdict'] == 'NO-GO';
+      return resp.statusCode == 200 &&
+          data is Map &&
+          data['ok'] == true &&
+          data['verdict'] == 'NO-GO';
     } catch (_) {
       return false;
     }
@@ -38,8 +43,10 @@ class MobileAuthClient {
 
 class MobileAuthStore {
   static File _file({String? dir}) {
-    final base = dir ?? Platform.environment['HSC_DATA_DIR'] ?? Directory.current.path;
-    return File('$base${Platform.pathSeparator}hsc_mobile_token');
+    if (dir != null && dir.isNotEmpty) {
+      return File('$dir${Platform.pathSeparator}hsc_mobile_token');
+    }
+    return appDataFile('hsc_mobile_token');
   }
 
   static Future<String?> load({String? dir}) async {

@@ -12,6 +12,20 @@
 > BAĞLI DEĞİLDİR; sermaye koruması her zaman çalışır.
 > Yatırım tavsiyesi değildir; kâr garantisi verilmez.
 
+## Hızlı başlangıç (indirdikten sonra)
+
+1. **Python 3.10+** kurulu olsun (3.12 önerilir; kurulumda "Add Python to PATH").
+2. `calistir.bat` dosyasına çift tıkla. İlk açılışta sanal ortamı ve bağımlılıkları kendisi kurar.
+3. Açılan `http://localhost:8501` sayfasında **Kayıt ol** sekmesinden hesap oluştur.
+4. Kendi **Binance TR** API anahtarını paneldeki ilgili ayar ekranından (ya da
+   `.streamlit/secrets.toml` içindeki `[binance_tr]` bölümünden) gir. Anahtar olmadan da
+   uygulama **paper-only** çalışır; gerçek emir gönderilmez.
+5. (İsteğe bağlı) Telegram / ntfy / e-posta bildirimlerini Ayarlar sayfasından ekle.
+6. Telefon için: çalışan panelden APK indir (`http://<PC-IP>:8010/apk`) ya da
+   `app/` dizininde `flutter build apk --release`.
+
+Gerçek emir kapısı varsayılan olarak **KAPALIDIR (NO-GO)**; kanıt eşikleri geçmeden açılmaz.
+
 HSC Borsa Analiz; bir komut satırı sinyal botundan evrilen, tarayıcıdan kullanılan bir **Streamlit** uygulamasıdır. Canlı fiyat (WebSocket), KAP bildirimleri, teknik göstergeler, piyasa rejimi ve istatistiksel doğrulama araçlarını tek çatı altında toplar.
 
 ![Logo](docs/screenshots/logo.png)

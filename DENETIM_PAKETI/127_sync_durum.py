@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV137 — SISTEM_DURUMU.json alanlarını gerçek yapıtlarla senkronize eder."""
 from __future__ import annotations
 

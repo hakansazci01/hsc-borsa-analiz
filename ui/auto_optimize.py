@@ -79,6 +79,20 @@ def optimize() -> dict[str, Any]:
         "corr_limit": 0.85,  # SABİT
     }
     params.save(after)
+    # P0-24 — canlı parametre kaynağı YALNIZ doğrulama kapısını geçen çıktıyı
+    # yayınlar. Bu haftalık sezgisel ayar DSR/PBO/OOS kanıtı üretmez; bu yüzden
+    # yayın reddedilir ve canlı karar mevcut (kapıyı geçmiş) sürümde kalır.
+    try:
+        from ui import parametre_kaynagi as _pk
+
+        yayin = _pk.yayinla(
+            after, kosum_id=f"auto_optimize:{time.strftime('%Y-%m-%d %H:%M')}",
+            dogrulama={"islem_sayisi": len(trades),
+                       "egitim_dogrulama_ayri": False},
+            kaynak="auto_optimize",
+        )
+    except Exception as exc:  # kaynak bozuksa canlı yol fail-closed kalır
+        yayin = {"ok": False, "reason_code": "hata", "mesaj": str(exc)}
     params.append_history({
         "tarih": time.strftime("%Y-%m-%d %H:%M:%S"),
         "atr_mult": after["atr_mult"], "grid_step_pct": after["grid_step_pct"],
@@ -94,13 +108,16 @@ def optimize() -> dict[str, Any]:
         msg = "PARAMETRE GÜNCELLENDİ: " + ", ".join(changed)
     else:
         msg = "PARAMETRELER DEĞİŞMEDİ"
+    if not yayin.get("ok"):
+        msg += f" · CANLIYA ALINMADI ({yayin.get('reason_code')})"
     msg += " · Korelasyon eşiği 0.85 (sabit)"
     autonomous_ops._send("HSC OPTİMİZASYON", msg)
     autonomous_ops._log("OPTİMİZASYON: " + msg)
 
     return {"before": before, "after": after, "changed": changed, "msg": msg,
             "trades": len(trades), "stops": stops, "grid_trades": grid_trades,
-            "at": time.strftime("%Y-%m-%d"), "reasons": reasons}
+            "at": time.strftime("%Y-%m-%d"), "reasons": reasons,
+            "yayin": yayin}
 
 
 def due() -> bool:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV199 — Rejim filtreli adayların gerçek veri raporu (emir YOK)."""
 from __future__ import annotations
 
@@ -8,14 +7,15 @@ ROOT = Path(__file__).resolve().parent
 
 
 def build() -> str:
-    from ui import binance_tr_bot as bt, regime_strategy as rs
+    from ui import binance_tr_bot as bt
+    from ui import regime_strategy as rs
 
     lines = [
         "# REJİM FİLTRELİ STRATEJİ RAPORU",
         "",
-        "Rejim filtresi (trendde işlem, yatayda sessiz), oynaklık eşiği ve "
+        ("Rejim filtresi (trendde işlem, yatayda sessiz), oynaklık eşiği ve "
         "taker/maker maliyeti gerçek fiyatlarla walk-forward ölçüldü. "
-        "Gerçek emir gönderilmedi.",
+        "Gerçek emir gönderilmedi."),
         "",
     ]
     for sym in ("BTC_TRY", "ETH_TRY"):
@@ -45,10 +45,10 @@ def build() -> str:
         "- 1500 bar: net -%22,72 · DSR 0,359 · PBO 0,143.",
         "- 2000 bar: net -%56,12 · DSR 0,397 · PBO 0,343.",
         "",
-        "**Yorum:** Kısa pencerede görünen pozitif sonuç, veri uzatılınca "
+        ("**Yorum:** Kısa pencerede görünen pozitif sonuç, veri uzatılınca "
         "kayboldu. Bu, kuralın gerçek bir üstünlüğü değil, veri penceresine "
         "aşırı uyum (overfitting) olduğunu gösterir. DSR/PBO bu hatayı "
-        "yakaladı; GO verilmedi.",
+        "yakaladı; GO verilmedi."),
         "",
         "Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.",
         "",

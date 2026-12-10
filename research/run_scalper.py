@@ -1,6 +1,5 @@
 import sys
 import time
-from pathlib import Path
 
 sys.path.insert(0, r"C:\Users\hakan\OneDrive\Desktop\al sat boto")
 from ui import auth, tr_scalper

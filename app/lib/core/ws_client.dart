@@ -48,8 +48,10 @@ class WsClient {
   final StreamController<dynamic> messages = StreamController.broadcast();
 
   WsClient(this.url,
-      {this.device = 'mobil', ChannelFactory? factory, OfflineQueue? queue,
-        Random? random})
+      {this.device = 'mobil',
+      ChannelFactory? factory,
+      OfflineQueue? queue,
+      Random? random})
       : channelFactory = factory ?? ((uri) => WebSocketChannel.connect(uri)),
         queue = queue ?? OfflineQueue(MemoryQueueStorage()),
         _random = random ?? Random();
@@ -58,14 +60,22 @@ class WsClient {
 
   void connect() {
     _closedByUser = false;
-    _channel = channelFactory(Uri.parse('$url?device=$device'));
+    // Eski bağlantıyı kapat: geri çağrıları yeni bağlantıyı ezmesin
+    // (yoksa her yeniden bağlanma bir öncekini öldürür → bağlantı fırtınası).
+    _sub?.cancel();
+    _sub = null;
+    try {
+      _channel?.sink.close();
+    } catch (_) {}
+    final ch = channelFactory(Uri.parse('$url?device=$device'));
+    _channel = ch;
     // Yeniden bağlanınca bekleyen komutları sırayla gönder (Meta ::DEV4).
     unawaited(queue.drain((item) async {
       if (!connected) return false;
       _channel!.sink.add(item);
       return true;
     }));
-    _sub = _channel!.stream.listen(
+    _sub = ch.stream.listen(
       (data) {
         lastMessageAt = DateTime.now();
         // Bağlantı gerçekten çalışıyor → kurtarma durumunu sıfırla.
@@ -78,7 +88,8 @@ class WsClient {
           lastAckAt = DateTime.now();
           if (_sendTimes.isNotEmpty) {
             final sentAt = _sendTimes.removeAt(0);
-            lastLatencyMs = lastAckAt!.difference(sentAt).inMilliseconds.toDouble();
+            lastLatencyMs =
+                lastAckAt!.difference(sentAt).inMilliseconds.toDouble();
             _latencies.add(lastLatencyMs!);
             if (_latencies.length > 1000) _latencies.removeAt(0);
           }
@@ -88,8 +99,12 @@ class WsClient {
           tracker.publish(BroadcastMessage.fromJson(data));
         }
       },
-      onError: (_) => _reconnect(),
-      onDone: _reconnect,
+      onError: (_) {
+        if (identical(_channel, ch)) _reconnect();
+      },
+      onDone: () {
+        if (identical(_channel, ch)) _reconnect();
+      },
     );
   }
 
@@ -109,7 +124,8 @@ class WsClient {
     if (_closedByUser) return;
     _attempt++;
     if (_attempt > maxAttempts) {
-      nextRetryMs = null; // KOPTU: otomatik denemeyi bırak, kullanıcı karar verir
+      nextRetryMs =
+          null; // KOPTU: otomatik denemeyi bırak, kullanıcı karar verir
       return;
     }
     // Exponential backoff + jitter (thundering herd önleme) —Meta ::DEV20.

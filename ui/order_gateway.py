@@ -532,12 +532,15 @@ def submit(
     open_orders: list[Any] | None = None,
     user_consent: dict[str, Any] | None = None,
     sinyal: Any = None,
+    max_yas_sec: float | None = None,
 ) -> dict[str, Any]:
     """Tek emir gönderme noktası. Guard RED verirse AĞA ÇIKMAZ.
 
     P0-19 — ``sinyal`` verilirse sembol/yön/adet/fiyat SÖZLEŞMEDEN gelir ve
-    sözleşme ilk kontrol olarak doğrulanır; ihlal **ağa çıkmadan**
-    ``sozlesme_ihlali`` + ``alan`` ile döner.
+    sözleşme ilk kontrol olarak doğrulanır; ihlal **ağa çıkmadan** alanın
+    ret kodu (``reason_code``) + ``kategori="sozlesme_ihlali"`` + ``alan``
+    ile döner ve denetim günlüğüne yazılır. ``max_yas_sec`` veri tazeliği
+    sınırıdır (``None`` → sözleşme varsayılanı).
     """
     from ui import order_integrity as oi
 
@@ -545,13 +548,14 @@ def submit(
         from ui import sinyal_sozlesmesi as ss
 
         try:
-            _s = ss.dogrula_ve_al(sinyal)
+            _s = ss.dogrula_ve_al(sinyal, max_yas_sec=max_yas_sec)
         except ss.SozlesmeIhlali as exc:
             _audit("sozlesme_ihlali",
                    {"symbol": str(getattr(sinyal, "symbol", "") or ""),
                     "reason": exc.alan, "source": str(strategy)})
             return {"ok": False, "status": "REJECTED",
-                    "reason_code": "sozlesme_ihlali", "alan": exc.alan,
+                    "reason_code": exc.kod, "kategori": exc.as_dict()["kategori"],
+                    "alan": exc.alan,
                     "mesaj": exc.mesaj}
         symbol, side, qty = _s.symbol, _s.side.value, _s.qty
         if price is None:
@@ -897,9 +901,17 @@ def send_payload(
     # KENDİ fonksiyonuyla, KENDİ ucuna gider (TR: tr_venue_request, Bybit:
     # BybitExchange._request). Gateway hiçbir venue'yu varsaymaz.
     # P0-16 — tek gönderim noktası: niyet defteri + tek deneme.
-    return _defterli_gonder(payload, path=path, request_fn=request_fn, sym=sym,
-                            taraf=taraf, qty=qty, price=price,
-                            strategy=strategy, bar_time=payload.get("bar_time"))
+    # P0-22 — emir yolunun TAM süresi ölçülür (guard + defter + ağ).
+    from ui import gecikme as _gecikme
+
+    with _gecikme.olc(f"emir:{strategy}:{path}") as _olcum:
+        _sonuc = _defterli_gonder(payload, path=path, request_fn=request_fn,
+                                  sym=sym, taraf=taraf, qty=qty, price=price,
+                                  strategy=strategy,
+                                  bar_time=payload.get("bar_time"))
+        if not _sonuc[0]:
+            _olcum.hata()
+    return _sonuc
 
 
 def read_query(path: str, params: dict[str, Any] | None = None,

@@ -23,4 +23,3 @@ Türk Lirası nakit para birimidir; alım-satım sinyali üretmez. Bakiyede tutu
 - Tüm adaylar komisyon sonrası net negatif; DSR eşik altında.
 
 Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.
-

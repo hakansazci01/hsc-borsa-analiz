@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """::DEV197 — Maliyet-farkındalıklı strateji karşılaştırma raporu."""
 from __future__ import annotations
 
@@ -9,14 +8,15 @@ SYMBOLS = ["BTC_TRY", "ETH_TRY"]
 
 
 def build() -> str:
-    from ui import binance_tr_bot as bt, cost_aware_strategy as cas
+    from ui import binance_tr_bot as bt
+    from ui import cost_aware_strategy as cas
 
     lines = [
         "# MALİYET-FARKINDALIKLI STRATEJİ RAPORU",
         "",
-        "2026 literatürü: sinyal büyüklüğü işlem maliyetini aşmadan "
+        ("2026 literatürü: sinyal büyüklüğü işlem maliyetini aşmadan "
         "pozisyon değiştirilmez (λ=2). Gerçek saatlik fiyatlarla "
-        "walk-forward karşılaştırma yapıldı. Gerçek emir YOK.",
+        "walk-forward karşılaştırma yapıldı. Gerçek emir YOK."),
         "",
     ]
     for sym in SYMBOLS:
@@ -41,9 +41,9 @@ def build() -> str:
         lines.append(f"- Maliyet: %{r['cost_pct']:.3f} · λ={r['lambda']}")
         lines.append("")
     lines.extend([
-        "**Yorum:** Modellerin brüt sinyali olsa bile komisyon, spread ve "
+        ("**Yorum:** Modellerin brüt sinyali olsa bile komisyon, spread ve "
         "kayma sonrası net getiri negatif veya sıfıra yakın. Bu, gerçek "
-        "parayla işlem açmak için yeterli kenar olmadığını gösterir.",
+        "parayla işlem açmak için yeterli kenar olmadığını gösterir."),
         "",
         "Karar: **NO-GO** — gerçek emir kapalı, `live_allowed=false`.",
         "",

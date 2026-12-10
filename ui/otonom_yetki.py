@@ -39,6 +39,10 @@ DENETIM = USERS / "otonom_denetim.json"
 KAYIT = USERS / "otonom_yetki.jsonl"
 LOG = USERS / "otonom_yetki.log"
 EDGE_FILE = USERS / "edge_verdict.json"
+# İnsanın GİTMEDEN ÖNCE bıraktığı tek kullanımlık ön yetki tokenı.
+# Sistem kendi kendini yetkilendirmez; yalnızca bu token + kanıt eşikleri
+# birlikte geçerse arm eder.
+ON_YETKI_TOKEN = USERS / "human_arm_token.json"
 
 SURUM = 1
 TTL_A_SEC = 6 * 3600.0      # portföy kanıtı: 6 saat
@@ -532,6 +536,105 @@ def arm_canli(*, yol: str = "insan_kilidi", user: str = "", phrase: str = "",
     except Exception as exc:
         kota = {"ok": False, "reason": f"{type(exc).__name__}: {str(exc)[:80]}"}
     return {"ok": True, "verdict": "GO", "yol": yol, "state": yeni, "kota": kota}
+
+
+def on_yetki_olustur(*, ttl_saat: float = 12.0) -> dict[str, Any]:
+    """İnsan GİTMEDEN ÖNCE tek kullanımlık HUMAN_ARM ön yetkisi bırakır.
+
+    Bu fonksiyon yalnızca panelde, oturum açmış insan tarafından çağrılır.
+    Token süreli ve tek kullanımlıktır; sistem onu ancak kanıt eşikleri
+    geçilince tüketir.
+    """
+    from ui import consent_guard
+
+    ttl = max(3600.0, min(72 * 3600.0, float(ttl_saat) * 3600.0))
+    token = consent_guard.issue(
+        user=_sahip(), symbol="*", side="HUMAN_ARM", qty=0.0, notional=0.0,
+        mode="HUMAN_ARM", edge_ok=False,
+        override_reason="insan_on_yetkisi", ttl=ttl)
+    ok = _json_yaz(ON_YETKI_TOKEN, token)
+    _kaydet("ON_YETKI_OLUSTUR", {
+        "ok": ok, "expires": token.get("expires"),
+        "ttl_saat": round(ttl / 3600.0, 2), "sahip": _sahip(),
+    })
+    return {"ok": ok, "expires": token.get("expires"),
+            "ttl_saat": round(ttl / 3600.0, 2),
+            "not": "tek kullanımlık; yalnızca kanıt eşikleri geçilince tüketilir"}
+
+
+def on_yetki_durum() -> dict[str, Any]:
+    """Ön yetki token durumu (token DEĞERİ gösterilmez)."""
+    try:
+        token = json.loads(ON_YETKI_TOKEN.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"var": False}
+    if not isinstance(token, dict):
+        return {"var": False}
+    from ui import consent_guard
+
+    kalan = 0.0
+    try:
+        kalan = max(0.0, float(token.get("expires") or 0) - _simdi())
+    except (TypeError, ValueError):
+        kalan = 0.0
+    return {
+        "var": True,
+        "sahip": token.get("user"),
+        "kalan_sn": int(kalan),
+        "tuketildi": bool(consent_guard.is_consumed(token)),
+        "gecerli": bool(kalan > 0 and not consent_guard.is_consumed(token)),
+    }
+
+
+def on_yetki_iptal() -> dict[str, Any]:
+    """Bekleyen ön yetkiyi sil (insan eylemi)."""
+    try:
+        ON_YETKI_TOKEN.unlink()
+        silindi = True
+    except FileNotFoundError:
+        silindi = False
+    _kaydet("ON_YETKI_IPTAL", {"silindi": silindi})
+    return {"ok": True, "silindi": silindi}
+
+
+def on_yetki_arm() -> dict[str, Any]:
+    """Ön yetki tokenı varsa: kanıt eşikleri de geçerse YETKİYİ ARM ET.
+
+    Sıra: token dosyası → imza/süre/sahip/tek kullanım → kanıt değerlendirmesi
+    (öneri üretir) → arm. Kanıt geçmezse token TÜKETİLMEZ; süresi dolana kadar
+    beklenir. Sistem kendi kendine token ÜRETMEZ.
+    """
+    try:
+        token = json.loads(ON_YETKI_TOKEN.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"ok": False, "reason": "ön yetki token'ı yok"}
+    if not isinstance(token, dict):
+        return {"ok": False, "reason": "ön yetki token'ı geçersiz"}
+    user = _sahip()
+    gecerli, neden = _token_dogrula(token, user)
+    if not gecerli:
+        _kaydet("ON_YETKI_RED", {"neden": neden})
+        return {"ok": False, "reason": f"ön yetki token'ı geçersiz: {neden}"}
+    try:
+        degerlendir(force=True)
+    except Exception as exc:
+        return {"ok": False, "reason": f"kanıt değerlendirmesi başarısız: {type(exc).__name__}"}
+    sonuc = arm_canli(yol="hmac_token", user=user, token=token)
+    if not sonuc.get("ok"):
+        _kaydet("ON_YETKI_BEKLE", {"neden": str(sonuc.get("reason"))[:160]})
+        return {"ok": False,
+                "reason": "kanıt eşikleri geçmedi; token bekliyor: "
+                          + str(sonuc.get("reason"))[:160]}
+    from ui import consent_guard
+
+    tuketildi = consent_guard.consume(token, reason="on_yetki_arm")
+    try:
+        ON_YETKI_TOKEN.unlink()
+    except OSError:
+        pass
+    _kaydet("ON_YETKI_ARM", {"tuketildi": tuketildi,
+                            "kademe": (sonuc.get("state") or {}).get("kademe")})
+    return {**sonuc, "on_yetki_tuketildi": tuketildi}
 
 
 def disarm_canli(neden: str, *, user: str = "") -> dict[str, Any]:

@@ -437,15 +437,35 @@ def _order(symbol: str, side: int, qty: float,
     # göndermek yerine bu ID ile sorgulanır — çift dolum riski önlenir.
     # Binance TR özel "HSC-" clientId'yi reddediyor (3703) — API kendi clientId'sini üretir.
     # price_limit verilirse LIMIT (type 1), yoksa MARKET (type 2).
-    payload = {"symbol": symbol, "side": side,
-               "type": (7 if post_only else 1) if price_limit is not None else 2,
-               "quantity": qty_str}
+    px = None
     if price_limit is not None:
         tick = float(_filters(symbol).get("tick", 0) or 0)
         px = float(price_limit)
         if tick > 0:
             px = round(int(px / tick + 1e-12) * tick, 8)
-        payload["price"] = f"{px:.8f}".rstrip("0").rstrip(".")
+    # P0-20 — SÖZLEŞME HATTI: sinyal üret → portföy → risk (ağa çıkmadan).
+    from borsa_bot import signals as _sig
+    from ui import sinyal_sozlesmesi as _ss
+
+    try:
+        _sinyal = _sig.sinyal_olustur(
+            None, symbol=str(symbol),
+            side=("SELL" if int(side) == 1 else "BUY"), qty=float(qty),
+            price=px, strategy="tr_scalper", reason="tr_scalper._order",
+            meta={"post_only": bool(post_only), "kaynak": "tr_scalper._order"})
+    except _ss.SozlesmeIhlali as _exc:
+        _ss.denetime_yaz({**_exc.as_dict(), "symbol": str(symbol)},
+                         kaynak="tr_scalper._order")
+        return {"ok": False, "reason": f"{_exc.kod}:{_exc.alan}",
+                "reason_code": _exc.kod, "alan": _exc.alan}
+    _kapi = _ss.uretim_hatti(_sinyal, kaynak="tr_scalper._order")
+    if not _kapi["ok"]:
+        return {"ok": False, "reason": f"{_kapi['reason_code']}:{_kapi['alan']}",
+                "reason_code": _kapi["reason_code"], "alan": _kapi["alan"]}
+    # Yük SÖZLEŞMEDEN: aynı alanlar, aynı ondalık biçimi.
+    payload = _ss.emir_yuku(
+        _kapi["sinyal"],
+        tip=(7 if post_only else 1) if price_limit is not None else 2)
     # P0 kapısı referans fiyat + borsa filtreleri + açık emirler ister.
     _ref = float(price_limit or 0)
     if _ref <= 0:
@@ -779,16 +799,34 @@ def sell(symbol: str, qty: float, reason: str, partial: bool = False,
         except Exception:
             px = 0.0
     # Binance TR quoteOrderQty desteklemiyor — alımda çalışan quantity formatını kullan.
-    qty_str = f"{float(qty):.8f}".rstrip("0").rstrip(".")
-    payload = {"symbol": symbol, "side": 1,  # Binance TR: 0=AL, 1=SAT
-               "type": (7 if post_only else 1) if price_limit is not None else 2,
-               "quantity": qty_str}
+    lim = None
     if price_limit is not None:
         tick = float(_flt.get("tick", 0) or 0)
         lim = float(price_limit)
         if tick > 0:
             lim = round(int(lim / tick + 1e-12) * tick, 8)
-        payload["price"] = f"{lim:.8f}".rstrip("0").rstrip(".")
+    # P0-20 — SÖZLEŞME HATTI (kapatma yolu da aynı doğrulamadan geçer).
+    from borsa_bot import signals as _sig
+    from ui import sinyal_sozlesmesi as _ss
+
+    try:
+        _sinyal = _sig.sinyal_olustur(
+            None, symbol=str(symbol), side="SELL", qty=float(qty), price=lim,
+            strategy="tr_scalper", reason=str(reason) or "satis",
+            meta={"partial": bool(partial), "post_only": bool(post_only),
+                  "kaynak": "tr_scalper.sell"})
+    except _ss.SozlesmeIhlali as _exc:
+        _ss.denetime_yaz({**_exc.as_dict(), "symbol": str(symbol)},
+                         kaynak="tr_scalper.sell")
+        return {"ok": False, "reason": f"{_exc.kod}:{_exc.alan}",
+                "reason_code": _exc.kod, "alan": _exc.alan}
+    _kapi = _ss.uretim_hatti(_sinyal, kaynak="tr_scalper.sell")
+    if not _kapi["ok"]:
+        return {"ok": False, "reason": f"{_kapi['reason_code']}:{_kapi['alan']}",
+                "reason_code": _kapi["reason_code"], "alan": _kapi["alan"]}
+    payload = _ss.emir_yuku(
+        _kapi["sinyal"],
+        tip=(7 if post_only else 1) if price_limit is not None else 2)
     _ref = float(price_limit or 0)
     if _ref <= 0:
         _ref = float(px or 0)  # katalog fiyatı (price() bazen boş döner)

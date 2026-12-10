@@ -31,6 +31,7 @@ Başlatılan süreçler (değişmez):
     - ui.autonomous_scheduler   (saatlik/günlük/haftalık görevler)
     - ui.autonomous             (YÖNETİCİ karar analizi)
     - ui.olasilik_motor         (kağıt olasılık motoru — gerçek emir YOK)
+    - backend (uvicorn :8010)   (mobil API + /apk; install_bridge/setup_code bu porta bağlı)
     - Streamlit                 (31 sayfalık arayüz — app_pages otomatik sayılır)
 """
 
@@ -59,16 +60,18 @@ def _autolog(msg: str) -> None:
     print(line, flush=True)
 
 
-def _kill_old_runners() -> int:
-    """Eski watchdog/motor/scheduler/yönetici kopyalarını kapat."""
+_RUNNER_TARGETS = (
+    "ui.watchdog_runner", "ui.tr_runner", "ui.autonomous_scheduler",
+    "ui.autonomous", "ui.olasilik_motor",
+)
+
+
+def _runner_processes() -> list:
+    """Çalışan yönetici/motor süreçleri (venv başlatıcı + global çocuk)."""
     import psutil
 
     me = os.getpid()
-    targets = (
-        "ui.watchdog_runner", "ui.tr_runner", "ui.autonomous_scheduler",
-        "ui.autonomous", "ui.olasilik_motor",
-    )
-    killed = 0
+    found = []
     for p in psutil.process_iter(["pid", "cmdline", "exe"]):
         if p.info["pid"] == me:
             continue
@@ -76,18 +79,45 @@ def _kill_old_runners() -> int:
         exe = (p.info.get("exe") or "").lower()
         if "python" not in exe:
             continue
-        if any(t in cmd for t in targets):
-            try:
-                p.kill()
-                killed += 1
-            except Exception:
-                pass
+        if any(t in cmd for t in _RUNNER_TARGETS) or "backend.app.main" in cmd:
+            found.append(p)
+    return found
+
+
+def _kill_old_runners() -> int:
+    """Eski watchdog/motor/scheduler/yönetici kopyalarını kapat."""
+    killed = 0
+    for p in _runner_processes():
+        try:
+            p.kill()
+            killed += 1
+        except Exception:
+            pass
     return killed
+
+
+def _wait_old_gone(timeout_sec: float = 15.0) -> int:
+    """Eski kopyaların GERÇEKTEN kapanmasını bekler (mutex/kilit yarışı).
+
+    ``kill()`` asenkron: eski yönetici kapanırken yeni örnek mutex'e takılıp
+    sessizce çıkabiliyor ve watchdog yöneticiyi izlemediği için süreç
+    hiç geri gelmiyordu (2026-12-08 10:08 restartında ölçüldü).
+    """
+    deadline = time.time() + timeout_sec
+    while time.time() < deadline:
+        if not _runner_processes():
+            return 0
+        time.sleep(0.5)
+    return len(_runner_processes())
 
 
 def _start_module(name: str) -> int | None:
     """Tek bir arka plan modülünü proje .venv'i ile başlatır; PID döner."""
-    exe = ROOT / ".venv" / "Scripts" / "python.exe"
+    # pythonw: pencereresiz başlatma (venv python.exe başlatıcısı her işçide
+    # görünür konsol açıyordu; yeniden başlatmalarda pencereler birikiyordu).
+    exe = ROOT / ".venv" / "Scripts" / "pythonw.exe"
+    if not exe.exists():
+        exe = ROOT / ".venv" / "Scripts" / "python.exe"
     if not exe.exists():
         _autolog(f"UYARI: {exe} yok, {name} başlatılamadı")
         return None
@@ -103,6 +133,70 @@ def _start_module(name: str) -> int | None:
         return None
 
 
+def _start_backend(port: int = 8010) -> int | None:
+    """FastAPI mobil backend'i (uvicorn :8010) başlatır.
+
+    install_bridge kalıcı bağlantısı, setup_code, paneldeki /apk linki ve
+    mobil uygulama (HostConfig varsayılanı) bu porta bağlıdır; eskiden
+    hiçbir başlatıcı bunu açmıyordu (denetim 2026-12-08). Port başka bir
+    süreçte doluysa dokunulmaz — yalnızca loglanır.
+    """
+    import socket
+
+    exe = ROOT / ".venv" / "Scripts" / "pythonw.exe"
+    if not exe.exists():
+        exe = ROOT / ".venv" / "Scripts" / "python.exe"
+    if not exe.exists():
+        _autolog(f"UYARI: {exe} yok, backend başlatılamadı")
+        return None
+    probe = socket.socket()
+    try:
+        probe.bind(("0.0.0.0", port))
+        probe.close()
+    except OSError:
+        _autolog(
+            f"Backend :{port} dolu — mevcut dinleyen korunuyor, "
+            "yeni backend başlatılmadı"
+        )
+        return None
+    try:
+        log_path = ROOT / "users" / "backend.log"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        fh = log_path.open("ab")
+        try:
+            proc = subprocess.Popen(
+                [str(exe), "-m", "uvicorn", "backend.app.main:app",
+                 "--host", "0.0.0.0", "--port", str(port)],
+                cwd=str(ROOT),
+                creationflags=0x00000008 | 0x00000200,
+                stdout=fh, stderr=subprocess.STDOUT,
+            )
+        finally:
+            fh.close()
+        return proc.pid
+    except Exception as exc:
+        _autolog(f"UYARI: backend başlatılamadı — {type(exc).__name__}: {exc}")
+        return None
+
+
+def _backend_up(port: int = 8010, timeout_sec: float = 20.0) -> bool:
+    """Backend /health yanıt verene dek bekler (kısa yoklama)."""
+    import urllib.request
+
+    deadline = time.time() + timeout_sec
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/health", timeout=3
+            ) as resp:
+                if resp.status == 200:
+                    return True
+        except Exception:
+            pass
+        time.sleep(1.0)
+    return False
+
+
 def main() -> None:
     _label = ("Masaüstünden başlatıldı"
               if os.environ.get("HSC_START_SOURCE") == "masaustu"
@@ -111,10 +205,11 @@ def main() -> None:
     try:
         n = _kill_old_runners()
         _autolog(f"Eski süreç temizliği: {n} kopya kapatıldı")
+        kalan = _wait_old_gone()
+        _autolog(f"Eski süreçlerin kapanması beklendi: kalan={kalan}")
 
         from ui import autonomous_ops as ops
-        from ui import disaster_recovery
-        from ui import order_gate
+        from ui import disaster_recovery, order_gate
 
         disaster_recovery.recover()
 
@@ -144,6 +239,12 @@ def main() -> None:
         ):
             pid = _start_module(name)
             _autolog(f"Başlatıldı: {name} (PID {pid})")
+
+        backend_pid = _start_backend()
+        backend_ok = _backend_up() if backend_pid else False
+        _autolog(
+            f"Backend (uvicorn :8010): PID {backend_pid} health={'OK' if backend_ok else 'YANIT YOK'}"
+        )
 
         from launch_app import main as launch_app_main
 

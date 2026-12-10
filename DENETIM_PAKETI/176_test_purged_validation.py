@@ -1,8 +1,8 @@
-# -*- coding: utf-8 -*-
 """::DEV207 — purged doğrulama; gerçek emir YOK."""
 from __future__ import annotations
 
-from ui import order_gate, purged_validation as pv
+from ui import order_gate
+from ui import purged_validation as pv
 
 
 def test_purged_folds_have_embargo():
