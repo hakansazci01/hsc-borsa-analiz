@@ -1,6 +1,6 @@
 # Otonom Sistem — Gerçek Durum Özeti
 
-**Son güncelleme:** 2026-12-10 13:36:31  
+**Son güncelleme:** 2026-12-10 14:51:17  
 **Kaynak:** Yerel karar kayıtları, gerçek Binance TR API ve işlem defteri. Tahmin/simülasyon değildir.
 
 ## 1. Sistem sağlığı
@@ -39,7 +39,7 @@
 
 ## 4. Neden işlem yok?
 
-Son kararın gerekçesi: edge kanıtı NO-GO (DSR/PBO/Net beklenti eşikleri); net işlem kanıtı zayıf (güven %35); ayı rejimi (-23.04%)
+Son kararın gerekçesi: edge kanıtı NO-GO (DSR/PBO/Net beklenti eşikleri); net işlem kanıtı zayıf (güven %35); ayı rejimi (-22.59%)
 
 Sistem yalnızca **doğrulanmış edge + yukarı rejim** birlikte olduğunda işlem açar. Bu koşul sağlanmadığı için para riske atılmaz; bu bir arıza değil, kasıtlı korumadır.
 

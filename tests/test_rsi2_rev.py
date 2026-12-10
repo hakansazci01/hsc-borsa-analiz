@@ -13,7 +13,7 @@ def test_rsi2_dip_ve_normal():
     assert r.rsi(yukselis) > 90.0
     assert r.giris_sinyali("BTCUSDT", dip) is True
     assert r.giris_sinyali("ETHUSDT", dip) is True
-    assert r.giris_sinyali("SOLUSDT", dip) is False  # yalnızca BTC/ETH
+    assert r.giris_sinyali("DOGEUSDT", dip) is False  # listede değil
     assert r.giris_sinyali("BTCUSDT", yukselis) is False
     assert r.giris_sinyali("BTCUSDT", [100.0] * 5) is False  # veri yetersiz
 
@@ -58,7 +58,7 @@ def test_dort_saatlik_seri_ve_yedek(monkeypatch):
     seri = r.dort_saatlik_kapanislar("BTCUSDT", fetch=lambda s, tf, total: bars)
     assert len(seri) == 60 and seri[0] == 100.0
     assert r.karar_serisi("BTCUSDT") == seri  # önbellekten
-    assert r.karar_serisi("SOLUSDT", [1.0, 2.0]) == [1.0, 2.0]  # majör değil → yedek
+    assert r.karar_serisi("DOGEUSDT", [1.0, 2.0]) == [1.0, 2.0]  # majör değil → yedek
     # fetch hata verirse yedek seri kullanılır (fail-closed)
     monkeypatch.setattr(r, "_SERI_CACHE", {})
 

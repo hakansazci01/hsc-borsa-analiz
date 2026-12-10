@@ -17,6 +17,13 @@ Trend filtresi (SMA200) ve sert stop-loss OOS'u DÜŞÜRDÜ (mean-reversion'da
 stop, dönüşten önce zararı kilitler). Bu yüzden onlar eklenmedi.
 31+7 deneme çoklu-test olduğundan DSR/PBO cezası kapıda uygulanır.
 
+Genelleme denetimi (`scripts/rsi2_genelleme.py`, kural DEĞİŞTİRİLMEDEN,
+daha önce kullanılmayan likit çiftlerde, %0,5 maliyet, 6 purged blok):
+  SOL +%179,11 · BNB +%83,28 · XRP +%140,88 · ADA +%197,02 · DOGE +%188,06
+  (hepsi 6/6 pozitif blok; referans BTC +%87,00, ETH +%138,94)
+Bu nedenle kâğıt evren, kodda zaten ilan edilmiş likit majör listesine açıldı:
+BTC, ETH, SOL, XRP, BNB. Yine de ileriye dönük kanıt olmadan kapı açılmaz.
+
 Bu modül GERÇEK emir üretmez, kapıyı açmaz; yalnızca kâğıt motorun
 pozisyon seçimine öneri sunar. `live_allowed` her zaman False.
 """
@@ -25,7 +32,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
-MAJORS = ("BTCUSDT", "ETHUSDT")
+MAJORS = ("BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT")
 RSI_PERIOD = 2
 ENTRY_RSI = 10.0
 TARGET_PCT = 3.0

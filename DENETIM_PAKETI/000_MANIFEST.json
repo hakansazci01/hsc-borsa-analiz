@@ -1,6 +1,6 @@
 ﻿{
     "not":  "Kanit dosyalari icin SHA256 parmak izi; bu dosya kendi icinde listelenmez.",
-    "tarih":  "2026-12-10T11:44:15",
+    "tarih":  "2026-12-10T15:03:11",
     "dosya_sayisi":  217,
     "dosyalar":  [
                      {
@@ -10,8 +10,8 @@
                      },
                      {
                          "dosya":  "92_HATA_VE_DENETIM_LOGU.md",
-                         "sha256":  "3057761d95b72cd9063cb3b30fda507c050d05ef0f28bc959d8cf58dd4df44ac",
-                         "bayt":  106192
+                         "sha256":  "194d6b20d06572048188d69deca17348bace1cb13b115e38f6d2f39e817cc620",
+                         "bayt":  108245
                      },
                      {
                          "dosya":  "93_SISTEM_DURUMU.json",
@@ -35,43 +35,43 @@
                      },
                      {
                          "dosya":  "102_alert_feed.py",
-                         "sha256":  "ba95c2b54ef35a360db1ca2f6508fe1a5ac64158917a509fdf4b1273e791c28e",
-                         "bayt":  6873
+                         "sha256":  "99566a0b4e9a6a1b03bcaca2fe81268f85c18c5e705ee3d23f34c1ad6f467d3e",
+                         "bayt":  7049
                      },
                      {
                          "dosya":  "103_alert_text.py",
-                         "sha256":  "fc17f335cf2ad20402b59603ae7964ac30755546476f3283ed9b873785e023e0",
-                         "bayt":  2500
+                         "sha256":  "503deb804b6bf465e9c41ddcfeddc54bafb3991c38c79c8094d6403b62c4e421",
+                         "bayt":  2564
                      },
                      {
                          "dosya":  "104_watch_alerts.py",
-                         "sha256":  "af8913b678f998ac7a20721b468145b4d2fcb0d8d876cee7c0bb0d3dba37e273",
-                         "bayt":  9626
+                         "sha256":  "9db2ade7693a379cce5fe3f3aa9859545f18bd72a7904c0d6a26a3891b4bacd9",
+                         "bayt":  9905
                      },
                      {
                          "dosya":  "105_test_alert_feed.py",
-                         "sha256":  "7bbeb05a72686a3faf170e55bdf2236fe04c1aa19785ef0058078097b10fbef0",
-                         "bayt":  9415
+                         "sha256":  "3fdbf83d13b2e9f53b33f362767d4571bf2d5c4e7dc960764a3cb2ac5c869ef0",
+                         "bayt":  9667
                      },
                      {
                          "dosya":  "106_test_alert_text.py",
-                         "sha256":  "08272feac30b98c316a3b2207ecc0eab80581a8b398065ae2bb7ac256e349714",
-                         "bayt":  2498
+                         "sha256":  "92f0aa537bf9fd01958bb4cffef4bf0aac54a3e4ee65da85a2bef76a5c23f365",
+                         "bayt":  2553
                      },
                      {
                          "dosya":  "107_test_watch_alerts.py",
-                         "sha256":  "22bd51b81d527c22bca1926ba6c341493b9300d1fe745a06bc71f09e23379203",
-                         "bayt":  8284
+                         "sha256":  "bb1448cb81e0c3fb33275b069f3c641afc9a85b1b2b41611a37c9a032b338806",
+                         "bayt":  8494
                      },
                      {
                          "dosya":  "108_test_alert_notify.py",
-                         "sha256":  "7f61d73fb6be117fee940a4899bfb5546297e50080396ab54df5f0892ce82e8d",
-                         "bayt":  1356
+                         "sha256":  "d8300e75f7afbbe86d18490b7d73b4b7adb15e94ba08991b6172de665840fdc1",
+                         "bayt":  1390
                      },
                      {
                          "dosya":  "109_test_alert_notify_queue.py",
-                         "sha256":  "22890b34218196e077b5872623fbe5dbbb332cbe9b69fe04a0d32b041c37b10a",
-                         "bayt":  8751
+                         "sha256":  "32ff5458d8a5bdd199bbbb5544d791fa1b1f3b0f4d340bfad57c6b02a844a351",
+                         "bayt":  8959
                      },
                      {
                          "dosya":  "110_streamlit_app.py",
@@ -80,73 +80,73 @@
                      },
                      {
                          "dosya":  "111_mirror_sequence_guncel.py",
-                         "sha256":  "b7e4ad23c3c37a82471b040c83c937d9425e1e3792abaf9b6539f421d7577e6d",
-                         "bayt":  21708
+                         "sha256":  "2ed68e902f316ba1c2c3f37537dc318b1fe5fb327fde1849da48795930a8592c",
+                         "bayt":  22200
                      },
                      {
                          "dosya":  "112_session_mirror_guncel.py",
-                         "sha256":  "579334b3bb3ab57501941d5fa436ac95948796b68a152c2df8fa7800f628246e",
-                         "bayt":  8203
+                         "sha256":  "35ae77794c015a678285d33c716c63d348de289946a4da36f5efe62ac3f9dc7f",
+                         "bayt":  8418
                      },
                      {
                          "dosya":  "113_ana_panel_guncel.py",
-                         "sha256":  "a8b2947e7b314086cb0a04923816fa8cf0b3bd41a4e1d262c59ec79b8697fff6",
-                         "bayt":  16272
+                         "sha256":  "bc15601dfc878b10b662fe80b7a57e79132d153343fcd9db4f46440bb1f777fe",
+                         "bayt":  16621
                      },
                      {
                          "dosya":  "114_cihaz_aynasi_guncel.py",
-                         "sha256":  "af1af1edc7ef9d144e9aa5f8d9832aafefe45160b54c87c07971d2fb0fe0597f",
-                         "bayt":  8673
+                         "sha256":  "437bf5d7fb7e6c3e8353897e2be206be0001d3e3c0f4f416716f79144f2997d2",
+                         "bayt":  8864
                      },
                      {
                          "dosya":  "115_test_mirror_sequence_guncel.py",
-                         "sha256":  "72ca56b27571a2968fd223eb986883e1e0d9b3f255eef9d5f3ed1f3b8120a520",
-                         "bayt":  10312
+                         "sha256":  "6264423d19318aef07077fc3123bb82aab80cd24fad82b6045df53155178cdb9",
+                         "bayt":  10544
                      },
                      {
                          "dosya":  "116_dogrula.py",
-                         "sha256":  "df4427fcaa34983cc2838742cbf5ccb7c4a8e8ef6c60de2f08e71a14fa75210f",
-                         "bayt":  13667
+                         "sha256":  "b93b72eb234cff6e1e3761f9bb19ab84e3f61f1e3bdad550a58b193b786714ad",
+                         "bayt":  14012
                      },
                      {
                          "dosya":  "117_test_audit_package.py",
-                         "sha256":  "35f098983f23db0ad2acecdca48cd228720f84fa5c09438722a3cdd35791e9bd",
-                         "bayt":  7871
+                         "sha256":  "4a4e8730d15d0dec03a2c5486e361177865cf5d93e85349d179599ef3c79c465",
+                         "bayt":  8023
                      },
                      {
                          "dosya":  "118_test_dogrula_preflight.py",
-                         "sha256":  "20b57450fc651693fbe5f842fbbe7731fcb957acbca6bccd952ec85c91f680fe",
-                         "bayt":  801
+                         "sha256":  "ce98c042f35e937508fc18d6599fe278a340ea38ace210a03596867ee763a7e9",
+                         "bayt":  823
                      },
                      {
                          "dosya":  "119_test_exe_embedding.py",
-                         "sha256":  "ec5e177061b5776122f9ce2f6998867b42c0a80cb5e2caf68f5ebc0d238c37ef",
-                         "bayt":  908
+                         "sha256":  "710509db3ab389256f0cbc8be1028d8649f4af66db0371a62df2849d1e504900",
+                         "bayt":  930
                      },
                      {
                          "dosya":  "120_test_global_safety_caption.py",
-                         "sha256":  "3cca54763958408625563566ffb75663136ef9d935bf7b133cf5e9222a8e3f62",
-                         "bayt":  788
+                         "sha256":  "4b128be80a4f8daa76eecd3e53052159bc84bd5be37bc6438f6249c72b54f644",
+                         "bayt":  808
                      },
                      {
                          "dosya":  "121_test_alert_summary_mobile.py",
-                         "sha256":  "8bbc7906afab92392066bf8f48ea5aff51d9afdf789e3106d41463d993be416c",
-                         "bayt":  1220
+                         "sha256":  "ae172de9876199c3489d519c69281028685ece3cba2e355da3b5b2e75a2c2d01",
+                         "bayt":  1255
                      },
                      {
                          "dosya":  "122_test_watch_symbol_ui.py",
-                         "sha256":  "37f975a74cd4bbec877802dd839ebdf67a77b202b392e7aad440c89b709d3668",
-                         "bayt":  1941
+                         "sha256":  "d386b3a175404f2ae5ac954cb8513a690a95ecddec1544893aebb6879dd13baa",
+                         "bayt":  2007
                      },
                      {
                          "dosya":  "123_test_qa_coverage.py",
-                         "sha256":  "731a58ede4ff91a39f8ad238aca4b5867c52f6adcc3e0ebc5c266aed99df8be2",
-                         "bayt":  839
+                         "sha256":  "b7f8912c236ea3835d100b531a0765047b30326f685d9caa54103e3f1c541898",
+                         "bayt":  862
                      },
                      {
                          "dosya":  "124_qa_tarama.py",
-                         "sha256":  "d2d0ab14e8c28949dac0cb2fc23dd1494fc202eadb7c1068d796fdb6ce24b1d5",
-                         "bayt":  6607
+                         "sha256":  "8396043bbf827cdbbb05ec9e51542954dd61cff2256c835b256aaf196b3b2b43",
+                         "bayt":  6767
                      },
                      {
                          "dosya":  "125_hazirla_denetim_paketi.ps1",
@@ -155,288 +155,288 @@
                      },
                      {
                          "dosya":  "126_test_final_integrity.py",
-                         "sha256":  "57038a173ed5a1c675131352b36d475c6db52f47234ecaf6a738b032e0422168",
-                         "bayt":  3343
+                         "sha256":  "22ac4ccb52b7086e5cd160b0769b9547c123fae3f9b3a2089f1b5b55d645a49b",
+                         "bayt":  3426
                      },
                      {
                          "dosya":  "127_sync_durum.py",
-                         "sha256":  "f33fe7c39fd12277cf25405ea671db35c38737986b0b87b1c997203b67ea9c61",
-                         "bayt":  2679
+                         "sha256":  "8602d623e54e4e28b60b37b626e4e27facd70dca23a2fb1a4a9e70a7026283c0",
+                         "bayt":  2743
                      },
                      {
                          "dosya":  "128_alert_scheduler.py",
-                         "sha256":  "26de1f8e30354a5f11d373f6f6037efcda9091472dc191b5f45550f548818892",
-                         "bayt":  3435
+                         "sha256":  "ef7da09c8220dc188eb3f262637d25661c9fe887ed1ee3aba654ba43ff3686cb",
+                         "bayt":  3517
                      },
                      {
                          "dosya":  "129_test_alert_scheduler.py",
-                         "sha256":  "239e66383d8b355bb0b1c4086e8f5ea0544062467096e9fd46ee1ac649238eb1",
-                         "bayt":  4837
+                         "sha256":  "8e7a4d0453d0e1dac720dbde7c7e20c9b5762f9c74ae445d27dca2daff7afa41",
+                         "bayt":  4950
                      },
                      {
                          "dosya":  "130_test_audit_cross_lock.py",
-                         "sha256":  "bfd5f0db34c94341f830d68a5a370b779b93ea270222c3348a5ffeee2d5d8682",
-                         "bayt":  1588
+                         "sha256":  "dc76424127be5793152a6c47daba771e53f22d1a9e72af7bc42bbc949312d217",
+                         "bayt":  1633
                      },
                      {
                          "dosya":  "131_test_duplicate_alert_ui.py",
-                         "sha256":  "0f676f8416c4fef1f433b6eb0db8af4bf7089ee573245c8d03c15684e22215d9",
-                         "bayt":  1408
+                         "sha256":  "5250c4e301b152db3f38a4ce0785a44a91d04389669280ee7b0e78561e5f6933",
+                         "bayt":  1452
                      },
                      {
                          "dosya":  "132_disclosure.py",
-                         "sha256":  "1d907ad73bca9dd3fa1774347411a46675820b650e757ea756ee148c6210365b",
-                         "bayt":  2406
+                         "sha256":  "5ebb7614d3a9d3d4393487ec4f8e650c88bd993e24c4f49934c4e1f4654f9fe5",
+                         "bayt":  2462
                      },
                      {
                          "dosya":  "133_decision_help.py",
-                         "sha256":  "cf2d7cdef4e9dc459ee652575315865536c13bcff37d8bab45ba0ccd29857165",
-                         "bayt":  4322
+                         "sha256":  "6cc3593bb47cb0c22fad4c0e3cf19b59efc0d23334a470ce71ee7f227597fdfa",
+                         "bayt":  4412
                      },
                      {
                          "dosya":  "134_deploy_checklist.py",
-                         "sha256":  "1cfaa8cd706ceed54c46a4e3e554935996f7681271b35eea391dbf61de9721f9",
-                         "bayt":  4899
+                         "sha256":  "15eeb0cce79f0ebe55f4fd618eb3f8f601a72b5bff60822d000e447c204a2b7c",
+                         "bayt":  5012
                      },
                      {
                          "dosya":  "135_test_decision_help.py",
-                         "sha256":  "f86a791bffa8f557412904fdabb41a8b02bcaaf7c410d4410b767b2868b8089b",
-                         "bayt":  1229
+                         "sha256":  "9a3c5b7dd76336a20e51d3fafc99270b2df9248aaab0171937c058a3c31f81c5",
+                         "bayt":  1261
                      },
                      {
                          "dosya":  "136_test_deploy_checklist.py",
-                         "sha256":  "a64bfbfb10ee6aabca1f88d67118e3b22430771430e0c9428884c2c588e10f4f",
-                         "bayt":  2003
+                         "sha256":  "eda41ab7d0c0b368804be9d15ad1cb1006aa3b8ba8bfd630de97bc1e4baaaafb",
+                         "bayt":  2058
                      },
                      {
                          "dosya":  "137_net_kar_plani.py",
-                         "sha256":  "06af36a501b13c44871fca74b5bd8f107d557b96e476b83c9e12f16b240a66f7",
-                         "bayt":  5722
+                         "sha256":  "61ad63d4d3009cb43d9cfea84002d6286aa3bb6b191714a7d266033b0ec1fbba",
+                         "bayt":  5864
                      },
                      {
                          "dosya":  "138_test_net_kar_plani.py",
-                         "sha256":  "3af257b274ee1e3a43bb4d7640835f4e82819f3c2563e3ebd3f553b2884fb1fc",
-                         "bayt":  2458
+                         "sha256":  "e97b2e347a499757e5bb6fcc59d52f7ed245382842da6038ec037d1c25899b7a",
+                         "bayt":  2514
                      },
                      {
                          "dosya":  "139_net_kar_analizi.py",
-                         "sha256":  "08030d4ecfb47cdc37d97ac6590b48b2de219dfeb08e7716d912c3c4eaca1ade",
-                         "bayt":  4661
+                         "sha256":  "9d1659e9f5260f3f6a612a54cbfc13eb51745153db22e4576ddc3791b65e093a",
+                         "bayt":  4772
                      },
                      {
                          "dosya":  "140_NET_KAR_ANALIZI.md",
-                         "sha256":  "e44d206a99730bc99c2f1d442e49c9e7289d21618c337337e1465073551d123b",
-                         "bayt":  2337
+                         "sha256":  "c629c34c893ac92555bbb857ef139fc13e50d81b6153c6227b8a09aa4c18c382",
+                         "bayt":  2384
                      },
                      {
                          "dosya":  "141_gercek_veri_paper_test.py",
-                         "sha256":  "aaf42b5452cb7a4010d2b68028e1fddf1c77fb6a85d048ba2c26fc39f59c426b",
-                         "bayt":  12136
+                         "sha256":  "446e7996ad93ae45a62c288c17019cb66a73b90221060ed40f933f72faac9d54",
+                         "bayt":  12402
                      },
                      {
                          "dosya":  "142_test_gercek_veri_paper_test.py",
-                         "sha256":  "8c4b8ddb10602e2631ddcbcc0b8d29b5749ad3c3369a20009473d457c14c28a1",
-                         "bayt":  4758
+                         "sha256":  "57a241db125ab49fcc985885c8f9e97f9b13452a4a7f64e0c2af63ddfcde9393",
+                         "bayt":  4874
                      },
                      {
                          "dosya":  "143_gercek_mod_hazirlik.py",
-                         "sha256":  "eeea0caadcf4e037bbe05d4fd4f3b27229bc5d61166df1d25ce7443e94714878",
-                         "bayt":  3252
+                         "sha256":  "870b2311ab71292a9fa5aef739eb9e007635581d441808422ca099f8ef567041",
+                         "bayt":  3336
                      },
                      {
                          "dosya":  "144_gercek_mod_hazirlik_script.py",
-                         "sha256":  "98bcb8c1248fee609ec2d0eb529e4fcec2a99650504470e8e63c01e544d35ea2",
-                         "bayt":  483
+                         "sha256":  "cc6b988e9218d48ff3421892cf1ad8da47dded8a41a1225206603cb1fec96f0e",
+                         "bayt":  502
                      },
                      {
                          "dosya":  "145_test_gercek_mod_hazirlik.py",
-                         "sha256":  "6f586801136a2806dc4578c7f94cac003b15549f9128c5a6d247f97b864f96fb",
-                         "bayt":  670
+                         "sha256":  "ff58a5d2b7a4bf4a46af137f7c421b556c24de18b787d5c4a5ec43dadcc063b3",
+                         "bayt":  688
                      },
                      {
                          "dosya":  "146_GERCEK_MOD_HAZIRLIK.md",
-                         "sha256":  "032ab654ee6bc9e08e1c0258fcf91839c37f7824aa9a26be34b1e5a42eac116d",
-                         "bayt":  1295
+                         "sha256":  "66f32d2a76c16a956d892440fc9c7efebbdadcf953ad5e737291b8f2abdb2cb4",
+                         "bayt":  1320
                      },
                      {
                          "dosya":  "147_kanit_biriktirme.py",
-                         "sha256":  "94781c7c3923f4bb07b2c227930f9b492ace5e59253dfe5401d84c91f5bcd421",
-                         "bayt":  4989
+                         "sha256":  "30a06fe5d3538a067effbff625af28d026074b091ef447a9a5859791fdee6738",
+                         "bayt":  5114
                      },
                      {
                          "dosya":  "148_test_kanit_biriktirme.py",
-                         "sha256":  "d43cf21b196dac5aec82db889594c11b76c8b4c68fde1b84053e5053f340f779",
-                         "bayt":  1413
+                         "sha256":  "30624398796978813ab3472606fe86b03d82c49d112ca75cb92340dbbf9d0014",
+                         "bayt":  1450
                      },
                      {
                          "dosya":  "149_kanit_biriktirme_raporu.py",
-                         "sha256":  "ac93359e7431619e6b6d052fc650418e75a45242b3dd0737921db8d0af41e79d",
-                         "bayt":  1883
+                         "sha256":  "e040f3e5956848062a251b7d09aa9e369333759e992af3060bc72e131232b487",
+                         "bayt":  1934
                      },
                      {
                          "dosya":  "150_KANIT_BIRIKTIRME.md",
-                         "sha256":  "057d3b4ba10e9e515298c18e2b6fa23ca3003d831ec208a3543332c998106e61",
-                         "bayt":  695
+                         "sha256":  "712e7b31de132f1cbc8c51e50a86ff8d6b531610ba6d2649b41ecd6cde5a40ac",
+                         "bayt":  708
                      },
                      {
                          "dosya":  "151_derin_analiz.py",
-                         "sha256":  "03446db65d298bc372c360e61fe4fd9d13bca1a0f305f528a199703b01c55f1b",
-                         "bayt":  3101
+                         "sha256":  "e6f072f2bce89e8dfe4898b92a4f50fa892e4655f4743bd3acae3dc06282d661",
+                         "bayt":  3174
                      },
                      {
                          "dosya":  "152_DERIN_ANALIZ.md",
-                         "sha256":  "5af1fdb5707a79bfe9c1828ca5ed2e841e8fa4d42edbf08cc2336b612c4b4ae0",
-                         "bayt":  1690
+                         "sha256":  "4a39ddd6a53c9b41aa7389011dec2c7655b09b32031b09d4b657954451f83fde",
+                         "bayt":  1725
                      },
                      {
                          "dosya":  "153_cost_aware_strategy.py",
-                         "sha256":  "db9f8b45d6863d64b0b8f8f44743f3b489078ad9e6f7ca88378023b38b861532",
-                         "bayt":  4881
+                         "sha256":  "5d5b46cd7228ecc012c9d4fe6b756d174a56963c9f575beff06a911020efa474",
+                         "bayt":  4995
                      },
                      {
                          "dosya":  "154_test_cost_aware_strategy.py",
-                         "sha256":  "1baa0123e9f4474c9f9c828b47025aad353f59407db5693551557dbf8d764ea9",
-                         "bayt":  1309
+                         "sha256":  "806c2ae401cec1eafce2ecef29db23a8c67d2c1ebe95dad176a329d422f2d2a5",
+                         "bayt":  1342
                      },
                      {
                          "dosya":  "155_cost_aware_raporu.py",
-                         "sha256":  "d301409ffca69073012c2438d0ef13967a909add7c738ce1f1b3132f152a2d66",
-                         "bayt":  2228
+                         "sha256":  "a084f177f992a4c21d583bfc032c7321efd1be365851cbf08990758c538db0f7",
+                         "bayt":  2290
                      },
                      {
                          "dosya":  "156_MALIYET_FARKINDA_STRATEJI.md",
-                         "sha256":  "9226396216abbcfbdc627c02299b87a4b76c36e32bdbe58181d9e83dd79690d2",
-                         "bayt":  978
+                         "sha256":  "1cff742bf407ad622730e530f8e6cccd057db63583dfd92f8190a86da5ca8dc6",
+                         "bayt":  999
                      },
                      {
                          "dosya":  "157_regime_strategy.py",
-                         "sha256":  "c7e3eb699a507a9e21c9c95d5a8c978d65da6e316340fc38133389af34d8f154",
-                         "bayt":  4521
+                         "sha256":  "52faae82d2f0f92bf1e9ab13ab8d6c66cf1e4f22664ae9f064306fc0f5e428e1",
+                         "bayt":  4627
                      },
                      {
                          "dosya":  "158_test_regime_strategy.py",
-                         "sha256":  "8dc5897c8b15eb5ab8811f75d75394f01f5be87232cf360ed23cc265f63f48d8",
-                         "bayt":  1167
+                         "sha256":  "f8189f9cdfde1044227a31c207163b2ef69ebd0f3fd6ed45cb166b63c5e10606",
+                         "bayt":  1199
                      },
                      {
                          "dosya":  "159_regime_raporu.py",
-                         "sha256":  "d5dd0bbe987152421c0018a79fed8dbde96fa4f20c6cbbd5872843037ac24c54",
-                         "bayt":  2503
+                         "sha256":  "a395e2387f984fb227f32a787bf51a88676b2bae93e5c678585a86080a8af88c",
+                         "bayt":  2570
                      },
                      {
                          "dosya":  "160_REJIM_STRATEJI_RAPORU.md",
-                         "sha256":  "903ad723649526bb1931addee009011ff23a6f80bd7c9d31f9668a86e8ab3882",
-                         "bayt":  1373
+                         "sha256":  "ea69f5e18e7454cefaa47b4cccd5d40ccaeed656eab183117e20b6aebc37506b",
+                         "bayt":  1395
                      },
                      {
                          "dosya":  "161_bnb_public_data.py",
-                         "sha256":  "721c89023703a88ac3f96c894c875e0dbc8788f1b170d0da630bd39a38058af9",
-                         "bayt":  3560
+                         "sha256":  "487350b9d8f5b58c6a362dbbfdb8b94287b135350d16142f2e1464cc2c194af7",
+                         "bayt":  3662
                      },
                      {
                          "dosya":  "162_test_bnb_public_data.py",
-                         "sha256":  "59d033ebb592f301f60386935a725930754dba36b89ae184bd3d1869f58724f6",
-                         "bayt":  823
+                         "sha256":  "446978e6dac37cb8ec37a144e31d32279984b4aac24252b9f3ba7ca205b75d30",
+                         "bayt":  850
                      },
                      {
                          "dosya":  "163_bnb_test_raporu.py",
-                         "sha256":  "225deba87ba805442c2584a7eb869dcf3be035ef8e6c84d85269d540ed63e51e",
-                         "bayt":  2344
+                         "sha256":  "2ca70c00a7b97d8281eeb75327000e99135347606594df9b1401e09d6ca02813",
+                         "bayt":  2410
                      },
                      {
                          "dosya":  "164_BNB_TRY_TEST.md",
-                         "sha256":  "3dbac56adfb7e5afc1e331a748fbb11ed2d4fa9a11b75824cc0a63c593fb31fc",
-                         "bayt":  1087
+                         "sha256":  "dc7efd44fa14d2f90ecc3c76744861a99c575b8658d3830aec4de376e0218fe4",
+                         "bayt":  1112
                      },
                      {
                          "dosya":  "165_tam_denetim.py",
-                         "sha256":  "22c3467554a89309ff6d911206266326eac46a45f641e8c8af4434fa494a1c28",
-                         "bayt":  3538
+                         "sha256":  "01831d5bb29a26adead4a6cd44b2562fa74f250393503b108db186e622ddbbe1",
+                         "bayt":  3640
                      },
                      {
                          "dosya":  "166_TAM_DENETIM.md",
-                         "sha256":  "c2305b65e87ebeba61a12433931d036fb1a3deeede8dc85f70effec0cf7b6a59",
-                         "bayt":  1274
+                         "sha256":  "6c1bfcea7bd70eeec9f96ccaf5ee60c335580718b9627a88986c56493b078f27",
+                         "bayt":  1304
                      },
                      {
                          "dosya":  "167_derin_arastirma.py",
-                         "sha256":  "2d80ebff1fb0ee273e6ff5450c852ac7e08c28c440dc26a60a58ac7420f17d85",
-                         "bayt":  4612
+                         "sha256":  "d5fb16485d8b123ff6bdbf1de4a663411517898393eff1c523722bd19d89258b",
+                         "bayt":  4729
                      },
                      {
                          "dosya":  "168_test_derin_arastirma.py",
-                         "sha256":  "e04703d4357651e4078495ae088efa3eb80967adc72c580a0e67e8abb7d4388c",
-                         "bayt":  985
+                         "sha256":  "44590bb36acefa59957e11926f46959d4f1bf53eff065be21296deabb59d38a1",
+                         "bayt":  1012
                      },
                      {
                          "dosya":  "169_derin_arastirma_raporu.py",
-                         "sha256":  "de0351489b4b877ba416033a638f79c8800473b1ccca750735c289aaddc5115c",
-                         "bayt":  2256
+                         "sha256":  "f00953d1748544dd5193bab3014c76c4a7e4077ceb126eacdc0a67a4b233bc72",
+                         "bayt":  2318
                      },
                      {
                          "dosya":  "170_EN_GENIS_VERI_TARAMASI.md",
-                         "sha256":  "1211ce5706e47754471a7dccd94c7340ffd1a14e00da8aa0359ba9783583cdba",
-                         "bayt":  1663
+                         "sha256":  "5a64120ad796e811ad55698b267ea4592032b6bf65c885826cf9ab7c0cfe4ce0",
+                         "bayt":  1689
                      },
                      {
                          "dosya":  "171_public_klines.py",
-                         "sha256":  "50e71b737caf6ad513d3df81a5f9ff13c6ab14d5adf18a62d6ee26fbf21c9f0e",
-                         "bayt":  1943
+                         "sha256":  "48167b54a12d7afd5c22d98526db141c7970cc9e8355d5039886b6d75c267e94",
+                         "bayt":  2000
                      },
                      {
                          "dosya":  "172_test_public_klines.py",
-                         "sha256":  "81735ab09d5161e3cfd9c341d766563563749b93221ea90be2614cfb397a190f",
-                         "bayt":  696
+                         "sha256":  "bf2e528e2cbcbb15d9fca7be77dc73f6d69d23e651911ba663a22e1d291f7aa8",
+                         "bayt":  719
                      },
                      {
                          "dosya":  "173_trailing_strategy.py",
-                         "sha256":  "dc614d03251ed2b48c1e8f9426a5159a3103919fe13dfbaaa708696baadce171",
-                         "bayt":  3982
+                         "sha256":  "f4af657535baab0e9694fd4eb2ded99cc2e257be345703c5e5d33c7dd45f1ddc",
+                         "bayt":  4071
                      },
                      {
                          "dosya":  "174_test_trailing_strategy.py",
-                         "sha256":  "99118e60c0f080885e0b9e0e10f402088477c2306d6993de969b5b5293161fba",
-                         "bayt":  985
+                         "sha256":  "13864eb0cdfc73983eff366a28c16c8b570abbd7a8dd74ff6dd70d90beb93713",
+                         "bayt":  1012
                      },
                      {
                          "dosya":  "175_purged_validation.py",
-                         "sha256":  "4751cd50e7d82db1a9887c89d82d8b57ce10725db5df3ade2cfcd8cc6c3e93ba",
-                         "bayt":  4006
+                         "sha256":  "9459a9c5199630493e7dbf96c697d4d145a85b7d24ec8ab13ba571d542037dca",
+                         "bayt":  4104
                      },
                      {
                          "dosya":  "176_test_purged_validation.py",
-                         "sha256":  "d77f5183d395ddbd053f6ea76dafbdd035e13444a89302180882920e6cc2a33b",
-                         "bayt":  950
+                         "sha256":  "ce2daeeee57b0ecf5d50365869b83b55541abcef052658d003c86ad1ad0c7675",
+                         "bayt":  978
                      },
                      {
                          "dosya":  "177_purged_raporu.py",
-                         "sha256":  "564b53e328f497d2f78e6a93c94b4d8481c64bf1437d30548199d74b36a47cb5",
-                         "bayt":  2401
+                         "sha256":  "eb7d0323a8b29d7da53e9b6b760ec93a923de37fb05c93866e5d3dc2352e92c7",
+                         "bayt":  2466
                      },
                      {
                          "dosya":  "178_PURGED_DOGROULAMA.md",
-                         "sha256":  "80cef3ef24b2a3fe023e5c63d374d3f609ade39c309ee979eb661057661902d8",
-                         "bayt":  1041
+                         "sha256":  "dede881396751ace18c03220f6e2a0e6bec008c6f11fb4a03560e5d9cf7901dc",
+                         "bayt":  1055
                      },
                      {
                          "dosya":  "179_son_analiz_raporu.py",
-                         "sha256":  "adbcf146609460a1ed6f743a95b679edc6e48455da8b450a70d792ed563bec8f",
-                         "bayt":  3126
+                         "sha256":  "cdea217076d8b3385dfb61b416e43760840b4e5a6b8fc979f72d15cd3d23fc7e",
+                         "bayt":  3211
                      },
                      {
                          "dosya":  "180_SON_ANALIZ.md",
-                         "sha256":  "d2310ebfcfaef8cc3098e7ed122bde9e236cfe2a11f2b7d5b0a9ef3b57602d0c",
-                         "bayt":  1951
+                         "sha256":  "ac203b7fc23c6af82a1f56b0c6d678c9f355899d1aaa1a9c1a911d4b475a862c",
+                         "bayt":  1995
                      },
                      {
                          "dosya":  "181_kar_politikasi.py",
-                         "sha256":  "0032d1eb70d25535ffcec6e11fa3e421e8a62ad55f7a3ecbac07cba2be40be4f",
-                         "bayt":  2399
+                         "sha256":  "071e2864b1029f9bd2ecb0a5e895d4a68710d1638d469a64ad62943c4a1ca760",
+                         "bayt":  2459
                      },
                      {
                          "dosya":  "182_test_kar_politikasi.py",
-                         "sha256":  "57ac21dde104898c1f4af78f945d72372c2be65f925099fe68dfdd3f2886336f",
-                         "bayt":  830
+                         "sha256":  "c50b58f776c8fb5a62e64c7cbd39a1a0d946cead2c26d5940ffccbaf6ad5739a",
+                         "bayt":  849
                      },
                      {
                          "dosya":  "183_KAR_POLITIKASI.md",
@@ -445,23 +445,23 @@
                      },
                      {
                          "dosya":  "184_basari_analizi.py",
-                         "sha256":  "0ab7a08a8fc652a0563a633e768c57419c963d845c47b9430c28b8afc393a4ca",
-                         "bayt":  3619
+                         "sha256":  "829e197809a6715b78ee621f5b263a397f4e200eb74ce492727945deb529ca2a",
+                         "bayt":  3700
                      },
                      {
                          "dosya":  "185_test_basari_analizi.py",
-                         "sha256":  "a2a44372d98ad2362dea705b4a6dea3fe2d4e04b0c8ca43778cac04063a39ff3",
-                         "bayt":  806
+                         "sha256":  "a9f2f51f11dfc35ce876d7aa28275c5f5529438bc6956ab7bde5c5dfd59fdee6",
+                         "bayt":  828
                      },
                      {
                          "dosya":  "186_basari_raporu.py",
-                         "sha256":  "ab38d34b40771a13a84402515408112128fc1bba0299e42876ce02ef771affa2",
-                         "bayt":  2334
+                         "sha256":  "c4d4135e92ecc030de9d44ba763c7c7c2fe77422465f9afe8bc6321a6d288877",
+                         "bayt":  2398
                      },
                      {
                          "dosya":  "187_BASARI_ANALIZI.md",
-                         "sha256":  "f59ec3d05ad1467716a241b8aed7e91b5b203be1e5125db4bc2d870fc28787b5",
-                         "bayt":  875
+                         "sha256":  "b6aa2cbe1ef8b4d6973ba55a48de8f0e2bc12570147508ee54dcf928280ee620",
+                         "bayt":  887
                      },
                      {
                          "dosya":  "188_SISTEM_UYUMLULUK_RAPORU.md",
@@ -470,23 +470,23 @@
                      },
                      {
                          "dosya":  "189_ml_filtre.py",
-                         "sha256":  "e527a0f5e5892aecabe971df81f26b3f49418ed811029178e0027ba982aa6882",
-                         "bayt":  3956
+                         "sha256":  "812f7b0e9597e44f4481287e3a212e6f720d1521a5a720448090d4414f449fec",
+                         "bayt":  4053
                      },
                      {
                          "dosya":  "190_test_ml_filtre.py",
-                         "sha256":  "18be6ea7bb47fcad183eba73bc36a57e06ad7f5dbacb6c06c68166afef5dc1f0",
-                         "bayt":  927
+                         "sha256":  "d08ec0a8d2ad721749695586fb147fd8731249fc9dec9a5f6b37f46b4741ca2d",
+                         "bayt":  953
                      },
                      {
                          "dosya":  "191_kar_donus.py",
-                         "sha256":  "0426e798fd2fd8e19a3a590cf6692206534fe078012ae6d5dbff30a71ace8fc2",
-                         "bayt":  3702
+                         "sha256":  "134549e046f7a39aee41f9fd367e7a231e8c4d6f7b297af600c91c64be1e310f",
+                         "bayt":  3784
                      },
                      {
                          "dosya":  "192_test_kar_donus.py",
-                         "sha256":  "1a94a827751701386e370e96a8cf8217e05e235b7275db900d01c77420736885",
-                         "bayt":  1265
+                         "sha256":  "9149a230764038d145e5cfe1475284f11af73675c54f92cdb0e6b6832c1f9cb1",
+                         "bayt":  1298
                      },
                      {
                          "dosya":  "193_KAR_GELINCE_SAT.md",
@@ -505,13 +505,13 @@
                      },
                      {
                          "dosya":  "196_fee_calibration.py",
-                         "sha256":  "a82ce87f5b241467da52f36512c8b903bbe8017ad93c52cfbafac2913cb21244",
-                         "bayt":  3248
+                         "sha256":  "80872e8c121471f5b8110fd604452032653138560b4cc4b3a5466d4a0416dd27",
+                         "bayt":  3328
                      },
                      {
                          "dosya":  "197_test_fee_calibration.py",
-                         "sha256":  "afd4fd5b498b73f32b7249dd1035e25db4883a84ccb1b45feb4f342773b26fe1",
-                         "bayt":  1265
+                         "sha256":  "f4afdcba2cb860efc149436fcb05dc0b5e24676a5c5f8acbc1f9778845460866",
+                         "bayt":  1300
                      },
                      {
                          "dosya":  "198_MALIYET_KALIBRASYONU.md",
@@ -520,13 +520,13 @@
                      },
                      {
                          "dosya":  "199_olasilik_portfoy.py",
-                         "sha256":  "6f449d7539f7c738f8bc95137b832ac4e054e7fa4fc82d18c280e6f663e91b6c",
-                         "bayt":  5131
+                         "sha256":  "74a8103da8863c3dc97cebaa19b1c3149d34e416502183c779b9d9eb7bd74f59",
+                         "bayt":  5244
                      },
                      {
                          "dosya":  "200_test_olasilik_portfoy.py",
-                         "sha256":  "f0ea24ccc0874684360bf515ab4705783cd46c936145d74174ae3d02551b9353",
-                         "bayt":  2471
+                         "sha256":  "ba0671cb4ac8e8ab71dd63103b6c833853c454821737966a2cc195bc21da38c4",
+                         "bayt":  2547
                      },
                      {
                          "dosya":  "201_OLASILIK_ROTASYON.md",
@@ -535,13 +535,13 @@
                      },
                      {
                          "dosya":  "202_yukselis_takibi.py",
-                         "sha256":  "1f0cb1740caf855c480be6422aec18ac4b81e8975d0cbf4400c0f0656653eb16",
-                         "bayt":  5125
+                         "sha256":  "b70004b5893e4d7a6e153cb1ff9c232826764067addd8dae76c908f952a09ec0",
+                         "bayt":  5241
                      },
                      {
                          "dosya":  "203_test_yukselis_takibi.py",
-                         "sha256":  "fbc20aba765510b15a0e6c11e0161f1d2caab9fffdb4d349845167dfbede722e",
-                         "bayt":  1995
+                         "sha256":  "dc47bdfef7a5661d6c2b02f7777bf4be06b39829a932c63f694f553566085a72",
+                         "bayt":  2059
                      },
                      {
                          "dosya":  "204_YUKSELIS_TAKIBI.md",
@@ -550,13 +550,13 @@
                      },
                      {
                          "dosya":  "205_olasilik_portfoyu.py",
-                         "sha256":  "fca8f9873cf9b9bc26bf864df4ba8e261e35042b9b9037e298e84ab1427bb239",
-                         "bayt":  10079
+                         "sha256":  "2e53b61d282e426ab8748de0241dce26b0b4ad44cbac473ce70984440197f2ed",
+                         "bayt":  10320
                      },
                      {
                          "dosya":  "206_test_olasilik_portfoyu.py",
-                         "sha256":  "ab840b7894f12d9ce632dbb7f45cc5adafd2731b7013b79beb014031e284f9fb",
-                         "bayt":  1542
+                         "sha256":  "b60b769ca97740ee859f5a448ce699e91a19e187f40fd9e9e46ae164fb93a480",
+                         "bayt":  1585
                      },
                      {
                          "dosya":  "207_KULLANICI_AKIS_TESTI.md",
@@ -575,8 +575,8 @@
                      },
                      {
                          "dosya":  "210_test_sistem_sagligi.py",
-                         "sha256":  "e98eb6daffb48716c027e1d47695eef45c78e4c18fa5f97e59b5075cfce86007",
-                         "bayt":  1141
+                         "sha256":  "8dc7a912c9e5515dc7a66cfde96ad2e34ba9879e0ff26e5a24f68301997540b1",
+                         "bayt":  1176
                      },
                      {
                          "dosya":  "211_SISTEM_SAGLIGI.md",
@@ -605,18 +605,18 @@
                      },
                      {
                          "dosya":  "216_olasilik_state.json",
-                         "sha256":  "c70e91d7a0d425927bf94291bf4992ef938ae2cd11443914e0525b8f6384ddce",
-                         "bayt":  1728
+                         "sha256":  "14503a32ec5db515fff9b19e3ee0dc81834cf741ff3c64b56323e1b5e50fe178",
+                         "bayt":  2365
                      },
                      {
                          "dosya":  "217_olasilik_ledger.jsonl",
-                         "sha256":  "3b8842acfe0190079ce901c255a19f083fe7948df929415ccd7180a7b7317520",
-                         "bayt":  108648
+                         "sha256":  "7da4ccbee2705564aa82974c78c80b312332546fb3ac3b5c0068e5b5187fc413",
+                         "bayt":  108942
                      },
                      {
                          "dosya":  "218_olasilik_motor.log",
-                         "sha256":  "ca70d4e985a60e72d57c8d8ef670f44692a1006fc978165f3bd07d9397b27af6",
-                         "bayt":  3082751
+                         "sha256":  "4c59b6e49a6428157a7d6280326e62862bb0d22097e34157390603cc0de41aef",
+                         "bayt":  3140068
                      },
                      {
                          "dosya":  "219_OTONOM_CALISMA_KILAVUZU.md",
@@ -625,13 +625,13 @@
                      },
                      {
                          "dosya":  "220_kiymetli_maden.py",
-                         "sha256":  "79b93dc9e3cf5dbed291ec2c198357b7fd7c7f4167db61b81f3887741771f751",
-                         "bayt":  3438
+                         "sha256":  "221ff2f5c1349f10cbb7b545785013ca1a8f0f8a9c62287e2da9f1e0e4275d68",
+                         "bayt":  3517
                      },
                      {
                          "dosya":  "221_test_kiymetli_maden.py",
-                         "sha256":  "d435dd40b8126bd1a53077df4fa9670cc16a41dfceb80048f22e9a6219e328c4",
-                         "bayt":  1541
+                         "sha256":  "2ae11ea59874573511f916047343c3d68d0be5be051467ab531178d550a2aa44",
+                         "bayt":  1587
                      },
                      {
                          "dosya":  "222_bist_maliyet.py",
@@ -640,8 +640,8 @@
                      },
                      {
                          "dosya":  "223_test_bist_maliyet.py",
-                         "sha256":  "eba010733781ce02a3b3c74662c416e89fb8397636e8cf46f0e8d32a9b19159b",
-                         "bayt":  701
+                         "sha256":  "2f91d4afeb43de70302c809b9ee0bc2d042c3b81f0c3084d1cfde4092f225815",
+                         "bayt":  724
                      },
                      {
                          "dosya":  "224_ALTIN_GUMUS_VE_GUNICI.md",
@@ -650,23 +650,23 @@
                      },
                      {
                          "dosya":  "225_gunici_meanrev.py",
-                         "sha256":  "f2b71e08d183a4baaabc347ca57fab2da63a3987664eef131c70bff22c83a972",
-                         "bayt":  3693
+                         "sha256":  "c013673e628d8a452e3a5fb649af7501397f24308b0b23b6421603b60b2d40d0",
+                         "bayt":  3774
                      },
                      {
                          "dosya":  "226_test_gunici_meanrev.py",
-                         "sha256":  "a1df967738a792b2619d1534bc14eafdafc463bd3aba866c51d5a8e8770ac31f",
-                         "bayt":  1406
+                         "sha256":  "2271456ca4abd1d8cb71196dbc2ea4b81da4b6f6f9429ec6c836e1de39b8ca31",
+                         "bayt":  1449
                      },
                      {
                          "dosya":  "227_kar_odakli.py",
-                         "sha256":  "f2bca538137d1e219d47d79db04a9862f19912e0104763be0eaf0a7868d845f9",
-                         "bayt":  5832
+                         "sha256":  "5b6afe555755084da43600aee07029f6d795c5ea14dfdfa57e5ef2207b30fd48",
+                         "bayt":  5964
                      },
                      {
                          "dosya":  "228_test_kar_odakli.py",
-                         "sha256":  "278727cec892fad2bc9c82804c82118605327862b6bbcda139e06751f713b48c",
-                         "bayt":  2089
+                         "sha256":  "7ab4f43ddaaec9e88efadee54c00662ac5f18e2e44ca239b1152792522ccc18a",
+                         "bayt":  2147
                      },
                      {
                          "dosya":  "229_KAR_ODAKLI_BIRLESIK.md",
@@ -675,13 +675,13 @@
                      },
                      {
                          "dosya":  "230_maker_spread.py",
-                         "sha256":  "24576bf90ca8e1b4697593f408a56e1dd98d52ca0fe629aab875e5c539e74e3e",
-                         "bayt":  5800
+                         "sha256":  "ef380298cd43d86024d52337f440b20aa5b9ccfdcf99a899bf9f02f7c0202b63",
+                         "bayt":  5940
                      },
                      {
                          "dosya":  "231_test_maker_spread.py",
-                         "sha256":  "3505261cb9bfe3e06aa406c033282068416723f035902c6566092ca892c595a5",
-                         "bayt":  2156
+                         "sha256":  "8df5e1ea1071f7f68d7eb194b45a6aa8ca2d22021c3030437871a13dd96186c8",
+                         "bayt":  2211
                      },
                      {
                          "dosya":  "232_maker_spread_ledger.jsonl",
@@ -695,13 +695,13 @@
                      },
                      {
                          "dosya":  "234_sistem_durumu.py",
-                         "sha256":  "76a1f8e1142232136dd2665ca1efd3aa06d604275394a0fae18f8acb9e1eb9a3",
-                         "bayt":  12179
+                         "sha256":  "a198fc2687c4e8e9a67214dde60b3a251f272c61d0e9904cf8b4f99aec787664",
+                         "bayt":  12419
                      },
                      {
                          "dosya":  "235_test_sistem_durumu_sayfasi.py",
-                         "sha256":  "06aa4718aabaeee89267589168b994fc5b78a46f1a70ec9fb455d7f23ee94d60",
-                         "bayt":  1384
+                         "sha256":  "8283e978d48418fca3c015ac52dedeab67c18285f40fd281176fa07b1e861e83",
+                         "bayt":  1418
                      },
                      {
                          "dosya":  "236_kullanici_karari.py",
@@ -710,8 +710,8 @@
                      },
                      {
                          "dosya":  "237_test_kullanici_karari.py",
-                         "sha256":  "82f975630c16700d5ba741496d3c0bfae70bf1ab17d475038098a281d0cec28c",
-                         "bayt":  913
+                         "sha256":  "c2d59104c78740b58a348d495ea0724248f36dcf66b09cac2fa23859ba4c1d12",
+                         "bayt":  937
                      },
                      {
                          "dosya":  "238_kullanici_emir.py",
@@ -725,33 +725,33 @@
                      },
                      {
                          "dosya":  "240_akilli_yaptirim.py",
-                         "sha256":  "c297f85a64915341b6eef6ea9377c339a09e844fcbdb175aa804198448058f3b",
-                         "bayt":  6527
+                         "sha256":  "f377563173f76b4680c1e24db575f686a5d3dd5af1e3a3831877572f0c0ab0f7",
+                         "bayt":  6692
                      },
                      {
                          "dosya":  "241_akilli_yaptirim_sayfasi.py",
-                         "sha256":  "5a9a916c690960c7bada230608a5e6c4a95bf1974e2e0e4129fe8fece738470d",
-                         "bayt":  3698
+                         "sha256":  "5cc24a090ad128083ebaff33b38ebc1177df8ddb38ddfa217abeeda50ff1fbc6",
+                         "bayt":  3780
                      },
                      {
                          "dosya":  "242_test_akilli_yaptirim.py",
-                         "sha256":  "335b7fa41855ca190df40edbcb6ed936762e55d8377e4a67a298e15985a49555",
-                         "bayt":  2228
+                         "sha256":  "9599289008e9d534db836cc486cecdd953f26235e92ee35258cdf6407e0024b6",
+                         "bayt":  2284
                      },
                      {
                          "dosya":  "243_kullanici_kurallari.py",
-                         "sha256":  "ad6626a5e6ce2ec11d554142c4ed9961d703c4a5dccde902ddbefca04f28ed9f",
-                         "bayt":  7244
+                         "sha256":  "3f1c9125551bf427497489acf2e2a90ed816441c88559f7cad144c2503ccf56e",
+                         "bayt":  7445
                      },
                      {
                          "dosya":  "244_kurallarim_sayfasi.py",
-                         "sha256":  "888a75e703dcaa39c802a4f6785a0f0fadb12a112f4d06a99a499b6573b6b2a5",
-                         "bayt":  9341
+                         "sha256":  "8c13dcdd7c05d79932a6ed9c2c7f84dbc69d4a59378e44053bc3aeb3d5e0fa18",
+                         "bayt":  9542
                      },
                      {
                          "dosya":  "245_test_kullanici_kurallari.py",
-                         "sha256":  "c98605d77f36f480f35963aafd5ac62739f7c0b57b67050fde5e14adab6b3c71",
-                         "bayt":  2589
+                         "sha256":  "f7fe70e447a77c1a54225d3fc520148cfa26cf18473abb2b62d0df86cbfabb44",
+                         "bayt":  2652
                      },
                      {
                          "dosya":  "246_SISTEM_YETENEKLERI.md",
@@ -760,38 +760,38 @@
                      },
                      {
                          "dosya":  "247_grid_strateji.py",
-                         "sha256":  "d5ca421d55ed83f6dc053b482a31c05ec1c88701764ace1ed27dee595a910dc3",
-                         "bayt":  3714
+                         "sha256":  "dcbcb6d0710cb76e140449e658acc78b2226c3c6948705a66ce685ea6b7833c1",
+                         "bayt":  3801
                      },
                      {
                          "dosya":  "248_arbitraj.py",
-                         "sha256":  "1c13e63c12e3d52cf63cfb577ae9dc1a0495bc35b35bf62eef1a5cb055f41695",
-                         "bayt":  3443
+                         "sha256":  "7c704b31d9c3b1217fccab34f8a87bf8ca0bd36efba05abee35b533ef7443214",
+                         "bayt":  3524
                      },
                      {
                          "dosya":  "249_grid_ve_arbitraj_sayfasi.py",
-                         "sha256":  "eaae11442f7904c788e66c9fb872ffb02c0f9fdefebb649d966f9b26b3f5129e",
-                         "bayt":  3050
+                         "sha256":  "8066ec2051bd1c5f935cf06f549f5e628d84beb0a642bfa1e5b1272e861f8fbe",
+                         "bayt":  3114
                      },
                      {
                          "dosya":  "250_test_grid_ve_arbitraj.py",
-                         "sha256":  "a82a77fd64e3475b3a1d21e6e24f13dd22c1d2182d3e3718f28435d79f9442d7",
-                         "bayt":  1865
+                         "sha256":  "ba24d30c523ae793b566a95e9d9e64658cb8b65b191c384c656c4928de81ac8b",
+                         "bayt":  1911
                      },
                      {
                          "dosya":  "251_sermaye_rotasyonu.py",
-                         "sha256":  "89a1a77386a8fca9f82f5a0cd3a94b3a4f2403d62304ee2cf29a9ae902790ca0",
-                         "bayt":  8940
+                         "sha256":  "8f7994200fa06194c9161d6c7e13c852c6cbaf3801624dd884f1f4adc79a1655",
+                         "bayt":  9140
                      },
                      {
                          "dosya":  "252_sermaye_rotasyonu_sayfasi.py",
-                         "sha256":  "de537371bfaf7b0c414d155cfeec2174a2565584f983bbebd776fbd13a383dfd",
-                         "bayt":  2340
+                         "sha256":  "98cf429b9414cba74664de152cfddffc374f93bd3d5ee456a672a6c202730f16",
+                         "bayt":  2393
                      },
                      {
                          "dosya":  "253_test_sermaye_rotasyonu.py",
-                         "sha256":  "580b49b4f6c299b7f6c4dcef536bbb1c4b3bbc90b7eab051676834c844ce85a0",
-                         "bayt":  2675
+                         "sha256":  "a6f60e1842089e5cdb3ecc6694fc0f7bcc6e1de7687bd1477a7c70e7c330dfaf",
+                         "bayt":  2738
                      },
                      {
                          "dosya":  "254_SERMAYE_ROTASYON_OLCUMU.md",
@@ -805,48 +805,48 @@
                      },
                      {
                          "dosya":  "256_sembol_katalogu.py",
-                         "sha256":  "2ca462f5f7066dc72b17c40cd174fb93aa4ff1de1826eb89c9637f4ae79ff442",
-                         "bayt":  3353
+                         "sha256":  "43518f748de8d2695ceb6b06fac023f06d4fa69d59d3db4e5d5b4dcf7ef05ec9",
+                         "bayt":  3447
                      },
                      {
                          "dosya":  "257_test_sembol_katalogu.py",
-                         "sha256":  "23fb3799e088d862a5f86c35791a83618ad7d2f535181fc6ebc802ddeb82e0e0",
-                         "bayt":  1989
+                         "sha256":  "ff1e5accc7c9ad456a152886974721adfd11e72aaf4512d4c08a4df5b7d96be5",
+                         "bayt":  2042
                      },
                      {
                          "dosya":  "258_kapsamli_tarama.py",
-                         "sha256":  "b7ceaea0bb7de7acde08cb4d244636e66e315d8d9aef9e7835388fab224442f4",
-                         "bayt":  6186
+                         "sha256":  "c378bcf42fecaded7c6a52114501a57b3c04e77a2d418a0d9c19aa3ebb596705",
+                         "bayt":  6322
                      },
                      {
                          "dosya":  "259_kapsamli_tarama_sayfasi.py",
-                         "sha256":  "b145de04ad2215b4cc3e5325c144d9ec03ad71a5908c580bea7e9577cbcf4a60",
-                         "bayt":  3641
+                         "sha256":  "ec4af32d2e690d03150f429af3d55ad7a5a682e1a2b60ea7132de025bf412638",
+                         "bayt":  3717
                      },
                      {
                          "dosya":  "260_test_kapsamli_tarama.py",
-                         "sha256":  "fe5c1ef74f1ea6e92387a6edca82e69d0d27bc422faf1fac83e6dfb77c59edde",
-                         "bayt":  1893
+                         "sha256":  "70bf2857dfa2ec1a5255390d6ade9ef1f39bcbd8caba926cd9d8b421149e272d",
+                         "bayt":  1941
                      },
                      {
                          "dosya":  "261_acil_denetim.py",
-                         "sha256":  "216b9d7a8bdbc0853b40ec3a9f892067800659f5608d22ca34d7d9792858e56b",
-                         "bayt":  5664
+                         "sha256":  "61e173c6584f68ed9b79e7cd1c37ac69cd6b5929a1c0b38a27e639d5d3498c28",
+                         "bayt":  5796
                      },
                      {
                          "dosya":  "262_acil_denetim_sayfasi.py",
-                         "sha256":  "68d9830758314ef9390d29c104232fe51dd4d580251c98e8ff37d0882401667e",
-                         "bayt":  5862
+                         "sha256":  "d29001c55a1ab6d20f5198fd1ce6a94a43bcaab23b1715fcf0641bf508399d85",
+                         "bayt":  5988
                      },
                      {
                          "dosya":  "263_test_acil_denetim.py",
-                         "sha256":  "d7f7e6faeb8bc6b03e1ee0007f44ea51c11cdfa49ff7241a9d394fcd31894bc5",
-                         "bayt":  2065
+                         "sha256":  "48001e5019fd0d1e9912dc83fef34e87da2912d2e37738ced6e7ce0afebd0f3b",
+                         "bayt":  2114
                      },
                      {
                          "dosya":  "264_otonom_durum.py",
-                         "sha256":  "dedda555922ccabd18939ee134e079d09516f2abf6d0add761a8753141f7d943",
-                         "bayt":  10650
+                         "sha256":  "ae99d807db441774c4c794e4eaeb2c019a2726662bf8f1ef8de64fa21e87dc03",
+                         "bayt":  10902
                      },
                      {
                          "dosya":  "265_test_otonom_durum_paneli.py",
@@ -855,63 +855,63 @@
                      },
                      {
                          "dosya":  "266_bnb_try_donusum.py",
-                         "sha256":  "07422c32ec3015f9d9670a5e1f801223b8374785808b250c29383a6253bcf719",
-                         "bayt":  2996
+                         "sha256":  "6c24466f118481532d93a1fe44dcfca839a6a43b9aab93f52a43396185d19782",
+                         "bayt":  3066
                      },
                      {
                          "dosya":  "267_test_bnb_try_donusum.py",
-                         "sha256":  "a21b9a1f906a0e746a85510fa74205849b8f2b56c6941f4a48cfcf5c08406402",
-                         "bayt":  3711
+                         "sha256":  "e365fc5fb8caf246556777a8db58ec7da0dfe7dc4837d56f95384b5a31854c74",
+                         "bayt":  3793
                      },
                      {
                          "dosya":  "268_otonom_fonlama.py",
-                         "sha256":  "03404ebc2312d869668602c70627e43156871a208128f2d3274fe73a44e91b34",
-                         "bayt":  3247
+                         "sha256":  "e9c97612f04911a932befaaccd8d77582577ecc4281e6693daedfb3d83ce8465",
+                         "bayt":  3334
                      },
                      {
                          "dosya":  "269_test_otonom_fonlama.py",
-                         "sha256":  "486f12fc870b4cc76d6aafaebf3885a01eafeed09bec041dc7a29efa2e6922ec",
-                         "bayt":  2751
+                         "sha256":  "6e72734a475849af9d0d891e665efdaf45b6779775734a15cdbd7f55d5ab87ec",
+                         "bayt":  2815
                      },
                      {
                          "dosya":  "270_fee_guard.py",
-                         "sha256":  "34a09dba98a04a01f46992543f0ecfce20ce6838e63893ee34cf4fc2bc0271bc",
-                         "bayt":  3643
+                         "sha256":  "95986907e3e2031d55eb17fefb542005bb4b16bbfdab19534cf3cd4280ebcaba",
+                         "bayt":  3737
                      },
                      {
                          "dosya":  "271_test_fee_guard.py",
-                         "sha256":  "0042012695904ce01756f434d673ac28c5866da2394b02920fdbfb45f58d7809",
-                         "bayt":  2366
+                         "sha256":  "f44ae87976f6cea377c38bbefa5b1f1cf9087e8ae6719f71ba4f7e2fc1a9898b",
+                         "bayt":  2424
                      },
                      {
                          "dosya":  "272_kar_tahmini.py",
-                         "sha256":  "755767dd3d65732565a67e56f64557f82b3d4a0310d81081a96fa1c1f737bd4d",
-                         "bayt":  7939
+                         "sha256":  "5bc112293b8b804f6e83004686c5b774f8927bb5f72b611907cfcffc1099374a",
+                         "bayt":  8142
                      },
                      {
                          "dosya":  "273_test_kar_tahmini.py",
-                         "sha256":  "1001fd75b5a7019bf96eb2d8c6af27b510576723ad10f65acbbe03200622c9b0",
-                         "bayt":  2604
+                         "sha256":  "5db89b33327283f2571cc64fb78702b6f3b0fa99df491cb1214e3c67d0c246bb",
+                         "bayt":  2667
                      },
                      {
                          "dosya":  "274_net_edge.py",
-                         "sha256":  "bc345fba477eccdbd56f250c0237594f5ff54e587a83fb38071a8e990a607d4d",
-                         "bayt":  4161
+                         "sha256":  "2ab04bc09b944f83e0c8b6d33e1047648187afd8d3cbe3a32f72bf9903fd1dbd",
+                         "bayt":  4269
                      },
                      {
                          "dosya":  "275_test_net_edge.py",
-                         "sha256":  "2b12444fe97383a51ca36ca5d890ee1f0adaedaea0c395c94f47f40db57a6bdd",
-                         "bayt":  2817
+                         "sha256":  "23455b49583d78c1d98d4b2b26269ebbd22cbf605b4428013bb264f7d7f86a2b",
+                         "bayt":  2885
                      },
                      {
                          "dosya":  "276_rotasyon.py",
-                         "sha256":  "625ad850d891546acc06d61f2396a78c0ed5e02922710319f99f33689563184d",
-                         "bayt":  6684
+                         "sha256":  "6c65aa3b28488ecccfa07c22d2298f324ed579f4d176e42737b7a5c4cf1eaeba",
+                         "bayt":  6870
                      },
                      {
                          "dosya":  "277_test_rotasyon.py",
-                         "sha256":  "3eb355505592152409f30fe01a38643b9fe48987f8ae22650b9cfee008a31258",
-                         "bayt":  4585
+                         "sha256":  "3d4eb5c1391008a90cd5a39fdb53f7bf5571d466a0a2e2f8e9378523786b8595",
+                         "bayt":  4701
                      },
                      {
                          "dosya":  "278_akilli_giris.py",
@@ -920,23 +920,23 @@
                      },
                      {
                          "dosya":  "279_test_akilli_giris.py",
-                         "sha256":  "9e156253cacce20deeae866fa01bea59e5c84fe4a446b1b4f2011d32ce01d374",
-                         "bayt":  2593
+                         "sha256":  "3eab78eb3afc571fc77b12463ec4b0fb970c4ffe868f98c9ad04e7041c83c76c",
+                         "bayt":  2663
                      },
                      {
                          "dosya":  "280_gercek_varliklar.py",
-                         "sha256":  "8f62f6fbb78bcdf6dd5bd114c1295a5a2618a10195b2c84b93a09c645f574bd4",
-                         "bayt":  6749
+                         "sha256":  "31e73572a8e2af1bbcbbf3532c53e3923d089092c0afa3f7723f8a1f20cfaa3d",
+                         "bayt":  6914
                      },
                      {
                          "dosya":  "281_test_gercek_varliklar.py",
-                         "sha256":  "0418df21032d9b3f03477637ad162bf5dc00331fc6956844621b244103a58c08",
-                         "bayt":  2987
+                         "sha256":  "f279f76a560e2607cc5466c0ee3e4b7e34cc1f583e8efbdea5f64615f20a471c",
+                         "bayt":  3059
                      },
                      {
                          "dosya":  "282_varliklarim_sayfasi.py",
-                         "sha256":  "7239fd215ad2db41d67dcd8eeb06603ce81acbcb851fa7dfa8f9e3069379c255",
-                         "bayt":  4255
+                         "sha256":  "850d4832b1ff701f4a688d9dcddbaf742727a5de196a8183d1e4735af2dcf2ed",
+                         "bayt":  4348
                      },
                      {
                          "dosya":  "283_gercek_varliklar_dart",
@@ -945,8 +945,8 @@
                      },
                      {
                          "dosya":  "284_maker_emir.py",
-                         "sha256":  "5be3165f8e3612b94c0597ce26092b2613e4b1aee9252c56ce113025694e374d",
-                         "bayt":  5830
+                         "sha256":  "ef7ee8825fff7d616d1c97716edac249e39ce18427769bd71f1ed52855c60315",
+                         "bayt":  5990
                      },
                      {
                          "dosya":  "285_test_maker_emir.py",
@@ -960,43 +960,43 @@
                      },
                      {
                          "dosya":  "287_test_statistiksel_edge.py",
-                         "sha256":  "e0f6ed608fba58d71dc2ec0ded1986347d8e450f8afbeee4752abd50040903db",
-                         "bayt":  4200
+                         "sha256":  "a9eb7466357db3d2707182ab4ec48d658c6679a84dde0e790b7d64347fd11b43",
+                         "bayt":  4295
                      },
                      {
                          "dosya":  "288_firsat_avcilari.py",
-                         "sha256":  "fc6feabc332bb20ab6fa4e802b39bca78494d09e199c6ea056af37c52f80c20a",
-                         "bayt":  7562
+                         "sha256":  "cec54354684db3c90d3a43e6acc8f8f996fa43a2985e2da0c807c42e98281585",
+                         "bayt":  7761
                      },
                      {
                          "dosya":  "289_test_firsat_avcilari.py",
-                         "sha256":  "12806a10194b0ca3aff82e05b22207eb4ab49981ee7261f98d94307f14dc0657",
-                         "bayt":  3807
+                         "sha256":  "5ba8560bcc94df4a350fe63cd2a170fea3ba5deb21d09bddbf181c3e88f35941",
+                         "bayt":  3904
                      },
                      {
                          "dosya":  "290_coklu_test.py",
-                         "sha256":  "2af9fa542e9ded9ffa90de0962c456592ff2410ddb758e03e457d8d0c20247de",
-                         "bayt":  1386
+                         "sha256":  "1df57c0a30c751a51ea73c4e3dbcdbadb1550f6b3d717be2ef297944dc54e07d",
+                         "bayt":  1419
                      },
                      {
                          "dosya":  "291_test_coklu_test.py",
-                         "sha256":  "6923876301e879ed277a4447cf8012ace4ffcb9904503cb6f932707bd5b1c8fd",
-                         "bayt":  1199
+                         "sha256":  "d0afff4b3a2a262135bd432bac4b0fcf4eafe71bc386e782fcdfa765622ee40b",
+                         "bayt":  1238
                      },
                      {
                          "dosya":  "292_risk_brakes_haftalik.py",
-                         "sha256":  "5cf605a64f2cb0bbfbcf668ab392698f18f36b6703f34ccaef975102e258712a",
-                         "bayt":  27828
+                         "sha256":  "f0b9e940071496ee214a9b6e00d6a9a9c65886c797ac3b43d2fe718c1beb90b4",
+                         "bayt":  28492
                      },
                      {
                          "dosya":  "293_test_haftalik_zarar.py",
-                         "sha256":  "9b26c8628237bb90e3719aa941b1b4bafa00bef261b856834dcac2748f7f4416",
-                         "bayt":  4742
+                         "sha256":  "64cc44a7c9030bb021602a2270e0032a262e51bf56c623c09e0870b1d603029d",
+                         "bayt":  4858
                      },
                      {
                          "dosya":  "294_kimlik_yonetimi.py",
-                         "sha256":  "009ad6550dfa8f9b186d170aea6081b3dd7e0ce699027409e84cdc37cf5286fc",
-                         "bayt":  4316
+                         "sha256":  "b6d85950af76ba856a20a58dc6893801c043fcb4b5b9a0a67b391aa06875fa72",
+                         "bayt":  4408
                      },
                      {
                          "dosya":  "295_kimlik_ve_erisim.py",
@@ -1005,33 +1005,33 @@
                      },
                      {
                          "dosya":  "296_test_kimlik_yonetimi.py",
-                         "sha256":  "4cbb59de8d1d9bfccc412b5d41aaac676403ca3c4def72b35ce14771a0e099ef",
-                         "bayt":  2311
+                         "sha256":  "822c81132366b4b27b75bcce3d67da97782f06324a6945141243987376010d46",
+                         "bayt":  2371
                      },
                      {
                          "dosya":  "297_sifre_kasasi.py",
-                         "sha256":  "58cf55b6968888090c872f6d2d07084539e2b9fd29a3e5afc03096e3a6a9ceb4",
-                         "bayt":  5431
+                         "sha256":  "7bf886d8453808d101a61dc987619344a2844cb0f81cbce9ecf1fa60b7a304c8",
+                         "bayt":  5578
                      },
                      {
                          "dosya":  "298_admin_gozlem.py",
-                         "sha256":  "424b8e4a2df0e7886320b94b0ac632dec265e4cbb74bf3a30d4d45c6059dab23",
-                         "bayt":  4912
+                         "sha256":  "b5987237397c9020a56a971fa6a8a1c24a68c72e35c48c2ea956775c4832011b",
+                         "bayt":  5030
                      },
                      {
                          "dosya":  "299_yonetim_merkezi.py",
-                         "sha256":  "3519a11728141a048430dd46921f981d5ccfbfe1648c38982a09b0e387ff07e7",
-                         "bayt":  3531
+                         "sha256":  "76624921922a734047c879b1110694ca49719a2ce7901e49ce512121470f3ac1",
+                         "bayt":  3609
                      },
                      {
                          "dosya":  "300_test_admin_gozlem.py",
-                         "sha256":  "b8b07427ab6508b4c6ae1e4e3d5d2e68c839b666f6269ea8a42f7b40fbf347c5",
-                         "bayt":  2932
+                         "sha256":  "b09b969e44a179f1a31dad596c35c570677f0816fe7ecbb48574c3143d0e41dd",
+                         "bayt":  3006
                      },
                      {
                          "dosya":  "301_kar_odakli_strateji.py",
-                         "sha256":  "a6bbe515dd008a76edd1796c6560f14cd4000dfaeb2a4e4f63228beb457e1b96",
-                         "bayt":  6183
+                         "sha256":  "c7274cca4d90a3e2eedd6077eb3841801df27645d2c3ef4b670ab7e971a81c31",
+                         "bayt":  6319
                      },
                      {
                          "dosya":  "302_kar_stratejisi.py",
@@ -1040,33 +1040,33 @@
                      },
                      {
                          "dosya":  "303_test_kar_odakli_strateji.py",
-                         "sha256":  "51dcad3884d48881662254f8e7f8c89d700b2838de2a984779d35a9b41c1e214",
-                         "bayt":  2464
+                         "sha256":  "850f08a28435fa6ba413e495d514719364eaff56919e8fc3ca05cf2664fc8196",
+                         "bayt":  2522
                      },
                      {
                          "dosya":  "304_tr_book.py",
-                         "sha256":  "1a90240c0893705e5193a604b363e4240485cf08605b4dc1817895e7814d98fe",
-                         "bayt":  5109
+                         "sha256":  "4b066724e109fd5c62684cb5136456c98f88ce0c0b34e55641a25b14ef405516",
+                         "bayt":  5239
                      },
                      {
                          "dosya":  "305_test_tr_book.py",
-                         "sha256":  "a3892edff4d6f62ed19bd745579cd143ed0ca4ba5851c7b106ea1ffc1399845a",
-                         "bayt":  4407
+                         "sha256":  "6d94c6c5baf970235157b7123885805750b1bb68acf2d79f0c1555f4efee066d",
+                         "bayt":  4538
                      },
                      {
                          "dosya":  "306_pazar_korumasi.py",
-                         "sha256":  "abf56c153dd8170545fe750af1630a3c847072595b90b6de2449bf703d014588",
-                         "bayt":  24289
+                         "sha256":  "824a6e1aa14c7f670d4dd4bf34a8d622c3ea709b4dc39c8b382209a1c8b30e17",
+                         "bayt":  24849
                      },
                      {
                          "dosya":  "307_piyasa_korumasi.py",
-                         "sha256":  "53fb5c4bc6d622a6b4ef87aa17bed7724b1f60c965353dc7db3f6750e5f54696",
-                         "bayt":  6129
+                         "sha256":  "32ded27fe4dddce5562f5ceaabf96a64ee3488595af8e6f43073c9c3e34fe23d",
+                         "bayt":  6264
                      },
                      {
                          "dosya":  "308_test_pazar_korumasi.py",
-                         "sha256":  "d03cadef5aa0397dea767ad8c131d971e9ebb3433477f28f5bc8697378ec17f6",
-                         "bayt":  11344
+                         "sha256":  "2756f7ba5baff902322b233b337a6cb6d17c21e118aa1639b7e3119d15609116",
+                         "bayt":  11614
                      },
                      {
                          "dosya":  "309_otonom_yetki.py",
