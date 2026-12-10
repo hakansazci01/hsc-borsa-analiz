@@ -340,6 +340,22 @@ def kontrol():
         _ekle(s, UYARI, "emir provası (gerçek veri)",
               f"okunamadı: {type(exc).__name__}")
 
+    # 8j — strateji karnesi (gerçek kapanmış işlemlerden, salt okunur)
+    try:
+        from ui import strateji_karnesi as _sk
+
+        _k = _sk.ozet()
+        _oz = ", ".join(
+            f"{x['strateji']}={x['seviye']}(n={x['n']})"
+            for x in (_k.get("stratejiler") or [])[:4])
+        _dur_var = any(x.get("seviye") == "DUR"
+                       for x in (_k.get("stratejiler") or []))
+        _ekle(s, UYARI if _dur_var else OK, "strateji karnesi",
+              (_oz or "işlem yok")
+              + ("" if not _dur_var else " — DUR: yeni risk açılmamalı"))
+    except Exception as exc:
+        _ekle(s, UYARI, "strateji karnesi", f"okunamadı: {type(exc).__name__}")
+
     # 9 — dağıtım (Flutter APK yolu: build/app/outputs/flutter-apk/)
     for p in (ROOT / "dist_windows" / "HSC_Borsa_Analiz.exe",
               ROOT / "app" / "build" / "app" / "outputs" / "flutter-apk"

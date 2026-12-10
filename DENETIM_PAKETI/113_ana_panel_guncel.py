@@ -38,6 +38,27 @@ try:
 except Exception:
     pass
 
+# ::HUD — masaüstü katmanı (saydam, taşınabilir, her zaman üstte)
+try:
+    _hud_kol1, _hud_kol2 = st.columns([3, 1])
+    with _hud_kol1:
+        st.caption("Mini HUD: uygulama küçültülüyken bile masaüstünde canlı durum "
+                   "gösterir (saydam · taşınabilir · NO-GO).")
+    with _hud_kol2:
+        if st.button("Mini HUD", icon=":material/picture_in_picture_alt:",
+                     key="hud_ac", help="Masaüstü katmanını açar."):
+            import subprocess
+
+            _kok = Path(__file__).resolve().parent.parent
+            _exe = _kok / ".venv" / "Scripts" / "pythonw.exe"
+            if not _exe.exists():
+                _exe = _kok / ".venv" / "Scripts" / "python.exe"
+            subprocess.Popen([str(_exe), "-m", "ui.mini_hud"], cwd=str(_kok),
+                             creationflags=0x00000008 | 0x00000200)
+            st.toast("Mini HUD açıldı (sol üstte).", icon=":material/check:")
+except Exception:
+    pass
+
 # ::DEV98 — izleme listesi + fiyat alarmı (aynı kullanıcı → PC + telefon senkron)
 try:
     from ui import watch_alerts as wa

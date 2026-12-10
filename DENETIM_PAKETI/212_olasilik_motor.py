@@ -1398,6 +1398,48 @@ def tick(fetch: Any = None) -> dict[str, Any]:
     except Exception as exc:
         _log(f"RSI2 giriş hatası: {type(exc).__name__}")
 
+    # DCA turu (izole durum: state["dca_positions"]) — kâğıt, emir YOK.
+    try:
+        from ui import dca_strategy as _dca
+        from ui import position_thesis as _tez_dca
+
+        _dstate = state.setdefault("dca_positions", {})
+        if not isinstance(_dstate, dict):
+            _dstate = {}
+            state["dca_positions"] = _dstate
+        _ddet = _dca.motor_turu_detay(_dstate)
+        for _a in _ddet.get("alimlar") or []:
+            _append_ledger({"side": "AL", "symbol": _a["symbol"],
+                            "price": round(float(_a["price"]), 8),
+                            "cost_pct": round(cost * 100, 4), "paper": True,
+                            "strategy": "dca"})
+            try:
+                _tez_dca.ac(_a["symbol"], price=float(_a["price"]),
+                            strategy="dca",
+                            thesis=f"DCA kademeli alım (bar {_a['bar']})",
+                            invalidation="hedef %3 veya 12 bar")
+            except Exception:
+                pass
+        for _k in _ddet.get("kapanan") or []:
+            _dk = _append_ledger({
+                "side": "SAT", "symbol": _k["symbol"],
+                "gross_pct": _k["net_pct"], "net_pct": _k["net_pct"],
+                "reason": _k["reason"],
+                "cost_pct": round(cost * 100, 4), "strategy": "dca",
+                "mae_pct": _k.get("mae_pct", 0.0),
+                "mfe_pct": _k.get("mfe_pct", 0.0)})
+            _paper_forward_kayit(_dk)
+            try:
+                _tez_dca.kapat(_k["symbol"], exit_price=_k["exit"],
+                               reason=_k["reason"], net_pct=_k["net_pct"],
+                               strategy="dca")
+            except Exception:
+                pass
+        for _e in _ddet.get("eylem") or []:
+            actions.append(_e)
+    except Exception as _dexc:
+        _log(f"DCA tur hatası: {type(_dexc).__name__}")
+
     # Boşalan parçaları en yüksek olasılıklılara dağıt (parçalı atak).
     slots = max(0, int(par["slices"]) - len(positions))
     # KÂĞIT GÜNLÜK FREN: bugün kapanan kâğıt işlemler net negatifse zayıf

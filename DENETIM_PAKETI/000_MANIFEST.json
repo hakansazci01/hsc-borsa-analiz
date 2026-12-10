@@ -1,6 +1,6 @@
 ﻿{
     "not":  "Kanit dosyalari icin SHA256 parmak izi; bu dosya kendi icinde listelenmez.",
-    "tarih":  "2026-12-10T15:03:11",
+    "tarih":  "2026-12-10T22:06:42",
     "dosya_sayisi":  217,
     "dosyalar":  [
                      {
@@ -10,8 +10,8 @@
                      },
                      {
                          "dosya":  "92_HATA_VE_DENETIM_LOGU.md",
-                         "sha256":  "194d6b20d06572048188d69deca17348bace1cb13b115e38f6d2f39e817cc620",
-                         "bayt":  108245
+                         "sha256":  "57587f44ec3f731aa0c42391215025ea217fa7a2a1c137b6694112b7a827982d",
+                         "bayt":  109693
                      },
                      {
                          "dosya":  "93_SISTEM_DURUMU.json",
@@ -90,8 +90,8 @@
                      },
                      {
                          "dosya":  "113_ana_panel_guncel.py",
-                         "sha256":  "bc15601dfc878b10b662fe80b7a57e79132d153343fcd9db4f46440bb1f777fe",
-                         "bayt":  16621
+                         "sha256":  "784e0319318d13551b6521e639598fc2c2a0b00a1bbe7438f6493d618d0e9a79",
+                         "bayt":  17622
                      },
                      {
                          "dosya":  "114_cihaz_aynasi_guncel.py",
@@ -585,8 +585,8 @@
                      },
                      {
                          "dosya":  "212_olasilik_motor.py",
-                         "sha256":  "401fe96b6cc2dcf2d2ebb3a15388b412c3c4f8551b45e438ae9af1411ba55016",
-                         "bayt":  72754
+                         "sha256":  "95f9fc180395e708c7c707b8c18146283f9a550201a91f87895cbefdccca2a91",
+                         "bayt":  74696
                      },
                      {
                          "dosya":  "213_test_olasilik_motor.py",
@@ -600,23 +600,23 @@
                      },
                      {
                          "dosya":  "215_olasilik_config.json",
-                         "sha256":  "4cff138ef5ac349097d8b10be157512f5e9b703b99691514522da6940895f896",
-                         "bayt":  267
+                         "sha256":  "00db42173884c85599c54e1cec5e772898b7d819864f0dfe7377b9aab494c6b5",
+                         "bayt":  144
                      },
                      {
                          "dosya":  "216_olasilik_state.json",
-                         "sha256":  "14503a32ec5db515fff9b19e3ee0dc81834cf741ff3c64b56323e1b5e50fe178",
-                         "bayt":  2365
+                         "sha256":  "9fddb6b967c2990798ea5375e74ca0e5c0bd929d6efc002a36695fba8342e358",
+                         "bayt":  2492
                      },
                      {
                          "dosya":  "217_olasilik_ledger.jsonl",
-                         "sha256":  "7da4ccbee2705564aa82974c78c80b312332546fb3ac3b5c0068e5b5187fc413",
-                         "bayt":  108942
+                         "sha256":  "a6331f135a59f2109cf7d8618175e734d642188569e8597a7b83698ed3239b25",
+                         "bayt":  110165
                      },
                      {
                          "dosya":  "218_olasilik_motor.log",
-                         "sha256":  "4c59b6e49a6428157a7d6280326e62862bb0d22097e34157390603cc0de41aef",
-                         "bayt":  3140068
+                         "sha256":  "a7490b1b6f84115a679febbe3601369bb72b4de819b7d24a17bde04f8f00bed1",
+                         "bayt":  3278584
                      },
                      {
                          "dosya":  "219_OTONOM_CALISMA_KILAVUZU.md",
@@ -1085,8 +1085,8 @@
                      },
                      {
                          "dosya":  "312_sistem_saglik_kontrolu.py",
-                         "sha256":  "807abcbd151241deb42ac73b8ef326a33dcc68d221bcb5b7fe66cc4a52378f15",
-                         "bayt":  17480
+                         "sha256":  "23404a0c72ff17c0ea130307092e4f5722f57ec020a78bf1c89739c0ea18ac0d",
+                         "bayt":  18193
                      }
                  ]
 }
