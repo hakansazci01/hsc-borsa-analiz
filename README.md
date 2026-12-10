@@ -26,6 +26,13 @@
 
 Gerçek emir kapısı varsayılan olarak **KAPALIDIR (NO-GO)**; kanıt eşikleri geçmeden açılmaz.
 
+Testleri koşmak için (isteğe bağlı):
+
+```bat
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.venv\Scripts\python.exe -m pytest tests -q
+```
+
 HSC Borsa Analiz; bir komut satırı sinyal botundan evrilen, tarayıcıdan kullanılan bir **Streamlit** uygulamasıdır. Canlı fiyat (WebSocket), KAP bildirimleri, teknik göstergeler, piyasa rejimi ve istatistiksel doğrulama araçlarını tek çatı altında toplar.
 
 ![Logo](docs/screenshots/logo.png)
