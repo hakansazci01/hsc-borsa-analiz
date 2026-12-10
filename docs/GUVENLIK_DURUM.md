@@ -22,9 +22,12 @@ Gerçek para yolu korumalı; ancak yerel ağda API kimlik doğrulaması eksik.
 ## Düzeltmeler (öncelik sırası)
 1. Windows güvenlik duvarı: 8010/8501 yalnız yerel ağ, genel ağda blok.
    Betik: `scripts/guvenlik_duvari.ps1` (yönetici/UAC onayı gerekir).
-2. API token doğrulaması: mobil istemciler `/auth/login` token'ını
-   `X-HSC-Token` başlığıyla göndersin; backend hassas uçlarda doğrulasın.
-   (Çok dosyalı değişiklik: izole + tam testli tur.)
+2. **UZAK ERİŞİM KİMLİĞİ (UYGULANDI 11.12.2026)**: tünel/internet üzerinden
+   gelen istekler (`X-Forwarded-For` / `CF-Connecting-IP`) geçerli oturum
+   token'ı (`X-HSC-Token` başlığı veya `hsc_token` çerezi) olmadan veri uçlarına
+   erişemez; `/health`, `/auth/login`, `/auth/verify`, `/apk` açıktır. Yerel ağ
+   davranışı değişmez. Canlı doğrulandı: yerel 200 · uzak 401.
+   Kalan: Flutter istemcilerinin token başlığını göndermesi (hücresel API için).
 3. LAN'da HTTP yerine TLS.
 4. Hücresel tünel yalnız 1 ve 2 tamamlandıktan sonra açılır.
 
