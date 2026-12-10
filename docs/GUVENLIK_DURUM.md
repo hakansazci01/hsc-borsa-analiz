@@ -1,0 +1,32 @@
+# GÜVENLİK DURUMU VE EYLEM PLANI
+
+Tarih: 11.12.2026 · Denetim: canlı saldırı yüzeyi + güvenlik testleri
+
+## Özet
+Gerçek para yolu korumalı; ancak yerel ağda API kimlik doğrulaması eksik.
+
+## Ölçülen bulgular
+- Emir kapısı fail-closed: kanıt + HMAC onay + insan arm anahtarı (kanıtsız emir yok).
+- Panel girişi: kullanıcı/şifre + kilitlenme.
+- Mobil WebView: imzalı token çerezi (URL'de değil).
+- Webhook: 127.0.0.1 + paylaşılan sır (yanlış sırda 403 ölçüldü).
+- Telegram: yalnız izinli sohbet; emir/HALT kaldırma yok.
+- **API (8010) veri uçları kimlik doğrulaması istemiyor** (ölçüldü: `/portfolio`,
+  `/varliklar`, `/export?format=json`, `/params/versions` → 200).
+- Hücresel tüneller kapalı → internete açık yol yok.
+
+## Risk
+- Aynı Wi-Fi'daki (veya tünel açıksa internetteki) biri hesap verisini okuyabilir.
+- Gerçek para riski: şu an yok (kapı NO-GO, tünel yok).
+
+## Düzeltmeler (öncelik sırası)
+1. Windows güvenlik duvarı: 8010/8501 yalnız yerel ağ, genel ağda blok.
+   Betik: `scripts/guvenlik_duvari.ps1` (yönetici/UAC onayı gerekir).
+2. API token doğrulaması: mobil istemciler `/auth/login` token'ını
+   `X-HSC-Token` başlığıyla göndersin; backend hassas uçlarda doğrulasın.
+   (Çok dosyalı değişiklik: izole + tam testli tur.)
+3. LAN'da HTTP yerine TLS.
+4. Hücresel tünel yalnız 1 ve 2 tamamlandıktan sonra açılır.
+
+## Not
+Bu belge durum tespitidir; emir kapısına veya eşiklere dokunmaz.
