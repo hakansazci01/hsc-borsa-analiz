@@ -2,5 +2,5 @@
 -r requirements.txt
 pytest>=8
 pytest-asyncio>=0.23
-pytest-xdist>=3
+pytest-xdist>=3.8.0
 ruff>=0.5
