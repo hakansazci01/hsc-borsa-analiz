@@ -156,6 +156,34 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Uzak (tünel/internet) erişimde kimlik: yerel ağ serbest, uzak yol token ister.
+_UZAK_SERBEST = ("/health", "/auth/login", "/auth/verify", "/apk", "/docs",
+                 "/openapi.json", "/redoc")
+
+
+@app.middleware("http")
+async def _uzak_erisim_kimligi(request: Request, call_next):
+    """X-Forwarded-For / CF-Connecting-IP varsa (yani istek internetten
+    geldiyse) geçerli oturum token'ı şart. Yerel ağdaki mobil istemci
+    davranışı DEĞİŞMEZ."""
+    uzak = bool(request.headers.get("cf-connecting-ip")
+                or request.headers.get("x-forwarded-for"))
+    if uzak and request.url.path not in _UZAK_SERBEST:
+        token = (request.headers.get("X-HSC-Token")
+                 or request.cookies.get("hsc_token") or "")
+        ok = False
+        if token:
+            try:
+                ok = bool(await mobile_auth_service.verify_token(token))
+            except Exception:
+                ok = False
+        if not ok:
+            return JSONResponse(
+                status_code=401,
+                content={"ok": False, "error": "kimlik gerekli",
+                         "verdict": "NO-GO", "live_allowed": False})
+    return await call_next(request)
+
 
 # ============================================================
 # WebSocket Endpoint

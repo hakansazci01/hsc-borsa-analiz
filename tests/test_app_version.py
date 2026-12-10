@@ -22,3 +22,19 @@ def test_app_version_go_iddiasi_yok():
     with TestClient(app) as c:
         d = c.get("/app/version").json()
     assert d.get("go") is not True
+
+
+def test_uzak_erisim_token_ister_yerel_serbest():
+    """Yerel ağ serbest; internetten (X-Forwarded-For) gelen token ister."""
+    with TestClient(app) as c:
+        assert c.get("/portfolio").status_code == 200  # yerel ağ
+        r = c.get("/portfolio", headers={"X-Forwarded-For": "1.2.3.4"})
+        assert r.status_code == 401
+        assert r.json()["verdict"] == "NO-GO"
+        assert r.json()["live_allowed"] is False
+        # sağlık ve giriş uzaktan da açık olmalı
+        assert c.get("/health",
+                     headers={"X-Forwarded-For": "1.2.3.4"}).status_code == 200
+        giris = c.post("/auth/login", json={"username": "", "password": ""},
+                       headers={"X-Forwarded-For": "1.2.3.4"})
+        assert giris.status_code < 500
