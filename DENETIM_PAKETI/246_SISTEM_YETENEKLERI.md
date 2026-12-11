@@ -34,7 +34,7 @@ yapabiliyor?" diye sordu. Bu belge net cevaptır.
 
 ## 4) Somut durum (son ölçüm)
 
-- 35 arayüz sayfası, 379 arayüz modülü, 328 test dosyası
+- 48 arayüz sayfası, 433 arayüz modülü, 395 test dosyası
 - Doğrulama **14/14 PASS**, QA **36 sayfa / 61 endpoint, 0 hatalı**
 - Kapı: `paper_only=True`, `live_allowed=False`, karar **NO-GO**
 - Canlı kağıt defter: zincir-hash'li, her işlem maliyet sonrası net

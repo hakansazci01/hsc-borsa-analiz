@@ -532,3 +532,18 @@ def _makro_takvim_notr(monkeypatch):
         pass
     yield
 
+
+# --- backend/app paket yolu (Flutter app/ ile isim cakismasi) ---------------
+# Bazi testler dogrudan app.services/... import eder; kokteki Flutter `app/`
+# yolu golgeliyor. Backend dizinini one al ve mevcut `app` paketine ekle.
+import pathlib as _pl  # noqa: E402
+import sys as _sys  # noqa: E402
+
+_BACKEND = _pl.Path(__file__).resolve().parent.parent / "backend"
+if str(_BACKEND) not in _sys.path:
+    _sys.path.insert(0, str(_BACKEND))
+_app_mod = _sys.modules.get("app")
+if _app_mod is not None and hasattr(_app_mod, "__path__"):
+    _p = str(_BACKEND / "app")
+    if _p not in list(getattr(_app_mod, "__path__", []) or []):
+        _app_mod.__path__.append(_p)
