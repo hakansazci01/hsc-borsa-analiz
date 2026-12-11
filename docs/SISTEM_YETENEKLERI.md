@@ -29,7 +29,7 @@ yapabiliyor?" diye sordu. Bu belge net cevaptır.
 
 - **7/24 mü?** Kripto tarafında fiyat okuma ve kağıt motor 7/24 çalışır (bilgisayar açık olduğu sürece). BIST verisi seans saatleriyle sınırlı. Forex 7/24 akışı yok.
 - **Kesintisizlik:** Windows Startup kısa yolu + `HSC_KeepAlive` her 5 dakikada 5 süreci ve arayüz sağlığını kontrol eder; düşeni yeniden başlatır. **VPS yok** — bilgisayar kapanırsa bot durur (açılışta otomatik geri gelir).
-- **Otonomi:** Kağıt taraf tam otonom (analiz, sinyal, pozisyon aç/kapat, defter). Gerçek para tarafı **asla otonom değil** — yalnızca kullanıcının onayıyla tek emir.
+- **Otonomi:** Kağıt taraf tam otonom (analiz, sinyal, pozisyon aç/kapat, defter). Gerçek para tarafı **kanıta bağlı**: merkezi kapı ancak DSR/PBO/OOS/örneklem eşikleri geçince ve insan arm anahtarı (ön yetki token'ı ya da panel onayı) verildiğinde tek emir açar; kapı varsayılan olarak NO-GO'dur.
 - **Bildirim:** ntfy / Telegram / e-posta altyapısı var; kurallar tetiklenince kullanıcıya hatırlatma gönderilebiliyor.
 
 ## 4) Somut durum (son ölçüm)
