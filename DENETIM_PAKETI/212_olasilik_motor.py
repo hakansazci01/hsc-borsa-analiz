@@ -390,6 +390,40 @@ def bilesik_net() -> dict[str, Any]:
             "islem": len(nets)}
 
 
+def zincir_dogrula() -> dict[str, Any]:
+    """Defterin hash zincirini baştan doğrular (kurcalama/silme tespiti).
+
+    `_append_ledger` her satıra `prev_hash` + `hash` yazar ama hiçbir yerde
+    doğrulanmıyordu; değiştirilen/silinen satır fark edilmeden kanıtı bozabilirdi.
+    """
+    prev = "0" * 64
+    n = 0
+    try:
+        satirlar = LEDGER.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return {"ok": True, "n": 0, "bozuk": None, "live_allowed": False}
+    for i, satir in enumerate(satirlar, 1):
+        if not satir.strip():
+            continue
+        try:
+            r = json.loads(satir)
+        except ValueError:
+            return {"ok": False, "n": n, "bozuk": f"satır {i}: JSON bozuk",
+                    "live_allowed": False}
+        if not isinstance(r, dict):
+            return {"ok": False, "n": n, "bozuk": f"satır {i}: nesne değil",
+                    "live_allowed": False}
+        h = str(r.pop("hash", ""))
+        body = json.dumps(r, ensure_ascii=False, sort_keys=True)
+        beklenen = hashlib.sha256((prev + body).encode("utf-8")).hexdigest()
+        if h != beklenen:
+            return {"ok": False, "n": n, "bozuk": f"satır {i}: zincir kırık",
+                    "live_allowed": False}
+        prev = h
+        n += 1
+    return {"ok": True, "n": n, "bozuk": None, "live_allowed": False}
+
+
 def trade_quality() -> dict[str, Any]:
     """Kapanan işlemlerin MAE/MFE özeti (kalite analizi).
 
@@ -1525,6 +1559,8 @@ def snapshot() -> dict[str, Any]:
             "net_bilesik": bilesik_net(),
             # İşlem kalitesi: MAE/MFE ve kâr yakalama oranı.
             "trade_quality": trade_quality(),
+            # Defter bütünlüğü: hash zinciri doğrulaması.
+            "zincir": zincir_dogrula(),
             "paper_only": bool(gate.get("paper_only")),
             "live_allowed": bool(gate.get("live_allowed")),
             "verdict": gate.get("verdict"),

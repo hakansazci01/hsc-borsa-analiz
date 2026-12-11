@@ -652,3 +652,20 @@ def test_trade_quality_ozeti(monkeypatch, tmp_path):
     assert q["mfe_ort_pct"] == pytest.approx((4.0 + 1.0) / 3, abs=1e-3)
     assert q["yakalama_orani"] == pytest.approx((2 / 4 + -1 / 1) / 2, abs=1e-3)
     assert "eski kayitlarda" in q["not"]
+
+
+def test_hash_zinciri_dogrulanir(monkeypatch, tmp_path):
+    """Defterde kurcalama tespit edilir (hash zinciri doğrulayıcı)."""
+    _isolate(monkeypatch, tmp_path)
+    m._append_ledger({"side": "AL", "symbol": "A"})
+    m._append_ledger({"side": "SAT", "symbol": "A", "net_pct": 1.0})
+    temiz = m.zincir_dogrula()
+    assert temiz["ok"] is True and temiz["n"] == 2
+    satirlar = m.LEDGER.read_text(encoding="utf-8").splitlines()
+    r = json.loads(satirlar[0])
+    r["symbol"] = "HACK"
+    satirlar[0] = json.dumps(r)
+    m.LEDGER.write_text("\n".join(satirlar) + "\n", encoding="utf-8")
+    sonuc = m.zincir_dogrula()
+    assert sonuc["ok"] is False
+    assert "zincir" in str(sonuc["bozuk"])

@@ -194,8 +194,8 @@ def canli_bayraklar(*, config: dict[str, Any] | None = None) -> dict[str, Any]:
     }
     # Her kaynak kendi içinde VE: config tarafı ile ENV tarafı AYNI şeyi
     # söylemiyorsa çelişki vardır ve o yol KAPALI kalır (kapalı kazanır).
-    insan_cfg = bool(config["allow_real_orders"])
-    insan_env = bool(env["allow_real_orders"])
+    insan_cfg = config["allow_real_orders"] is True
+    insan_env = env["allow_real_orders"] is True
     gateway_cfg = bool(config["live"] and config["armed"])
     gateway_env = bool(env["live_confirm"] and env["live_arm"])
     insan = bool(insan_cfg and insan_env)
