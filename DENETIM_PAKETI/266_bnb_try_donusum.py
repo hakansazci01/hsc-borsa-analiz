@@ -42,6 +42,16 @@ def plan(bolen: float = 2.0, min_bnb: float = 0.0) -> dict[str, Any]:
     }
 
 
+def _insan_oturumu() -> bool:
+    """Panelde oturum açmış insan var mı? Arka plan döngüsü onay ÜRETEMEZ."""
+    try:
+        import streamlit as st
+
+        return bool(st.runtime.exists() and st.session_state.get("user"))
+    except Exception:
+        return False
+
+
 def convert(user: str = "misafir", *, bolen: float = 2.0,
             min_bnb: float = 0.0,
             reason: str = "BNB→TRY kullanıcı onaylı dönüşüm") -> dict[str, Any]:
@@ -53,6 +63,12 @@ def convert(user: str = "misafir", *, bolen: float = 2.0,
         return {"ok": False, "reason": "Kill-switch / HALT aktif", "plan": p}
     if not binance_tr_bot.is_local_armed():
         return {"ok": False, "reason": "Binance TR yerel arm kapalı", "plan": p}
+    # GÜVENLİK: onay yalnızca etkileşimli bir insan oturumunda üretilir.
+    # (otonom_fonlama gibi arka plan döngüleri kendi onayını üretemez.)
+    if not _insan_oturumu():
+        return {"ok": False,
+                "reason": "İnsan oturumu yok — arka plan döngüsü onay üretemez",
+                "plan": p}
     ok, why = order_gate.arm_user_order(
         symbol=SYMBOL, side="SELL", qty=p["miktar"],
         notional_try=p["tutar_try"], phrase_ok=True, ack_ok=True)

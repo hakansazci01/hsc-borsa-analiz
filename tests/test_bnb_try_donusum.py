@@ -28,6 +28,8 @@ def test_plan_yari_bnb_ve_gercek_fiyat(monkeypatch):
 
 def test_convert_sadece_sat_yonuyle_arm_eder(monkeypatch):
     _fiyat(monkeypatch)
+    # Etkileşimli insan oturumu taklit edilir (onay yalnız orada üretilir).
+    monkeypatch.setattr(bd, "_insan_oturumu", lambda: True)
     monkeypatch.setattr(bd.ts, "asset_balance", lambda a: 0.02336168 if a == "BNB" else 24.408)
     monkeypatch.setattr(bd.ts, "available_try", lambda: 24.408)
     monkeypatch.setattr(bd.ts, "price", lambda s: 28000.0)
@@ -80,3 +82,21 @@ def test_sayfa_baglantisi_ve_sat_yonu():
     assert 'side_int = 0 if side == "BUY" else 1' in emir  # 0=AL, 1=SAT
     page = (root / "app_pages" / "kullanici_karari.py").read_text(encoding="utf-8")
     assert "bnb_try_donusum" in page and "BNB'Yİ SAT / TRY'YE ÇEVİR" in page
+
+
+def test_convert_arka_planda_onay_uretmez(monkeypatch):
+    """Arka plan döngüsü (Streamlit oturumu yok) kendi onayını ÜRETEMEZ."""
+    _fiyat(monkeypatch)
+    monkeypatch.setattr(bd.ts, "asset_balance",
+                        lambda a: 0.02 if a == "BNB" else 24.0)
+    monkeypatch.setattr(bd.ts, "price", lambda s: 28000.0)
+    monkeypatch.setattr(bd.ts, "_filters", lambda s: {"step": 0.0001, "tick": 1.0})
+    monkeypatch.setattr(bd.order_gate, "trip_reason", lambda: "")
+    monkeypatch.setattr(bd.binance_tr_bot, "is_local_armed", lambda: True)
+    cagri = []
+    monkeypatch.setattr(bd.order_gate, "arm_user_order",
+                        lambda **kw: cagri.append(kw) or (True, "ok"))
+    monkeypatch.setattr(bd, "_insan_oturumu", lambda: False)
+    r = bd.convert("misafir")
+    assert r["ok"] is False and "İnsan oturumu" in r["reason"]
+    assert cagri == []  # onay üretilmedi, satış denenmedi

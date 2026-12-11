@@ -11,7 +11,9 @@ class ServerConfig(BaseModel):
     host: str = "0.0.0.0"
     port: int = 8010
     ws_path: str = "/ws/seq"
-    cors_origins: List[str] = ["*"]
+    cors_origins: List[str] = [
+        "http://localhost:8501", "http://127.0.0.1:8501",
+        "http://192.168.1.122:8501"]
 
 
 class DatabaseConfig(BaseModel):

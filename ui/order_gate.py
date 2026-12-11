@@ -472,6 +472,10 @@ def guard(method: str, path: str,
                 if not consent_guard.consume(tok, reason=value[:120]):
                     clear_user_order()
                     return False, "ONAY TOKENI ZATEN KULLANILDI (çift emir engellendi)"
+            else:
+                # Token yoksa onay GEÇERSİZ: fail-closed.
+                clear_user_order()
+                return False, "ONAY TOKENI YOK (fail-closed)"
             _USER_ORDER["used"] = True
             return True, "KULLANICI ONAYLI TEK EMIR (HMAC'li)"
         clear_user_order()

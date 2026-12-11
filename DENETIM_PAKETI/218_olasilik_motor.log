@@ -27169,3 +27169,166 @@
 [2026-12-11 02:58:56] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 6.217653 (>%50 sıçrama) — paper PnL yazılmadı
 [2026-12-11 02:58:57] TUR açık=2 kapanan=179 kümülatif_net=%-330.6760
 [2026-12-11 02:58:57] TUR beklemede: sinyal yok
+[2026-12-11 03:04:10] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-11 03:04:10] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 03:04:11] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 03:04:12] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 03:04:13] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=49 olay ort%-0.68 win%32, şu an dip mi=True (RSI 28.9, z -1.93), momentum=False (20 kesişim ort%-0.28)
+[2026-12-11 03:04:13] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=65 olay ort%-0.99 win%60, şu an dip mi=True (RSI 33.6, z -1.60), momentum=False (19 kesişim ort%-0.44)
+[2026-12-11 03:04:13] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=44 olay ort%-2.32 win%50, şu an dip mi=False (RSI 42.8, z -1.48), momentum=False (17 kesişim ort%-0.11)
+[2026-12-11 03:04:14] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=45 olay ort%+0.92 win%81, şu an dip mi=False (RSI 43.0, z -1.80), momentum=False (21 kesişim ort%-0.46)
+[2026-12-11 03:04:15] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=63 olay ort%-1.31 win%45, şu an dip mi=True (RSI 27.4, z -1.97), momentum=False (18 kesişim ort%-0.42)
+[2026-12-11 03:04:15] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 03:04:17] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-11 03:04:18] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 6.268743 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 03:04:18] MAKER DOLDU ama fiyat sağlıksız XRPUSDT: 0.79514094
+[2026-12-11 03:04:18] MAKER BEKLEMEDE BTCUSDT: limit 46928.2225 (12 saat)
+[2026-12-11 03:04:19] MAKER BEKLEMEDE ETHUSDT: limit 1449.1101 (12 saat)
+[2026-12-11 03:04:19] MAKER BEKLEMEDE SOLUSDT: limit 58.0084 (12 saat)
+[2026-12-11 03:04:19] MAKER BEKLEMEDE XRPUSDT: limit 0.7799 (12 saat)
+[2026-12-11 03:04:21] MAKER BEKLEMEDE BNBUSDT: limit 440.8918 (12 saat)
+[2026-12-11 03:04:23] SAT KITEUSDT net %0.859 (zaman_aşımı)
+[2026-12-11 03:04:23] TUR açık=1 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 03:04:23] SAT KITEUSDT net %0.859 (zaman_aşımı)
+[2026-12-11 03:09:36] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-11 03:09:36] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 03:09:36] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 03:09:37] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 03:09:37] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=49 olay ort%-0.68 win%32, şu an dip mi=True (RSI 28.9, z -1.93), momentum=False (20 kesişim ort%-0.28)
+[2026-12-11 03:09:38] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=65 olay ort%-0.99 win%60, şu an dip mi=True (RSI 33.6, z -1.60), momentum=False (19 kesişim ort%-0.44)
+[2026-12-11 03:09:38] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=44 olay ort%-2.32 win%50, şu an dip mi=False (RSI 42.8, z -1.48), momentum=False (17 kesişim ort%-0.11)
+[2026-12-11 03:09:38] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=45 olay ort%+0.92 win%81, şu an dip mi=False (RSI 43.0, z -1.80), momentum=False (21 kesişim ort%-0.46)
+[2026-12-11 03:09:39] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=63 olay ort%-1.31 win%45, şu an dip mi=True (RSI 27.4, z -1.97), momentum=False (18 kesişim ort%-0.42)
+[2026-12-11 03:09:39] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 03:09:41] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-11 03:09:42] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 6.261794 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 03:09:44] TUR açık=1 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 03:09:44] TUR beklemede: sinyal yok
+[2026-12-11 03:14:57] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 03:14:57] OTONOM GERÇEK EMİR BEKLİYOR: TRY ₺0.00 — borsa minNotional ₺10 altı; depozito gerekir
+[2026-12-11 03:14:57] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 6.257195 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 03:14:59] TUR açık=1 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 03:14:59] TUR beklemede: sinyal yok
+[2026-12-11 03:20:11] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-11 03:20:11] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 03:20:13] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 03:20:14] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 03:20:14] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=49 olay ort%-0.68 win%32, şu an dip mi=True (RSI 28.9, z -1.93), momentum=False (20 kesişim ort%-0.28)
+[2026-12-11 03:20:14] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=65 olay ort%-0.99 win%60, şu an dip mi=True (RSI 33.6, z -1.60), momentum=False (19 kesişim ort%-0.44)
+[2026-12-11 03:20:15] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=44 olay ort%-2.32 win%50, şu an dip mi=False (RSI 42.8, z -1.48), momentum=False (17 kesişim ort%-0.11)
+[2026-12-11 03:20:15] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=45 olay ort%+0.92 win%81, şu an dip mi=False (RSI 43.0, z -1.80), momentum=False (21 kesişim ort%-0.46)
+[2026-12-11 03:20:16] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=63 olay ort%-1.31 win%45, şu an dip mi=True (RSI 27.4, z -1.97), momentum=False (18 kesişim ort%-0.42)
+[2026-12-11 03:20:17] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 03:20:18] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-11 03:20:19] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 6.245442 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 03:20:21] TUR açık=1 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 03:20:21] TUR beklemede: sinyal yok
+[2026-12-11 03:25:33] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-11 03:25:33] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 03:25:39] GERÇEK ALIM YETKİSİ YOK EDEN_TRY: kanıt yok
+[2026-12-11 03:25:45] GERÇEK ALIM YETKİSİ YOK KITE_TRY: kanıt yok
+[2026-12-11 03:25:46] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=49 olay ort%-0.68 win%32, şu an dip mi=True (RSI 28.9, z -1.93), momentum=False (20 kesişim ort%-0.28)
+[2026-12-11 03:25:46] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=65 olay ort%-0.99 win%60, şu an dip mi=True (RSI 33.6, z -1.60), momentum=False (19 kesişim ort%-0.44)
+[2026-12-11 03:25:47] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=44 olay ort%-2.32 win%50, şu an dip mi=False (RSI 42.8, z -1.48), momentum=False (17 kesişim ort%-0.11)
+[2026-12-11 03:25:47] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=45 olay ort%+0.92 win%81, şu an dip mi=False (RSI 43.0, z -1.80), momentum=False (21 kesişim ort%-0.46)
+[2026-12-11 03:25:47] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=63 olay ort%-1.31 win%45, şu an dip mi=True (RSI 27.4, z -1.97), momentum=False (18 kesişim ort%-0.42)
+[2026-12-11 03:25:49] GERÇEK ALIM YETKİSİ YOK PORTAL_TRY: veri taze değil: TR emir defteri: emir defteri boş; makine denetimi: go bayrağı, çelişki yok, DSR, PBO, OOS net beklenti
+[2026-12-11 03:25:49] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 6.188021 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 03:25:51] TUR açık=1 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 03:25:51] TUR beklemede: sinyal yok
+[2026-12-11 03:31:04] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 03:31:10] GERÇEK ALIM YETKİSİ YOK EDEN_TRY: kanıt yok
+[2026-12-11 03:31:17] GERÇEK ALIM YETKİSİ YOK ESP_TRY: kanıt yok
+[2026-12-11 03:31:23] GERÇEK ALIM YETKİSİ YOK KITE_TRY: kanıt yok
+[2026-12-11 03:31:24] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=49 olay ort%-0.68 win%32, şu an dip mi=True (RSI 28.9, z -1.93), momentum=False (20 kesişim ort%-0.28)
+[2026-12-11 03:31:24] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=65 olay ort%-0.99 win%60, şu an dip mi=True (RSI 33.6, z -1.60), momentum=False (19 kesişim ort%-0.44)
+[2026-12-11 03:31:24] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=44 olay ort%-2.32 win%50, şu an dip mi=False (RSI 42.8, z -1.48), momentum=False (17 kesişim ort%-0.11)
+[2026-12-11 03:31:32] GERÇEK ALIM YETKİSİ YOK SAPIEN_TRY: makine denetimi: go bayrağı, çelişki yok, DSR, PBO, OOS net beklenti, işlem sayısı, maks drawdown, paper-forward, paper 
+[2026-12-11 03:31:32] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=45 olay ort%+0.92 win%81, şu an dip mi=False (RSI 43.0, z -1.80), momentum=False (21 kesişim ort%-0.46)
+[2026-12-11 03:31:32] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=63 olay ort%-1.31 win%45, şu an dip mi=True (RSI 27.4, z -1.97), momentum=False (18 kesişim ort%-0.42)
+[2026-12-11 03:31:41] GERÇEK ALIM YETKİSİ YOK PORTAL_TRY: veri taze değil: TR emir defteri: emir defteri boş; makine denetimi: go bayrağı, çelişki yok, DSR, PBO, OOS net beklenti
+[2026-12-11 03:31:41] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 6.176781 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 03:31:43] AL ESPUSDT olasılık %66.6
+[2026-12-11 03:31:43] TUR açık=2 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 03:31:43] AL ESPUSDT olasılık %66.6
+[2026-12-11 03:36:59] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 03:37:06] GERÇEK ALIM YETKİSİ YOK EDEN_TRY: kanıt yok
+[2026-12-11 03:37:13] GERÇEK ALIM YETKİSİ YOK ESP_TRY: kanıt yok
+[2026-12-11 03:37:19] GERÇEK ALIM YETKİSİ YOK KITE_TRY: kanıt yok
+[2026-12-11 03:37:20] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=49 olay ort%-0.68 win%32, şu an dip mi=True (RSI 28.9, z -1.93), momentum=False (20 kesişim ort%-0.28)
+[2026-12-11 03:37:20] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=65 olay ort%-0.99 win%60, şu an dip mi=True (RSI 33.6, z -1.60), momentum=False (19 kesişim ort%-0.44)
+[2026-12-11 03:37:20] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=44 olay ort%-2.32 win%50, şu an dip mi=False (RSI 42.8, z -1.48), momentum=False (17 kesişim ort%-0.11)
+[2026-12-11 03:37:27] GERÇEK ALIM YETKİSİ YOK SAPIEN_TRY: makine denetimi: go bayrağı, çelişki yok, DSR, PBO, OOS net beklenti, işlem sayısı, maks drawdown, paper-forward, paper 
+[2026-12-11 03:37:28] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=45 olay ort%+0.92 win%81, şu an dip mi=False (RSI 43.0, z -1.80), momentum=False (21 kesişim ort%-0.46)
+[2026-12-11 03:37:28] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=63 olay ort%-1.31 win%45, şu an dip mi=True (RSI 27.4, z -1.97), momentum=False (18 kesişim ort%-0.42)
+[2026-12-11 03:37:36] GERÇEK ALIM YETKİSİ YOK PORTAL_TRY: kanıt yok
+[2026-12-11 03:37:37] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-11 03:37:39] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 6.044458 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 03:37:42] AL KITEUSDT olasılık %62.8
+[2026-12-11 03:37:42] TUR açık=3 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 03:37:42] AL KITEUSDT olasılık %62.8
+[2026-12-11 03:42:54] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-11 03:42:54] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 03:42:56] GERÇEK ALIM YETKİSİ YOK EDEN_TRY: kanıt yok
+[2026-12-11 03:42:58] GERÇEK ALIM YETKİSİ YOK ESP_TRY: veri taze değil: TR emir defteri: emir defteri boş; makine denetimi: go bayrağı, çelişki yok, DSR, PBO, OOS net beklenti
+[2026-12-11 03:43:05] GERÇEK ALIM YETKİSİ YOK KITE_TRY: kanıt yok
+[2026-12-11 03:43:05] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=49 olay ort%-0.68 win%32, şu an dip mi=True (RSI 28.9, z -1.93), momentum=False (20 kesişim ort%-0.28)
+[2026-12-11 03:43:06] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=65 olay ort%-0.99 win%60, şu an dip mi=True (RSI 33.6, z -1.60), momentum=False (19 kesişim ort%-0.44)
+[2026-12-11 03:43:06] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=44 olay ort%-2.32 win%50, şu an dip mi=False (RSI 42.8, z -1.48), momentum=False (17 kesişim ort%-0.11)
+[2026-12-11 03:43:14] GERÇEK ALIM YETKİSİ YOK SAPIEN_TRY: makine denetimi: go bayrağı, çelişki yok, DSR, PBO, OOS net beklenti, işlem sayısı, maks drawdown, paper-forward, paper 
+[2026-12-11 03:43:14] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=45 olay ort%+0.92 win%81, şu an dip mi=False (RSI 43.0, z -1.80), momentum=False (21 kesişim ort%-0.46)
+[2026-12-11 03:43:14] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=63 olay ort%-1.31 win%45, şu an dip mi=True (RSI 27.4, z -1.97), momentum=False (18 kesişim ort%-0.42)
+[2026-12-11 03:43:20] GERÇEK ALIM YETKİSİ YOK PORTAL_TRY: kanıt yok
+[2026-12-11 03:43:22] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-11 03:43:23] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 6.051611 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 03:43:25] TUR açık=3 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 03:43:25] TUR beklemede: sinyal yok
+[2026-12-11 03:48:32] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-11 03:48:32] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 03:48:38] GERÇEK ALIM YETKİSİ YOK EDEN_TRY: kanıt yok
+[2026-12-11 03:48:44] GERÇEK ALIM YETKİSİ YOK ESP_TRY: kanıt yok
+[2026-12-11 03:48:45] GERÇEK ALIM YETKİSİ YOK KITE_TRY: kanıt yok
+[2026-12-11 03:48:46] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=49 olay ort%-0.68 win%32, şu an dip mi=True (RSI 28.9, z -1.93), momentum=False (20 kesişim ort%-0.28)
+[2026-12-11 03:48:46] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=65 olay ort%-0.99 win%60, şu an dip mi=True (RSI 33.6, z -1.60), momentum=False (19 kesişim ort%-0.44)
+[2026-12-11 03:48:46] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=44 olay ort%-2.32 win%50, şu an dip mi=False (RSI 42.8, z -1.48), momentum=False (17 kesişim ort%-0.11)
+[2026-12-11 03:48:48] GERÇEK ALIM YETKİSİ YOK SAPIEN_TRY: veri taze değil: TR emir defteri: emir defteri boş; makine denetimi: go bayrağı, çelişki yok, DSR, PBO, OOS net beklenti
+[2026-12-11 03:48:49] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=45 olay ort%+0.92 win%81, şu an dip mi=False (RSI 43.0, z -1.80), momentum=False (21 kesişim ort%-0.46)
+[2026-12-11 03:48:49] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=63 olay ort%-1.31 win%45, şu an dip mi=True (RSI 27.4, z -1.97), momentum=False (18 kesişim ort%-0.42)
+[2026-12-11 03:48:50] GERÇEK ALIM YETKİSİ YOK PORTAL_TRY: veri taze değil: TR emir defteri: emir defteri boş; makine denetimi: go bayrağı, çelişki yok, DSR, PBO, OOS net beklenti
+[2026-12-11 03:48:50] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 6.014315 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 03:48:53] TUR açık=3 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 03:48:53] TUR beklemede: sinyal yok
+[2026-12-11 03:53:59] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 03:53:59] OTONOM GERÇEK EMİR BEKLİYOR: TRY ₺0.00 — borsa minNotional ₺10 altı; depozito gerekir
+[2026-12-11 03:54:01] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-11 03:54:02] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 5.932710 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 03:54:03] TUR açık=3 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 03:54:03] TUR beklemede: sinyal yok
+[2026-12-11 03:59:16] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-11 03:59:16] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 03:59:22] GERÇEK ALIM YETKİSİ YOK EDEN_TRY: kanıt yok
+[2026-12-11 03:59:29] GERÇEK ALIM YETKİSİ YOK ESP_TRY: kanıt yok
+[2026-12-11 03:59:39] GERÇEK ALIM YETKİSİ YOK KITE_TRY: veri taze değil: TR emir defteri: emir defteri boş; makine denetimi: go bayrağı, çelişki yok, DSR, PBO, OOS net beklenti
+[2026-12-11 03:59:39] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=49 olay ort%-0.68 win%32, şu an dip mi=True (RSI 28.9, z -1.93), momentum=False (20 kesişim ort%-0.28)
+[2026-12-11 03:59:39] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=65 olay ort%-0.99 win%60, şu an dip mi=True (RSI 33.6, z -1.60), momentum=False (19 kesişim ort%-0.44)
+[2026-12-11 03:59:40] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=44 olay ort%-2.32 win%50, şu an dip mi=False (RSI 42.8, z -1.48), momentum=False (17 kesişim ort%-0.11)
+[2026-12-11 03:59:42] GERÇEK ALIM YETKİSİ YOK SAPIEN_TRY: veri taze değil: TR emir defteri: emir defteri boş; makine denetimi: go bayrağı, çelişki yok, DSR, PBO, OOS net beklenti
+[2026-12-11 03:59:42] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=45 olay ort%+0.92 win%81, şu an dip mi=False (RSI 43.0, z -1.80), momentum=False (21 kesişim ort%-0.46)
+[2026-12-11 03:59:43] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=63 olay ort%-1.31 win%45, şu an dip mi=True (RSI 27.4, z -1.97), momentum=False (18 kesişim ort%-0.42)
+[2026-12-11 03:59:43] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 5.890166 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 03:59:45] TUR açık=3 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 03:59:45] TUR beklemede: sinyal yok
+[2026-12-11 04:04:51] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-11 04:04:51] ROTASYON FIRSATI: rotasyon: XRP_TRY (p=0.000) → EDEN_TRY (p=0.897)
+[2026-12-11 04:04:52] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 04:04:52] İSTATİSTİKSEL RED ESP_TRY: kanıt yok: dip=35 olay ort%+2.20 win%79, şu an dip mi=False (RSI 45.5, z -0.59), momentum=False (29 kesişim ort%+0.80)
+[2026-12-11 04:04:52] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=43 olay ort%-2.63 win%47, şu an dip mi=False (RSI 48.7, z -0.16), momentum=False (17 kesişim ort%-0.09)
+[2026-12-11 04:04:53] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=49 olay ort%-0.85 win%29, şu an dip mi=False (RSI 35.4, z -1.38), momentum=False (20 kesişim ort%-0.24)
+[2026-12-11 04:04:54] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 04:04:54] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=65 olay ort%-0.92 win%60, şu an dip mi=False (RSI 40.4, z -0.76), momentum=False (19 kesişim ort%-0.43)
+[2026-12-11 04:04:55] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=44 olay ort%+0.94 win%80, şu an dip mi=False (RSI 47.8, z -0.31), momentum=False (21 kesişim ort%-0.46)
+[2026-12-11 04:04:56] OTONOM KOTA YOK hakancabuk: gerçek alım atlandı
+[2026-12-11 04:04:57] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=63 olay ort%-1.35 win%43, şu an dip mi=False (RSI 36.9, z -1.05), momentum=False (18 kesişim ort%-0.36)
+[2026-12-11 04:04:57] FİYAT VERİSİ REDDEDİLDİ EDENUSDT: 0.133150 -> 5.815691 (>%50 sıçrama) — paper PnL yazılmadı
+[2026-12-11 04:04:59] TUR açık=3 kapanan=180 kümülatif_net=%-329.8175
+[2026-12-11 04:04:59] TUR beklemede: sinyal yok

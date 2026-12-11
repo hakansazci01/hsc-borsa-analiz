@@ -1,6 +1,6 @@
 # Otonom Sistem — Gerçek Durum Özeti
 
-**Son güncelleme:** 2026-12-11 02:56:28  
+**Son güncelleme:** 2026-12-11 03:56:56  
 **Kaynak:** Yerel karar kayıtları, gerçek Binance TR API ve işlem defteri. Tahmin/simülasyon değildir.
 
 ## 1. Sistem sağlığı
@@ -19,9 +19,9 @@
 | Ölçü | Değer |
 |---|---|
 | Gerçek fiyatla test edilen öngörü | 20 |
-| Doğru | 19 |
-| Yanlış | 1 |
-| İsabet oranı | **%95.0** |
+| Doğru | 18 |
+| Yanlış | 2 |
+| İsabet oranı | **%90.0** |
 
 > Her öngörü, bir sonraki turda gerçekleşen BTC fiyatıyla karşılaştırılır.
 
@@ -33,13 +33,13 @@
 | Kapanmış işlem | 2 |
 | Net K/Z | **-11.62 ₺** |
 | Toplam komisyon | 1.5727 ₺ |
-| Kullanılabilir bakiye | **194.89 ₺** |
+| Kullanılabilir bakiye | **0.00 ₺** |
 | Açık pozisyon | Yok |
 | İşlem defteri kaydı | 500 |
 
 ## 4. Neden işlem yok?
 
-Son kararın gerekçesi: edge kanıtı NO-GO (DSR/PBO/Net beklenti eşikleri); net işlem kanıtı zayıf (güven %35); ayı rejimi (-24.5%)
+Son kararın gerekçesi: edge kanıtı NO-GO (DSR/PBO/Net beklenti eşikleri); net işlem kanıtı zayıf (güven %35); ayı rejimi (-23.09%)
 
 Sistem yalnızca **doğrulanmış edge + yukarı rejim** birlikte olduğunda işlem açar. Bu koşul sağlanmadığı için para riske atılmaz; bu bir arıza değil, kasıtlı korumadır.
 
