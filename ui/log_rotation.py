@@ -152,7 +152,8 @@ def verify(archive_dir: Any = None) -> dict[str, Any]:
     if not mpath.exists():
         # Manifest yokken arşivde dosya varsa bu bir bütünlük kaybıdır (fail-closed).
         try:
-            arsiv_var = bool(adir.exists() and any(adir.glob("*.log*")))
+            arsiv_var = bool(adir.exists() and (
+                any(adir.glob("*.log*")) or any(adir.glob("*.jsonl"))))
         except OSError:
             arsiv_var = False
         if arsiv_var:

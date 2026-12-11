@@ -202,9 +202,36 @@ async def _guvenlik_basliklari(request: Request, call_next):
 # WebSocket Endpoint
 # ============================================================
 
+async def _ws_kimlik(websocket: WebSocket) -> bool:
+    """Uzak (tünel) WS el sıkışmasında token şart; yerel ağ serbest.
+
+    HTTP ara katmanı WebSocket kapsamında çalışmaz; bu kontrol onun
+    WS karşılığıdır. Token: X-HSC-Token başlığı veya hsc_token çerezi.
+    """
+    basliklar = websocket.headers
+    uzak = bool(basliklar.get("cf-connecting-ip")
+                or basliklar.get("x-forwarded-for"))
+    if not uzak:
+        return True
+    token = str(basliklar.get("x-hsc-token") or "")
+    if not token:
+        for parca in str(basliklar.get("cookie") or "").split(";"):
+            if parca.strip().startswith("hsc_token="):
+                token = parca.split("=", 1)[1].strip()
+    if not token:
+        return False
+    try:
+        return bool(await mobile_auth_service.verify_token(token))
+    except Exception:
+        return False
+
+
 @app.websocket("/ws")
 async def websocket_echo_endpoint(websocket: WebSocket):
     """Basit echo ucu (test/iskelet): gelen metni JSON olarak geri yollar."""
+    if not await _ws_kimlik(websocket):
+        await websocket.close(code=4401)
+        return
     await websocket.accept()
     try:
         while True:
@@ -224,6 +251,9 @@ async def websocket_endpoint(websocket: WebSocket, device: str = Query("mobil"))
     """
     import json as _json
 
+    if not await _ws_kimlik(websocket):
+        await websocket.close(code=4401)
+        return
     await manager.connect(websocket, device)
     _CONNECTIONS[device] = websocket
     _CONNECTED[device] = int(_CONNECTED.get(device, 0)) + 1

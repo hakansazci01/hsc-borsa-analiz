@@ -47,3 +47,18 @@ def test_guvenlik_basliklari():
         assert h.get("x-frame-options") == "SAMEORIGIN"
         assert h.get("referrer-policy") == "no-referrer"
         assert h.get("cache-control") == "no-store"
+
+
+def test_ws_uzak_erisim_token_ister_yerel_serbest():
+    """WS: yerel ağ bağlanır; tünelden (X-Forwarded-For) token yoksa reddedilir."""
+    import pytest
+    from starlette.websockets import WebSocketDisconnect
+
+    with TestClient(app) as c:
+        with c.websocket_connect("/ws") as ws:
+            ws.send_text("merhaba")
+            assert ws.receive_json()["type"] == "echo"
+        with pytest.raises(WebSocketDisconnect):
+            with c.websocket_connect(
+                    "/ws", headers={"X-Forwarded-For": "1.2.3.4"}) as ws:
+                ws.receive_text()

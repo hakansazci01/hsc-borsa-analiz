@@ -199,11 +199,13 @@ def render(user: str | None = None) -> dict[str, Any]:
     else:
         baslik = ("OTONOM KANIT BEKLİYOR · GERÇEK ALIM YOK · "
                   "satış ve koruma açık")
+    import html as _html
+
     st.markdown(
         f'<div style="padding:12px 16px;border:2px solid {color};border-radius:14px;'
         f'background:rgba(0,0,0,.25);margin-bottom:10px;">'
         f'<span style="font-size:24px;font-weight:800;color:{color};letter-spacing:1px;">'
-        f'{baslik}</span></div>',
+        f'{_html.escape(str(baslik))}</span></div>',
         unsafe_allow_html=True,
     )
     st.caption(
