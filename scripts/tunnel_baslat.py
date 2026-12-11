@@ -47,12 +47,27 @@ def _baslat(ad: str, port: int) -> None:
     )
 
 
+def _calisan_var() -> bool:
+    """Gerçekten çalışan bir cloudflared süreci var mı? (log tek başına yetmez)"""
+    try:
+        import psutil
+
+        for p in psutil.process_iter(["name"]):
+            if "cloudflared" in (p.info.get("name") or "").lower():
+                return True
+    except Exception:
+        pass
+    return False
+
+
 def main() -> dict[str, Any]:
     if not CF.exists():
         raise SystemExit(f"cloudflared yok: {CF}")
     urls: dict[str, str] = {}
+    calisan = _calisan_var()
     for ad, port in HEDEFLER.items():
-        url = _mevcut_url(ad)
+        # Eski logdaki URL yalnızca süreç gerçekten çalışıyorsa geçerli.
+        url = _mevcut_url(ad) if calisan else None
         if not url:
             _baslat(ad, port)
             for _ in range(45):

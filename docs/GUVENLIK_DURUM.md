@@ -31,5 +31,16 @@ Gerçek para yolu korumalı; ancak yerel ağda API kimlik doğrulaması eksik.
 3. LAN'da HTTP yerine TLS.
 4. Hücresel tünel yalnız 1 ve 2 tamamlandıktan sonra açılır.
 
+## HTTPS (11.12.2026, uygulandı)
+LAN'da kendinden imzalı sertifika + telefona CA kurulumu yerine, uçta GEÇERLİ
+sertifika sağlayan Cloudflare tünelleri kullanıldı (istemci güveni gerekmez):
+- API `https://…trycloudflare.com/health` → 200
+- Panel `https://…trycloudflare.com/_stcore/health` → 200 ok
+- Uzaktan veri uçları tokensız → **401** (ör. `/portfolio`, `/export`)
+- Adresler `users/public_tunnel.json`; tüneller bilgisayar kapanınca yenilenir
+  (`scripts/tunnel_baslat.py`).
+Not: tünel internete açar; API token korumalı, panel giriş korumalı, emir
+kapısı NO-GO.
+
 ## Not
 Bu belge durum tespitidir; emir kapısına veya eşiklere dokunmaz.
