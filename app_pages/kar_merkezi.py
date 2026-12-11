@@ -1097,6 +1097,11 @@ try:
     st.caption(f"Güvenlik → **operasyon paneli**nde "
                f"(gizli değer {_sc['hardcoded_secrets']}) · "
                f"birleştirme sonrası güvenli **{_pmsc['secure']}** · {_pmsc['verdict']}")
+    # Güvenlik eşikleri — gerçek kaynaktan ölçülen 9 eşik + görsel skor
+    from ui import guvenlik_esikleri as gve
+    _gv = gve.audit()
+    st.progress(min(1.0, _gv["skor"] / 100.0))
+    st.caption(gve.ozet())
     # Kullanıcı kılavuzu (Meta ::HATIRLAT21) — 32 kontrolün tek sayfa özeti
     from ui import guide_summary as gsm
     with st.expander("📖 Yeni kullanıcı kılavuzu — 32 kontrol ne anlama geliyor?",

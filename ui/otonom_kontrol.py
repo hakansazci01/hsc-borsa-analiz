@@ -27,6 +27,8 @@ OUT = ROOT / "users" / "otonom_kontrol.json"
 PROCESS_PATTERNS = (
     "ui.olasilik_motor", "ui.tr_runner", "ui.watchdog_runner",
     "ui.autonomous", "ui.autonomous_scheduler",
+    # P0-27 — süreçten bağımsız koruma sürücüsü.
+    "backend.app.services.koruma_surucusu",
 )
 
 STATE_FILES = (

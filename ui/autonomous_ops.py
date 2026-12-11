@@ -560,10 +560,54 @@ def process_state(pattern: str) -> tuple[bool, int | None, str]:
     return False, None, "—"
 
 
+#: Yeniden başlatma fırtınası eşiği: aynı modül bu pencere içinde bu kadar
+#: kez başlatıldıysa watchdog bir tur bekler (başlat-düş kısır döngüsünü kırar).
+RESTART_PENCERE_SN = 600.0
+RESTART_ESIK = 3
+RESTART_DOSYA = auth.USERS_DIR / "watchdog_restarts.json"
+
+
+def _restart_izleri() -> dict[str, Any]:
+    """Modül → son başlatma zaman damgaları (okunamazsa boş sözlük)."""
+    try:
+        veri = json.loads(RESTART_DOSYA.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return veri if isinstance(veri, dict) else {}
+
+
+def _restart_izle(module: str) -> None:
+    """Bir başlatmayı kaydet; pencere dışı kayıtları at."""
+    an = time.time()
+    veri = _restart_izleri()
+    izler = [float(x) for x in (veri.get(module) or [])
+             if isinstance(x, (int, float)) and an - float(x) < RESTART_PENCERE_SN]
+    izler.append(an)
+    veri[module] = izler[-10:]
+    try:
+        RESTART_DOSYA.parent.mkdir(parents=True, exist_ok=True)
+        RESTART_DOSYA.write_text(json.dumps(veri), encoding="utf-8")
+    except OSError:
+        return
+
+
+def _restart_engelledi(module: str) -> bool:
+    """Bu modül kısa sürede çok kez başladı mı? Evetse bu tur başlatma."""
+    an = time.time()
+    izler = [float(x) for x in (_restart_izleri().get(module) or [])
+             if isinstance(x, (int, float)) and an - float(x) < RESTART_PENCERE_SN]
+    return len(izler) >= RESTART_ESIK
+
+
 def _start_module(module: str) -> int | None:
     """Bir modülü detached süreç olarak başlatır, PID döndürür."""
     import subprocess
     import sys
+
+    if _restart_engelledi(module):
+        _log(f"RESTART FIRTINASI — {module} {int(RESTART_PENCERE_SN)} sn içinde "
+             f"{RESTART_ESIK} kez başladı; bu tur başlatma ertelendi")
+        return None
 
     # pythonw: pencereresiz başlatma (venv python.exe başlatıcısı görünür
     # konsol açıyordu; watchdog yeniden başlatmalarında pencereler birikiyordu).
@@ -580,6 +624,7 @@ def _start_module(module: str) -> int | None:
         creationflags=0x00000008 | 0x00000200,
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
+    _restart_izle(module)
     return proc.pid
 
 
@@ -590,6 +635,8 @@ def watchdog_once() -> dict[str, Any]:
     sched = process_state("ui.autonomous_scheduler")
     gov = process_state("ui.autonomous")
     olasilik = process_state("ui.olasilik_motor")  # gerçek emir üreten motor
+    # P0-27 — süreçten bağımsız koruma sürücüsü (stop/hedef izlemesi).
+    koruma = process_state("backend.app.services.koruma_surucusu")
     watch = process_state("ui.watchdog_runner")
     # KRİTİK: process_state kendi PID'ini hariç tutar. Bu fonksiyon zaten
     # watchdog sürecinin içinde çalışıyorsa kendisi "yok" sanılır ve her 60 sn
@@ -640,6 +687,11 @@ def watchdog_once() -> dict[str, Any]:
         actions.append(f"OLASILIK MOTORU yeniden başlatıldı (PID {pid})")
     elif not olasilik[0] and _stop_now:
         actions.append("OLASILIK MOTORU yeniden BAŞLATILMADI — kill-switch/HALT")
+    # P0-27 — koruma sürücüsü kill-switch/HALT'tan BAĞIMSIZ izlenir: kill-switch
+    # yalnız yeni girişi engeller, açık pozisyonun stop/hedef izlemesini durdurmaz.
+    if not koruma[0]:
+        pid = _start_module("backend.app.services.koruma_surucusu")
+        actions.append(f"KORUMA SÜRÜCÜSÜ yeniden başlatıldı (PID {pid})")
     if actions:
         msg = "WATCHDOG AKSİYON: " + "; ".join(actions)
         _log(msg)
@@ -652,6 +704,7 @@ def watchdog_once() -> dict[str, Any]:
         "watch_alive": watch[0], "watch_pid": watch[1],
         "gov_alive": gov[0], "gov_pid": gov[1],
         "olasilik_alive": olasilik[0], "olasilik_pid": olasilik[1],
+        "koruma_alive": koruma[0], "koruma_pid": koruma[1],
         "actions": actions,
         "at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }

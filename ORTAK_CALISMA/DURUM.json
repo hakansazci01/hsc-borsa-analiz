@@ -1,0 +1,23 @@
+{
+  "protokol": "ORTAK_CALISMA/PROTOKOL.md",
+  "aktif": null,
+  "kilit_ttl_dk": 15,
+  "son_guncelleme": "2026-12-12T00:00:00",
+  "guncelleyen": "A1 (OpenCode)",
+  "proje": "C:/Users/hakan/OneDrive/Desktop/al sat boto",
+  "sistem_durumu": {
+    "test_paketi": "2106 passed (son tam kosu)",
+    "regresyon_guvenlik": "8/8",
+    "saglik": "35 OK · 3 UYARI · 0 HATA",
+    "emir_kapisi": "NO-GO",
+    "github": "hakansazci01/hsc-borsa-analiz (main + p0-edge-gate)"
+  },
+  "gorev_kuyrugu": [
+    {"id": "G1", "baslik": "Emir token'ini niyete bagla", "oncelik": 1, "durum": "acik"},
+    {"id": "G2", "baslik": "Yetki durumunu HMAC ile imzala", "oncelik": 2, "durum": "acik"},
+    {"id": "G3", "baslik": "Sifre kasasi anahtarini ayir", "oncelik": 3, "durum": "acik"},
+    {"id": "G4", "baslik": "Kanit defterlerini imzala + zincir dogrula", "oncelik": 4, "durum": "acik"},
+    {"id": "G5", "baslik": "Hiz siniri + Docker portlari", "oncelik": 5, "durum": "acik"},
+    {"id": "G6", "baslik": "Belgelerdeki eski sayilari guncelle", "oncelik": 6, "durum": "bitti"}
+  ]
+}

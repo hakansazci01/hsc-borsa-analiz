@@ -63,6 +63,8 @@ def _autolog(msg: str) -> None:
 _RUNNER_TARGETS = (
     "ui.watchdog_runner", "ui.tr_runner", "ui.autonomous_scheduler",
     "ui.autonomous", "ui.olasilik_motor",
+    # P0-27 — koruma sürücüsü; yeniden başlatmada eski kopya kapatılır.
+    "backend.app.services.koruma_surucusu",
 )
 
 
@@ -236,6 +238,8 @@ def main() -> None:
             "ui.autonomous_scheduler",
             "ui.autonomous",
             "ui.olasilik_motor",  # ::DEV223 — kağıt olasılık motoru
+            # P0-27 — süreçten bağımsız koruma sürücüsü (durmadan çalışır).
+            "backend.app.services.koruma_surucusu",
         ):
             pid = _start_module(name)
             _autolog(f"Başlatıldı: {name} (PID {pid})")

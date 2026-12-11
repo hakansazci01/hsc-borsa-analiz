@@ -278,7 +278,7 @@ Meta ile ortak, onaylı ve tek seferde düzeltme prensibiyle yapılan son iyile�
 - **Yedekleme:** ANA PANEL'deki **Yedek Al** butonu gerçek `create_backup()` çağırır (SHA256 manifest); geri yükleme tatbikatında 4/4 dosya doğrulandı.
 - **Ortam:** `requirements.lock.txt` — `pip freeze` ile 97 sabit sürüm (tekrar üretilebilir kurulum).
 - **Alarm:** `ui/notify.py` içinde ağa çıkmayan `test alarm drill'i` — kanal hazırlığı + gizlilik kontrolü, append-only iz; gerçek bildirim gönderilmez.
-- **Doğrulama kanıtı:** `pytest 965 passed` · `run_all 70/70` · `dogrula.py 14/14 PASS` · 28 sayfa AppTest · `health ok` · replay parmak izi `cae56ff454e8`. Performans bütçesinde 7 kayıt / 0 aşım; gerçek verify 216–219 sn (300 sn bütçe).
+- **Doğrulama kanıtı:** `pytest 2106 passed` · `run_all 70/70` · `dogrula.py 14/14 PASS` · 28 sayfa AppTest · `health ok` · replay parmak izi `cae56ff454e8`. Performans bütçesinde 7 kayıt / 0 aşım; gerçek verify 216–219 sn (300 sn bütçe).
 - **Durum:** Değer/maliyet oranı 0.883 → 1.199, TCO ₺100.800 → ₺74.200. Bütün denetimler **NO-GO**; canlı işlem kapalı, gerçek emir YOK.
 
 ## ⚠️ Yasal uyarı

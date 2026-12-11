@@ -373,6 +373,10 @@ def isolate_live_state(tmp_path, monkeypatch):
         "app.services.paper_engine": ["STATE_DIR"],
         # P0-24 — aktif parametre kaynağı da sandbox'ta tutulur.
         "ui.parametre_kaynagi": ["DOSYA"],
+        # P0-27 — koruma sürücüsü durumu canlı users/ altına yazmaz.
+        # Tek örnek kilidi de sandbox'ta: testler canlı sürücünün kilidini
+        # görüp "başka sürücü var" diye erken çıkmasın.
+        "app.services.koruma_surucusu": ["STATE", "FIYAT_DIZIN", "LOCK"],
     }
     for mod_name, attrs in targets.items():
         try:

@@ -158,8 +158,7 @@ app.add_middleware(
 )
 
 # Uzak (tünel/internet) erişimde kimlik: yerel ağ serbest, uzak yol token ister.
-_UZAK_SERBEST = ("/health", "/auth/login", "/auth/verify", "/apk", "/docs",
-                 "/openapi.json", "/redoc")
+_UZAK_SERBEST = ("/health", "/auth/login", "/auth/verify", "/apk")
 
 
 @app.middleware("http")
@@ -1080,7 +1079,16 @@ async def install_download_page(t: str = Query("")):
             "<p>Bağlantı geçersiz veya süresi dolmuş. "
             "Yeni bir kurulum bağlantısı isteyin.</p></body></html>"
         )
-    return body
+    # Güvenlik: sayfa yalnızca kendi formunu çalıştırabilir, çerçeve açamaz.
+    return HTMLResponse(
+        content=body,
+        headers={
+            "Content-Security-Policy": ("default-src 'none'; style-src "
+                                        "'unsafe-inline'; form-action 'self'; "
+                                        "frame-ancestors 'none'"),
+            "X-Frame-Options": "DENY",
+            "Referrer-Policy": "no-referrer",
+        })
 
 
 @app.post("/install/download")
