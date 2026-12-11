@@ -1,6 +1,7 @@
 # HSC Borsa Analiz - Windows Backend (FastAPI)
 # Main application with all REST endpoints + WebSocket
 import asyncio
+import html as _html
 import json
 import logging
 import sys
@@ -1039,7 +1040,7 @@ async def install_download_page(t: str = Query("")):
             "<html><body><h1>HSC Kurulum</h1>"
             "<p>Bağlantınız geçerli. İndirmek için düğmeye basın:</p>"
             '<form method="post" action="/install/download">'
-            f'<input type="hidden" name="t" value="{t}">'
+            f'<input type="hidden" name="t" value="{_html.escape(str(t or ""), quote=True)}">'
             '<button type="submit">APK\'yı indir</button></form>'
             "</body></html>"
         )

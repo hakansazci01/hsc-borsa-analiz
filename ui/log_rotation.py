@@ -150,6 +150,15 @@ def verify(archive_dir: Any = None) -> dict[str, Any]:
     adir = Path(archive_dir) if archive_dir is not None else ARCHIVE_DIR
     mpath = adir / "manifest.jsonl"
     if not mpath.exists():
+        # Manifest yokken arşivde dosya varsa bu bir bütünlük kaybıdır (fail-closed).
+        try:
+            arsiv_var = bool(adir.exists() and any(adir.glob("*.log*")))
+        except OSError:
+            arsiv_var = False
+        if arsiv_var:
+            return {"ok": False, "verified": 0,
+                    "failed": ["manifest.jsonl yok ama arşiv dosyaları var"],
+                    "live_allowed": False}
         return {"ok": True, "verified": 0, "failed": [], "live_allowed": False}
     failed: list[str] = []
     verified = 0

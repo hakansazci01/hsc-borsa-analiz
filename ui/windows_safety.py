@@ -29,8 +29,9 @@ def render() -> None:
     else:
         color = "#166534"
 
-    safe = (text.replace("\\", "\\\\").replace("'", "\\'")
-            .replace("\n", " "))
+    import html as _html
+
+    safe = _html.escape(str(text), quote=True).replace("\n", " ")
     st.markdown(
         '<div style="background:' + color + ';color:#ffffff;padding:6px 10px;'
         'border-radius:6px;text-align:center;font-weight:700;font-size:12px;'
