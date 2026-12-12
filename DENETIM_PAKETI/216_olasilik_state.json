@@ -2,7 +2,7 @@
   "positions": {},
   "net_pct_cum": -324.7475175683516,
   "closed": 199,
-  "updated": 1797106485.1100857,
+  "updated": 1797108371.406909,
   "mode": "Yükselişte tut",
   "risk": "Atak",
   "son_sat": {
@@ -41,12 +41,6 @@
     "APTUSDT": 1797087139.482265
   },
   "bekleyen_maker": {
-    "XRPUSDT": {
-      "limit": 0.7783443,
-      "ts": 1797064424.342367,
-      "expire": 1797107624.342367,
-      "karar_fiyat": 0.7785
-    },
     "BTCUSDT": {
       "limit": 47781.621764,
       "ts": 1797105850.7319205,
@@ -70,12 +64,18 @@
       "ts": 1797106485.1070702,
       "expire": 1797149685.1070702,
       "karar_fiyat": 450.32
+    },
+    "XRPUSDT": {
+      "limit": 0.78194358,
+      "ts": 1797107738.7335763,
+      "expire": 1797150938.7335763,
+      "karar_fiyat": 0.7821
     }
   },
   "maker_stats": {
-    "deneme": 44,
+    "deneme": 45,
     "dolum": 35,
-    "iptal": 4,
+    "iptal": 5,
     "yer_yok": 4,
     "sure_sn_toplam": 506710.7
   },
