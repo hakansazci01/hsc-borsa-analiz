@@ -39,6 +39,14 @@ def test_cevir_sinirlari():
     assert qc.cevir("x", "USDT", "TRY", usdtry=50)["ok"] is False
 
 
+def test_borsa_sembolu():
+    assert qc.borsa_sembolu("btc/try", "binance_tr") == "BTC_TRY"
+    assert qc.borsa_sembolu("BTCUSDT", "binance_global") == "BTCUSDT"
+    assert qc.borsa_sembolu("BTC_TRY", "binance_global") == ""  # TRY globalde yok
+    assert qc.borsa_sembolu("BTCUSDT", "binance_tr") == ""     # USDT TR'de yok
+    assert qc.borsa_sembolu("XYZ", "binance_global") == ""
+
+
 def test_goster_ve_analiz():
     assert qc.goster("btc_try") == "BTC/TRY"
     assert qc.goster("") == "?"

@@ -1123,6 +1123,58 @@ async def get_order_query(order_id: str, symbol: str = Query("BTC_TRY")):
             "verdict": "NO-GO", "live_allowed": False}
 
 
+@app.post("/mcp")
+async def mcp_jsonrpc(msg: dict):
+    """MCP stdio sunucusunun HTTP köprüsü (salt okunur araçlar, emir yok).
+
+    Aynı JSON-RPC sözleşmesi: initialize · tools/list · tools/call.
+    Uzak erişimde token zorunludur (genel kimlik ara katmanı).
+    """
+    from ui import mcp_server
+
+    yanit = mcp_server.handle(msg if isinstance(msg, dict) else {})
+    if yanit is None:
+        return JSONResponse(status_code=202, content={"ok": True, "accepted": True})
+    return yanit
+
+
+@app.get("/tax/lots")
+async def tax_lots(method: str = Query("FIFO"),
+                   format: str = Query("json")):
+    """Kapalı işlemlerden FIFO/LIFO/HIFO maliyet bazı + CSV (salt okunur).
+
+    Vergi tavsiyesi DEĞİLDİR; yalnızca kayıtlı gerçek işlemlerden lot
+    eşleştirmesi üretir. Emir göndermez.
+    """
+    from ui import tax_lot_export
+    from ui import trade_stats
+
+    islemler: list[dict] = []
+    atlanan = 0
+    for r in trade_stats._rows():
+        try:
+            qty = float(r.get("adet") or 0)
+            alis = float(r.get("alış_fiyatı") or 0)
+            satis = float(r.get("satış_fiyatı") or 0)
+        except (TypeError, ValueError):
+            atlanan += 1
+            continue
+        if qty <= 0 or alis <= 0 or satis <= 0:
+            atlanan += 1
+            continue
+        ts = r.get("tarih")
+        islemler.append({"side": "BUY", "qty": qty, "price": alis, "ts": ts})
+        islemler.append({"side": "SELL", "qty": qty, "price": satis, "ts": ts})
+    sonuc = tax_lot_export.cost_basis(islemler, method=method)
+    sonuc.update({"verdict": "NO-GO", "live_allowed": False,
+                  "kaynak_islem": len(islemler) // 2, "atlanan": atlanan,
+                  "not": "vergi tavsiyesi degildir; salt okunur lot eslestirmesi"})
+    if str(format).lower() == "csv":
+        satirlar = tax_lot_export.export_csv_rows(sonuc)
+        return PlainTextResponse("\n".join(satirlar), media_type="text/csv")
+    return sonuc
+
+
 @app.get("/apk")
 async def get_apk_direct(request: Request):
     """Doğrudan APK indirme (token/TTL yok; defalarca indirilebilir)."""

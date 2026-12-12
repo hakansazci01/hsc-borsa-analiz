@@ -45,8 +45,20 @@ def test_refresh_all_and_fail_closed(tmp_path, monkeypatch):
     err = feed.refresh_symbol("BTC_TRY", fetcher=boom)
     assert err["ok"] is False and "feed:hata" in err["reason"]
 
-    unsupported = feed.refresh_symbol("DOGE_TRY", fetcher=lambda *_a: _frame())
+    unsupported = feed.refresh_symbol("XYZ", fetcher=lambda *_a: _frame())
     assert unsupported["ok"] is False
+    assert unsupported["reason"] == "feed:sembol_desteklenmiyor"
+
+
+def test_btc_eth_disi_sembol_gercek_kaynaktan(tmp_path, monkeypatch):
+    """G8: BTC/ETH dışı sembol de gerçek fetcher'dan beslenir; veri yoksa dürüst hata."""
+    monkeypatch.setattr(pf, "LEDGER_PATH", tmp_path / "p.jsonl")
+    ok = feed.refresh_symbol("DOGE_TRY", fetcher=lambda *_a: _frame())
+    assert ok["ok"] is True and ok["symbol"] == "DOGE_TRY"
+    assert ok["verdict"] == "NO-GO" and ok["live_allowed"] is False
+
+    yok = feed.refresh_symbol("SOL_TRY", fetcher=lambda *_a: None)
+    assert yok["ok"] is False and yok["reason"] == "feed:veri_yok"
 
 
 def test_refresh_endpoint(tmp_path, monkeypatch):

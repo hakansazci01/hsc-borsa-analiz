@@ -37,6 +37,18 @@ def test_karne_mae_mfe_ve_kazanma():
     assert x["kazanma_orani"] == 0.5
     assert x["net_ort_pct"] == 1.0
     assert x["mae_ort_pct"] == -1.5 and x["mfe_ort_pct"] == 4.0
+    assert x["drift"] is None  # n < 20: drift için yeterli örnek yok
+
+
+def test_karne_drift_tespiti():
+    """İkinci yarıdaki belirgin dağılım kayması ml_pipeline ile yakalanır."""
+    netler = [1.0, 0.9, 1.1, 0.8, 1.2, 1.0, 0.95, 1.05, 1.15, 0.85] * 2
+    kaymis = netler[:10] + [100.0 + i for i in range(10)]
+    k = sk.karne(_satirlar("kayan", kaymis), min_n=10)
+    d = k["stratejiler"][0]["drift"]
+    assert d is not None and d["drift"] is True and d["action"] == "retrain"
+    stabil = sk.karne(_satirlar("stabil", netler), min_n=10)["stratejiler"][0]["drift"]
+    assert stabil is not None and stabil["drift"] is False
 
 
 def test_ozet_bozuk_satiri_atlar(tmp_path):

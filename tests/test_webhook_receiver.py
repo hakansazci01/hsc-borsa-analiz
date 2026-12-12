@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from ui import auth
+from ui import webhook_idempotency as idem
 from ui import webhook_receiver as whr
 
 SECRET = "test-webhook-secret"
@@ -24,8 +25,10 @@ SECRET = "test-webhook-secret"
 def wh_env(tmp_path, monkeypatch):
     monkeypatch.setattr(auth, "USERS_DIR", tmp_path)
     monkeypatch.setenv("HSC_WEBHOOK_SECRET", SECRET)
+    idem.reset()
     yield tmp_path
     whr.stop()
+    idem.reset()
 
 
 def test_parse_json_payload():
@@ -107,6 +110,20 @@ def test_http_correct_secret_and_health(wh_env: Path):
     assert health["ok"] is True and health["running"] is True
     assert health["count"] == 1
     assert SECRET not in json.dumps(health)
+
+
+def test_http_duplicate_alert_is_idempotent(wh_env: Path):
+    """Aynı alert iki kez POST edilirse deftere tek kayıt düşer."""
+    st = whr.start(port=0)
+    port = st["port"]
+    payload = {"id": "tv-alert-1", "symbol": "BTCUSDT", "side": "buy",
+               "price": 100000, "secret": SECRET}
+    code1, body1 = _post(port, payload)
+    code2, body2 = _post(port, payload)
+    assert code1 == 200 and body1.get("duplicate") is not True
+    assert code2 == 200 and body2.get("duplicate") is True
+    assert body2["verdict"] == "NO-GO" and body2["live_allowed"] is False
+    assert whr.status()["count"] == 1
 
 
 def test_no_secret_configured_rejects_all(tmp_path, monkeypatch):

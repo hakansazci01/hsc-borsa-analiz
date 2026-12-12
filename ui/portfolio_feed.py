@@ -1,7 +1,10 @@
 """GERÇEK SEMBOL VERİSİ İLE PORTFÖYÜ YENİLE — Meta ::DEV19.
 
-BTC_TRY + ETH_TRY mum verisini TEK doğru kaynaktan (ui.tr_candles) okur,
-maliyet SONRASI NET skorunu üretir ve portföy defterine yazar.
+Herhangi bir geçerli çiftin (ör. BTC_TRY, SOL_TRY, DOGE_TRY) mum verisini
+TEK doğru kaynaktan (ui.tr_candles) okur, maliyet SONRASI NET skorunu üretir
+ve portföy defterine yazar. Gerçek veri yoksa UYDURMA fiyat üretilmez:
+dürüstçe ``feed:veri_yok`` döner.
+
 Ağ çağrısı yalnızca OKUMA; emir YOK, secret YOK, NO-GO korunur.
 """
 from __future__ import annotations
@@ -12,6 +15,7 @@ from typing import Any
 from ui import backtest_scorecard as bs
 from ui import grid_attribution as ga
 from ui import portfolio as pf
+from ui import quote_currency as qc
 from ui import tr_candles
 
 Fetcher = Callable[[str, str, int], Any]
@@ -34,10 +38,20 @@ def _score(symbol: str, frame: Any) -> dict[str, Any]:
             "hodl_net": sc.get("hodl_net"), "verdict": sc["verdict"]}
 
 
+def _gecerli_sembol(sym: str) -> bool:
+    """Taban + bilinen quote içeren çift mi? (ör. DOGE_TRY, BTCUSDT).
+
+    G8: fiyat kaynağı artık yalnız BTC/ETH değil; ancak sembol biçimi
+    geçerli değilse ağa çıkılmaz ve uydurma fiyat üretilmez.
+    """
+    a = qc.ayristir(sym)
+    return bool(a["base"]) and bool(a["quote"])
+
+
 def refresh_symbol(symbol: str, *, interval: str = "4h", limit: int = 100,
                    fetcher: Fetcher | None = None) -> dict[str, Any]:
     sym = str(symbol).strip().upper()
-    if sym not in ("BTC_TRY", "ETH_TRY"):
+    if not _gecerli_sembol(sym):
         return {"ok": False, "reason": "feed:sembol_desteklenmiyor",
                 "symbol": sym, "live_allowed": False}
     get = fetcher or tr_candles.fetch

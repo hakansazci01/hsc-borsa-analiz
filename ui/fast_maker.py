@@ -16,6 +16,7 @@ import time
 from typing import Any
 
 from ui import auth
+from ui import order_types as ot
 from ui import tr_scalper as t
 
 STATE = auth.USERS_DIR / "fast_maker.json"
@@ -180,6 +181,12 @@ def step() -> list[str]:
             if px <= 0 or spread > SPREAD_MAX_PCT or abs(obi_value) > 0.5:
                 logs.append(f"FAST_MAKER {sym}: spread %{spread:.3f} / OBI {obi_value:+.2f} "
                             f"(bid/ask {ratio:.2f}) — uygun değil")
+                continue
+            # Post-only semantiği gerçekten denetlenir: fiyat maker tarafında kalmazsa
+            # (bid >= ask) taker olurdu → emir açılmaz.
+            _po = ot.post_only_check(bid, bid, ask, "BUY")
+            if not _po.get("ok"):
+                logs.append(f"FAST_MAKER {sym}: post-only red ({_po.get('reason')})")
                 continue
             cap = min(t.available_try() * 0.05, 250.0)
             ok, why = preflight(sym, cap)

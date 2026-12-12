@@ -394,9 +394,19 @@ def daily_loss_breached() -> tuple[bool, str]:
                       "yeni emir YOK")
     pnl = realized + unrealized            # NET gerçekleşen + gerçekleşmemiş
     if pnl <= -limit:
+        # P0 hesap seviyesi günlük drawdown cap modülü de gerçekten bağlı:
+        # ihlalde olay üretilir ve kayıtlı dinleyicilere fan-out yapılır.
+        try:
+            from ui import daily_drawdown_cap
+
+            cap_sonuc = daily_drawdown_cap.check(
+                pnl, limit, equity=portfolio_balance())
+        except Exception:
+            cap_sonuc = {}
         # Tüm gerçek emir gate'leri bu fonksiyonu çağırır; ihlalde HALT yazılır.
         state_store.audit("HALT", {"source": "risk_brakes",
-                                   "reason": "günlük zarar limiti aşıldı"})
+                                   "reason": "günlük zarar limiti aşıldı",
+                                   "drawdown_cap": cap_sonuc})
         _halt_daily_loss()
         return True, (f"günlük zarar {pnl:+.2f} TL ≤ -{limit:.2f} TL "
                       f"(gün başı %{DAILY_LOSS_PCT*100:.1f}, config.yaml) — yarına kadar bekle")

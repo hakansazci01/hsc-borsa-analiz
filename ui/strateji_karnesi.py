@@ -39,6 +39,27 @@ def _oku(yol: pathlib.Path | None = None) -> list[dict[str, Any]]:
     return out
 
 
+def _drift(net: list[float]) -> dict[str, Any] | None:
+    """İlk yarı (referans) ile ikinci yarı (güncel) getiri dağılımı kaydı mı?
+
+    En az 20 işlem gerekir; ml_pipeline PSI tabanlı drift tespiti kullanılır.
+    Karar seviyesini DEĞİŞTİRMEZ — yalnızca tanısal uyarı üretir.
+    """
+    if len(net) < 20:
+        return None
+    yari = len(net) // 2
+    try:
+        from ui import ml_pipeline
+
+        r = ml_pipeline.drift_check(net[:yari], net[yari:])
+        if r.get("ok"):
+            return {"psi": r.get("psi"), "drift": bool(r.get("drift")),
+                    "action": r.get("action")}
+    except Exception:
+        pass
+    return None
+
+
 def karne(rows: list[dict[str, Any]], min_n: int = MIN_N) -> dict[str, Any]:
     """SAT satırlarından strateji bazlı istatistik (saf fonksiyon)."""
     gruplar: dict[str, list[dict[str, Any]]] = {}
@@ -75,6 +96,7 @@ def karne(rows: list[dict[str, Any]], min_n: int = MIN_N) -> dict[str, Any]:
             "kazanma_orani": round(kazanan / n, 4) if n else 0.0,
             "mae_ort_pct": round(sum(mae) / n, 4) if n else 0.0,
             "mfe_ort_pct": round(sum(mfe) / n, 4) if n else 0.0,
+            "drift": _drift(net),
             "seviye": seviye, "neden": neden,
         })
     return {"ok": True, "min_n": min_n, "stratejiler": cikti,

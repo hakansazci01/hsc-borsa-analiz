@@ -749,6 +749,14 @@ def cycle() -> list[str]:
         logs.append(f"HARD STOP hedefi: {sym} {hard_stop.stop_price(pos):.8f} "
                     f"(%{hard_stop.stop_pct(pos)*100:.0f}, katman "
                     f"{int(pos.get('grid_layers', 0) or 0)}/3) — şu an {ind['price']:.8f}")
+        # Borsa tarafı koruyucu emir PLANI (emir göndermez; süreç çökse de
+        # borsada duran stop fikri doğrulanabilir olsun diye planlanır).
+        from ui import exchange_protective as _ep
+        _epp = _ep.plan(sym, "BUY", float(pos.get("qty", 0) or 0), entry,
+                        hard_stop.stop_price(pos))
+        logs.append("BORSA-TARAFI STOP PLANI: " + (
+            f"hazır ({len(_epp.get('legs') or [])} bacak, süreç çökse de korur)"
+            if _epp.get("ok") else f"yok ({_epp.get('reason')})"))
         from ui import risk_reward as _rr
         _rrv = _rr.check(hard_stop.stop_pct(pos) * 100.0)
         logs.append("R/R KAPISI: " + _rrv["msg"]

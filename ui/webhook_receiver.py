@@ -34,6 +34,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from ui import auth, state_store
+from ui import webhook_idempotency as idem
 
 HOST = "127.0.0.1"
 DEFAULT_PORT = 8787
@@ -358,6 +359,18 @@ class _Handler(BaseHTTPRequestHandler):
         parsed = parse_payload(payload_obj if isinstance(payload_obj, dict) else body)
         if not parsed.get("ok"):
             self._send_json(400, {"ok": False, "error": parsed.get("reason", "gecersiz")})
+            return
+        # Aynı alert iki kez işlenmesin (id ya da içerik hash'i).
+        govde_anahtar: Any = payload_obj if isinstance(payload_obj, dict) else {
+            "symbol": parsed.get("symbol"), "side": parsed.get("side"),
+            "price": parsed.get("price")}
+        alert_id = (govde_anahtar.get("id") or govde_anahtar.get("alert_id")
+                    if isinstance(govde_anahtar, dict) else None)
+        kontrol = idem.check(str(alert_id) if alert_id else None, govde_anahtar)
+        if kontrol.get("duplicate"):
+            self._send_json(200, {"ok": True, "duplicate": True, "verdict": "NO-GO",
+                                  "live_allowed": False, "symbol": parsed.get("symbol"),
+                                  "side": parsed.get("side")})
             return
         row = record_signal(parsed)
         self._send_json(200, {"ok": True, "verdict": "NO-GO", "live_allowed": False,

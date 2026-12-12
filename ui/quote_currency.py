@@ -71,6 +71,25 @@ def goster(sembol: Any) -> str:
     return str(ayristir(sembol).get("kanonik") or "?")
 
 
+def borsa_sembolu(sembol: Any, borsa: str) -> str:
+    """Kanonik sembolü borsanın biçimine çevir.
+
+    Binance TR yalnız TRY çiftleri kullanır (`BTC_TRY`); global borsalar
+    stablecoin quote'ları (`BTCUSDT`). Uyumsuz çift için boş döner
+    (yanlış sembolle emir denenmez).
+    """
+    a = ayristir(sembol)
+    base, quote = a["base"], a["quote"]
+    if not base or not quote:
+        return ""
+    b = str(borsa or "").lower()
+    if b == "binance_tr":
+        return f"{base}_{quote}" if quote == "TRY" else ""
+    if quote == "TRY":
+        return ""
+    return f"{base}{quote}"
+
+
 def analiz() -> dict[str, Any]:
     return {"quotes": list(QUOTES), "borsa": dict(BORSA),
             "canli_emir": False, "verdict": "NO-GO", "live_allowed": False}
