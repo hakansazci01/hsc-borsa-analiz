@@ -354,6 +354,17 @@ def _makine_denetim_gecti(data: dict[str, Any]) -> bool:
         return False
     if not isinstance(st, dict) or st.get("ok") is not True:
         return False
+    # G2 — denetim dosyası HMAC imzalı olmalı; elle yazılan `ok:true` geçmez.
+    try:
+        from ui import yetki_sign
+
+        imza_ok, imza_neden = yetki_sign.dogrula(st)
+    except Exception as exc:
+        imza_ok, imza_neden = False, f"imza denetimi yapılamadı ({type(exc).__name__})"
+    if not imza_ok:
+        _log.warning("makine denetimi imzası GEÇERSİZ — kapı KAPALI: %s",
+                     imza_neden or "bilinmeyen")
+        return False
     try:
         if float(st.get("ts") or 0) <= 0:
             return False
@@ -450,20 +461,26 @@ def guard(method: str, path: str,
             if tok is not None:
                 from ui import consent_guard
 
-                exp_symbol = str(intent.get("symbol")) if (
-                    intent and intent.get("symbol") is not None) else None
-                exp_side = None
-                if intent and intent.get("side") is not None:
-                    try:
-                        exp_side = "BUY" if int(intent["side"]) == 0 else "SELL"
-                    except (TypeError, ValueError):
-                        exp_side = None
-                exp_qty = None
-                if intent and intent.get("qty") is not None:
-                    try:
-                        exp_qty = float(intent["qty"])
-                    except (TypeError, ValueError):
-                        exp_qty = None
+                # F1/G1 — TOKEN NİYETE BAĞLI: sembol + yön + miktar birlikte
+                # doğrulanmadan onay GEÇERSİZ. Niyet eksikse fail-closed'dur;
+                # bir SELL onayı başka sembolde ALIM yetkilendiremez.
+                if (not isinstance(intent, dict)
+                        or intent.get("symbol") is None
+                        or intent.get("side") is None
+                        or intent.get("qty") is None):
+                    clear_user_order()
+                    return False, "ONAY TOKENI GEÇERSİZ (emir niyeti eksik — fail-closed)"
+                exp_symbol = str(intent.get("symbol"))
+                try:
+                    exp_side = "BUY" if int(intent["side"]) == 0 else "SELL"
+                except (TypeError, ValueError):
+                    clear_user_order()
+                    return False, "ONAY TOKENI GEÇERSİZ (yön okunamadı)"
+                try:
+                    exp_qty = float(intent["qty"])
+                except (TypeError, ValueError):
+                    clear_user_order()
+                    return False, "ONAY TOKENI GEÇERSİZ (miktar okunamadı)"
                 if not consent_guard.check(
                         tok, user=_USER_ORDER.get("user") or None,
                         symbol=exp_symbol, side=exp_side, qty=exp_qty):

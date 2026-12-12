@@ -154,6 +154,14 @@ def record_trade(
         "basis": BASIS,
         "costs_included": list(COSTS_INCLUDED),
     }
+    # G4 — hash-zinciri: önceki kaydın entry_hash'i prev_hash olur.
+    try:
+        from ui import ledger_chain
+        existing2, _ = _read()
+        prev = ledger_chain.son_hash(existing2)
+        record = ledger_chain.zincir_ekle(record, prev)
+    except Exception:
+        pass
     p = _ledger_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a", encoding="utf-8") as fh:

@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from ui import order_gate
+from ui import yetki_sign
 
 ROOT = Path(__file__).resolve().parent.parent
 USERS = ROOT / "users"
@@ -104,6 +105,15 @@ def _json_yaz(path: Path, data: dict[str, Any]) -> bool:
                 tmp.unlink()
         except OSError:
             pass
+
+
+def _imzali_yaz(path: Path, data: dict[str, Any]) -> bool:
+    """G2 — yetki/denetim dosyasını HMAC ile imzalayıp atomik yazar.
+
+    Anahtar yoksa ``sig=None`` yazılır; dosya yazılsa bile yetki KAPALI kalır
+    (fail-closed). Bozuk/eksik imza kapıyı açamaz.
+    """
+    return _json_yaz(path, yetki_sign.imzala(data))
 
 
 def _kaydet(olay: str, veri: dict[str, Any]) -> None:
@@ -280,7 +290,7 @@ def makine_denetimi(*, yaz: bool = True) -> dict[str, Any]:
         "ihlaller": [k["ad"] for k in kriterler if not k["gecti"]],
     }
     if yaz:
-        _json_yaz(DENETIM, out)
+        _imzali_yaz(DENETIM, out)
     return out
 
 
@@ -305,6 +315,9 @@ def _gecerli(st: dict[str, Any]) -> bool:
         if float(st.get("expires") or 0) <= _simdi():
             return False
     except (TypeError, ValueError):
+        return False
+    # G2 — yetki dosyası HMAC ile imzalı olmalı; elle yazılmış dosya açamaz.
+    if not yetki_sign.dogrula(st)[0]:
         return False
     # Yetki, üretildiği kanıt dosyasına SHA256 ile bağlıdır.
     return bool(st.get("edge_sha256")) and str(st["edge_sha256"]) == edge_sha256()
@@ -401,7 +414,11 @@ def canli_yetki(*, audit: bool = True) -> dict[str, Any]:
     elif st.get("armed") is True:
         kanit_ok, kanit_neden = order_gate._otonom_kanit_denetimi(st)
         yol = str(st.get("arm_yolu") or "")
-        if not _gecerli(st):
+        imza_ok, imza_neden = yetki_sign.dogrula(st)
+        if not imza_ok:
+            nedenler.append("yetki dosyası imzası geçersiz: "
+                            + str(imza_neden or "bilinmeyen"))
+        elif not _gecerli(st):
             nedenler.append("yetki geçersiz (verdict/süre/kanıt bağı)")
         elif yol not in _INSAN_YOLLARI:
             nedenler.append("yetki İNSAN eylemiyle arm edilmemiş (arm_yolu yok)")
@@ -507,7 +524,7 @@ def arm_canli(*, yol: str = "insan_kilidi", user: str = "", phrase: str = "",
         "oneri": {},
     }
     # F14 — armed=true ok=true yalnızca disk readback doğrulanırsa.
-    if not _json_yaz(STATE, yeni):
+    if not _imzali_yaz(STATE, yeni):
         _kaydet("ARM_RED", {"yol": yol, "neden": "persist_failed"})
         return {"ok": False, "verdict": "NO-GO",
                 "reason": "Yetki disk yazımı doğrulanamadı (persist_failed)"}
@@ -725,7 +742,7 @@ def _kapat(neden: str, *, kriterler: list[dict[str, Any]] | None = None) -> dict
         "reasons": [neden],
         "disarm_reason": neden,
     }
-    persist_ok = _json_yaz(STATE, st)
+    persist_ok = _imzali_yaz(STATE, st)
     _CACHE["mtime"] = None
     if not persist_ok:
         _kaydet("DISARM_FAILED", {"neden": str(neden)[:120],
@@ -807,7 +824,7 @@ def _oneri(*, kademe: str, ttl: float, sembol: str | None,
                   "kriterler": kriterler},
     }
     # F14 — proposal persistence check; disk readback + check + verify.
-    if not _json_yaz(STATE, st):
+    if not _imzali_yaz(STATE, st):
         _kaydet("PROPOSE_FAILED", {"kademe": kademe, "sembol": sembol,
                                     "reason": "persist_failed"})
         return {}
@@ -1061,7 +1078,7 @@ def degerlendir(*, sembol: str | None = None, stat: dict[str, Any] | None = None
             "last_check_iso": _iso(_simdi()),
             "reasons": [],
         })
-        _json_yaz(STATE, guncel)
+        _imzali_yaz(STATE, guncel)
         _CACHE["mtime"] = None
         _kaydet("KEEP", {"kademe": guncel.get("kademe"),
                          "sembol": guncel.get("sembol")})

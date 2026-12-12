@@ -67,7 +67,10 @@ def place_paper_order(symbol: str, qty: float, side: str = "buy") -> dict[str, A
     # işaret ederse gerçek emir gönderilmez.
     from ui import order_gate
 
-    allowed, why = order_gate.guard("POST", "/orders")
+    allowed, why = order_gate.guard(
+        "POST", "/orders",
+        intent={"symbol": str(symbol).upper(),
+                "side": 0 if side == "buy" else 1, "qty": float(qty)})
     if not allowed:
         return {"ok": False, "reason": why}
     if not configured():

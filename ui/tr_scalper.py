@@ -411,7 +411,11 @@ def _order(symbol: str, side: int, qty: float,
     # Kullanıcı onayı (otonom/manual) P0 kapısına da iletilir; aksi halde
     # gateway "not_armed" verir ve gerçek emir borsaya hiç gitmez.
     _konsant = order_gate.user_order_context()
-    allowed, why = order_gate.guard("POST", order_gateway.ORDER_PATH)
+    # F1/G1 — onay token'ı NİYETE bağlı: gerçek sembol/yön/miktar kapıya
+    # verilir. Niyetsiz çağrı fail-closed reddedilir (başka sembolde ALIM yok).
+    allowed, why = order_gate.guard(
+        "POST", order_gateway.ORDER_PATH,
+        intent={"symbol": symbol, "side": int(side), "qty": float(qty)})
     if not allowed:
         return {"ok": False, "reason": why}
     try:
@@ -777,7 +781,10 @@ def sell(symbol: str, qty: float, reason: str, partial: bool = False,
     from ui import order_gate
 
     _konsant = order_gate.user_order_context()
-    allowed, why = order_gate.guard("POST", order_gateway.ORDER_PATH)
+    # F1/G1 — SATIŞ yolu da NİYETE bağlıdır; yön sabit 1 (SAT).
+    allowed, why = order_gate.guard(
+        "POST", order_gateway.ORDER_PATH,
+        intent={"symbol": symbol, "side": 1, "qty": float(qty)})
     if not allowed:
         return {"ok": False, "reason": why}
 

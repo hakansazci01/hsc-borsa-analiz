@@ -32,6 +32,34 @@ def test_cors_joker_degil():
     assert '["*"]' not in t
 
 
+def test_cors_etkin_ayar_joker_degil():
+    """Gerçekten yürürlükteki ayar: YAML joker yazarsa test kırılır."""
+    from backend.app.core.config import settings
+
+    assert "*" not in settings.server.cors_origins
+    y = _oku("backend/config.yaml")
+    assert 'cors_origins: ["*"]' not in y
+
+
+def test_cors_yabanci_origin_yansitilmaz():
+    """Kötü bir site kendi origin'ini geri alamamalı (credentials=True)."""
+    from fastapi.testclient import TestClient
+
+    from backend.app.main import app
+
+    with TestClient(app) as c:
+        r = c.options("/portfolio", headers={
+            "Origin": "http://kotu-site.example",
+            "Access-Control-Request-Method": "GET"})
+        iyi = c.options("/portfolio", headers={
+            "Origin": "http://127.0.0.1:8501",
+            "Access-Control-Request-Method": "GET"})
+    assert r.headers.get("access-control-allow-origin") != \
+        "http://kotu-site.example"
+    assert iyi.headers.get("access-control-allow-origin") == \
+        "http://127.0.0.1:8501"
+
+
 def test_log_rotation_jsonl_de_denetler():
     t = _oku("ui/log_rotation.py")
     assert 'adir.glob("*.jsonl")' in t

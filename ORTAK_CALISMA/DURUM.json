@@ -2,22 +2,150 @@
   "protokol": "ORTAK_CALISMA/PROTOKOL.md",
   "aktif": null,
   "kilit_ttl_dk": 15,
-  "son_guncelleme": "2026-12-12T00:00:00",
-  "guncelleyen": "A1 (OpenCode)",
+  "son_guncelleme": "2026-12-12T16:00:00",
+  "guncelleyen": "A2 (Codebuff)",
   "proje": "C:/Users/hakan/OneDrive/Desktop/al sat boto",
   "sistem_durumu": {
-    "test_paketi": "2106 passed (son tam kosu)",
+    "test_paketi": "2188 passed, 6 skipped, 0 failed (2026-12-12, G2 sonrasi)",
     "regresyon_guvenlik": "8/8",
     "saglik": "35 OK · 3 UYARI · 0 HATA",
     "emir_kapisi": "NO-GO",
     "github": "hakansazci01/hsc-borsa-analiz (main + p0-edge-gate)"
   },
   "gorev_kuyrugu": [
-    {"id": "G1", "baslik": "Emir token'ini niyete bagla", "oncelik": 1, "durum": "acik"},
-    {"id": "G2", "baslik": "Yetki durumunu HMAC ile imzala", "oncelik": 2, "durum": "acik"},
-    {"id": "G3", "baslik": "Sifre kasasi anahtarini ayir", "oncelik": 3, "durum": "acik"},
-    {"id": "G4", "baslik": "Kanit defterlerini imzala + zincir dogrula", "oncelik": 4, "durum": "acik"},
-    {"id": "G5", "baslik": "Hiz siniri + Docker portlari", "oncelik": 5, "durum": "acik"},
-    {"id": "G6", "baslik": "Belgelerdeki eski sayilari guncelle", "oncelik": 6, "durum": "bitti"}
+    {
+      "id": "G1",
+      "baslik": "Emir token'ini niyete bagla",
+      "oncelik": 1,
+      "durum": "bitti"
+    },
+    {
+      "id": "G2",
+      "baslik": "Yetki durumunu HMAC ile imzala",
+      "oncelik": 2,
+      "durum": "bitti"
+    },
+    {
+      "id": "G3",
+      "baslik": "Sifre kasasi anahtarini ayir",
+      "oncelik": 3,
+      "durum": "bitti"
+    },
+    {
+      "id": "G4",
+      "baslik": "Kanit defterlerini imzala + zincir dogrula",
+      "oncelik": 4,
+      "durum": "bitti"
+    },
+    {
+      "id": "G5",
+      "baslik": "Hiz siniri + Docker portlari",
+      "oncelik": 5,
+      "durum": "bitti"
+    },
+    {
+      "id": "G6",
+      "baslik": "Belgelerdeki eski sayilari guncelle",
+      "oncelik": 6,
+      "durum": "bitti"
+    },
+    {
+      "id": "G7",
+      "baslik": "Mutabakat icin gercek borsa emir okuma ucu (order query endpoint) ekle ve mutabakati gercek veriyle calistir",
+      "oncelik": 2,
+      "durum": "acik",
+      "kaynak": "A2 (Codebuff) bulgusu"
+    },
+    {
+      "id": "G8",
+      "baslik": "BTC/ETH disindaki semboller icin fiyat kaynagi: gercek kaynaktan geldigini dogrula, eksikse ekle (uydurma fiyat yok)",
+      "oncelik": 3,
+      "durum": "acik",
+      "kaynak": "A2 (Codebuff) bulgusu"
+    },
+    {
+      "id": "G9",
+      "baslik": "Kok dizindeki yarim bar/gecici dosyalari temizle (insan onayi sonrasi)",
+      "oncelik": 7,
+      "durum": "acik",
+      "kaynak": "A2 (Codebuff) bulgusu"
+    },
+    {
+      "id": "G10",
+      "baslik": "Gelismis emir tipleri (post-only/reduce-only/chase)",
+      "oncelik": 4,
+      "durum": "bitti",
+      "kaynak": "gap-analizi"
+    },
+    {
+      "id": "G11",
+      "baslik": "Borsa-tarafi koruyucu emir (exchange-side stop-loss)",
+      "oncelik": 4,
+      "durum": "bitti",
+      "kaynak": "gap-analizi"
+    },
+    {
+      "id": "G12",
+      "baslik": "Hesap seviyesi gunluk drawdown cap + bildirim fan-out",
+      "oncelik": 4,
+      "durum": "bitti",
+      "kaynak": "gap-analizi"
+    },
+    {
+      "id": "G13",
+      "baslik": "TradingView webhook idempotency",
+      "oncelik": 4,
+      "durum": "bitti",
+      "kaynak": "gap-analizi"
+    },
+    {
+      "id": "G14",
+      "baslik": "OKX + Kraken + DEX connector iskeletleri",
+      "oncelik": 5,
+      "durum": "bitti",
+      "kaynak": "gap-analizi"
+    },
+    {
+      "id": "G15",
+      "baslik": "MCP server (read-only)",
+      "oncelik": 5,
+      "durum": "bitti",
+      "kaynak": "gap-analizi"
+    },
+    {
+      "id": "G16",
+      "baslik": "Portfoy risk motoru (VaR/Greeks/stress)",
+      "oncelik": 5,
+      "durum": "bitti",
+      "kaynak": "gap-analizi"
+    },
+    {
+      "id": "G17",
+      "baslik": "ML pipeline (feature store/model registry/drift)",
+      "oncelik": 5,
+      "durum": "bitti",
+      "kaynak": "gap-analizi"
+    },
+    {
+      "id": "G18",
+      "baslik": "Futures tamamligi (funding/liquidation/margin)",
+      "oncelik": 5,
+      "durum": "bitti",
+      "kaynak": "gap-analizi"
+    },
+    {
+      "id": "G19",
+      "baslik": "Vergi/lot export (FIFO/LIFO/HIFO)",
+      "oncelik": 6,
+      "durum": "bitti",
+      "kaynak": "gap-analizi"
+    },
+    {
+      "id": "G20",
+      "baslik": "Copy trading / sinyal paylasimi",
+      "oncelik": 6,
+      "durum": "bitti",
+      "kaynak": "gap-analizi"
+    }
   ]
 }

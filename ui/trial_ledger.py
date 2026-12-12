@@ -192,6 +192,14 @@ def record(
     if extra:
         entry.update(extra)
     p.parent.mkdir(parents=True, exist_ok=True)
+    # G4 — hash-zinciri: önceki kaydın entry_hash'i prev_hash olur.
+    try:
+        from ui import ledger_chain
+        prev_trials, _ = _read_lines(p)
+        prev = ledger_chain.son_hash(prev_trials)
+        entry = ledger_chain.zincir_ekle(entry, prev)
+    except Exception:
+        pass
     with p.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, ensure_ascii=False, allow_nan=False) + "\n")
         fh.flush()

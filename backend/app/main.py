@@ -161,6 +161,22 @@ app.add_middleware(
 _UZAK_SERBEST = ("/health", "/auth/login", "/auth/verify", "/apk")
 
 
+def _istemci_uzak_mi(host: str) -> bool:
+    """İstemci IP'si özel/loopback/link-local DEĞİLSE uzak say.
+
+    Vekil başlığı yokken (ör. yönlendirici portu doğrudan dışarı açtığında)
+    istek yerel sanılmasın. IP okunamıyorsa (ör. test istemcisi) karar
+    başlık kuralına bırakılır: ``False`` döner, davranış değişmez.
+    """
+    import ipaddress
+
+    try:
+        ip = ipaddress.ip_address(str(host or "").split("%", 1)[0])
+    except ValueError:
+        return False
+    return not (ip.is_private or ip.is_loopback or ip.is_link_local)
+
+
 @app.middleware("http")
 async def _uzak_erisim_kimligi(request: Request, call_next):
     """X-Forwarded-For / CF-Connecting-IP varsa (yani istek internetten
@@ -168,6 +184,9 @@ async def _uzak_erisim_kimligi(request: Request, call_next):
     davranışı DEĞİŞMEZ."""
     uzak = bool(request.headers.get("cf-connecting-ip")
                 or request.headers.get("x-forwarded-for"))
+    if not uzak:
+        uzak = _istemci_uzak_mi(
+            request.client.host if request.client else "")
     if uzak and request.url.path not in _UZAK_SERBEST:
         token = (request.headers.get("X-HSC-Token")
                  or request.cookies.get("hsc_token") or "")
@@ -210,6 +229,9 @@ async def _ws_kimlik(websocket: WebSocket) -> bool:
     basliklar = websocket.headers
     uzak = bool(basliklar.get("cf-connecting-ip")
                 or basliklar.get("x-forwarded-for"))
+    if not uzak:
+        uzak = _istemci_uzak_mi(
+            websocket.client.host if websocket.client else "")
     if not uzak:
         return True
     token = str(basliklar.get("x-hsc-token") or "")

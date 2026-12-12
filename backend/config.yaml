@@ -5,7 +5,15 @@ server:
   host: "0.0.0.0"
   port: 8010
   ws_path: "/ws/seq"
-  cors_origins: ["*"]
+  # Joker ("*") YASAK: allow_credentials=True ile birlikte her siteye
+  # kimlikli erişim açardı. Yalnız bu makine ve LAN arayüzü.
+  cors_origins:
+    - "http://localhost:8501"
+    - "http://127.0.0.1:8501"
+    - "http://192.168.1.122:8501"
+    - "http://localhost:8010"
+    - "http://127.0.0.1:8010"
+    - "http://192.168.1.122:8010"
 
 database:
   path: ":memory:"
