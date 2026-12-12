@@ -4,8 +4,10 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'l10n/app_localizations.dart';
 import 'core/decisions.dart';
 import 'core/health_panel.dart';
 import 'core/run_history.dart';
@@ -66,6 +68,7 @@ import 'core/biometric_auth.dart';
 import 'core/offline_cache.dart';
 import 'core/deep_link_service.dart';
 import 'core/share_service.dart';
+import 'core/language_prefs.dart';
 import 'core/app_update.dart';
 import 'core/chart_replay.dart';
 import 'core/chart_service.dart';
@@ -85,19 +88,31 @@ class HscApp extends StatelessWidget {
         valueListenable: ThemePrefs.notifier,
         builder: (context, themeMode, _) => ValueListenableBuilder<double>(
           valueListenable: AccessibilityPrefs.notifier,
-          builder: (context, scale, _) => MaterialApp(
-            title: 'HSC Borsa Analiz',
-            themeMode: ThemePrefs.mode(themeMode),
-            theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.teal),
-            darkTheme: ThemeData(
-                useMaterial3: true,
-                brightness: Brightness.dark,
-                colorSchemeSeed: Colors.teal),
-            builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.linear(scale)),
-                child: child ?? const SizedBox.shrink()),
-            home: const TerminalScreen(),
+          builder: (context, scale, _) => ValueListenableBuilder<Locale?>(
+            valueListenable: LanguagePrefs.notifier,
+            builder: (context, loc, _) => MaterialApp(
+              locale: loc,
+              title: 'HSC Borsa Analiz',
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              themeMode: ThemePrefs.mode(themeMode),
+              theme:
+                  ThemeData(useMaterial3: true, colorSchemeSeed: Colors.teal),
+              darkTheme: ThemeData(
+                  useMaterial3: true,
+                  brightness: Brightness.dark,
+                  colorSchemeSeed: Colors.teal),
+              builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child ?? const SizedBox.shrink()),
+              home: const TerminalScreen(),
+            ),
           ),
         ),
       );
@@ -1171,6 +1186,34 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
         builder: (_) => FullUiScreen(host: _host, token: token)));
   }
 
+  /// Dil seçici: cihaz dili yerine kalıcı Türkçe/İngilizce tercih.
+  Future<void> _showLanguageDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Dil / Language'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const Text('🇹🇷'),
+            title: const Text('Türkçe'),
+            onTap: () {
+              LanguagePrefs.save('tr');
+              Navigator.pop(ctx);
+            },
+          ),
+          ListTile(
+            leading: const Text('🇬🇧'),
+            title: const Text('English'),
+            onTap: () {
+              LanguagePrefs.save('en');
+              Navigator.pop(ctx);
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+
   /// Bağlanmamış ekranları gerçek bir menüye bağlar (Araçlar).
   void _showTools() {
     showModalBottomSheet<void>(
@@ -1719,6 +1762,12 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
               child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
+              touchButton(
+                icon: Icons.translate,
+                label: 'Dil / Language',
+                tooltip: 'Dil',
+                onPressed: _showLanguageDialog,
+              ),
               touchButton(
                 icon: Icons.handyman,
                 label: 'Araçlar — grafik oynatma ve strateji kurucu',

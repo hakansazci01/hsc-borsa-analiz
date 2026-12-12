@@ -146,6 +146,7 @@
       "oncelik": 6,
       "durum": "bitti",
       "kaynak": "gap-analizi"
-    }
+    },
+    {"id": "G21", "baslik": "Yetim modulleri bagla ya da kaldir: futures_complete, copy_trading, mcp_server, ml_pipeline, tax_lot_export, order_types, exchange_protective, daily_drawdown_cap, webhook_idempotency (bagli olanlar: portfolio_risk, ledger_chain, yetki_sign)", "oncelik": 2, "durum": "acik", "kaynak": "A1 baglanti haritasi"}
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "@@locale": "tr",
+  "uygulamaAd": "HSC Borsa Analiz",
+  "@uygulamaAd": {"description": "Uygulama adı"},
+  "panelGiris": "Hoş geldin, {kullanici}",
+  "@panelGiris": {"description": "Giriş selamı", "placeholders": {"kullanici": {"type": "String"}}},
+  "panelCikis": "Çıkış",
+  "ortakEvet": "Evet",
+  "ortakHayir": "Hayır",
+  "ortakYukleniyor": "Yükleniyor…",
+  "ortakHata": "Hata",
+  "paraBakiye": "Bakiye",
+  "paraKar": "Kâr/Zarar",
+  "emirGercekKapali": "Gerçek alım-satım emri gönderilmez (NO-GO)",
+  "dilSecim": "Dil"
+}

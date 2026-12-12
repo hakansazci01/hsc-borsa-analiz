@@ -1,0 +1,14 @@
+{
+  "@@locale": "en",
+  "uygulamaAd": "HSC Borsa Analiz",
+  "panelGiris": "Welcome, {kullanici}",
+  "panelCikis": "Sign out",
+  "ortakEvet": "Yes",
+  "ortakHayir": "No",
+  "ortakYukleniyor": "Loading…",
+  "ortakHata": "Error",
+  "paraBakiye": "Balance",
+  "paraKar": "Profit/Loss",
+  "emirGercekKapali": "Real orders are never sent (NO-GO)",
+  "dilSecim": "Language"
+}
