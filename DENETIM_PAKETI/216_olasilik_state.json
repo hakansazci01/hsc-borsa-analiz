@@ -2,7 +2,7 @@
   "positions": {},
   "net_pct_cum": -324.7475175683516,
   "closed": 199,
-  "updated": 1797099497.4031599,
+  "updated": 1797102332.465218,
   "mode": "Yükselişte tut",
   "risk": "Atak",
   "son_sat": {
@@ -69,7 +69,7 @@
       "bar": 0,
       "son_bar_ts": 1797091200.0,
       "son_alim_bar": 0,
-      "mae": -0.8417190588249079,
+      "mae": -0.8541526234613572,
       "mfe": 0.2563435090347177
     },
     "ETHUSDT": {
