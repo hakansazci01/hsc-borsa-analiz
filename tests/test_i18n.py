@@ -99,10 +99,13 @@ def test_sayfa_metinleri_ingilizce_kapsamda(sayfa):
     anahtarlar = set()
     for d in ast.walk(agac):
         if (isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute)
-                and d.func.attr == "m" and isinstance(d.func.value, ast.Name)
-                and d.func.value.id == "i18n" and d.args
+                and d.func.attr == "m" and d.args
                 and isinstance(d.args[0], ast.Constant)
-                and isinstance(d.args[0].value, str)):
+                and isinstance(d.args[0].value, str)
+                and ((isinstance(d.func.value, ast.Name)
+                      and d.func.value.id == "i18n")
+                     or (isinstance(d.func.value, ast.Attribute)
+                         and d.func.value.attr == "i18n"))):
             anahtarlar.add(d.args[0].value)
     eksik = sorted(k for k in anahtarlar if k not in i18n.sozluk("en"))
     assert anahtarlar, f"{sayfa}: hiç i18n.m kullanılmamış"

@@ -148,6 +148,6 @@
       "kaynak": "gap-analizi"
     },
     {"id": "G21", "baslik": "Yetim modulleri bagla ya da kaldir: futures_complete, copy_trading, mcp_server, ml_pipeline, tax_lot_export, order_types, exchange_protective, daily_drawdown_cap, webhook_idempotency (bagli olanlar: portfolio_risk, ledger_chain, yetki_sign)", "oncelik": 2, "durum": "bitti", "kaynak": "A1 baglanti haritasi"},
-    {"id": "G22", "baslik": "F1: panel sayfalarini ui/i18n.py anahtarlarina tasi (sayfa sayfa; her sayfada test_app_flow + ceviri kapsami testi). Once giris/Ayarlar/Ana Panel, sonra digerleri. Eksik Ingilizce ceviri birakma.", "oncelik": 2, "durum": "acik", "kaynak": "A1 (F1 plani)"}
+    {"id": "G22", "baslik": "F1: panel sayfalarini ui/i18n.py anahtarlarina tasi (sayfa sayfa; her sayfada test_app_flow + ceviri kapsami testi). Once giris/Ayarlar/Ana Panel, sonra digerleri. Eksik Ingilizce ceviri birakma.", "oncelik": 2, "durum": "bitti", "kaynak": "A1 (F1 plani)"}
   ]
 }
