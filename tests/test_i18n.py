@@ -56,3 +56,32 @@ def test_kapsam_eksikleri_bildirir(tmp_path, monkeypatch):
     })
     k = i18n.kapsam()
     assert k["eksik"]["en"] == ["b", "c"]
+
+
+def test_m_serbest_metin_ve_fallback(tmp_path, monkeypatch):
+    monkeypatch.setattr(i18n, "TERCIH", tmp_path / "dil.json")
+    i18n.dil_ayarla("en")
+    assert i18n.m("Sembol") == "Symbol"
+    # sözlükte olmayan metin aynen döner (Türkçe davranış bozulmaz)
+    assert i18n.m("Bu metin yok") == "Bu metin yok"
+
+
+def test_ana_panel_metinleri_ingilizce_kapsamda():
+    """i18n.m ile sarmalanan her Ana Panel metninin İngilizcesi olmalı."""
+    import ast
+    import pathlib
+
+    yol = (pathlib.Path(__file__).resolve().parent.parent
+           / "app_pages" / "ana_panel.py")
+    agac = ast.parse(yol.read_text(encoding="utf-8"))
+    anahtarlar = set()
+    for d in ast.walk(agac):
+        if (isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute)
+                and d.func.attr == "m" and isinstance(d.func.value, ast.Name)
+                and d.func.value.id == "i18n" and d.args
+                and isinstance(d.args[0], ast.Constant)
+                and isinstance(d.args[0].value, str)):
+            anahtarlar.add(d.args[0].value)
+    eksik = sorted(k for k in anahtarlar if k not in i18n.sozluk("en"))
+    assert anahtarlar, "Ana Panel'de hiç i18n.m kullanılmamış"
+    assert eksik == [], f"İngilizcesi eksik: {eksik}"

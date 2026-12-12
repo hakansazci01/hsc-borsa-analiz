@@ -13,16 +13,16 @@ from pathlib import Path
 
 import streamlit as st
 
-from ui import fee_model, monitor_loop
+from ui import fee_model, i18n, monitor_loop
 from ui import meta_tasks_batch10 as mb10
 
 ROOT = Path(__file__).resolve().parent.parent
 MONITOR = ROOT / "users" / "monitor_state.json"
 
-st.set_page_config(page_title="Ana Panel", page_icon=":material/dashboard:", layout="wide")
+st.set_page_config(page_title=i18n.m("Ana Panel"), page_icon=":material/dashboard:", layout="wide")
 
-st.error("### DURAKLAT · Net: -0,216% · CANLI KAPALI", icon=":material/lock:")
-st.caption("Tüm görsel eklentiler tek ekranda. Sadece masraf sonrası NET geçerli.")
+st.error(i18n.m("### DURAKLAT · Net: -0,216% · CANLI KAPALI"), icon=":material/lock:")
+st.caption(i18n.m("Tüm görsel eklentiler tek ekranda. Sadece masraf sonrası NET geçerli."))
 
 # ::BTC — Akıllı Asistan özet kartı (arka plan thread'i yazar; salt okunur)
 try:
@@ -31,10 +31,10 @@ try:
     _bs_card = _ba_card.durum_oku()
     if _bs_card:
         _bc1, _bc2, _bc3, _bc4 = st.columns(4)
-        _bc1.metric("BTC gözlem", _bs_card.get("decision") or "—")
-        _bc2.metric("BTC fiyatı (₺)", _bs_card.get("price") or "—")
-        _bc3.metric("RSI (15 dk)", _bs_card.get("rsi") or "—")
-        _bc4.metric("Son kayıt", _bs_card.get("updated_at") or "—")
+        _bc1.metric(i18n.m("BTC gözlem"), _bs_card.get("decision") or "—")
+        _bc2.metric(i18n.m("BTC fiyatı (₺)"), _bs_card.get("price") or "—")
+        _bc3.metric(i18n.m("RSI (15 dk)"), _bs_card.get("rsi") or "—")
+        _bc4.metric(i18n.m("Son kayıt"), _bs_card.get("updated_at") or "—")
 except Exception:
     pass
 
@@ -42,11 +42,11 @@ except Exception:
 try:
     _hud_kol1, _hud_kol2 = st.columns([3, 1])
     with _hud_kol1:
-        st.caption("Mini HUD: uygulama küçültülüyken bile masaüstünde canlı durum "
-                   "gösterir (saydam · taşınabilir · NO-GO).")
+        st.caption(i18n.m("Mini HUD: uygulama küçültülüyken bile masaüstünde canlı durum "
+                          "gösterir (saydam · taşınabilir · NO-GO)."))
     with _hud_kol2:
-        if st.button("Mini HUD", icon=":material/picture_in_picture_alt:",
-                     key="hud_ac", help="Masaüstü katmanını açar."):
+        if st.button(i18n.m("Mini HUD"), icon=":material/picture_in_picture_alt:",
+                     key="hud_ac", help=i18n.m("Masaüstü katmanını açar.")):
             import subprocess
 
             _kok = Path(__file__).resolve().parent.parent
@@ -55,7 +55,7 @@ try:
                 _exe = _kok / ".venv" / "Scripts" / "python.exe"
             subprocess.Popen([str(_exe), "-m", "ui.mini_hud"], cwd=str(_kok),
                              creationflags=0x00000008 | 0x00000200)
-            st.toast("Mini HUD açıldı (sol üstte).", icon=":material/check:")
+            st.toast(i18n.m("Mini HUD açıldı (sol üstte)."), icon=":material/check:")
 except Exception:
     pass
 
@@ -71,8 +71,8 @@ try:
         from ui import alert_text
 
         _a = _last_alarm[0]
-        st.caption(f"Son fiyat alarmı: {alert_text.message(_a)} · "
-                   f"{_a.get('fired_at')} · NO-GO")
+        st.caption(i18n.m("Son fiyat alarmı: {alarm} · {zaman} · NO-GO",
+                          alarm=alert_text.message(_a), zaman=_a.get("fired_at")))
 
     # ::DEV120 — alarm durumu expander açılmadan görünür (sade Türkçe).
     try:
@@ -80,44 +80,45 @@ try:
 
         _bekleyen = sum(1 for a in _watch["alerts"] if not a.get("triggered"))
         _gecmis = len(wa.history(_user, 50))
-        _durum = "Beklemede" if alert_feed.health(_user)["degraded"] else "Çalışıyor"
+        _durum = i18n.m("Beklemede") if alert_feed.health(_user)["degraded"] else i18n.m("Çalışıyor")
         _mobil = str(st.query_params.get("device", "")).strip().lower() in (
             "mobil", "mobile", "android", "phone")
         if _mobil:
             # Telefonda üç kart yan yana taşar — tek satır, aynı bilgi.
-            st.caption(f"Bekleyen alarm: {_bekleyen} · Gerçekleşen: {_gecmis} · "
-                       f"Kontrol: {_durum}")
+            st.caption(i18n.m("Bekleyen alarm: {bekleyen} · Gerçekleşen: {gecmis} · Kontrol: {durum}",
+                              bekleyen=_bekleyen, gecmis=_gecmis, durum=_durum))
         else:
             _k1, _k2, _k3 = st.columns(3)
-            _k1.metric("Bekleyen alarm", _bekleyen)
-            _k2.metric("Gerçekleşen alarm", _gecmis)
-            _k3.metric("Kontrol durumu", _durum)
+            _k1.metric(i18n.m("Bekleyen alarm"), _bekleyen)
+            _k2.metric(i18n.m("Gerçekleşen alarm"), _gecmis)
+            _k3.metric(i18n.m("Kontrol durumu"), _durum)
     except Exception:
         pass
 
-    with st.expander("İzleme listesi ve fiyat alarmları (iki cihazda aynı)",
+    with st.expander(i18n.m("İzleme listesi ve fiyat alarmları (iki cihazda aynı)"),
                      expanded=False):
-        st.caption("Aynı kullanıcı adıyla giriş yapan PC ve telefon aynı listeyi görür. "
-                   "Alarm yalnızca uygulama içinde gösterilir; gerçek emir YOK.")
-        _yeni = st.text_input("Yeni varlık ekle",
-                              placeholder="Örn. SOL_TRY veya THYAO.IS",
+        st.caption(i18n.m("Aynı kullanıcı adıyla giriş yapan PC ve telefon aynı listeyi görür. "
+                          "Alarm yalnızca uygulama içinde gösterilir; gerçek emir YOK."))
+        _yeni = st.text_input(i18n.m("Yeni varlık ekle"),
+                              placeholder=i18n.m("Örn. SOL_TRY veya THYAO.IS"),
                               key="watch_new_symbol")
-        if st.button("Varlığı ekle", key="watch_add_symbol",
-                     help="Eklediğiniz varlık için alarm kurabilirsiniz."):
+        if st.button(i18n.m("Varlığı ekle"), key="watch_add_symbol",
+                     help=i18n.m("Eklediğiniz varlık için alarm kurabilirsiniz.")):
             _sym = str(_yeni or "").strip().upper()
             if not _sym or len(_sym) > 24 or not all(
                     ch.isalnum() or ch in "._-" for ch in _sym):
-                st.warning("Lütfen geçerli bir varlık adı yazın.")
+                st.warning(i18n.m("Lütfen geçerli bir varlık adı yazın."))
             else:
                 wa.add_symbol(_user, _sym)
                 st.rerun()
         _symbols = _watch["symbols"] or ["BTC_TRY", "ETH_TRY"]
-        _s = st.selectbox("Sembol", _symbols, key="watch_symbol")
-        _d = st.selectbox("Koşul", ["above", "below"], key="watch_direction")
-        _t = st.number_input("Eşik fiyat", min_value=0.0, value=0.0,
+        _s = st.selectbox(i18n.m("Sembol"), _symbols, key="watch_symbol")
+        _d = st.selectbox(i18n.m("Koşul"), ["above", "below"], key="watch_direction",
+                          format_func=lambda x: i18n.m("üstünde" if x == "above" else "altında"))
+        _t = st.number_input(i18n.m("Eşik fiyat"), min_value=0.0, value=0.0,
                              key="watch_threshold", format="%.8f")
-        if st.button("Alarm ekle", key="watch_add",
-                     help="Kayıtlı eşik aşılınca panelde uyarı görünür."):
+        if st.button(i18n.m("Alarm ekle"), key="watch_add",
+                     help=i18n.m("Kayıtlı eşik aşılınca panelde uyarı görünür.")):
             _valid, _reason = wa.validate(_s, _d, _t)
             _dup = any(
                 not a.get("triggered")
@@ -128,7 +129,7 @@ try:
             if not _valid:
                 st.warning(_reason, icon=":material/info:")
             elif _dup:
-                st.warning("Bu alarm zaten var — bekleyenleri aşağıdan görebilirsiniz.",
+                st.warning(i18n.m("Bu alarm zaten var — bekleyenleri aşağıdan görebilirsiniz."),
                            icon=":material/info:")
             else:
                 wa.add_alert(_user, _s, _d, _t)
@@ -140,32 +141,32 @@ try:
             st.dataframe(alert_text.table(_watch["alerts"][-20:]),
                          use_container_width=True, hide_index=True)
         else:
-            st.caption("Henüz alarm yok — paper-only, NO-GO korunur.")
+            st.caption(i18n.m("Henüz alarm yok — paper-only, NO-GO korunur."))
 
         # ::DEV102 — yönetim: sembol/alarm silme, tetiklenenleri temizleme
         _m1, _m2 = st.columns(2)
         with _m1:
             if _watch["symbols"]:
-                _rm = st.selectbox("Kaldırılacak sembol", _watch["symbols"],
+                _rm = st.selectbox(i18n.m("Kaldırılacak sembol"), _watch["symbols"],
                                    key="watch_remove_symbol")
-                if st.button("Sembolü kaldır", key="watch_remove_btn"):
+                if st.button(i18n.m("Sembolü kaldır"), key="watch_remove_btn"):
                     wa.remove_symbol(_user, _rm)
                     st.rerun()
         with _m2:
-            if st.button("Tetiklenenleri temizle", key="watch_clear_btn"):
+            if st.button(i18n.m("Tetiklenenleri temizle"), key="watch_clear_btn"):
                 wa.clear_triggered(_user)
                 st.rerun()
         if _watch["alerts"]:
-            _aid = st.selectbox("Silinecek alarm",
+            _aid = st.selectbox(i18n.m("Silinecek alarm"),
                                 [str(a.get("id") or "") for a in _watch["alerts"]],
                                 key="watch_remove_alert")
-            if st.button("Alarmı sil", key="watch_alert_del"):
+            if st.button(i18n.m("Alarmı sil"), key="watch_alert_del"):
                 wa.remove_alert(_user, _aid)
                 st.rerun()
             # ::DEV125 — eşik güncelle + yeniden silahlandır.
-            _yeni_esik = st.number_input("Yeni eşik", min_value=0.0, value=0.0,
+            _yeni_esik = st.number_input(i18n.m("Yeni eşik"), min_value=0.0, value=0.0,
                                          key="watch_new_threshold", format="%.8f")
-            if st.button("Eşiği güncelle", key="watch_update_alert"):
+            if st.button(i18n.m("Eşiği güncelle"), key="watch_update_alert"):
                 _ok, _why = wa.validate(_s or _watch["alerts"][-1].get("symbol"),
                                         _d or _watch["alerts"][-1].get("direction"),
                                         _yeni_esik)
@@ -180,10 +181,10 @@ try:
         if _hist:
             from ui import alert_text
 
-            st.caption("Alarm geçmişi (tetiklenenler · NO-GO)")
+            st.caption(i18n.m("Alarm geçmişi (tetiklenenler · NO-GO)"))
             st.dataframe(alert_text.table(_hist), use_container_width=True,
                          hide_index=True)
-            st.download_button("Alarm geçmişini CSV indir",
+            st.download_button(i18n.m("Alarm geçmişini CSV indir"),
                                data=wa.to_csv(_user),
                                file_name="hsc_alarmlar.csv", mime="text/csv",
                                key="watch_history_csv")
@@ -257,18 +258,19 @@ except Exception:
     pass
 
 # G2 — HODL karşılaştırma (görsel)
-st.subheader("1. Net vs HODL", divider="gray")
+st.subheader(i18n.m("1. Net vs HODL"), divider="gray")
 rel = mb10.relative_performance(-0.216, -18.162, bear=True)
 c1, c2, c3 = st.columns(3)
-c1.metric("Grid NET", f"{rel['grid_net_pct']:.3f}%")
-c2.metric("BTC Tut", f"{rel['hodl_pct']:.3f}%")
-c3.metric("Fark", f"{rel['excess_pct']:+.3f} puan")
+c1.metric(i18n.m("Grid NET"), f"{rel['grid_net_pct']:.3f}%")
+c2.metric(i18n.m("BTC Tut"), f"{rel['hodl_pct']:.3f}%")
+c3.metric(i18n.m("Fark"), f"{rel['excess_pct']:+.3f} puan")
 st.bar_chart({"Getiri %": {"Grid NET": rel["grid_net_pct"], "HODL": rel["hodl_pct"]}})
-st.caption(f"Grid HODL'dan az kaybetti: {rel['grid_better']} — ama mutlak kâr yok: "
-           f"{rel['absolute_profit']} → **{rel['verdict']}**")
+st.caption(i18n.m("Grid HODL'dan az kaybetti: {grid_better} — ama mutlak kâr yok: "
+                  "{absolute_profit} → **{verdict}**", grid_better=rel["grid_better"],
+                  absolute_profit=rel["absolute_profit"], verdict=rel["verdict"]))
 
 # G4 — saatlik fee/spread paneli
-st.subheader("2. İzleme: saatlik fee / spread", divider="gray")
+st.subheader(i18n.m("2. İzleme: saatlik fee / spread"), divider="gray")
 if MONITOR.is_file():
     try:
         data = json.loads(MONITOR.read_text(encoding="utf-8"))
@@ -277,58 +279,60 @@ if MONITOR.is_file():
         a, b = st.columns(2)
         a.metric("Fee", f"{fc:.2f}%" if fc is not None else "—")
         b.metric("Spread", f"{fs:.2f}%" if fs is not None else "—")
-        st.caption(f"Emir: {hourly.get('orders', 0)} · canlı izin: "
-                   f"{hourly.get('live_allowed', False)}")
+        st.caption(i18n.m("Emir: {emir} · canlı izin: {izin}",
+                          emir=hourly.get("orders", 0),
+                          izin=hourly.get("live_allowed", False)))
     except (OSError, ValueError):
-        st.info("İzleme verisi okunamadı.")
+        st.info(i18n.m("İzleme verisi okunamadı."))
 else:
-    st.info("İzleme dosyası yok.")
+    st.info(i18n.m("İzleme dosyası yok."))
 model = fee_model.from_config(None)
-st.caption(f"Tek maliyet kaynağı: komisyon %{model['commission_pct']*100:.2f}, "
-           f"yay %{model['spread_pct']*100:.2f}, kayma %{model['slippage_pct']*100:.2f}")
+st.caption(i18n.m("Tek maliyet kaynağı: komisyon %{komisyon:.2f}, yay %{yay:.2f}, kayma %{kayma:.2f}",
+                  komisyon=model['commission_pct']*100, yay=model['spread_pct']*100,
+                  kayma=model['slippage_pct']*100))
 
 # G5 — birleşik özet
-st.subheader("3. Günlük rapor kartı", divider="gray")
+st.subheader(i18n.m("3. Günlük rapor kartı"), divider="gray")
 try:
     from ui import meta_tasks_batch18 as mb18
     card = mb18.daily_report_card(-0.216, -18.162, "net<=0 ve DSR<0.5")
     a, b, c = st.columns(3)
     a.metric("Net", f"{card['net_pct']:.3f}%")
     b.metric("HODL", f"{card['hodl_pct']:.3f}%")
-    c.metric("Karar", card["verdict"])
-    st.caption("Neden: " + card["duraklatma_nedeni"])
+    c.metric(i18n.m("Karar"), card["verdict"])
+    st.caption(i18n.m("Neden: ") + card["duraklatma_nedeni"])
 except Exception:
-    st.caption("Rapor kartı yüklenemedi.")
+    st.caption(i18n.m("Rapor kartı yüklenemedi."))
 
-st.subheader("4. Haftalık özet + sağlık", divider="gray")
+st.subheader(i18n.m("4. Haftalık özet + sağlık"), divider="gray")
 try:
     from ui import meta_tasks_batch19 as mb19
     wk = mb19.weekly_card(-0.216, -18.162, "DURAKLAT")
     hlt = mb19.health_badge(4, True, True)
     a, b = st.columns(2)
-    a.metric("Haftalık NET", f"{wk['net_pct']:.3f}%")
-    b.metric("Sistem sağlığı", hlt["badge"])
-    st.caption("Not: yeşil rozet sistem sağlığını gösterir; edge kararı NO-GO'dan bağımsızdır.")
+    a.metric(i18n.m("Haftalık NET"), f"{wk['net_pct']:.3f}%")
+    b.metric(i18n.m("Sistem sağlığı"), hlt["badge"])
+    st.caption(i18n.m("Not: yeşil rozet sistem sağlığını gösterir; edge kararı NO-GO'dan bağımsızdır."))
 except Exception:
-    st.caption("Haftalık kart yüklenemedi.")
+    st.caption(i18n.m("Haftalık kart yüklenemedi."))
 
-st.subheader("5. Fee karşılaştırma + uyarılar", divider="gray")
+st.subheader(i18n.m("5. Fee karşılaştırma + uyarılar"), divider="gray")
 try:
     from ui import meta_tasks_batch20 as mb20
     ft = mb20.fee_table()
     st.dataframe(ft["rows"], width="content", hide_index=True)
     alerts = mb20.alert_panel([])
-    st.caption("Uyarı: " + ("yok" if alerts["silent"] else ", ".join(alerts["messages"])))
+    st.caption(i18n.m("Uyarı: ") + (i18n.m("yok") if alerts["silent"] else ", ".join(alerts["messages"])))
 except Exception:
-    st.caption("Fee tablosu yüklenemedi.")
+    st.caption(i18n.m("Fee tablosu yüklenemedi."))
 
-st.subheader("6. Dışa aktarma + yedek", divider="gray")
+st.subheader(i18n.m("6. Dışa aktarma + yedek"), divider="gray")
 try:
     from ui import meta_tasks_batch21 as mb21
     a, b = st.columns(2)
     with a:
         exp = mb21.export_report([{"net": -0.216, "hodl": -18.162}])
-        st.button("Raporu CSV indir", icon=":material/download:",
+        st.button(i18n.m("Raporu CSV indir"), icon=":material/download:",
                   disabled=not exp["exported"], key="export_report")
     with b:
         bk = mb21.backup_button()
@@ -336,35 +340,36 @@ try:
             # ::ONAY25 — gerçek yedek yazımı (niyet kaydı yerine)
             from ui import backup_recovery as _br
             _res = _br.create_backup()
-            st.caption(f"Yedek alındı: **{_res['files']}** kritik dosya · "
-                       f"{_br.audit()['verdict']}")
-    st.caption("Yedekleme: users/backups/ altında manifest + SHA256 doğrulamalı.")
+            st.caption(i18n.m("Yedek alındı: **{dosya}** kritik dosya · {verdict}",
+                              dosya=_res['files'], verdict=_br.audit()['verdict']))
+    st.caption(i18n.m("Yedekleme: users/backups/ altında manifest + SHA256 doğrulamalı."))
 except Exception:
-    st.caption("Dışa aktarma/yedek yüklenemedi.")
+    st.caption(i18n.m("Dışa aktarma/yedek yüklenemedi."))
 
-st.subheader("7. Ayarlar + log görüntüleyici", divider="gray")
+st.subheader(i18n.m("7. Ayarlar + log görüntüleyici"), divider="gray")
 try:
     from ui import meta_tasks_batch22 as mb22
     guest = bool(st.session_state.get("guest_read_only"))
     sc = mb22.settings_card(guest, save_attempted=False)
-    st.caption(f"Ayarlar kartı: {'salt okunur' if sc['guest_read_only'] else 'yazılabilir'} "
-               f"— misafirde kaydetme engelli: {sc['save_blocked'] or guest}")
+    st.caption(i18n.m("Ayarlar kartı: {durum} — misafirde kaydetme engelli: {engel}",
+                      durum=(i18n.m("salt okunur") if sc['guest_read_only'] else i18n.m("yazılabilir")),
+                      engel=sc['save_blocked'] or guest))
     _logfile = ROOT / "users" / "autonomous_ops.log"
     lines = _logfile.read_text(encoding="utf-8", errors="ignore").splitlines()[-10:] \
-        if _logfile.is_file() else ["log yok"]
+        if _logfile.is_file() else [i18n.m("log yok")]
     lv = mb22.log_viewer(lines)
-    st.caption(f"Son {lv['lines']} log satırı (tek tıkla görüntüle):")
+    st.caption(i18n.m("Son {n} log satırı (tek tıkla görüntüle):", n=lv['lines']))
     try:
         from ui import meta_tasks_batch23 as mb23
-        filtre = st.text_input("Log filtresi", value="", key="log_filter")
+        filtre = st.text_input(i18n.m("Log filtresi"), value="", key="log_filter")
         filtered = mb23.log_filter(lines, filtre)
-        st.caption(f"Eşleşen satır: {filtered['count']}")
-        st.code("\n".join(filtered["rows"][:10]) or "eşleşme yok", language="text")
+        st.caption(i18n.m("Eşleşen satır: {n}", n=filtered['count']))
+        st.code("\n".join(filtered["rows"][:10]) or i18n.m("eşleşme yok"), language="text")
     except Exception:
         st.code("\n".join(lv["preview"]), language="text")
 except Exception:
-    st.caption("Ayarlar/log paneli yüklenemedi.")
+    st.caption(i18n.m("Ayarlar/log paneli yüklenemedi."))
 
-st.subheader("8. Sistem özeti", divider="gray")
+st.subheader(i18n.m("8. Sistem özeti"), divider="gray")
 st.json(monitor_loop.paper_lock(0, 0))
-st.caption("Detay: KÂR MERKEZİ, Fırsat maliyeti, Sinyal kalitesi, Finansal analiz.")
+st.caption(i18n.m("Detay: KÂR MERKEZİ, Fırsat maliyeti, Sinyal kalitesi, Finansal analiz."))
