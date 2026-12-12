@@ -10,6 +10,7 @@ from ui.benchmark import bist100_benchmark
 from ui.core import INTERVAL_OPTIONS, PERIOD_OPTIONS, analysis_args, analyze_symbol
 from ui.finnhub import is_us_symbol, us_news, us_quote
 from ui.help_texts import h
+from ui import i18n
 
 settings = st.session_state.settings
 args = analysis_args(settings)
@@ -20,13 +21,13 @@ if st.session_state.selected_symbol not in symbol_list:
     symbol_list.append(st.session_state.selected_symbol)
 
 with st.container(horizontal=True, vertical_alignment="bottom"):
-    symbol = st.selectbox("Hisse", symbol_list, key="detail_symbol", help=h("symbols"))
+    symbol = st.selectbox(i18n.m('Hisse'), symbol_list, key="detail_symbol", help=h("symbols"))
     period = st.pills(
-        "Veri aralığı", PERIOD_OPTIONS, default=settings["period"],
+        i18n.m('Veri aralığı'), PERIOD_OPTIONS, default=settings["period"],
         key="detail_period", help=h("period"),
     ) or settings["period"]
     interval = st.segmented_control(
-        "Aralık", INTERVAL_OPTIONS, default=settings["interval"],
+        i18n.m('Aralık'), INTERVAL_OPTIONS, default=settings["interval"],
         key="detail_interval", help=h("interval"),
     ) or settings["interval"]
 
@@ -36,7 +37,7 @@ try:
         args["thresholds"], args["risk"], args["backtest_cfg"], args["guards"],
     )
 except Exception as exc:
-    st.error(f"{symbol} için veri alınamadı: {exc}", icon=":material/error:")
+    st.error(i18n.m('{p0} için veri alınamadı: {p1}', p0=symbol, p1=exc), icon=":material/error:")
     st.stop()
 
 info, bt, df = res["info"], res["backtest"], res["df"]
@@ -45,11 +46,11 @@ rec = insights.recommendation(info, bt, profile, settings["risk"])
 
 # ---- Başlık ----
 with st.container(horizontal=True, wrap=True, vertical_alignment="bottom"):
-    st.markdown(f"## {symbol}")
+    st.markdown(i18n.m('## {p0}', p0=symbol))
     components.signal_badge(info["signal"])
-    st.metric("Son fiyat", f"{info['last_close']:,.2f}", help=h("last_close"))
-    st.metric("Sinyal puanı", f"{info['score']:+.2f}", help=h("score"))
-    st.metric("Güven", f"%{conf}", help=h("confidence"))
+    st.metric(i18n.m('Son fiyat'), i18n.m('{p0:,.2f}', p0=info['last_close']), help=h("last_close"))
+    st.metric(i18n.m('Sinyal puanı'), i18n.m('{p0:+.2f}', p0=info['score']), help=h("score"))
+    st.metric(i18n.m('Güven'), i18n.m('%{p0}', p0=conf), help=h("confidence"))
 
 st.container(height=1, border=False)
 
@@ -57,16 +58,16 @@ chart_col, insight_col = st.columns([1.55, 1], gap="medium")
 
 with chart_col:
     with st.container(border=True):
-        st.subheader("Fiyat ve teknik göstergeler", divider="gray")
+        st.subheader(i18n.m('Fiyat ve teknik göstergeler'), divider="gray")
         components.price_chart(df, bt.get("trades", []), symbol)
-        st.caption("Yeşil üçgen: backtest girişi · Kırmızı üçgen: çıkış · Gölgeli alan: Bollinger bantları")
+        st.caption(i18n.m('Yeşil üçgen: backtest girişi · Kırmızı üçgen: çıkış · Gölgeli alan: Bollinger bantları'))
     with st.container(border=True):
-        st.subheader("Osilatörler", divider="gray")
+        st.subheader(i18n.m('Osilatörler'), divider="gray")
         components.oscillator_charts(df)
 
 with insight_col:
     with st.container(border=True):
-        st.subheader("Akıllı analist", divider="gray")
+        st.subheader(i18n.m('Akıllı analist'), divider="gray")
         tone_fn = {
             "success": st.success, "warning": st.warning, "error": st.error, "info": st.info,
         }.get(rec["tone"], st.info)
@@ -74,19 +75,19 @@ with insight_col:
         st.write(rec["rationale"])
 
         if rec["pros"]:
-            st.markdown("**Olumlu işaretler**")
+            st.markdown(i18n.m('**Olumlu işaretler**'))
             for item in rec["pros"]:
-                st.markdown(f"- {item}")
+                st.markdown(i18n.m('- {p0}', p0=item))
         if rec["cons"]:
-            st.markdown("**Risk işaretleri**")
+            st.markdown(i18n.m('**Risk işaretleri**'))
             for item in rec["cons"]:
-                st.markdown(f"- {item}")
+                st.markdown(i18n.m('- {p0}', p0=item))
 
         st.divider()
         components.confidence_gauge(conf)
-        st.caption(f"Risk profili: **{profile}** · {insights.PROFILES[profile]['description']}")
+        st.caption(i18n.m('Risk profili: **{p0}** · {p1}', p0=profile, p1=insights.PROFILES[profile]['description']))
 
-        st.markdown("**Profil bazlı işlem planı**")
+        st.markdown(i18n.m('**Profil bazlı işlem planı**'))
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Pozisyon", f"%{rec['size_pct']}", help=h("position_size"))
         c2.metric("Tahsis", f"{rec['amount']:,.0f}", help="Seçilen risk profiline göre bu işleme ayrılan kurgusal tutar.")
@@ -96,7 +97,7 @@ with insight_col:
         c4.metric("Hedef", f"{_hisse_target:,.2f}" if _hisse_target else "—", help=h("take_profit"))
 
     with st.container(border=True):
-        st.subheader("Gösterge detayları", divider="gray")
+        st.subheader(i18n.m('Gösterge detayları'), divider="gray")
         detail_df = pd.DataFrame(
             [{"Gösterge": insights.INDICATOR_LABELS.get(k, k), "Yorum": v}
              for k, v in info["details"].items()]
@@ -112,7 +113,7 @@ with insight_col:
         )
 
 st.container(height=1, border=False)
-st.subheader("Geriye dönük test özeti", divider="gray")
+st.subheader(i18n.m('Geriye dönük test özeti'), divider="gray")
 m1, m2, m3, m4, m5 = st.columns(5)
 equity_spark = [float(v) for v in bt.get("equity_curve", [])]
 m1.metric("Toplam getiri", f"%{bt.get('total_return_pct', 0)}",
@@ -156,16 +157,16 @@ if benchmark:
         icon=":material/leaderboard:", help=h("benchmark"),
     )
 
-with st.expander("İşlem geçmişi", icon=":material/history:"):
+with st.expander(i18n.m('İşlem geçmişi'), icon=":material/history:"):
     components.trades_table(bt)
 
-with st.expander("Son fiyat verileri", icon=":material/table:"):
+with st.expander(i18n.m('Son fiyat verileri'), icon=":material/table:"):
     tail = df.tail(30).reset_index()
     tail = tail.rename(columns={tail.columns[0]: "Tarih"})
     st.dataframe(tail, hide_index=True, alt=f"{symbol} son 30 günlük OHLCV verisi")
 
 if is_us_symbol(symbol):
-    with st.expander("Finnhub ek verisi (ABD hissesi)", icon=":material/api:"):
+    with st.expander(i18n.m('Finnhub ek verisi (ABD hissesi)'), icon=":material/api:"):
         quote = us_quote(symbol)
         if quote:
             q1, q2, q3 = st.columns(3)
@@ -173,7 +174,7 @@ if is_us_symbol(symbol):
             q2.metric("Değişim", f"{quote['change_pct']:+.2f}%", help="Günlük yüzde değişim.")
             q3.metric("Önceki kapanış", f"{quote['prev_close']:,.2f}")
         else:
-            st.caption("Finnhub bu sembol için veri dönmedi (ücretsiz plan BIST'i kapsamıyor).")
+            st.caption(i18n.m("Finnhub bu sembol için veri dönmedi (ücretsiz plan BIST'i kapsamıyor)."))
         news = us_news(symbol)
         if news:
             st.dataframe(
@@ -182,6 +183,5 @@ if is_us_symbol(symbol):
             )
 
 st.caption(
-    "Bu panel teknik analiz amaçlıdır; yatırım tavsiyesi değildir. "
-    "Geçmiş performans gelecekteki getiriyi garanti etmez."
+    i18n.m('Bu panel teknik analiz amaçlıdır; yatırım tavsiyesi değildir. Geçmiş performans gelecekteki getiriyi garanti etmez.')
 )

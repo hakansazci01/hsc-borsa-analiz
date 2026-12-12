@@ -19,13 +19,14 @@ from ui.bist_universe import load_companies, ordered_symbols
 from ui.components import real_money_warning
 from ui.help_texts import h
 from ui.intraday import intraday_signal
+from ui import i18n
 
 # ::DEV99 — sinyal/veri tazeliği terimleri sade Türkçe (PC + mobil aynı)
 try:
     from ui import decision_help as _dh
 
-    with st.expander("Sinyal terimleri — ne demek?", expanded=False):
-        _k = st.selectbox("Terim", _dh.snapshot()["concepts"], key="dh_term_anlik")
+    with st.expander(i18n.m('Sinyal terimleri — ne demek?'), expanded=False):
+        _k = st.selectbox(i18n.m('Terim'), _dh.snapshot()["concepts"], key="dh_term_anlik")
         _dh.render(_k)
 except Exception:
     pass
@@ -59,11 +60,9 @@ st.html(
 """
 )
 
-st.subheader("Anlık işlem terminali", divider="gray")
+st.subheader(i18n.m('Anlık işlem terminali'), divider="gray")
 st.caption(
-    "Seans içinde 1 dakikalık canlı mumlar 5m/15m'e örneklenir. EMA9/20, VWAP, RSI7, "
-    "hacim ve üst zaman onayı tek tek değerlendirilir. Karar nettir: **ŞİMDİ AL**, "
-    "**BEKLE (yaklaşık kaç dakika)** veya **ŞİMDİ SAT**. Koşullar uymuyorsa uydurma sinyal yoktur."
+    i18n.m("Seans içinde 1 dakikalık canlı mumlar 5m/15m'e örneklenir. EMA9/20, VWAP, RSI7, hacim ve üst zaman onayı tek tek değerlendirilir. Karar nettir: **ŞİMDİ AL**, **BEKLE (yaklaşık kaç dakika)** veya **ŞİMDİ SAT**. Koşullar uymuyorsa uydurma sinyal yoktur.")
 )
 real_money_warning(compact=True)
 
@@ -73,14 +72,14 @@ settings = st.session_state.settings
 
 with st.container(horizontal=True):
     symbol = st.selectbox(
-        "Hisse", ordered_symbols(universe),
+        i18n.m('Hisse'), ordered_symbols(universe),
         format_func=lambda s: f"{s} · {universe.get(s, s)}",
         key="intraday_symbol", help=h("bist_search"),
     )
     alerts_on = st.toggle(
-        "Karar değişince uyarı gönder",
+        i18n.m('Karar değişince uyarı gönder'),
         value=True, key="ith_alerts_on",
-        help="ntfy / Telegram / e-posta kanalları açıksa tek seferlik bildirim gider (gecikmeli veri).",
+        help=i18n.m('ntfy / Telegram / e-posta kanalları açıksa tek seferlik bildirim gider (gecikmeli veri).'),
     )
 
 
@@ -89,8 +88,7 @@ def _render() -> None:
     result = intraday_signal(symbol, settings)
     if not result:
         st.warning(
-            "Canlı mum verisi alınamadı. Seans dışında olabilir veya bağlantı yok; "
-            "bu sırada işlem önerisi üretmiyorum.",
+            i18n.m('Canlı mum verisi alınamadı. Seans dışında olabilir veya bağlantı yok; bu sırada işlem önerisi üretmiyorum.'),
             icon=":material/warning:",
         )
         return
@@ -147,19 +145,11 @@ def _render() -> None:
     timing_line = wait_text if decision == "BEKLE" else hold_text
 
     st.html(
-        f'<div class="ith-verdict ith-{tone}">'
-        f'<div class="ith-big">{symbol} · {headline}</div>'
-        f'<div class="ith-sub"><span class="ith-dot"></span>{timing_line} · '
-        f'güven %{confidence} · fiyat {ftr.money(price)}</div>'
-        f'<div class="ith-meta">En yakın tetikleyici: {result.get("closest_trigger") or "—"} · '
-        f'son güncelleme {result["time"]} · {result.get("phase", result["session"])}</div>'
-        f"</div>"
+        i18n.m('<div class="ith-verdict ith-{p0}"><div class="ith-big">{p1} · {p2}</div><div class="ith-sub"><span class="ith-dot"></span>{p3} · güven %{p4} · fiyat {p5}</div><div class="ith-meta">En yakın tetikleyici: {p6} · son güncelleme {p7} · {p8}</div></div>', p0=tone, p1=symbol, p2=headline, p3=timing_line, p4=confidence, p5=ftr.money(price), p6=result.get('closest_trigger') or '—', p7=result['time'], p8=result.get('phase', result['session']))
     )
     if decision == "BEKLE":
         st.caption(
-            "Bekleme aralığı; fiyatın tetikleyici seviyeye uzaklığı ve son dakikalık oynaklık "
-            "kullanılarak hesaplanan **yaklaşık** bir tahmindir, garanti değildir. "
-            "1 dakikalık mum hâlâ oluşuyor olabilir; son 5m/15m mum kapanmadan koşullar değişebilir."
+            i18n.m('Bekleme aralığı; fiyatın tetikleyici seviyeye uzaklığı ve son dakikalık oynaklık kullanılarak hesaplanan **yaklaşık** bir tahmindir, garanti değildir. 1 dakikalık mum hâlâ oluşuyor olabilir; son 5m/15m mum kapanmadan koşullar değişebilir.')
         )
 
     audit_log.append(user, "ANLIK_KARAR", {
@@ -191,7 +181,7 @@ def _render() -> None:
                 pass
     fired = price_alerts.check(user, quotes, settings)
     if fired:
-        st.toast(f"{len(fired)} fiyat alarmı tetiklendi.", icon=":material/notifications:")
+        st.toast(i18n.m('{p0} fiyat alarmı tetiklendi.', p0=len(fired)), icon=":material/notifications:")
     price_alerts.render_panel(user, symbol, price)
 
     # Açık kurgusal pozisyonlar ve SAT uyarıları
@@ -200,14 +190,12 @@ def _render() -> None:
     if sell_alerts:
         for p in sell_alerts:
             st.html(
-                f'<div class="ith-alert">SAT UYARISI · {p["symbol"]} · '
-                f'K/Z {ftr.pct(p.get("pnl_pct", 0), sign=True)} · '
-                f'{" / ".join(p.get("reasons", [])[:2])}</div>'
+                i18n.m('<div class="ith-alert">SAT UYARISI · {p0} · K/Z {p1} · {p2}</div>', p0=p['symbol'], p1=ftr.pct(p.get('pnl_pct', 0), sign=True), p2=' / '.join(p.get('reasons', [])[:2]))
             )
 
     if positions:
         with st.container(border=True):
-            st.subheader("Açık kurgusal pozisyonlar — çıkış planı", divider="gray")
+            st.subheader(i18n.m('Açık kurgusal pozisyonlar — çıkış planı'), divider="gray")
             for p in positions:
                 col1, col2, col3 = st.columns([1.2, 1, 1])
                 col1.markdown(
@@ -222,25 +210,24 @@ def _render() -> None:
                     f"Sabit stop {ftr.money(p.get('stop'))} · Hedef {ftr.money(p.get('target'))}"
                 )
             st.caption(
-                "Takip stop, pozisyon açıldıktan sonra görülen tepe fiyat üzerinden "
-                "kurgusal olarak hesaplanır; gerçek emir veya otomatik satış yoktur."
+                i18n.m('Takip stop, pozisyon açıldıktan sonra görülen tepe fiyat üzerinden kurgusal olarak hesaplanır; gerçek emir veya otomatik satış yoktur.')
             )
 
     c1, c2 = st.columns([1, 1.25], gap="medium")
     with c1:
         with st.container(border=True):
-            st.subheader("Tetikleyici durumu", divider="gray")
+            st.subheader(i18n.m('Tetikleyici durumu'), divider="gray")
             for check in result["checks"]:
                 icon = ":material/check_circle:" if check["Geçti"] else ":material/radio_button_unchecked:"
-                st.markdown(f"- {icon} **{check['Kontrol']}:** {check['Detay']}")
-            st.caption(f"Dakikadaki tipik hareket (ATR/5): {result['per_minute_move']:.2f} ₺")
+                st.markdown(i18n.m('- {p0} **{p1}:** {p2}', p0=icon, p1=check['Kontrol'], p2=check['Detay']))
+            st.caption(i18n.m('Dakikadaki tipik hareket (ATR/5): {p0:.2f} ₺', p0=result['per_minute_move']))
 
             if st.button(
-                "Kurgusal pozisyon aç",
+                i18n.m('Kurgusal pozisyon aç'),
                 icon=":material/add_circle:",
                 key="intraday_open",
                 disabled=decision != "AL" or result["session"] != "Seans açık",
-                help="Yalnızca seans içinde ve AL sinyalinde; gerçek emir gönderilmez.",
+                help=i18n.m('Yalnızca seans içinde ve AL sinyalinde; gerçek emir gönderilmez.'),
             ):
                 risk = settings["risk"]
                 qty = float(risk["initial_capital"]) * float(risk["position_size_pct"]) / price
@@ -249,10 +236,10 @@ def _render() -> None:
                     result["stop"], result["target"], confidence,
                     f"Anlık terminal: {decision}",
                 )
-                st.toast(f"{symbol} kurgusal pozisyon açıldı.", icon=":material/check:")
+                st.toast(i18n.m('{p0} kurgusal pozisyon açıldı.', p0=symbol), icon=":material/check:")
     with c2:
         with st.container(border=True):
-            st.subheader("5 dakikalık canlı grafik", divider="gray")
+            st.subheader(i18n.m('5 dakikalık canlı grafik'), divider="gray")
             d = result["m5"].tail(80).reset_index()
             base = alt.Chart(d).encode(x=alt.X("Tarih:T", title=None))
             vol = base.mark_bar(opacity=0.22, color="#94A3B8").encode(y=alt.Y("Volume:Q", title="Hacim"))
@@ -264,7 +251,7 @@ def _render() -> None:
                 (vol + price_line + ema9 + ema20 + vwap).properties(height=270).interactive(),
                 alt=f"{symbol} 5 dakikalık fiyat, EMA9/20 ve VWAP",
             )
-            st.caption("Yeşil EMA9 · sarı EMA20 · kesikli mavi VWAP · gri hacim")
+            st.caption(i18n.m('Yeşil EMA9 · sarı EMA20 · kesikli mavi VWAP · gri hacim'))
 
 
 _render()

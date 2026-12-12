@@ -14,29 +14,27 @@ import streamlit as st
 
 from ui import meta_loop
 from ui import user_labels as _ul
+from ui import i18n
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE_FILE = ROOT / "users" / "meta_loop_state.json"
 
-st.set_page_config(page_title="Meta İşbirliği", page_icon=":material/groups:", layout="wide")
+st.set_page_config(page_title=i18n.m('Meta İşbirliği'), page_icon=":material/groups:", layout="wide")
 
-st.title("Meta AI ↔ OpenCode İşbirliği")
-st.caption("İki yapay zekâ arasındaki hipotez–test–karar döngüsünün şeffaf kaydı. "
-           "Bu sayfa emir vermez, canlı modu açmaz.")
+st.title(i18n.m('Meta AI ↔ OpenCode İşbirliği'))
+st.caption(i18n.m('İki yapay zekâ arasındaki hipotez–test–karar döngüsünün şeffaf kaydı. Bu sayfa emir vermez, canlı modu açmaz.'))
 
 p = meta_loop.protocol()
-st.error("**CANLI İŞLEM: YOK** — protokolün hiçbir adımı canlı emre izin vermez "
-         "(`live_allowed=False`).", icon=":material/lock:")
+st.error(i18n.m('**CANLI İŞLEM: YOK** — protokolün hiçbir adımı canlı emre izin vermez (`live_allowed=False`).'), icon=":material/lock:")
 
 with st.container(border=True):
-    st.subheader("5 maddelik anlaşma", divider="gray")
+    st.subheader(i18n.m('5 maddelik anlaşma'), divider="gray")
     for step in p["steps"]:
         who = {"OpenCode": "🛠", "Meta": "🧠", "Döngü": "🔁"}.get(step["actor"], "•")
-        st.markdown(f"**{step['n']}. {who} {step['actor']} — {step['action']}**  \n"
-                    f"{step['detail']}")
+        st.markdown(i18n.m('**{p0}. {p1} {p2} — {p3}**  \n{p4}', p0=step['n'], p1=who, p2=step['actor'], p3=step['action'], p4=step['detail']))
 
 with st.container(border=True):
-    st.subheader("Kabul / red kuralları", divider="gray")
+    st.subheader(i18n.m('Kabul / red kuralları'), divider="gray")
     g = p["gates"]
     c1, c2, c3 = st.columns(3)
     c1.metric("Min. döngü", g["min_cycles"])
@@ -46,7 +44,7 @@ with st.container(border=True):
                " · log zorunlu · brüt kâr iddiası geçersiz.")
 
 with st.container(border=True):
-    st.subheader("Döngü kaydı", divider="gray")
+    st.subheader(i18n.m('Döngü kaydı'), divider="gray")
     if STATE_FILE.is_file():
         try:
             state = json.loads(STATE_FILE.read_text(encoding="utf-8"))
@@ -59,26 +57,20 @@ with st.container(border=True):
                     width="stretch", hide_index=True,
                 )
             else:
-                st.info("Henüz kaydedilmiş tur yok.")
+                st.info(i18n.m('Henüz kaydedilmiş tur yok.'))
             c1, c2, c3 = st.columns(3)
             c1.metric("Toplam red", state.get("total_rejects", 0))
             c2.metric("Durum", "DURDU" if state.get("stopped") else "AKTİF")
             c3.metric("Canlı izin", "YOK")
         except (OSError, ValueError, TypeError) as exc:
-            st.warning(f"Durum dosyası okunamadı: {type(exc).__name__}")
+            st.warning(i18n.m('Durum dosyası okunamadı: {p0}', p0=type(exc).__name__))
     else:
-        st.info("Durum dosyası henüz oluşmadı (`users/meta_loop_state.json`).")
+        st.info(i18n.m('Durum dosyası henüz oluşmadı (`users/meta_loop_state.json`).'))
 
 with st.container(border=True):
-    st.subheader("Tur 8 — eksik kontrol: ön kayıt + kilitli holdout", divider="gray")
-    st.caption("Meta'nın belirttiği meta-overfit riski: aynı veriyi 7 turda tekrar "
-               "kullanıp sonuç gördükten sonra hipotez değiştirmek. DSR bunu görmez.")
-    st.markdown("""
-    - Hipotez, parametre ve çürütme koşulu **testten önce** kilitlenir
-    - Veri parmak izi rezerve edilir; aynı veri ikinci hipotezde kullanılamaz
-    - Test anında şart sapması (spec drift) varsa sonuç geçersiz
-    - Çürütme koşulu esnetilmez; GO-ADAYI bile olsa canlı izin YOK
-    """)
+    st.subheader(i18n.m('Tur 8 — eksik kontrol: ön kayıt + kilitli holdout'), divider="gray")
+    st.caption(i18n.m("Meta'nın belirttiği meta-overfit riski: aynı veriyi 7 turda tekrar kullanıp sonuç gördükten sonra hipotez değiştirmek. DSR bunu görmez."))
+    st.markdown(i18n.m('\n    - Hipotez, parametre ve çürütme koşulu **testten önce** kilitlenir\n    - Veri parmak izi rezerve edilir; aynı veri ikinci hipotezde kullanılamaz\n    - Test anında şart sapması (spec drift) varsa sonuç geçersiz\n    - Çürütme koşulu esnetilmez; GO-ADAYI bile olsa canlı izin YOK\n    '))
     try:
         from ui import preregistration as pr
         reg = pr.new_registry()
@@ -92,10 +84,9 @@ with st.container(border=True):
         c1, c2 = st.columns(2)
         c1.metric("İlk kayıt", "KİLİTLİ" if added["ok"] else "RED")
         c2.metric("Aynı veri 2. kullanım", "ENGEL" if not again["ok"] else "İZİN")
-        st.caption("Gerçek H6 ölçümü bu kont role sokulsaydı: net -%1,70, 3 işlem, "
-                   "DSR 0,326 → çürütme koşuluyla NO-GO.")
+        st.caption(i18n.m('Gerçek H6 ölçümü bu kont role sokulsaydı: net -%1,70, 3 işlem, DSR 0,326 → çürütme koşuluyla NO-GO.'))
     except Exception as exc:
-        st.warning(f"Kontrol yüklenemedi: {type(exc).__name__}")
+        st.warning(i18n.m('Kontrol yüklenemedi: {p0}', p0=type(exc).__name__))
 
 st.caption(_ul.clean("Kanıt: `reports/META_ISBIRLIGI_PROTOKOLU.md`, "
                      "`META_TUR2_RECENTER.md`, `META_TUR2_TEST_SONUCU.md`, "

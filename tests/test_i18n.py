@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import pathlib
 
 import pytest
 
@@ -81,7 +82,12 @@ def test_yardim_metinleri_ingilizce_kapsamda(tmp_path, monkeypatch):
     assert help_texts.h("bilinmeyen") == ""
 
 
-@pytest.mark.parametrize("sayfa", ["ana_panel", "ayarlar"])
+SAYFALAR = sorted(p.stem for p in (
+    pathlib.Path(__file__).resolve().parent.parent
+    / "app_pages").glob("*.py"))
+
+
+@pytest.mark.parametrize("sayfa", SAYFALAR)
 def test_sayfa_metinleri_ingilizce_kapsamda(sayfa):
     """i18n.m ile sarmalanan her sayfa metninin İngilizcesi olmalı."""
     import ast

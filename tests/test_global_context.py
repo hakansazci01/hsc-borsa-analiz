@@ -225,6 +225,7 @@ def test_no_order_gateway_import_in_new_modules() -> None:
             "__future__", "typing", "streamlit",
             "ui.global_context", "ui.economic_calendar", "ui.market_ticker",
             "ui.windows_safety",  # ::DEV64 ortak güvenlik şeridi
+            "ui.i18n",  # G22 ortak çeviri katmanı
         }, f"{path.name}: beklenmeyen import -> {sorted(imported)}"
 
 

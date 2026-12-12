@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 import streamlit as st
+from ui import i18n
 
 from ui.bist_universe import load_companies, ordered_symbols
 from ui.core import analysis_args, analyze_symbol
@@ -22,22 +23,20 @@ from ui.risk_engine import (
 settings = st.session_state.settings
 universe = load_companies()
 symbols = ordered_symbols(universe)
-st.subheader("Akıllı risk ve rejim merkezi", divider="gray")
+st.subheader(i18n.m('Akıllı risk ve rejim merkezi'), divider="gray")
 st.caption(
-    "Kurumsal sistemlerde kullanılan dört yöntem tek panelde: piyasa rejimi tespiti, "
-    "kesirli Kelly ile pozisyon boyutu, Monte Carlo ile zarar olasılığı ve portföy risk katkısı. "
-    "Tüm hesaplamalar şeffaftır ve yatırım tavsiyesi değildir."
+    i18n.m('Kurumsal sistemlerde kullanılan dört yöntem tek panelde: piyasa rejimi tespiti, kesirli Kelly ile pozisyon boyutu, Monte Carlo ile zarar olasılığı ve portföy risk katkısı. Tüm hesaplamalar şeffaftır ve yatırım tavsiyesi değildir.')
 )
 
 section = st.segmented_control(
-    "Bölüm",
+    i18n.m('Bölüm'),
     ["Rejim analizi", "Kelly pozisyon", "Monte Carlo", "Portföy riski"],
     key="risk_section",
-    help="Rejim: piyasa durumu · Kelly: pozisyon büyüklüğü · Monte Carlo: zarar olasılığı · Portföy: korelasyon ve risk katkısı.",
+    help=i18n.m('Rejim: piyasa durumu · Kelly: pozisyon büyüklüğü · Monte Carlo: zarar olasılığı · Portföy: korelasyon ve risk katkısı.'),
 )
 
 symbol = st.selectbox(
-    "BIST sembolü", symbols,
+    i18n.m('BIST sembolü'), symbols,
     format_func=lambda s: f"{s} · {universe.get(s, BIST_SYMBOLS.get(s, s))}",
     key="risk_symbol", help=h("bist_search"),
 )
@@ -58,7 +57,7 @@ if section == "Rejim analizi":
     try:
         regime = detect_regime(symbol)
     except Exception as exc:
-        st.error(f"Rejim tespiti başarısız: {exc}", icon=":material/error:")
+        st.error(i18n.m('Rejim tespiti başarısız: {p0}', p0=exc), icon=":material/error:")
         st.stop()
 
     with st.container(border=True):
@@ -67,13 +66,11 @@ if section == "Rejim analizi":
                 regime["regime"], color=REGIME_COLORS[regime["regime"]],
                 icon=REGIME_ICONS[regime["regime"]],
             )
-            st.markdown(f"### {symbol} · {universe.get(symbol, BIST_SYMBOLS.get(symbol, symbol))}")
-            st.metric("Rejim güveni", f"%{regime['confidence']}", help=h("regime_confidence"))
+            st.markdown(i18n.m('### {p0} · {p1}', p0=symbol, p1=universe.get(symbol, BIST_SYMBOLS.get(symbol, symbol))))
+            st.metric(i18n.m('Rejim güveni'), i18n.m('%{p0}', p0=regime['confidence']), help=h("regime_confidence"))
         st.write(regime["advice"])
         st.caption(
-            "Yöntem: son 1 yılın günlük getirilerinden 21 günlük yıllık oynaklık serisi oluşturulur; "
-            "1-Boyutlu k-means ile düşük/yüksek oynaklık kümeleri ayrılır. Trend; SMA50/SMA200 sıralaması, "
-            "50 günlük eğim ve 20 günlük momentum ile puanlanır. Yüksek oynaklık baskın rejimi belirler."
+            i18n.m('Yöntem: son 1 yılın günlük getirilerinden 21 günlük yıllık oynaklık serisi oluşturulur; 1-Boyutlu k-means ile düşük/yüksek oynaklık kümeleri ayrılır. Trend; SMA50/SMA200 sıralaması, 50 günlük eğim ve 20 günlük momentum ile puanlanır. Yüksek oynaklık baskın rejimi belirler.')
         )
 
     m1, m2, m3, m4 = st.columns(4)
@@ -82,14 +79,13 @@ if section == "Rejim analizi":
     m3.metric("50 günlük eğim", f"%{regime['slope_50d_pct']:+.2f}", icon=":material/show_chart:", help="50 günlük hareketli ortalamanın son 20 gündeki değişimi. Ana eğilimin yönünü gösterir.")
     m4.metric("Yıllık oynaklık", f"%{regime['volatility_annual_pct']}", icon=":material/equalizer:", help=h("volatility"))
     st.caption(
-        f"Oynaklık kümeleri — düşük: %{regime['vol_low_center']} · "
-        f"yüksek: %{regime['vol_high_center']} · mevcut: %{regime['volatility_annual_pct']}"
+        i18n.m('Oynaklık kümeleri — düşük: %{p0} · yüksek: %{p1} · mevcut: %{p2}', p0=regime['vol_low_center'], p1=regime['vol_high_center'], p2=regime['volatility_annual_pct'])
     )
 
     c1, c2 = st.columns([1.4, 1], gap="medium")
     with c1:
         with st.container(border=True):
-            st.subheader("Oynaklık geçmişi (120 gün)", divider="gray")
+            st.subheader(i18n.m('Oynaklık geçmişi (120 gün)'), divider="gray")
             hist = pd.DataFrame({
                 "Oynaklık %": regime["history"] * 100,
                 "Düşük küme": regime["vol_low_center"],
@@ -98,7 +94,7 @@ if section == "Rejim analizi":
             st.line_chart(hist, alt="Son 120 günün yıllık oynaklık serisi ve rejim eşikleri")
     with c2:
         with st.container(border=True):
-            st.subheader("Canlı karara etkisi", divider="gray")
+            st.subheader(i18n.m('Canlı karara etkisi'), divider="gray")
             ysym = _yahoo_symbol(symbol)
             try:
                 res = analyze_symbol(
@@ -120,11 +116,11 @@ if section == "Rejim analizi":
                 }
                 base = build_decision(real_snap, "Dengeli", settings["risk"])
                 adj = adjust_decision_for_regime(base, regime)
-                st.markdown(f"Ham karar: **{base['decision']}** (güven %{base['confidence']}, pozisyon %{base['position_pct']})")
-                st.markdown(f"Rejime uyarlanmış: **{adj['decision']}** (güven %{adj['confidence']}, pozisyon %{adj['position_pct']})")
-                st.caption("Bu uyarlama Canlı işlem sayfasındaki karara da uygulanır.")
+                st.markdown(i18n.m('Ham karar: **{p0}** (güven %{p1}, pozisyon %{p2})', p0=base['decision'], p1=base['confidence'], p2=base['position_pct']))
+                st.markdown(i18n.m('Rejime uyarlanmış: **{p0}** (güven %{p1}, pozisyon %{p2})', p0=adj['decision'], p1=adj['confidence'], p2=adj['position_pct']))
+                st.caption(i18n.m('Bu uyarlama Canlı işlem sayfasındaki karara da uygulanır.'))
             except Exception as exc:
-                st.caption(f"Karar karşılaştırması hesaplanamadı: {exc}")
+                st.caption(i18n.m('Karar karşılaştırması hesaplanamadı: {p0}', p0=exc))
 
 elif section == "Kelly pozisyon":
     ysym = _yahoo_symbol(symbol)
@@ -134,18 +130,17 @@ elif section == "Kelly pozisyon":
             args["thresholds"], args["risk"], args["backtest_cfg"], args["guards"],
         )
     except Exception as exc:
-        st.error(f"Backtest verisi alınamadı: {exc}", icon=":material/error:")
+        st.error(i18n.m('Backtest verisi alınamadı: {p0}', p0=exc), icon=":material/error:")
         st.stop()
     k = kelly_sizing(res["backtest"], settings["risk"])
 
     with st.container(border=True):
-        st.subheader(f"{symbol} · Kesirli Kelly analizi", divider="gray")
+        st.subheader(i18n.m('{p0} · Kesirli Kelly analizi', p0=symbol), divider="gray")
         if not k["available"]:
             st.info(k["reason"], icon=":material/info:")
         else:
             st.caption(
-                "Kelly formülü: f = W − (1−W)/R. W kazanma olasılığı, R ortalama kazanç / ortalama kayıp. "
-                "Aşırı bahis riskine karşı **yarım Kelly** kullanılır ve işlem başına **%2 sert tavan** uygulanır."
+                i18n.m('Kelly formülü: f = W − (1−W)/R. W kazanma olasılığı, R ortalama kazanç / ortalama kayıp. Aşırı bahis riskine karşı **yarım Kelly** kullanılır ve işlem başına **%2 sert tavan** uygulanır.')
             )
             m1, m2, m3, m4 = st.columns(4)
             trade_pnl = [
@@ -185,14 +180,11 @@ elif section == "Kelly pozisyon":
                 st.bar_chart(comp, x="Seçenek", y="Sermaye %", alt="Mevcut ve Kelly önerilen pozisyon büyüklükleri")
             if k["kelly_pct"] <= 0:
                 st.warning(
-                    "Stratejinin bu hisse üzerindeki beklentisi negatif: Kelly payı sıfır. "
-                    "Kurumsal yaklaşımda bu durumda işlem açılmaz; sinyal 'AL' bile olsa risk yönetimi devreye girer.",
+                    i18n.m("Stratejinin bu hisse üzerindeki beklentisi negatif: Kelly payı sıfır. Kurumsal yaklaşımda bu durumda işlem açılmaz; sinyal 'AL' bile olsa risk yönetimi devreye girer."),
                     icon=":material/gpp_maybe:",
                 )
             st.caption(
-                f"Ortalama kazanç %{k['avg_win_pct']}, ortalama kayıp %{k['avg_loss_pct']}. "
-                f"Pozisyon, stop mesafesi ({settings['risk']['stop_loss_pct']*100:.0f}%) ve azami açık pozisyon "
-                f"({settings['risk']['max_positions']}) sınırıyla da sınırlandırıldı."
+                i18n.m('Ortalama kazanç %{p0}, ortalama kayıp %{p1}. Pozisyon, stop mesafesi ({p2:.0f}%) ve azami açık pozisyon ({p3}) sınırıyla da sınırlandırıldı.', p0=k['avg_win_pct'], p1=k['avg_loss_pct'], p2=settings['risk']['stop_loss_pct'] * 100, p3=settings['risk']['max_positions'])
             )
 
 elif section == "Monte Carlo":
@@ -203,20 +195,18 @@ elif section == "Monte Carlo":
             args["thresholds"], args["risk"], args["backtest_cfg"], args["guards"],
         )
     except Exception as exc:
-        st.error(f"Backtest verisi alınamadı: {exc}", icon=":material/error:")
+        st.error(i18n.m('Backtest verisi alınamadı: {p0}', p0=exc), icon=":material/error:")
         st.stop()
-    sims = st.slider("Simülasyon sayısı", 500, 5000, 2000, 500, key="mc_sims", help=h("simulations"))
+    sims = st.slider(i18n.m('Simülasyon sayısı'), 500, 5000, 2000, 500, key="mc_sims", help=h("simulations"))
     mc = monte_carlo(res["backtest"], settings["risk"], simulations=sims)
 
     with st.container(border=True):
-        st.subheader(f"{symbol} · Monte Carlo risk projeksiyonu", divider="gray")
+        st.subheader(i18n.m('{p0} · Monte Carlo risk projeksiyonu', p0=symbol), divider="gray")
         if mc is None:
-            st.info("Simülasyon için en az 3 kapanmış işlem gerekir.", icon=":material/info:")
+            st.info(i18n.m('Simülasyon için en az 3 kapanmış işlem gerekir.'), icon=":material/info:")
         else:
             st.caption(
-                f"{mc['trade_count']} geçmiş işlemin getirisi rastgele yeniden örneklenip "
-                f"{mc['simulations']:,} olası gelecek senaryosu oluşturuldu (bootstrap, tohum=42). "
-                f"Her senaryoda sermayenin %{mc['position_size_pct']}'i riske atıldı."
+                i18n.m("{p0} geçmiş işlemin getirisi rastgele yeniden örneklenip {p1:,} olası gelecek senaryosu oluşturuldu (bootstrap, tohum=42). Her senaryoda sermayenin %{p2}'i riske atıldı.", p0=mc['trade_count'], p1=mc['simulations'], p2=mc['position_size_pct'])
             )
             from ui.methodology import simulation_notes
 
@@ -245,8 +235,7 @@ elif section == "Monte Carlo":
             })
             st.bar_chart(hist, x="Getiri %", y="Senaryo", alt="Monte Carlo simülasyonlarının getiri dağılımı")
             st.caption(
-                "VaR %95: en kötü %5'lik dilimdeki kayıp. CVaR %95: o dilimin ortalaması "
-                "(beklenen kayıp). Geçmiş işlem dağılımı geleceği garanti etmez."
+                i18n.m("VaR %95: en kötü %5'lik dilimdeki kayıp. CVaR %95: o dilimin ortalaması (beklenen kayıp). Geçmiş işlem dağılımı geleceği garanti etmez.")
             )
 
 else:
@@ -262,13 +251,13 @@ else:
         returns = pd.concat(frames, axis=1, sort=False)
         pr = portfolio_risk(returns)
     except Exception as exc:
-        st.error(f"Portföy riski hesaplanamadı: {exc}", icon=":material/error:")
+        st.error(i18n.m('Portföy riski hesaplanamadı: {p0}', p0=exc), icon=":material/error:")
         st.stop()
 
     with st.container(border=True):
-        st.subheader("İzleme listesi portföy riski", divider="gray")
+        st.subheader(i18n.m('İzleme listesi portföy riski'), divider="gray")
         if pr is None:
-            st.info("Korelasyon için en az 2 hisse ve 30 günlük ortak veri gerekir.", icon=":material/info:")
+            st.info(i18n.m('Korelasyon için en az 2 hisse ve 30 günlük ortak veri gerekir.'), icon=":material/info:")
         else:
             m1, m2, m3 = st.columns(3)
             m1.metric("Portföy yıllık oynaklık", f"%{pr['portfolio_vol_pct']}", help=h("volatility"))
@@ -277,7 +266,7 @@ else:
 
             c1, c2 = st.columns([1, 1], gap="medium")
             with c1:
-                st.subheader("Korelasyon matrisi", divider="gray")
+                st.subheader(i18n.m('Korelasyon matrisi'), divider="gray")
                 corr_long = pr["correlation"].reset_index().melt(
                     id_vars="index", var_name="Hisse2", value_name="Korelasyon"
                 ).rename(columns={"index": "Hisse1"})
@@ -298,7 +287,7 @@ else:
                 )
                 st.altair_chart(heat, alt="İzleme listesindeki hisselerin korelasyon matrisi")
             with c2:
-                st.subheader("Risk katkısı", divider="gray")
+                st.subheader(i18n.m('Risk katkısı'), divider="gray")
                 contrib = pd.DataFrame(
                     [{"Hisse": k, "Risk katkısı %": v} for k, v in pr["risk_contributions"].items()]
                 ).sort_values("Risk katkısı %", ascending=False)
@@ -306,11 +295,11 @@ else:
                     contrib, hide_index=True, alt="Hisselerin portföy riskine katkısı",
                     column_config={"Risk katkısı %": st.column_config.NumberColumn(help=h("risk_contribution"))},
                 )
-                st.caption("Eşit ağırlık varsayılır. Yüksek korelasyon, çeşitlendirme faydasını azaltır.")
+                st.caption(i18n.m('Eşit ağırlık varsayılır. Yüksek korelasyon, çeşitlendirme faydasını azaltır.'))
 
 st.container(height=1, border=False)
 with st.container(border=True):
-    st.subheader("Risk kuralları ve devre kesici", divider="gray")
+    st.subheader(i18n.m('Risk kuralları ve devre kesici'), divider="gray")
     risk = settings["risk"]
     st.table({
         ":material/rule: İşlem başına azami risk": f"%{risk['stop_loss_pct']*100:.0f} stop-loss",
@@ -321,6 +310,5 @@ with st.container(border=True):
     }, border="horizontal", width="content",
        alt="Risk kuralları: işlem başına stop-loss yüzdesi, pozisyon büyüklüğü, azami açık pozisyon sayısı, başlangıç sermayesi ve Kelly sonrası sert tavan.")
     st.caption(
-        "Rejim motoru yüksek oynaklık veya düşüş rejiminde pozisyon önerisini otomatik azaltır; "
-        "güven eşiği altındaki AL sinyallerini BEKLE'ye çevirir. Ayarlar sayfasından limitleri değiştirebilirsiniz."
+        i18n.m("Rejim motoru yüksek oynaklık veya düşüş rejiminde pozisyon önerisini otomatik azaltır; güven eşiği altındaki AL sinyallerini BEKLE'ye çevirir. Ayarlar sayfasından limitleri değiştirebilirsiniz.")
     )

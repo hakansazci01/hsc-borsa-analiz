@@ -25,6 +25,7 @@ from ui.components import real_money_warning
 from ui.core import analysis_args, analyze_symbol
 from ui.help_texts import h
 from ui.market_session import status as session_status
+from ui import i18n
 
 st.html(
     """
@@ -78,10 +79,7 @@ def _anlik_ekolayzer() -> None:
     satirlar = _eq.satirlar()
     st.html(_eq.render_html(satirlar))
     st.caption(
-        "Anlık veri ekolayzırı · 5 sn'de bir · gerçek kaynaklar: BTC/ETH 4h RSI(2), "
-        "kanıt ilerlemesi, merkezi kapı, kâğıt motor, maker dolum, Telegram, risk freni. "
-        "Yükseklik = ölçünün oranı; renk = durum (yeşil iyi · sarı orta · kırmızı kötü). "
-        "**paper-only/NO-GO.**"
+        i18n.m("Anlık veri ekolayzırı · 5 sn'de bir · gerçek kaynaklar: BTC/ETH 4h RSI(2), kanıt ilerlemesi, merkezi kapı, kâğıt motor, maker dolum, Telegram, risk freni. Yükseklik = ölçünün oranı; renk = durum (yeşil iyi · sarı orta · kırmızı kötü). **paper-only/NO-GO.**")
     )
 
 
@@ -125,7 +123,7 @@ def _tone(action: str) -> str:
 regime = smart_guide.market_regime()
 guide = smart_guide.guide_for(regime)
 with st.container(border=True, key="hsc_regime_card"):
-    st.markdown("**1 · Piyasa durumu**")
+    st.markdown(i18n.m('**1 · Piyasa durumu**'))
     guide_ui.tip(
         "Rejim rozeti ne anlama geliyor?",
         [
@@ -140,15 +138,14 @@ with st.container(border=True, key="hsc_regime_card"):
     left, right = st.columns([1.05, 2.1], gap="medium")
     with left:
         st.html(
-            f'<div class="hsc-chip hsc-{guide["tone"]}">'
-            f'{guide["chip"]} {regime.get("regime", "Yatay")}</div>'
+            i18n.m('<div class="hsc-chip hsc-{p0}">{p1} {p2}</div>', p0=guide['tone'], p1=guide['chip'], p2=regime.get('regime', 'Yatay'))
         )
-        st.caption(f"Rejim güveni: **%{int(regime.get('confidence', 0) or 0)}**")
+        st.caption(i18n.m('Rejim güveni: **%{p0}**', p0=int(regime.get('confidence', 0) or 0)))
         st.caption(guide["headline"])
     with right:
-        st.markdown(f"**Size önerilen yöntem:** {guide['method']}")
+        st.markdown(i18n.m('**Size önerilen yöntem:** {p0}', p0=guide['method']))
         st.caption(guide["why"])
-        st.caption(f"**Risk notu:** {guide['risk']}")
+        st.caption(i18n.m('**Risk notu:** {p0}', p0=guide['risk']))
         if st.button(
             guide["page_label"], icon=":material/arrow_forward:", key="hsc_guide_open"
         ):
@@ -156,7 +153,7 @@ with st.container(border=True, key="hsc_regime_card"):
 
 # ---------------------------------------------------------------- 2. Karar
 with st.container(border=True, key="hsc_decision_card"):
-    st.markdown("**2 · Hisse ve net karar**")
+    st.markdown(i18n.m('**2 · Hisse ve net karar**'))
     guide_ui.tip(
         "Burada ne seçmelisiniz?",
         [
@@ -177,7 +174,7 @@ with st.container(border=True, key="hsc_decision_card"):
     )
     index = symbols.index(preferred) if preferred in symbols else 0
     symbol = st.selectbox(
-        "Hisse seçin", symbols, index=index, key="hsc_symbol",
+        i18n.m('Hisse seçin'), symbols, index=index, key="hsc_symbol",
         format_func=lambda s: f"{s} · {universe.get(s, s)}",
         help=h("bist_search"),
     )
@@ -191,7 +188,7 @@ with st.container(border=True, key="hsc_decision_card"):
 
     # "Bugün ne yapmalı?" — tek bir birleşik öneri
     with st.container(border=True, key="hsc_top_pick"):
-        st.markdown("**Bugün ne yapmalı?** · izleme listem")
+        st.markdown(i18n.m('**Bugün ne yapmalı?** · izleme listem'))
         guide_ui.tip(
             "Bu öneri nasıl oluşuyor?",
             [
@@ -204,16 +201,16 @@ with st.container(border=True, key="hsc_decision_card"):
         )
         pick = smart_guide.top_pick(settings, regime)
         if not pick:
-            st.caption("İzleme listesi analiz edilemedi. Birazdan tekrar deneyin.")
+            st.caption(i18n.m('İzleme listesi analiz edilemedi. Birazdan tekrar deneyin.'))
         elif pick["status"] != "ok":
             st.caption(pick["plain"])
         else:
             rec_pick = pick["recommendation"]
             st.markdown(
-                f"**{pick['symbol']}** · {rec_pick['action']} · güven **%{rec_pick['confidence']}**"
+                i18n.m('**{p0}** · {p1} · güven **%{p2}**', p0=pick['symbol'], p1=rec_pick['action'], p2=rec_pick['confidence'])
             )
             st.caption(pick["plain"])
-            if st.button("Bu hisseyi incele", icon=":material/analytics:", key="hsc_pick_open"):
+            if st.button(i18n.m('Bu hisseyi incele'), icon=":material/analytics:", key="hsc_pick_open"):
                 st.session_state.hsc_symbol = pick["symbol"]
                 st.session_state.selected_symbol = pick["symbol"]
                 st.rerun()
@@ -252,17 +249,13 @@ with st.container(border=True, key="hsc_decision_card"):
 
     if not rec:
         st.warning(
-            "Bu hisse için şu an analiz verisi alınamadı. İnternet bağlantısını kontrol edip "
-            "birazdan tekrar deneyin.", icon=":material/warning:"
+            i18n.m('Bu hisse için şu an analiz verisi alınamadı. İnternet bağlantısını kontrol edip birazdan tekrar deneyin.'), icon=":material/warning:"
         )
     else:
         trust_gate.render(gate)
         tone = _tone(rec["action"])
         st.html(
-            f'<div class="hsc-verdict {tone}">'
-            f'<div class="hsc-big">{symbol} · {rec["action"]}</div>'
-            f'<div class="hsc-note">Güven skoru %{rec["confidence"]} · '
-            f'{insights.signal_label(str(info.get("signal", "NEUTRAL")))}</div></div>'
+            i18n.m('<div class="hsc-verdict {p0}"><div class="hsc-big">{p1} · {p2}</div><div class="hsc-note">Güven skoru %{p3} · {p4}</div></div>', p0=tone, p1=symbol, p2=rec['action'], p3=rec['confidence'], p4=insights.signal_label(str(info.get('signal', 'NEUTRAL'))))
         )
         st.caption(smart_guide.plain_summary(rec, info, regime))
 
@@ -271,21 +264,21 @@ with st.container(border=True, key="hsc_decision_card"):
         # `rationale`, `headline`, `pros`, `cons`, `gated`, `reason_codes`,
         # `gate checks`, `regime`, `regime_confidence`, `regime_reason`.
         if rec.get("headline"):
-            st.markdown(f"**{rec['headline']}**")
+            st.markdown(i18n.m('**{p0}**', p0=rec['headline']))
         if rec.get("rationale"):
             st.caption(str(rec["rationale"]))
         _pros = rec.get("pros") or []
         _cons = rec.get("cons") or []
         if _pros or _cons:
-            with st.expander("Gerekçe detayı (lehte/aleyhte)", icon=":material/analytics:"):
+            with st.expander(i18n.m('Gerekçe detayı (lehte/aleyhte)'), icon=":material/analytics:"):
                 if _pros:
-                    st.markdown("**Lehte:**")
+                    st.markdown(i18n.m('**Lehte:**'))
                     for _p in _pros:
-                        st.markdown(f"- {_p}")
+                        st.markdown(i18n.m('- {p0}', p0=_p))
                 if _cons:
-                    st.markdown("**Aleyhte:**")
+                    st.markdown(i18n.m('**Aleyhte:**'))
                     for _c in _cons:
-                        st.markdown(f"- {_c}")
+                        st.markdown(i18n.m('- {p0}', p0=_c))
         _reason_codes = rec.get("reason_codes") or []
         if _reason_codes:
             st.caption("Gerekçe kodları: " + ", ".join(str(x) for x in _reason_codes[:8]))
@@ -293,9 +286,9 @@ with st.container(border=True, key="hsc_decision_card"):
             _gate_checks = gate.get("checks") or []
             _failed = gate.get("failed") or [c for c in _gate_checks if c.get("Geçti") is False]
             if _failed:
-                with st.expander("Veri kapısı — geçmeyen kontroller", icon=":material/block:"):
+                with st.expander(i18n.m('Veri kapısı — geçmeyen kontroller'), icon=":material/block:"):
                     for _c in _failed[:8]:
-                        st.markdown(f"- **{_c.get('Kontrol')}:** {_c.get('Detay')}")
+                        st.markdown(i18n.m('- **{p0}:** {p1}', p0=_c.get('Kontrol'), p1=_c.get('Detay')))
         except Exception:
             pass
         try:
@@ -304,9 +297,7 @@ with st.container(border=True, key="hsc_decision_card"):
             _kill = bool(st.session_state.get("signals_off"))
             _mode = "kill-switch" if _kill else "paper-only"
             st.caption(
-                f"Rejim güveni: %{_rconf if _rconf is not None else '—'} · "
-                f"Rejim gerekçesi: {str(_rreason)[:240] or '—'} · "
-                f"{_mode}"
+                i18n.m('Rejim güveni: %{p0} · Rejim gerekçesi: {p1} · {p2}', p0=_rconf if _rconf is not None else '—', p1=str(_rreason)[:240] or '—', p2=_mode)
             )
         except Exception:
             pass
@@ -325,11 +316,11 @@ with st.container(border=True, key="hsc_decision_card"):
         b1, b2 = st.columns([1.1, 1], gap="medium")
         with b1:
             if st.button(
-                "Kurgusal pozisyon aç",
+                i18n.m('Kurgusal pozisyon aç'),
                 icon=":material/add_circle:",
                 key="hsc_open",
                 disabled=rec["action"] != "AL" or not session["in_session"],
-                help="Yalnızca seans içinde ve AL sinyalinde; gerçek emir gönderilmez.",
+                help=i18n.m('Yalnızca seans içinde ve AL sinyalinde; gerçek emir gönderilmez.'),
             ):
                 qty = float(rec["amount"]) / float(rec["entry"]) if rec["entry"] else 0
                 paper.open_position(
@@ -339,17 +330,17 @@ with st.container(border=True, key="hsc_decision_card"):
                     int(rec["confidence"]),
                     f"Akıllı panel: {rec['action']}",
                 )
-                st.toast(f"{symbol} kurgusal pozisyon açıldı.", icon=":material/check:")
+                st.toast(i18n.m('{p0} kurgusal pozisyon açıldı.', p0=symbol), icon=":material/check:")
         with b2:
             if st.button(
-                "Detaylı analizi aç", icon=":material/open_in_new:", key="hsc_detail"
+                i18n.m('Detaylı analizi aç'), icon=":material/open_in_new:", key="hsc_detail"
             ):
                 st.session_state.selected_symbol = symbol
-                st.switch_page("app_pages/hisse.py")
+                st.switch_page(i18n.m('app_pages/hisse.py'))
 
 # ---------------------------------------------------------------- 3. Portföy
 with st.container(border=True, key="hsc_pnl_panel"):
-    st.markdown("**3 · Kurgusal portföyüm**")
+    st.markdown(i18n.m('**3 · Kurgusal portföyüm**'))
     guide_ui.tip(
         "Portföy rakamları ne ifade ediyor?",
         [
@@ -377,11 +368,11 @@ with st.container(border=True, key="hsc_pnl_panel"):
     p4.metric("Net R", f"{summary['net_r']:+.2f}R" if summary else "—")
     c1, c2 = st.columns(2)
     with c1:
-        if st.button("Hesabımı aç", icon=":material/person:", key="hsc_account"):
-            st.switch_page("app_pages/hesabim.py")
+        if st.button(i18n.m('Hesabımı aç'), icon=":material/person:", key="hsc_account"):
+            st.switch_page(i18n.m('app_pages/hesabim.py'))
     with c2:
-        if st.button("Sinyal performansı", icon=":material/query_stats:", key="hsc_perf"):
-            st.switch_page("app_pages/performans.py")
+        if st.button(i18n.m('Sinyal performansı'), icon=":material/query_stats:", key="hsc_perf"):
+            st.switch_page(i18n.m('app_pages/performans.py'))
 
 real_money_warning(compact=True)
 
@@ -401,15 +392,15 @@ ADVANCED = [
     ("Portföy ve test", "app_pages/portfoy.py", ":material/account_balance_wallet:"),
     ("Ayarlar", "app_pages/ayarlar.py", ":material/settings:"),
 ]
-with st.expander("Gelişmiş analizler — tüm araçlar", icon=":material/tune:"):
-    st.caption("Buradaki 13 araç olduğu gibi çalışmaya devam eder; Akıllı Panel yalnızca sade bir giriş kapısıdır.")
+with st.expander(i18n.m('Gelişmiş analizler — tüm araçlar'), icon=":material/tune:"):
+    st.caption(i18n.m('Buradaki 13 araç olduğu gibi çalışmaya devam eder; Akıllı Panel yalnızca sade bir giriş kapısıdır.'))
     cols = st.columns(3)
     for i, (title, path, icon) in enumerate(ADVANCED):
         with cols[i % 3]:
             if st.button(title, icon=icon, key=f"hsc_adv_{i}", width='stretch'):
                 st.switch_page(path)
 
-st.markdown("**HSC farkı — güveni gösterir, iddia etmez**")
+st.markdown(i18n.m('**HSC farkı — güveni gösterir, iddia etmez**'))
 motion.stagger([
     ('<div class="hscm-card" style="border:1px solid rgba(52,211,153,.35);border-radius:10px;padding:9px 11px;'
     'background:rgba(52,211,153,.08);font-size:12px;color:#34D399;font-weight:700">✓ Veri kapısı: taze ve tutarlı veri</div>'),

@@ -11,6 +11,7 @@ from ui.components import real_money_warning
 from ui.market_session import now
 from ui.market_session import status as session_status
 from ui.signal_feed import detect_and_record, evaluate_watchlist, read_events
+from ui import i18n
 
 user = st.session_state.user
 settings = st.session_state.settings
@@ -24,7 +25,7 @@ if "alert_wait" not in st.session_state:
 if "alert_offhours" not in st.session_state:
     st.session_state.alert_offhours = False
 
-st.subheader("Canlı sinyal terminali", divider="gray")
+st.subheader(i18n.m('Canlı sinyal terminali'), divider="gray")
 real_money_warning(compact=True)
 
 
@@ -32,7 +33,7 @@ real_money_warning(compact=True)
 def _terminal() -> None:
     session = session_status()
     with st.container(horizontal=True, horizontal_alignment="right"):
-        st.caption(f"İstanbul saati: **{now().strftime('%H:%M:%S')}** · 15 sn'de bir yenilenir")
+        st.caption(i18n.m("İstanbul saati: **{p0}** · 15 sn'de bir yenilenir", p0=now().strftime('%H:%M:%S')))
         st.badge(
             session["label"],
             color={"open": "green", "pre_market": "orange", "lunch": "gray",
@@ -41,19 +42,19 @@ def _terminal() -> None:
         )
 
     watched = st.multiselect(
-        "İzlenen hisseler (en fazla 8)", list(universe.keys()),
+        i18n.m('İzlenen hisseler (en fazla 8)'), list(universe.keys()),
         default=[s for s in st.session_state.terminal_watch if s in universe],
-        help="Seçilen hisseler sürekli taranır; karar değiştiğinde bildirim gider.",
+        help=i18n.m('Seçilen hisseler sürekli taranır; karar değiştiğinde bildirim gider.'),
     )
     watched = watched[:8]
     st.session_state.terminal_watch = watched
     if not watched:
-        st.info("İzlenecek en az bir hisse seçin.", icon=":material/info:")
+        st.info(i18n.m('İzlenecek en az bir hisse seçin.'), icon=":material/info:")
         return
 
     results = evaluate_watchlist(watched, settings)
     if not results:
-        st.warning("Sinyal alınamadı. Birazdan tekrar denenecek.", icon=":material/warning:")
+        st.warning(i18n.m('Sinyal alınamadı. Birazdan tekrar denenecek.'), icon=":material/warning:")
         return
 
     new_events = detect_and_record(
@@ -63,11 +64,11 @@ def _terminal() -> None:
     )
     if new_events:
         st.toast(
-            f"Sinyal değişimi: {', '.join(e['symbol'] + ' ' + e['to'] for e in new_events[:3])}",
+            i18n.m('Sinyal değişimi: {p0}', p0=', '.join((e['symbol'] + ' ' + e['to'] for e in new_events[:3]))),
             icon=":material/notifications:",
         )
 
-    st.markdown("#### Sinyel matrisi")
+    st.markdown(i18n.m('#### Sinyel matrisi'))
     columns = st.columns(min(4, len(results)))
     for index, row in enumerate(results):
         with columns[index % len(columns)]:
@@ -76,7 +77,7 @@ def _terminal() -> None:
                 st.badge(row["Sembol"], color="blue")
                 st.badge(row["Karar"], color=color)
                 st.metric(
-                    "Fiyat", f"{row['Fiyat']:,.2f} ₺",
+                    i18n.m('Fiyat'), i18n.m('{p0:,.2f} ₺', p0=row['Fiyat']),
                     delta=f"{row['Değişim %']:+.2f}%",
                 )
                 st.progress(row["Güven"] / 100, text=f"Güven %{row['Güven']}")
@@ -84,31 +85,31 @@ def _terminal() -> None:
 
     st.divider()
     focus = st.selectbox(
-        "Odak hisse", [r["Sembol"] for r in results], key="terminal_focus",
-        help="Bu hissenin işlem seviyeleri ve gerekçesi aşağıda gösterilir.",
+        i18n.m('Odak hisse'), [r["Sembol"] for r in results], key="terminal_focus",
+        help=i18n.m('Bu hissenin işlem seviyeleri ve gerekçesi aşağıda gösterilir.'),
     )
     focused = next(r for r in results if r["Sembol"] == focus)
     c1, c2, c3 = st.columns([1, 1, 1.4])
     with c1:
-        st.markdown(f"### {focus} · {focused['Karar']}")
-        st.caption(f"Güven %{focused['Güven']} · skor {focused['Skor']:+.2f}")
+        st.markdown(i18n.m('### {p0} · {p1}', p0=focus, p1=focused['Karar']))
+        st.caption(i18n.m('Güven %{p0} · skor {p1:+.2f}', p0=focused['Güven'], p1=focused['Skor']))
     with c2:
-        st.metric("Giriş", f"{focused['Fiyat']:,.2f}", icon=":material/login:")
+        st.metric(i18n.m('Giriş'), i18n.m('{p0:,.2f}', p0=focused['Fiyat']), icon=":material/login:")
         # BEKLE sinyalinde stop/hedef üretilmez (None); sayfa çökmesin.
         def _price(v):
             return f"{float(v):,.2f}" if isinstance(v, (int, float)) else "—"
-        st.caption(f"Stop {_price(focused['Stop'])} · Hedef {_price(focused['Hedef'])}")
+        st.caption(i18n.m('Stop {p0} · Hedef {p1}', p0=_price(focused['Stop']), p1=_price(focused['Hedef'])))
     with c3:
         st.caption(focused["Gerekçe"])
-        if st.button("Detaylı analize git", icon=":material/analytics:", key="terminal_detail"):
+        if st.button(i18n.m('Detaylı analize git'), icon=":material/analytics:", key="terminal_detail"):
             st.session_state.bot_pending_symbol = focus
             st.session_state.bot_batch = []
-            st.switch_page("app_pages/bot.py")
+            st.switch_page(i18n.m('app_pages/bot.py'))
 
         if st.button(
-            "Kurgusal pozisyon aç", icon=":material/add_circle:", key="terminal_open",
+            i18n.m('Kurgusal pozisyon aç'), icon=":material/add_circle:", key="terminal_open",
             disabled=not session["in_session"] or focused["Karar"] != "AL",
-            help="Yalnızca seans içinde ve AL sinyalinde; gerçek emir gönderilmez.",
+            help=i18n.m('Yalnızca seans içinde ve AL sinyalinde; gerçek emir gönderilmez.'),
         ):
             risk = settings["risk"]
             price = float(focused["Fiyat"])
@@ -117,24 +118,24 @@ def _terminal() -> None:
                 user, focus, round(qty, 2), price, focused["Stop"], focused["Hedef"],
                 focused["Güven"], f"Terminal sinyali: {focused['Karar']}",
             )
-            st.toast(f"{focus} kurgusal pozisyon açıldı.", icon=":material/check:")
+            st.toast(i18n.m('{p0} kurgusal pozisyon açıldı.', p0=focus), icon=":material/check:")
 
-    with st.expander("Bildirim ayarları", icon=":material/notifications:"):
+    with st.expander(i18n.m('Bildirim ayarları'), icon=":material/notifications:"):
         st.toggle(
-            "BEKLE geçişlerinde de bildir", value=st.session_state.alert_wait,
+            i18n.m('BEKLE geçişlerinde de bildir'), value=st.session_state.alert_wait,
             key="alert_wait_toggle",
-            help="Açık olması gürültü yaratabilir; varsayılan olarak yalnızca AL/SAT bildirilir.",
+            help=i18n.m('Açık olması gürültü yaratabilir; varsayılan olarak yalnızca AL/SAT bildirilir.'),
         )
         st.toggle(
-            "Seans dışında da bildir", value=st.session_state.alert_offhours,
+            i18n.m('Seans dışında da bildir'), value=st.session_state.alert_offhours,
             key="alert_offhours_toggle",
-            help="Kapalıyken yalnızca seans içindeki değişimler bildirilir.",
+            help=i18n.m('Kapalıyken yalnızca seans içindeki değişimler bildirilir.'),
         )
         st.session_state.alert_wait = st.session_state.alert_wait_toggle
         st.session_state.alert_offhours = st.session_state.alert_offhours_toggle
-        st.caption("Bildirim yalnızca karar GERÇEKTEN değiştiğinde gönderilir; aynı sinyal tekrarlanmaz.")
+        st.caption(i18n.m('Bildirim yalnızca karar GERÇEKTEN değiştiğinde gönderilir; aynı sinyal tekrarlanmaz.'))
 
-    st.markdown("#### Sinyal akışı")
+    st.markdown(i18n.m('#### Sinyal akışı'))
     events = read_events(user, limit=30)
     if events:
         feed = pd.DataFrame(events)
@@ -153,7 +154,7 @@ def _terminal() -> None:
             alt="Sinyal değişimlerinin zaman damgalı akışı",
         )
     else:
-        st.caption("Henüz sinyal değişimi yok. İlk değişimde burada görünür ve bildirim gönderilir.")
+        st.caption(i18n.m('Henüz sinyal değişimi yok. İlk değişimde burada görünür ve bildirim gönderilir.'))
 
 
 _terminal()

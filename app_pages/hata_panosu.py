@@ -9,21 +9,20 @@ from __future__ import annotations
 import streamlit as st
 
 from ui import error_dashboard
+from ui import i18n
 
 
 def render() -> None:
     summary = error_dashboard.build_summary()
     counts = summary["counts"]
 
-    st.title("Hata Panosu", icon=":material/error:")
+    st.title(i18n.m('Hata Panosu'), icon=":material/error:")
     st.caption(
-        "Son 24 saat / 7 gün: ret, HALT, UNKNOWN, mutabakat uyuşmazlığı, 429 ve 5xx. "
-        "Sıfır da bir bilgidir; hata gizlenmez, gösterilir. Yalnızca yerel kayıt okunur."
+        i18n.m('Son 24 saat / 7 gün: ret, HALT, UNKNOWN, mutabakat uyuşmazlığı, 429 ve 5xx. Sıfır da bir bilgidir; hata gizlenmez, gösterilir. Yalnızca yerel kayıt okunur.')
     )
     if not summary.get("available"):
         st.error(
-            "Hata kaydı okunamadı — fail-closed. Aşağıdaki sıfırlar 'hata yok' anlamına "
-            f"GELMEZ. {summary.get('warning') or ''}",
+            i18n.m("Hata kaydı okunamadı — fail-closed. Aşağıdaki sıfırlar 'hata yok' anlamına GELMEZ. {p0}", p0=summary.get('warning') or ''),
             icon=":material/warning:",
         )
 
@@ -39,7 +38,7 @@ def render() -> None:
         window_counts = window.get("counts") or {}
         window_reasons = window.get("reasons") or {}
 
-        st.subheader(f"{label} — kategori sayıları")
+        st.subheader(i18n.m('{p0} — kategori sayıları', p0=label))
         st.dataframe(
             [
                 {
@@ -57,7 +56,7 @@ def render() -> None:
             width="stretch",
         )
 
-        st.subheader(f"{label} — neden kırılımı")
+        st.subheader(i18n.m('{p0} — neden kırılımı', p0=label))
         reason_rows: list[dict[str, object]] = []
         for name in error_dashboard.CATEGORIES:
             rows = window_reasons.get(name) or {}
@@ -77,8 +76,7 @@ def render() -> None:
         st.dataframe(reason_rows, hide_index=True, width="stretch")
 
     st.caption(
-        "Her kayıt 'ne oldu / neden oldu / ne yapıldı' üçlüsünü içerir; "
-        "secret, bakiye, K/Z, emir no ve miktar kayda alınmaz."
+        i18n.m("Her kayıt 'ne oldu / neden oldu / ne yapıldı' üçlüsünü içerir; secret, bakiye, K/Z, emir no ve miktar kayda alınmaz.")
     )
 
 

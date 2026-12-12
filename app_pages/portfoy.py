@@ -8,13 +8,14 @@ import streamlit as st
 from ui import components, insights
 from ui.core import analysis_args, scan_market
 from ui.help_texts import h
+from ui import i18n
 
 # ::DEV99 — portföy terimleri sade Türkçe (HODL, drawdown, NET, NO-GO)
 try:
     from ui import decision_help as _dh
 
-    with st.expander("Portföy terimleri — ne demek?", expanded=False):
-        _k = st.selectbox("Terim", _dh.snapshot()["concepts"], key="dh_term_portfoy")
+    with st.expander(i18n.m('Portföy terimleri — ne demek?'), expanded=False):
+        _k = st.selectbox(i18n.m('Terim'), _dh.snapshot()["concepts"], key="dh_term_portfoy")
         _dh.render(_k)
 except Exception:
     pass
@@ -35,10 +36,9 @@ results = list(
 plan = insights.allocation_plan(results, profile, settings["risk"])
 
 # ---- Dağılım planı ----
-st.subheader("Akıllı portföy planı", divider="gray")
+st.subheader(i18n.m('Akıllı portföy planı'), divider="gray")
 st.caption(
-    f"**{profile}** profiline göre, güven eşiğini geçen AL sinyalleri arasından "
-    "güven skoruna göre ağırlıklandırılmış kurgusal (paper) dağılım."
+    i18n.m('**{p0}** profiline göre, güven eşiğini geçen AL sinyalleri arasından güven skoruna göre ağırlıklandırılmış kurgusal (paper) dağılım.', p0=profile)
 )
 if plan:
     equity_series = [
@@ -101,13 +101,12 @@ if plan:
         )
 else:
     st.info(
-        "Seçili profil için şu anda önerilecek bir pozisyon yok. "
-        "Ayarlar sayfasından profili değiştirebilir veya sinyallerin güncellenmesini bekleyebilirsiniz.",
+        i18n.m('Seçili profil için şu anda önerilecek bir pozisyon yok. Ayarlar sayfasından profili değiştirebilir veya sinyallerin güncellenmesini bekleyebilirsiniz.'),
         icon=":material/info:",
     )
 
 # ---- Getiri karşılaştırması ----
-st.subheader("Backtest karşılaştırması", divider="gray")
+st.subheader(i18n.m('Backtest karşılaştırması'), divider="gray")
 components.equity_comparison(results)
 
 rows = []
@@ -137,11 +136,11 @@ if rows:
     )
 
 # ---- İşlem geçmişi ----
-st.subheader("İşlem geçmişi", divider="gray")
+st.subheader(i18n.m('İşlem geçmişi'), divider="gray")
 available = [r["info"]["symbol"] for r in results if "info" in r]
 if available:
-    chosen = st.selectbox("Hisse seçin", available, key="portfolio_trades_symbol", help=h("trades"))
+    chosen = st.selectbox(i18n.m('Hisse seçin'), available, key="portfolio_trades_symbol", help=h("trades"))
     chosen_res = next(r for r in results if r.get("info", {}).get("symbol") == chosen)
     components.trades_table(chosen_res["backtest"])
 
-st.caption("Tutarlar kurgusal sermaye üzerinden hesaplanmıştır; yatırım tavsiyesi değildir.")
+st.caption(i18n.m('Tutarlar kurgusal sermaye üzerinden hesaplanmıştır; yatırım tavsiyesi değildir.'))

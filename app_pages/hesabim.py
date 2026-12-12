@@ -14,90 +14,90 @@ from ui.core import default_settings
 from ui.help_texts import h
 from ui.pnl_tracker import render_panel as render_pnl_panel
 from ui.scheduler import render_scheduler
+from ui import i18n
 
 user = st.session_state.user
-st.subheader("Hesabım", divider="gray")
+st.subheader(i18n.m('Hesabım'), divider="gray")
 real_money_warning(compact=True)
 
 with st.container(horizontal=True, wrap=True, vertical_alignment="bottom"):
-    st.metric("Kullanıcı", user, icon=":material/person:", border=True)
+    st.metric(i18n.m('Kullanıcı'), user, icon=":material/person:", border=True)
     positions = paper.evaluate(user, st.session_state.settings)
     open_count = len(positions)
     total_pnl = sum(p["pnl_amount"] for p in positions)
-    st.metric("Açık kurgusal pozisyon", open_count, icon=":material/payments:", border=True)
-    st.metric("Açık K/Z", f"{total_pnl:,.2f} ₺", icon=":material/show_chart:", border=True)
+    st.metric(i18n.m('Açık kurgusal pozisyon'), open_count, icon=":material/payments:", border=True)
+    st.metric(i18n.m('Açık K/Z'), i18n.m('{p0:,.2f} ₺', p0=total_pnl), icon=":material/show_chart:", border=True)
 
 # ---- Kurgusal pozisyonlar ----
 with st.container(border=True):
-    st.subheader("Kurgusal pozisyonlarım", divider="gray")
+    st.subheader(i18n.m('Kurgusal pozisyonlarım'), divider="gray")
     st.caption(
-        "Bu pozisyonlar yalnızca simülasyondur; aracı kuruma emir gönderilmez. "
-        "SAT önerisi stop, hedef veya teknik sinyal değişimine dayanır."
+        i18n.m('Bu pozisyonlar yalnızca simülasyondur; aracı kuruma emir gönderilmez. SAT önerisi stop, hedef veya teknik sinyal değişimine dayanır.')
     )
     if not positions:
-        st.info("Açık kurgusal pozisyon yok. İşlem botundan bir sinyali 'kurgusal al' ile açabilirsiniz.", icon=":material/info:")
+        st.info(i18n.m("Açık kurgusal pozisyon yok. İşlem botundan bir sinyali 'kurgusal al' ile açabilirsiniz."), icon=":material/info:")
     else:
         for p in positions:
             with st.container(border=True):
                 c1, c2, c3 = st.columns([1.2, 1, 1])
                 with c1:
-                    st.markdown(f"### {p['symbol']} · {p['qty']:g} adet")
-                    st.caption(f"Açılış: {p['opened_at']} · Giriş: {p['entry_price']:,.2f} ₺")
+                    st.markdown(i18n.m('### {p0} · {p1:g} adet', p0=p['symbol'], p1=p['qty']))
+                    st.caption(i18n.m('Açılış: {p0} · Giriş: {p1:,.2f} ₺', p0=p['opened_at'], p1=p['entry_price']))
                 with c2:
                     st.metric(
-                        "Güncel", f"{p['current_price']:,.2f} ₺",
+                        i18n.m('Güncel'), i18n.m('{p0:,.2f} ₺', p0=p['current_price']),
                         delta=f"{p['pnl_pct']:+.2f}%",
                         help=h("last_close"),
                     )
-                    st.caption(f"K/Z: {p['pnl_amount']:,.2f} ₺")
+                    st.caption(i18n.m('K/Z: {p0:,.2f} ₺', p0=p['pnl_amount']))
                 with c3:
                     if p["action"] == "SAT":
-                        st.badge("SAT ÖNERİSİ", color="red", icon=":material/sell:")
+                        st.badge(i18n.m('SAT ÖNERİSİ'), color="red", icon=":material/sell:")
                     else:
                         st.badge("TUT", color="green", icon=":material/pause_circle:")
-                    st.caption(f"Stop: {p.get('stop') or '—'} · Hedef: {p.get('target') or '—'}")
-                st.markdown("**Gerekçeler**")
+                    st.caption(i18n.m('Stop: {p0} · Hedef: {p1}', p0=p.get('stop') or '—', p1=p.get('target') or '—'))
+                st.markdown(i18n.m('**Gerekçeler**'))
                 for reason in p["reasons"]:
-                    st.markdown(f"- {reason}")
-                st.caption(f"Fiyat kaynağı: {p['source']} · Seans: {p['session']}")
+                    st.markdown(i18n.m('- {p0}', p0=reason))
+                st.caption(i18n.m('Fiyat kaynağı: {p0} · Seans: {p1}', p0=p['source'], p1=p['session']))
 
                 if st.button(
-                    f"{p['symbol']} pozisyonunu kurgusal sat",
+                    i18n.m('{p0} pozisyonunu kurgusal sat', p0=p['symbol']),
                     key=f"close_{p['id']}",
                     icon=":material/sell:",
-                    help="Kurgusal pozisyonu güncel fiyattan kapatır; gerçek emir gönderilmez.",
+                    help=i18n.m('Kurgusal pozisyonu güncel fiyattan kapatır; gerçek emir gönderilmez.'),
                 ):
                     result = paper.close_position(user, p["id"], p["current_price"], "Manuel / öneri ile kapatıldı")
                     if result:
                         st.toast(
-                            f"{p['symbol']} kurgusal satış: {result['pnl_pct']:+.2f}%",
+                            i18n.m('{p0} kurgusal satış: {p1:+.2f}%', p0=p['symbol'], p1=result['pnl_pct']),
                             icon=":material/check:",
                         )
                         st.rerun()
 
 # ---- Karar geçmişi ----
 with st.container(border=True):
-    st.subheader("Karar geçmişim", divider="gray")
+    st.subheader(i18n.m('Karar geçmişim'), divider="gray")
     history = auth.read_history(user, limit=100)
     if history:
         st.dataframe(pd.DataFrame(history), hide_index=True, alt="Kullanıcının karar ve kurgusal işlem geçmişi")
     else:
-        st.caption("Henüz kayıtlı karar yok.")
+        st.caption(i18n.m('Henüz kayıtlı karar yok.'))
 
 # ---- 15 dakikalık net K/Z tablosu ----
 with st.container(border=True, key="pnl_panel"):
-    st.subheader("15 dakikalık net K/Z tablosu", divider="gray")
-    st.caption("Seans içinde her 15 dakikada gerçekleşen + açık K/Z kaydedilir. Tamamı kurgusal simülasyondur.")
+    st.subheader(i18n.m('15 dakikalık net K/Z tablosu'), divider="gray")
+    st.caption(i18n.m('Seans içinde her 15 dakikada gerçekleşen + açık K/Z kaydedilir. Tamamı kurgusal simülasyondur.'))
     render_pnl_panel(user)
 
 # ---- Otomatik tarama zamanlayıcısı ----
 with st.container(border=True):
-    st.subheader("Otomatik tarama zamanlayıcısı", divider="gray")
+    st.subheader(i18n.m('Otomatik tarama zamanlayıcısı'), divider="gray")
     render_scheduler(user, st.session_state.settings)
 
 # ---- Kayıtlı ayarlar ----
 with st.container(border=True):
-    st.subheader("Kayıtlı ayarlarım", divider="gray")
+    st.subheader(i18n.m('Kayıtlı ayarlarım'), divider="gray")
     settings = st.session_state.settings
     st.table({
         "İzleme listesi": ", ".join(settings.get("symbols", [])),
@@ -108,12 +108,12 @@ with st.container(border=True):
         "Koruma": "Açık" if settings.get("guards") else "Kapalı",
     }, border="horizontal", width="content",
        alt="Kayıtlı kullanıcı ayarları: izleme listesi, risk profili, veri periyodu, kurgusal sermaye, işlem başına pozisyon yüzdesi ve koruma durumu.")
-    st.caption("Ayarları değiştirmek için **Ayarlar** sayfasını kullanın.")
+    st.caption(i18n.m('Ayarları değiştirmek için **Ayarlar** sayfasını kullanın.'))
 
 # ---- Veri dönüştürücüler ----
 with st.container(border=True):
-    st.subheader("Veri içe / dışa aktarma", divider="gray")
-    st.caption("CSV ↔ JSON dönüşümü, kurgusal portföyünüzü yedeklemenizi veya dışarıdan içe aktarmanızı sağlar.")
+    st.subheader(i18n.m('Veri içe / dışa aktarma'), divider="gray")
+    st.caption(i18n.m('CSV ↔ JSON dönüşümü, kurgusal portföyünüzü yedeklemenizi veya dışarıdan içe aktarmanızı sağlar.'))
 
     current_positions = paper.load_positions(user)
     if current_positions:
@@ -130,34 +130,34 @@ with st.container(border=True):
         c1, c2 = st.columns(2)
         with c1:
             st.download_button(
-                "Portföyü CSV indir", data=csv_buffer.getvalue().encode("utf-8-sig"),
+                i18n.m('Portföyü CSV indir'), data=csv_buffer.getvalue().encode("utf-8-sig"),
                 file_name="kurgusal_portfoy.csv", mime="text/csv",
                 icon=":material/download:", key="dl_portfolio_csv",
             )
         with c2:
             st.download_button(
-                "Portföyü JSON indir",
+                i18n.m('Portföyü JSON indir'),
                 data=json.dumps(current_positions, ensure_ascii=False, indent=2).encode("utf-8"),
                 file_name="kurgusal_portfoy.json", mime="application/json",
                 icon=":material/download:", key="dl_portfolio_json",
             )
-    st.caption("JSON görünümü (tablo):")
+    st.caption(i18n.m('JSON görünümü (tablo):'))
     st.dataframe(pd.DataFrame(current_positions), hide_index=True, alt="Kurgusal portföy JSON verisi")
 
     uploaded = st.file_uploader(
-        "Kurgusal pozisyon CSV'si yükle",
+        i18n.m("Kurgusal pozisyon CSV'si yükle"),
         type=["csv"], key="portfolio_upload",
-        help="symbol,qty,entry_price,stop,target sütunları gereklidir.",
+        help=i18n.m('symbol,qty,entry_price,stop,target sütunları gereklidir.'),
     )
     if uploaded is not None:
         try:
             incoming = pd.read_csv(uploaded)
             required = {"symbol", "qty", "entry_price"}
             if not required.issubset(incoming.columns):
-                st.error(f"Eksik sütunlar: {', '.join(required - set(incoming.columns))}", icon=":material/error:")
+                st.error(i18n.m('Eksik sütunlar: {p0}', p0=', '.join(required - set(incoming.columns))), icon=":material/error:")
             else:
                 st.dataframe(incoming, hide_index=True, alt="Yüklenecek kurgusal pozisyonlar")
-                if st.button("Pozisyonları içe aktar", key="import_positions", icon=":material/upload:"):
+                if st.button(i18n.m('Pozisyonları içe aktar'), key="import_positions", icon=":material/upload:"):
                     added = 0
                     for _, row in incoming.iterrows():
                         paper.open_position(
@@ -169,37 +169,37 @@ with st.container(border=True):
                             allow_closed=True,
                         )
                         added += 1
-                    st.toast(f"{added} pozisyon içe aktarıldı.", icon=":material/check:")
+                    st.toast(i18n.m('{p0} pozisyon içe aktarıldı.', p0=added), icon=":material/check:")
                     st.rerun()
         except Exception as exc:
-            st.error(f"CSV okunamadı: {exc}", icon=":material/error:")
+            st.error(i18n.m('CSV okunamadı: {p0}', p0=exc), icon=":material/error:")
 
 # ---- Veri yönetimi ----
 st.container(height=1, border=False)
 with st.container(border=True):
-    st.subheader("Veri yönetimi", divider="gray")
-    st.caption("Bu işlemler geri alınamaz. Silmeden önce mutlaka onaylayın.")
+    st.subheader(i18n.m('Veri yönetimi'), divider="gray")
+    st.caption(i18n.m('Bu işlemler geri alınamaz. Silmeden önce mutlaka onaylayın.'))
 
     c1, c2 = st.columns(2)
     with c1:
-        confirm_reset = st.checkbox("Ayarlarımı, portföyümü, geçmişimi ve performans defterimi sıfırlamayı onaylıyorum", key="confirm_reset_data")
+        confirm_reset = st.checkbox(i18n.m('Ayarlarımı, portföyümü, geçmişimi ve performans defterimi sıfırlamayı onaylıyorum'), key="confirm_reset_data")
         if st.button(
-            "Verilerimi sıfırla", icon=":material/restart_alt:", key="reset_my_data",
+            i18n.m('Verilerimi sıfırla'), icon=":material/restart_alt:", key="reset_my_data",
             disabled=not confirm_reset,
-            help="Kullanıcıya özel tüm veriyi siler, ayarları varsayılana döndürür.",
+            help=i18n.m('Kullanıcıya özel tüm veriyi siler, ayarları varsayılana döndürür.'),
         ):
             auth.reset_user_data(user)
             defaults = default_settings()
             st.session_state.settings = defaults
             st.session_state.settings_owner = user
-            st.toast("Kullanıcı verileri sıfırlandı.", icon=":material/check:")
+            st.toast(i18n.m('Kullanıcı verileri sıfırlandı.'), icon=":material/check:")
             st.rerun()
     with c2:
-        confirm_delete = st.checkbox("Hesabımı kalıcı olarak silmeyi onaylıyorum", key="confirm_delete_account")
+        confirm_delete = st.checkbox(i18n.m('Hesabımı kalıcı olarak silmeyi onaylıyorum'), key="confirm_delete_account")
         if st.button(
-            "Hesabı sil", icon=":material/delete_forever:", key="delete_my_account",
+            i18n.m('Hesabı sil'), icon=":material/delete_forever:", key="delete_my_account",
             disabled=not confirm_delete, type="primary",
-            help="Hesabı ve tüm kullanıcı verilerini kalıcı siler.",
+            help=i18n.m('Hesabı ve tüm kullanıcı verilerini kalıcı siler.'),
         ):
             auth.delete_account(user)
             from ui import session_persistence as _session  # ::DEV84
@@ -207,5 +207,5 @@ with st.container(border=True):
             st.session_state.user = None
             st.session_state.settings_owner = None
             st.session_state.pop("settings", None)
-            st.toast("Hesap silindi.", icon=":material/check:")
+            st.toast(i18n.m('Hesap silindi.'), icon=":material/check:")
             st.rerun()

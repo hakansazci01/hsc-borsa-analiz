@@ -20,6 +20,7 @@ from ui.paper import open_position
 from ui.risk_engine import adjust_decision_for_regime, detect_regime
 from ui.signal_display import render_signal_panel
 from ui.trade_engine import build_decision
+from ui import i18n
 
 settings = st.session_state.settings
 universe = load_companies()
@@ -27,12 +28,9 @@ universe = load_companies()
 if "bot_messages" not in st.session_state:
     st.session_state.bot_messages = []
 
-st.subheader("BIST işlem botu", divider="gray")
+st.subheader(i18n.m('BIST işlem botu'), divider="gray")
 st.caption(
-    "Bir BIST hissesi yazın (örn. **THYAO**, **GARAN**, **Aselsan**) veya sorun: "
-    "*'Portföyümü incele', 'Neden bu sinyal?', 'Riskim ne?', 'Verinin kaynağı nedir?'*. "
-    "Bot gecikmeli veriyle **AL / BEKLE / SAT** sinyalini iki yönlü gerekçesiyle açıklar; "
-    "kesinlik, canlı fiyat ve gerçek emir **vermez**."
+    i18n.m("Bir BIST hissesi yazın (örn. **THYAO**, **GARAN**, **Aselsan**) veya sorun: *'Portföyümü incele', 'Neden bu sinyal?', 'Riskim ne?', 'Verinin kaynağı nedir?'*. Bot gecikmeli veriyle **AL / BEKLE / SAT** sinyalini iki yönlü gerekçesiyle açıklar; kesinlik, canlı fiyat ve gerçek emir **vermez**.")
 )
 real_money_warning(compact=True)
 
@@ -40,14 +38,13 @@ real_money_warning(compact=True)
 if st.session_state.get("bot_batch"):
     with st.container(border=True, key="batch_panel"):
         with st.container(horizontal=True, horizontal_alignment="right"):
-            st.markdown("#### Toplu sinyal analizi")
+            st.markdown(i18n.m('#### Toplu sinyal analizi'))
             st.caption(
-                "Hızlı mod: anlık kotasyon + teknik oy dökümü kullanılır (~7 sn / 12 hisse). "
-                "Rejim ve KAP detayı için tek hisseyi sohbette yazın."
+                i18n.m('Hızlı mod: anlık kotasyon + teknik oy dökümü kullanılır (~7 sn / 12 hisse). Rejim ve KAP detayı için tek hisseyi sohbette yazın.')
             )
             if st.button(
-                "Yeniden analiz et", icon=":material/refresh:", key="batch_refresh",
-                help="Canlı verileri yeniden çekip tüm hisseleri tekrar değerlendirir.",
+                i18n.m('Yeniden analiz et'), icon=":material/refresh:", key="batch_refresh",
+                help=i18n.m('Canlı verileri yeniden çekip tüm hisseleri tekrar değerlendirir.'),
             ):
                 from ui.live_data import get_live_snapshot as _snap
                 from ui.risk_engine import detect_regime as _regime
@@ -55,7 +52,7 @@ if st.session_state.get("bot_batch"):
                 _snap.clear()
                 _regime.clear()
                 st.rerun()
-            if st.button("Paneli kapat", icon=":material/close:", key="batch_clear"):
+            if st.button(i18n.m('Paneli kapat'), icon=":material/close:", key="batch_clear"):
                 st.session_state.bot_batch = []
                 st.rerun()
         batch_results = analyze_batch(st.session_state.bot_batch, settings, progress=True)
@@ -64,35 +61,35 @@ if st.session_state.get("bot_batch"):
 # ---- Belirsiz seçimler için onay paneli ----
 if st.session_state.get("pending_symbols"):
     with st.container(border=True, key="disambiguation_panel"):
-        st.markdown("#### Seçim onayı")
+        st.markdown(i18n.m('#### Seçim onayı'))
         st.caption(
-            "Şirket adından şu hisseleri anladım. Doğruysa onaylayın; değilse sembolleri düzeltin."
+            i18n.m('Şirket adından şu hisseleri anladım. Doğruysa onaylayın; değilse sembolleri düzeltin.')
         )
         with st.container(horizontal=True):
             for sym in st.session_state.pending_symbols:
                 st.badge(sym, color="orange")
         with st.container(horizontal=True):
             if st.button(
-                "Onayla ve analiz et", icon=":material/check:", key="confirm_symbols",
+                i18n.m('Onayla ve analiz et'), icon=":material/check:", key="confirm_symbols",
                 type="primary",
             ):
                 st.session_state.bot_batch = list(st.session_state.pending_symbols)[:12]
                 st.session_state.pending_symbols = []
                 st.rerun()
-            if st.button("İptal", icon=":material/close:", key="cancel_symbols"):
+            if st.button(i18n.m('İptal'), icon=":material/close:", key="cancel_symbols"):
                 st.session_state.pending_symbols = []
                 st.rerun()
         correction = st.text_input(
-            "Sembolleri düzelt (virgülle ayırın)", key="correct_symbols",
-            help="Örn. THYAO, GARAN, ASELS",
+            i18n.m('Sembolleri düzelt (virgülle ayırın)'), key="correct_symbols",
+            help=i18n.m('Örn. THYAO, GARAN, ASELS'),
         )
-        if st.button("Düzeltilenleri analiz et", icon=":material/send:", key="analyze_corrected"):
+        if st.button(i18n.m('Düzeltilenleri analiz et'), icon=":material/send:", key="analyze_corrected"):
             fixed = [s.strip().upper() for s in correction.split(",") if s.strip().upper() in universe]
             if fixed:
                 st.session_state.bot_batch = fixed[:12]
                 st.session_state.pending_symbols = []
                 st.rerun()
-            st.warning("Geçerli BIST sembolü bulunamadı.", icon=":material/warning:")
+            st.warning(i18n.m('Geçerli BIST sembolü bulunamadı.'), icon=":material/warning:")
 
 SUGGESTIONS = {
     ":material/query_stats: THYAO analiz et": "THYAO",
@@ -127,7 +124,7 @@ def _answer_footer(intent: str = "general", symbol: str | None = None) -> None:
 
 def _render_answer(answer: str, intent: str = "general", symbol: str | None = None) -> None:
     """Yanıtı tutarlı bir kart olarak gösterir ve bağlamlı takip önerileri sunar."""
-    with st.chat_message("assistant", avatar=":material/smart_toy:"):
+    with st.chat_message(i18n.m('assistant'), avatar=":material/smart_toy:"):
         st.markdown(answer)
         _answer_footer(intent, symbol)
     st.session_state.bot_messages.append({"role": "assistant", "content": answer})
@@ -419,7 +416,7 @@ for message in st.session_state.bot_messages:
 
 st.caption(":material/info: " + h("bot_chat"))
 prompt = st.chat_input(
-    "Hisse, portföy, risk veya 'neden?' yazın...", submit_mode="disable", key="bot_chat"
+    i18n.m("Hisse, portföy, risk veya 'neden?' yazın..."), submit_mode="disable", key="bot_chat"
 )
 chip_prompt = st.session_state.pop("bot_next_prompt", None)
 if chip_prompt:
@@ -427,14 +424,14 @@ if chip_prompt:
 
 if not st.session_state.bot_messages:
     picked = st.pills(
-        "Hızlı analiz", list(SUGGESTIONS.keys()), key="bot_suggestions",
-        help="Bu düğmelerden birine basmak hisseyi yazmış sayılır; bot hemen analiz eder.",
+        i18n.m('Hızlı analiz'), list(SUGGESTIONS.keys()), key="bot_suggestions",
+        help=i18n.m('Bu düğmelerden birine basmak hisseyi yazmış sayılır; bot hemen analiz eder.'),
     )
     if picked:
         prompt = SUGGESTIONS[picked]
 
 with st.container(horizontal=True, horizontal_alignment="right"):
-    if st.button("Sohbeti temizle", icon=":material/delete_sweep:", key="bot_clear_chat"):
+    if st.button(i18n.m('Sohbeti temizle'), icon=":material/delete_sweep:", key="bot_clear_chat"):
         st.session_state.bot_messages = []
         st.session_state.bot_last = None
         st.session_state.bot_batch = []
@@ -442,7 +439,7 @@ with st.container(horizontal=True, horizontal_alignment="right"):
 
 if prompt:
     st.session_state.bot_messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
+    with st.chat_message(i18n.m('user')):
         st.markdown(prompt)
 
     guard = assistant.guard_check(prompt)
@@ -476,26 +473,25 @@ if prompt:
     if len(exact) > 1:
         st.session_state.bot_batch = exact[:12]
         st.session_state.bot_last = None
-        with st.chat_message("assistant", avatar=":material/smart_toy:"):
-            with st.status(":shimmer[Çoklu analiz yapılıyor...]", type="compact") as status:
+        with st.chat_message(i18n.m('assistant'), avatar=":material/smart_toy:"):
+            with st.status(i18n.m(':shimmer[Çoklu analiz yapılıyor...]'), type="compact") as status:
                 results = analyze_batch(exact[:12], settings, progress=True)
                 answer = batch_text(results)
                 status.update(label=f"{len(results)} hisse analiz edildi", state="complete")
             st.markdown(answer)
             if ambiguous:
                 st.caption(
-                    f"Not: Şirket adından **{', '.join(ambiguous)}** da algılandı; "
-                    "onay panelinden ekleyebilirsiniz."
+                    i18n.m('Not: Şirket adından **{p0}** da algılandı; onay panelinden ekleyebilirsiniz.', p0=', '.join(ambiguous))
                 )
             _answer_footer("why", exact[0])
         st.session_state.bot_messages.append({"role": "assistant", "content": answer})
         st.rerun()
 
     symbol = exact[0] if exact else _extract_symbol(prompt)
-    with st.chat_message("assistant", avatar=":material/smart_toy:"):
+    with st.chat_message(i18n.m('assistant'), avatar=":material/smart_toy:"):
         if symbol:
-            with st.status(":shimmer[Canlı veriler toplanıyor...]", type="compact") as status:
-                st.caption("WebSocket fiyatı → KAP haberleri → teknik sinyaller → rejim + risk")
+            with st.status(i18n.m(':shimmer[Canlı veriler toplanıyor...]'), type="compact") as status:
+                st.caption(i18n.m('WebSocket fiyatı → KAP haberleri → teknik sinyaller → rejim + risk'))
                 answer = _analyze(symbol)
                 if intent == "why" and st.session_state.get("bot_last"):
                     _last = st.session_state.bot_last
@@ -546,15 +542,14 @@ if st.session_state.get("bot_last"):
             daily["df"], settings,
         )
     except Exception as exc:
-        st.caption(f"Gerekçe ve projeksiyon hesaplanamadı: {exc}")
+        st.caption(i18n.m('Gerekçe ve projeksiyon hesaplanamadı: {p0}', p0=exc))
 
 if st.session_state.get("bot_last"):
-    with st.expander("Gemini AI yorumu (isteğe bağlı)", icon=":material/auto_awesome:"):
+    with st.expander(i18n.m('Gemini AI yorumu (isteğe bağlı)'), icon=":material/auto_awesome:"):
         st.caption(
-            "Yorum, yalnızca yukarıdaki somut verilerden üretilir; botun kararını değiştirmez. "
-            "API kullanımı dış servise gönderim içerir."
+            i18n.m('Yorum, yalnızca yukarıdaki somut verilerden üretilir; botun kararını değiştirmez. API kullanımı dış servise gönderim içerir.')
         )
-        if st.button("Yorumu oluştur", key="ai_comment_button", help="Gemini'den kısa Türkçe değerlendirme ister."):
+        if st.button(i18n.m('Yorumu oluştur'), key="ai_comment_button", help=i18n.m("Gemini'den kısa Türkçe değerlendirme ister.")):
             last = st.session_state.bot_last
             digest = build_digest(last["symbol"], last["decision"], last["snap"], last["regime"])
             text, error = gemini_commentary(digest)
@@ -581,21 +576,21 @@ if st.session_state.get("bot_last"):
 
 if st.session_state.get("bot_last"):
     with st.expander(
-        "Manuel emir taslağı (broker'a elle giriş için)", icon=":material/receipt:"
+        i18n.m("Manuel emir taslağı (broker'a elle giriş için)"), icon=":material/receipt:"
     ):
         last = st.session_state.bot_last
         ticket = build_ticket(last["decision"], last["snap"], settings["risk"], settings["profile"])
         render_ticket(ticket)
         session = session_status()
         if not session["in_session"]:
-            st.caption(f":material/warning: {session['detail']} Kurgusal işlem yalnızca seans içinde açılabilir.")
+            st.caption(i18n.m(':material/warning: {p0} Kurgusal işlem yalnızca seans içinde açılabilir.', p0=session['detail']))
         if ticket["qty"] > 0 and st.button(
-            "Kurgusal pozisyon aç",
+            i18n.m('Kurgusal pozisyon aç'),
             key=f"paper_open_{last['symbol']}",
             icon=":material/add_circle:",
             disabled=not session["in_session"]
                 or last["decision"]["decision"] != "AL",
-            help="Sinyali kurgusal portföyünüze ekler; gerçek emir gönderilmez. Yalnızca seans içinde ve AL sinyalinde.",
+            help=i18n.m('Sinyali kurgusal portföyünüze ekler; gerçek emir gönderilmez. Yalnızca seans içinde ve AL sinyalinde.'),
         ):
             open_position(
                 st.session_state.user, last["symbol"], ticket["qty"], ticket["price"],
@@ -603,17 +598,11 @@ if st.session_state.get("bot_last"):
                 f"Bot sinyali: {last['decision']['decision']}",
             )
             st.toast(
-                f"{last['symbol']} kurgusal pozisyon açıldı. SAT önerilerini Hesabım sayfasında görebilirsiniz.",
+                i18n.m('{p0} kurgusal pozisyon açıldı. SAT önerilerini Hesabım sayfasında görebilirsiniz.', p0=last['symbol']),
                 icon=":material/check:",
             )
 
-with st.expander("Bot nasıl çalışıyor?", icon=":material/help:"):
+with st.expander(i18n.m('Bot nasıl çalışıyor?'), icon=":material/help:"):
     st.markdown(
-        "1. BIST'te kayıtlı tüm şirketler internetten yüklenir "
-        f"(**{len(universe)}** şirket).\n"
-        "2. Seçilen hisse için TradingView WebSocket'inden canlı kotasyon alınır.\n"
-        "3. KAP bildirimleri olumlu/olumsuz sözlükle taranır.\n"
-        "4. 9 zaman dilimindeki teknik sinyaller stratejiye göre birleştirilir.\n"
-        "5. Piyasa rejimi (trend + oynaklık) kararı uyarlar; risk motoru pozisyonu sınırlar.\n"
-        "6. Sonuç AL / BEKLE / SAT olarak gerekçesiyle sunulur."
+        i18n.m("1. BIST'te kayıtlı tüm şirketler internetten yüklenir (**{p0}** şirket).\n2. Seçilen hisse için TradingView WebSocket'inden canlı kotasyon alınır.\n3. KAP bildirimleri olumlu/olumsuz sözlükle taranır.\n4. 9 zaman dilimindeki teknik sinyaller stratejiye göre birleştirilir.\n5. Piyasa rejimi (trend + oynaklık) kararı uyarlar; risk motoru pozisyonu sınırlar.\n6. Sonuç AL / BEKLE / SAT olarak gerekçesiyle sunulur.", p0=len(universe))
     )

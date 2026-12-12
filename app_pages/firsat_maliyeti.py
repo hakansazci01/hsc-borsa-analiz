@@ -12,31 +12,29 @@ import json
 import streamlit as st
 
 from ui import auth
+from ui import i18n
 
 SNAPSHOT = auth.USERS_DIR / "grid_research_snapshot.json"
 
-st.set_page_config(page_title="Fırsat Maliyeti", page_icon=":material/compare_arrows:",
+st.set_page_config(page_title=i18n.m('Fırsat Maliyeti'), page_icon=":material/compare_arrows:",
                    layout="wide")
 
-st.title("Fırsat Maliyeti — Strateji vs Tut (HODL)")
-st.caption("Aynı dönemde: fee-sonrası strateji net getirisi · sadece BTC tutmak · nakit/USD. "
-           "Strateji tutmayı yenemiyorsa veya net ≤ 0 ise NO-GO.")
+st.title(i18n.m('Fırsat Maliyeti — Strateji vs Tut (HODL)'))
+st.caption(i18n.m('Aynı dönemde: fee-sonrası strateji net getirisi · sadece BTC tutmak · nakit/USD. Strateji tutmayı yenemiyorsa veya net ≤ 0 ise NO-GO.'))
 
-st.error("**CANLI EMİR YOK** — bu panel yalnızca ölçüm gösterir; GO-ADAYI bile olsa "
-         "DSR/PBO/walk-forward kapıları ayrıca zorunludur.", icon=":material/lock:")
+st.error(i18n.m('**CANLI EMİR YOK** — bu panel yalnızca ölçüm gösterir; GO-ADAYI bile olsa DSR/PBO/walk-forward kapıları ayrıca zorunludur.'), icon=":material/lock:")
 
 if not SNAPSHOT.is_file():
-    st.info("Henüz araştırma snapshot'ı yok. Laboratuvar → grid araştırması çalıştırın.")
+    st.info(i18n.m("Henüz araştırma snapshot'ı yok. Laboratuvar → grid araştırması çalıştırın."))
 else:
     try:
         snap = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        st.warning(f"Snapshot okunamadı: {type(exc).__name__}")
+        st.warning(i18n.m('Snapshot okunamadı: {p0}', p0=type(exc).__name__))
         snap = {}
     h = snap.get("hodl_check") or {}
     if not h:
-        st.info("Bu snapshot HODL karşılaştırması içermiyor (eski sürüm). "
-                "Yeni bir grid araştırması çalıştırın.")
+        st.info(i18n.m('Bu snapshot HODL karşılaştırması içermiyor (eski sürüm). Yeni bir grid araştırması çalıştırın.'))
     else:
         c1, c2, c3, c4 = st.columns(4)
         c1.metric("Strateji NET", f"{h.get('strategy_net_pct'):.3f}%"
@@ -52,9 +50,8 @@ else:
             st.error("**NO-GO** — " + ", ".join(h.get("reasons", [])),
                      icon=":material/block:")
         else:
-            st.success("**GO-ADAYI** — yine de DSR/PBO/walk-forward kapıları zorunlu.")
-        st.caption(f"Kayıt: {snap.get('at')} · {snap.get('symbol')} {snap.get('interval')} · "
-                   f"edge_found={snap.get('edge_found')}")
+            st.success(i18n.m('**GO-ADAYI** — yine de DSR/PBO/walk-forward kapıları zorunlu.'))
+        st.caption(i18n.m('Kayıt: {p0} · {p1} {p2} · edge_found={p3}', p0=snap.get('at'), p1=snap.get('symbol'), p2=snap.get('interval'), p3=snap.get('edge_found')))
         st.caption("Not: " + str(h.get("note", "")))
         from ui import user_labels as _ul
         st.caption(_ul.clean("Kod: ui/opportunity_cost.py · "

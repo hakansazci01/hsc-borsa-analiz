@@ -5,30 +5,27 @@ import streamlit as st
 
 from ui import kapsamli_tarama as kt
 from ui import sembol_katalogu as sk
+from ui import i18n
 
-st.set_page_config(page_title="Kapsamlı Tarama",
+st.set_page_config(page_title=i18n.m('Kapsamlı Tarama'),
                    page_icon=":material/travel_explore:", layout="wide")
-st.title("Kapsamlı Tarama — Tüm Coinler")
-st.caption("Katalogdaki **tüm coinlerin** gerçek fiyat, oynaklık, hacim ve "
-           "olasılık verisi taranır; popüler olmayan/düşük hacimli adaylar "
-           "da değerlendirilir. **NO-GO** · emir gönderilmez.")
+st.title(i18n.m('Kapsamlı Tarama — Tüm Coinler'))
+st.caption(i18n.m('Katalogdaki **tüm coinlerin** gerçek fiyat, oynaklık, hacim ve olasılık verisi taranır; popüler olmayan/düşük hacimli adaylar da değerlendirilir. **NO-GO** · emir gönderilmez.'))
 
 c1, c2 = st.columns(2)
 c1.metric("Katalogdaki coin", len(sk.semboller()))
 c2.metric("Tur maliyeti", "%0,5")
-st.caption("Tarama 1 dakikalık/günlük mumlardan gerçek veri okur; her aday "
-           "için maliyeti aşacak hareket ve likidite kontrol edilir.")
+st.caption(i18n.m('Tarama 1 dakikalık/günlük mumlardan gerçek veri okur; her aday için maliyeti aşacak hareket ve likidite kontrol edilir.'))
 
-if st.button("TÜM COINLERİ TARA", type="primary",
+if st.button(i18n.m('TÜM COINLERİ TARA'), type="primary",
              icon=":material/play_arrow:", key="kt_tara"):
-    with st.spinner("Gerçek veriler okunuyor..."):
+    with st.spinner(i18n.m('Gerçek veriler okunuyor...')):
         sonuc = kt.tara()
     st.session_state["kt_sonuc"] = sonuc
 
 sonuc = st.session_state.get("kt_sonuc")
 if not sonuc:
-    st.info("Tarama için düğmeye basın. Önbellek yok, her seferinde gerçek "
-            "veri okunur.")
+    st.info(i18n.m('Tarama için düğmeye basın. Önbellek yok, her seferinde gerçek veri okunur.'))
 elif not sonuc.get("ran"):
     st.warning(str(sonuc.get("reason", "taranamadı")))
 else:
@@ -38,9 +35,8 @@ else:
     c.metric("Uygun aday", len(sonuc["uygun"]))
     uygun = sonuc["uygun"]
     if uygun:
-        st.subheader("Alınabilirlik ilkesi — ilk 10 aday", divider="gray")
-        st.caption("Puan: olasılık üstünlüğü + maliyeti aşan hareket + likidite "
-                   "+ trend uyumu − aşırı kovalama cezası. Kâr vaadi değildir.")
+        st.subheader(i18n.m('Alınabilirlik ilkesi — ilk 10 aday'), divider="gray")
+        st.caption(i18n.m('Puan: olasılık üstünlüğü + maliyeti aşan hareket + likidite + trend uyumu − aşırı kovalama cezası. Kâr vaadi değildir.'))
         st.dataframe([{
             "Coin": r["sembol"], "Alınabilirlik": r["alinabilirlik"],
             "Olasılık %": r["olasilik_pct"],
@@ -49,7 +45,7 @@ else:
             "Likidite $": r["likidite_usd"],
             "Düşük hacim": r["dusuk_hacim"],
         } for r in uygun[:10]], use_container_width=True, hide_index=True)
-        st.caption("Diğer uygun adaylar (11–40):")
+        st.caption(i18n.m('Diğer uygun adaylar (11–40):'))
         st.dataframe([{
             "Coin": r["sembol"], "Alınabilirlik": r["alinabilirlik"],
             "Olasılık %": r["olasilik_pct"], "Fiyat": r["fiyat"],
@@ -57,20 +53,17 @@ else:
             "Düşük hacim": r["dusuk_hacim"],
         } for r in uygun[10:40]], use_container_width=True, hide_index=True)
         alt = sonuc["dusuk_hacimli"]
-        st.subheader("Popüler olmayan / düşük hacimli adaylar", divider="gray")
+        st.subheader(i18n.m('Popüler olmayan / düşük hacimli adaylar'), divider="gray")
         if alt:
             st.dataframe([{
                 "Coin": r["sembol"], "Olasılık %": r["olasilik_pct"],
                 "Likidite $": r["likidite_usd"], "Oynaklık %": r["oynaklik_pct"],
             } for r in alt[:40]], use_container_width=True, hide_index=True)
-            st.warning("Düşük hacimli coinlerde spread ve kayma yüksek olabilir; "
-                       "liste bulgudur, alım önerisi değildir. **NO-GO**",
+            st.warning(i18n.m('Düşük hacimli coinlerde spread ve kayma yüksek olabilir; liste bulgudur, alım önerisi değildir. **NO-GO**'),
                        icon=":material/warning:")
         else:
-            st.caption("Uygun düşük hacimli aday bulunamadı.")
+            st.caption(i18n.m('Uygun düşük hacimli aday bulunamadı.'))
     else:
-        st.info("Maliyet eşiğini ve olasılık eşiğini geçen aday yok — "
-                "işlem açmamak doğru davranıştır.")
+        st.info(i18n.m('Maliyet eşiğini ve olasılık eşiğini geçen aday yok — işlem açmamak doğru davranıştır.'))
 
-st.caption("Sonuçlar gerçek veriye dayanır ama kâr garantisi değildir. "
-           "Sistem otomatik emir göndermez. **NO-GO** · CANLI İŞLEM KAPALI.")
+st.caption(i18n.m('Sonuçlar gerçek veriye dayanır ama kâr garantisi değildir. Sistem otomatik emir göndermez. **NO-GO** · CANLI İŞLEM KAPALI.'))

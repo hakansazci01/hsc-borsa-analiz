@@ -24,18 +24,16 @@ from ui import (
     yukselis_takibi,
 )
 from ui import olasilik_motor as motor
+from ui import i18n
 
-st.set_page_config(page_title="Olasılık Portföyü",
+st.set_page_config(page_title=i18n.m('Olasılık Portföyü'),
                    page_icon=":material/auto_awesome:", layout="wide")
 
-st.title("Olasılık Portföyü")
-st.caption("Olasılığı en yüksek coinlere parçalı sermaye ayırır; yükseliş "
-           "sürerken pozisyonu korur, düşüş öngörüsünde kapatır. "
-           "**NO-GO** — gerçek emir gönderilmez, tüm işlemler kurgusaldır.")
+st.title(i18n.m('Olasılık Portföyü'))
+st.caption(i18n.m('Olasılığı en yüksek coinlere parçalı sermaye ayırır; yükseliş sürerken pozisyonu korur, düşüş öngörüsünde kapatır. **NO-GO** — gerçek emir gönderilmez, tüm işlemler kurgusaldır.'))
 
 gate = order_gate.status()
-st.error("**CANLI İŞLEM KAPALI** · emir kapısı: PAPER-ONLY · karar: NO-GO "
-         "· gerçek bakiye riske atılmaz.",
+st.error(i18n.m('**CANLI İŞLEM KAPALI** · emir kapısı: PAPER-ONLY · karar: NO-GO · gerçek bakiye riske atılmaz.'),
          icon=":material/lock:")
 
 SEMFOL = ("BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT")
@@ -80,22 +78,20 @@ if "olasilik_yontem" not in st.session_state:
 if "olasilik_risk" not in st.session_state:
     st.session_state.olasilik_risk = kayitli.get("risk", "Dengeli")
 
-st.subheader("Özelliği etkinleştir", divider="gray")
+st.subheader(i18n.m('Özelliği etkinleştir'), divider="gray")
 aktif = st.toggle(
-    "Olasılık portföyünü etkinleştir (kağıt mod)",
+    i18n.m('Olasılık portföyünü etkinleştir (kağıt mod)'),
     key="olasilik_aktif",
-    help="Açıldığında parçalı dağıtım hesaplanır ve arka plandaki kurgusal "
-         "motor gerçek fiyatları izlemeye başlar. Gerçek emir kapısını açmaz.")
+    help=i18n.m('Açıldığında parçalı dağıtım hesaplanır ve arka plandaki kurgusal motor gerçek fiyatları izlemeye başlar. Gerçek emir kapısını açmaz.'))
 yontem = st.segmented_control(
-    "Yöntem", ["Parçalı rotasyon", "Yükselişte tut"],
+    i18n.m('Yöntem'), ["Parçalı rotasyon", "Yükselişte tut"],
     key="olasilik_yontem")
 risk = st.segmented_control(
-    "Risk düzeyi", list(RISK), key="olasilik_risk",
-    help="Atak: daha düşük olasılık eşiği ve daha fazla parça. "
-         "Yalnızca kurgusal sermaye dağıtımını değiştirir.")
+    i18n.m('Risk düzeyi'), list(RISK), key="olasilik_risk",
+    help=i18n.m('Atak: daha düşük olasılık eşiği ve daha fazla parça. Yalnızca kurgusal sermaye dağıtımını değiştirir.'))
 
 with st.container(horizontal=True):
-    if st.button("Ayarı kaydet", type="primary", icon=":material/save:",
+    if st.button(i18n.m('Ayarı kaydet'), type="primary", icon=":material/save:",
                  key="olasilik_kaydet"):
         yeni = dict(settings)
         yeni["probability"] = {
@@ -104,8 +100,7 @@ with st.container(horizontal=True):
             "risk": str(st.session_state.olasilik_risk),
         }
         if st.session_state.get("guest_read_only"):
-            st.warning("Misafir modu salt okunur — ayar yalnızca bu oturum "
-                       "için geçerli, dosyaya kaydedilmedi.",
+            st.warning(i18n.m('Misafir modu salt okunur — ayar yalnızca bu oturum için geçerli, dosyaya kaydedilmedi.'),
                        icon=":material/lock:")
         else:
             st.session_state.settings = yeni
@@ -114,15 +109,14 @@ with st.container(horizontal=True):
             motor.save_config(yeni["probability"]["enabled"],
                               yeni["probability"]["mode"],
                               yeni["probability"]["risk"])
-            st.toast("Olasılık ayarı kaydedildi; kurgusal motor ayarı "
-                     "güncellendi.", icon=":material/check:")
+            st.toast(i18n.m('Olasılık ayarı kaydedildi; kurgusal motor ayarı güncellendi.'), icon=":material/check:")
 
 @st.fragment(run_every="5s")
 def _canli_motor() -> None:
     """::DEV — Kâr odaklı kurgusal motor 5 sn'de bir tazelenir."""
     import time as _time
 
-    st.subheader("Canlı kurgusal motor", divider="gray")
+    st.subheader(i18n.m('Canlı kurgusal motor'), divider="gray")
     try:
         durum = motor.snapshot()
         mcfg = durum.get("config") or {}
@@ -153,28 +147,25 @@ def _canli_motor() -> None:
             " · Motor yalnızca kurgusal deftere yazar; gerçek emir, çekme "
             "ve transfer kapalıdır. **NO-GO** · CANLI İŞLEM KAPALI.")
     except Exception:
-        st.caption("Motor durumu okunamadı; gerçek emir kapalı. **NO-GO**.")
+        st.caption(i18n.m('Motor durumu okunamadı; gerçek emir kapalı. **NO-GO**.'))
 
 
 _canli_motor()
 
-st.subheader("Maker / spread gerçeği", divider="gray")
+st.subheader(i18n.m('Maker / spread gerçeği'), divider="gray")
 try:
     ms = maker_spread.summary()
     m1, m2, m3 = st.columns(3)
     m1.metric("Gerçek makas (ort.)", f"%{float(ms.get('spread_avg_pct', 0)):.5f}")
     m2.metric("Gönderilen emir", ms.get("order_sent", 0))
     m3.metric("Kayıtlı tur", ms.get("records", 0))
-    st.caption("Gözlenen makas, maker komisyon tabanının çok altında; "
-               "kotasyon açılmıyor. **NO-GO** · CANLI İŞLEM KAPALI.")
+    st.caption(i18n.m('Gözlenen makas, maker komisyon tabanının çok altında; kotasyon açılmıyor. **NO-GO** · CANLI İŞLEM KAPALI.'))
 except Exception:
-    st.caption("Maker/spread durumu okunamadı; gerçek emir kapalı. **NO-GO**.")
+    st.caption(i18n.m('Maker/spread durumu okunamadı; gerçek emir kapalı. **NO-GO**.'))
 
 if not aktif:
-    st.info("Özellik kapalı. Açmak için üstteki anahtarı kullanın. "
-            "Sistem bu arada standart kağıt mod kurallarıyla çalışmaya "
-            "devam eder.")
-    st.caption("NO-GO · gerçek emir kapalı · kurgusal işlem yok.")
+    st.info(i18n.m('Özellik kapalı. Açmak için üstteki anahtarı kullanın. Sistem bu arada standart kağıt mod kurallarıyla çalışmaya devam eder.'))
+    st.caption(i18n.m('NO-GO · gerçek emir kapalı · kurgusal işlem yok.'))
     st.stop()
 
 par = RISK.get(str(risk), RISK["Dengeli"])
@@ -187,9 +178,8 @@ st.success("Özellik **ETKİN** · yöntem: " + str(yontem) +
 
 veri = _veri(1500)
 if not veri:
-    st.warning("Canlı fiyat verisine şu anda ulaşılamadı; sonuç hesaplanamadı. "
-               "Gerçek emir yine kapalı.", icon=":material/warning:")
-    st.caption("NO-GO · gerçek emir kapalı · veri yok.")
+    st.warning(i18n.m('Canlı fiyat verisine şu anda ulaşılamadı; sonuç hesaplanamadı. Gerçek emir yine kapalı.'), icon=":material/warning:")
+    st.caption(i18n.m('NO-GO · gerçek emir kapalı · veri yok.'))
     st.stop()
 
 try:
@@ -205,7 +195,7 @@ try:
 except Exception as exc:
     st.warning("Hesaplama tamamlanamadı (" + type(exc).__name__ +
                "). Gerçek emir kapalı.", icon=":material/warning:")
-    st.caption("NO-GO · gerçek emir kapalı · hesaplama yok.")
+    st.caption(i18n.m('NO-GO · gerçek emir kapalı · hesaplama yok.'))
     st.stop()
 
 c1, c2, c3, c4 = st.columns(4)
@@ -217,14 +207,12 @@ c4.metric("PBO", (sonuc.get("pbo") or {}).get("pbo", "yok"))
 dsr = (sonuc.get("dsr") or {}).get("dsr")
 pbo = (sonuc.get("pbo") or {}).get("pbo")
 if dsr is not None and pbo is not None and dsr >= 0.95 and pbo < 0.10:
-    st.warning("İstatistiksel eşikler görünüyor; bu yalnızca kağıt üstü "
-               "bir bulgudur. Gerçek mod için ayrı denetim gerekir.",
+    st.warning(i18n.m('İstatistiksel eşikler görünüyor; bu yalnızca kağıt üstü bir bulgudur. Gerçek mod için ayrı denetim gerekir.'),
                icon=":material/science:")
 else:
-    st.caption("İstatistiksel eşikler (DSR ≥ 0,95 / PBO < 0,1) "
-               "karşılanmadı — bu yüzden gerçek mod açılmıyor. **NO-GO**.")
+    st.caption(i18n.m('İstatistiksel eşikler (DSR ≥ 0,95 / PBO < 0,1) karşılanmadı — bu yüzden gerçek mod açılmıyor. **NO-GO**.'))
 
-st.subheader("Parçalı dağıtım önerisi (kurgusal)", divider="gray")
+st.subheader(i18n.m('Parçalı dağıtım önerisi (kurgusal)'), divider="gray")
 try:
     olasiliklar = olasilik_portfoy.probabilities(veri)
     sirali = sorted(((s, float(p[-1])) for s, p in olasiliklar.items()),
@@ -232,10 +220,8 @@ try:
     toplam = sum(p for _, p in sirali) or 1.0
     for s, p in sirali:
         pay = 100.0 * p / toplam / par["slices"]
-        st.write(f"**{s[:3]}/TRY** · yükseliş olasılığı %{p*100:.1f} · "
-                 f"parça başına kurgusal ağırlık %{pay:.1f}")
+        st.write(i18n.m('**{p0}/TRY** · yükseliş olasılığı %{p1:.1f} · parça başına kurgusal ağırlık %{p2:.1f}', p0=s[:3], p1=p * 100, p2=pay))
 except Exception:
-    st.caption("Dağıtım önerisi hesaplanamadı; emir gönderilmedi.")
+    st.caption(i18n.m('Dağıtım önerisi hesaplanamadı; emir gönderilmedi.'))
 
-st.caption("Bu ekran yalnızca kurgusal dağıtım gösterir. Gerçek emir, "
-           "çekme ve transfer kapalıdır. **NO-GO** · CANLI İŞLEM KAPALI.")
+st.caption(i18n.m('Bu ekran yalnızca kurgusal dağıtım gösterir. Gerçek emir, çekme ve transfer kapalıdır. **NO-GO** · CANLI İŞLEM KAPALI.'))

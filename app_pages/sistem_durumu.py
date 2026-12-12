@@ -17,9 +17,10 @@ from ui import autonomous_ops, maker_spread, order_gate
 from ui import kullanici_emir as _ke
 from ui import olasilik_motor as motor
 from ui import truth_engine as _te
+from ui import i18n
 
 ROOT = Path(__file__).resolve().parent.parent
-st.set_page_config(page_title="Sistem Durumu", page_icon=":material/fact_check:",
+st.set_page_config(page_title=i18n.m('Sistem Durumu'), page_icon=":material/fact_check:",
                    layout="wide")
 
 MODULLER = (
@@ -79,10 +80,8 @@ def _sade(metin: str) -> str:
     return re.sub(r"(?:[\w/\\.-]+/)?[\w-]+\.(?:jsonl|json|md)", "kayıt", metin)
 
 
-st.title("Sistem Durumu — Net Bilgi")
-st.caption("Bu sayfa sistemin gerçekten çalışıp çalışmadığını, hangi testlerin "
-           "geçtiğini ve hangi seçeneğin ne yaptığını gösterir. **NO-GO** · "
-           "gerçek emir kapalı.")
+st.title(i18n.m('Sistem Durumu — Net Bilgi'))
+st.caption(i18n.m('Bu sayfa sistemin gerçekten çalışıp çalışmadığını, hangi testlerin geçtiğini ve hangi seçeneğin ne yaptığını gösterir. **NO-GO** · gerçek emir kapalı.'))
 
 gate = order_gate.status()
 _mod_snapshot = _te.snapshot()
@@ -102,16 +101,13 @@ dogru_calisiyor = bool(hepsi_ayakta and motor_canli and
                        _mod_snapshot.get("mode") != "HALTED")
 
 if dogru_calisiyor:
-    st.success("**SİSTEM ÇALIŞIYOR** — 5 süreç ayakta, kurgusal motor "
-               f"{int(tur_yasi)} saniye önce tur attı. Mod: **{_mod_snapshot['mode']}** "
-               f"(gerçek emir defteri: {_gercek_emir_sayisi} kayıt).",
+    st.success(i18n.m('**SİSTEM ÇALIŞIYOR** — 5 süreç ayakta, kurgusal motor {p0} saniye önce tur attı. Mod: **{p1}** (gerçek emir defteri: {p2} kayıt).', p0=int(tur_yasi), p1=_mod_snapshot['mode'], p2=_gercek_emir_sayisi),
                icon=":material/check_circle:")
 else:
-    st.error("**DİKKAT** — bir süreç durmuş veya motor uzun süredir tur "
-             "atmıyor. Bekçi 5 dakika içinde yeniden başlatmayı dener.",
+    st.error(i18n.m('**DİKKAT** — bir süreç durmuş veya motor uzun süredir tur atmıyor. Bekçi 5 dakika içinde yeniden başlatmayı dener.'),
              icon=":material/warning:")
 
-st.subheader("1) Neler çalışıyor?", divider="gray")
+st.subheader(i18n.m('1) Neler çalışıyor?'), divider="gray")
 satirlar = []
 for ad, _modul in MODULLER:
     ayakta, pid, basla = surec_durumlari[ad]
@@ -133,20 +129,18 @@ c1.metric("Defter kaydı", _kayit_sayisi)
 c2.metric("Kapanan işlem", motor_state.get("closed", 0))
 c3.metric("Maliyet sonrası net", f"%{float(motor_state.get('net_pct_cum', 0)):.2f}")
 
-st.subheader("2) Neler test edildi?", divider="gray")
+st.subheader(i18n.m('2) Neler test edildi?'), divider="gray")
 if durum:
     a1, a2, a3 = st.columns(3)
     a1.metric("Doğrulama", f"{durum.get('passed')}/{durum.get('passed', 0) + durum.get('failed', 0)}")
     a2.metric("Başarısız kontrol", durum.get("failed", 0))
     a3.metric("Son çalışma", str(durum.get("at", "—"))[:16])
-    st.caption("Doğrulama 14 kontrolü kapsar: kod derleme, tüm testler, kapı, "
-               "config, kanıt, süreçler, arayüz sağlığı ve izolasyon.")
-    with st.expander("14 kontrolün ayrıntısı", icon=":material/list:"):
+    st.caption(i18n.m('Doğrulama 14 kontrolü kapsar: kod derleme, tüm testler, kapı, config, kanıt, süreçler, arayüz sağlığı ve izolasyon.'))
+    with st.expander(i18n.m('14 kontrolün ayrıntısı'), icon=":material/list:"):
         for row in durum.get("checks", []):
-            st.write(f"**{row.get('status')}** · {_sade(row.get('check', ''))} — "
-                     f"{_sade(row.get('detail', ''))}")
+            st.write(i18n.m('**{p0}** · {p1} — {p2}', p0=row.get('status'), p1=_sade(row.get('check', '')), p2=_sade(row.get('detail', ''))))
 else:
-    st.warning("Doğrulama raporu okunamadı; test durumu bilinmiyor.")
+    st.warning(i18n.m('Doğrulama raporu okunamadı; test durumu bilinmiyor.'))
 
 qa = ROOT / "reports" / "QA_TARAMASI_RAPORU.md"
 try:
@@ -156,24 +150,14 @@ try:
     st.caption("Arayüz taraması: " + (sayfa[0] if sayfa else "bilinmiyor") +
                " · " + (endpoint[0] if endpoint else "bilinmiyor"))
 except OSError:
-    st.caption("Arayüz taraması sonucu okunamadı.")
+    st.caption(i18n.m('Arayüz taraması sonucu okunamadı.'))
 
-st.subheader("3) Ne test edilmedi / bilinmiyor?", divider="gray")
+st.subheader(i18n.m('3) Ne test edilmedi / bilinmiyor?'), divider="gray")
 st.markdown(
-    f"- **Gerçek emir defteri:** {_gercek_emir_sayisi} kayıt, açık gerçek "
-    f"pozisyon {_gercek_acik}. Mod: **{_mod_snapshot['mode']}** — EDGE "
-    f"{'GO' if _mod_snapshot['edge_go'] else 'NO-GO'}. Gerçek dolumlar kağıt defterden "
-    "ayrı tutulur; tek P&L kaynağı bir sonraki fazda birleştirilecek.\n"
-    "- **Gerçek para kârı kanıtı yok** — maliyet sonrası net beklenti "
-    "kanıtlanmadı; bu sayfa kâr iddiası üretmez.\n"
-    "- **Canlı piyasa kayması ve dolum gecikmesi** yalnızca gerçek emir "
-    "defterinden ölçülür; kurgusal defterden çıkarılmaz.\n"
-    "- **Telefona kurulum** sizde; uygulama bunu kendi başına doğrulayamaz.\n"
-    "- **İstatistiksel eşikler** (DSR ≥ 0,95 / PBO < 0,1) henüz geçilmedi.")
+    i18n.m('- **Gerçek emir defteri:** {p0} kayıt, açık gerçek pozisyon {p1}. Mod: **{p2}** — EDGE {p3}. Gerçek dolumlar kağıt defterden ayrı tutulur; tek P&L kaynağı bir sonraki fazda birleştirilecek.\n- **Gerçek para kârı kanıtı yok** — maliyet sonrası net beklenti kanıtlanmadı; bu sayfa kâr iddiası üretmez.\n- **Canlı piyasa kayması ve dolum gecikmesi** yalnızca gerçek emir defterinden ölçülür; kurgusal defterden çıkarılmaz.\n- **Telefona kurulum** sizde; uygulama bunu kendi başına doğrulayamaz.\n- **İstatistiksel eşikler** (DSR ≥ 0,95 / PBO < 0,1) henüz geçilmedi.', p0=_gercek_emir_sayisi, p1=_gercek_acik, p2=_mod_snapshot['mode'], p3='GO' if _mod_snapshot['edge_go'] else 'NO-GO'))
 
-st.subheader("4) Bu menüdeki seçenekler ne yapıyor?", divider="gray")
-st.caption("Aşağıdaki tablo, sol menüde gördüğünüz her seçeneğin tek "
-           "cümlelik açıklamasıdır.")
+st.subheader(i18n.m('4) Bu menüdeki seçenekler ne yapıyor?'), divider="gray")
+st.caption(i18n.m('Aşağıdaki tablo, sol menüde gördüğünüz her seçeneğin tek cümlelik açıklamasıdır.'))
 st.dataframe(
     [{"Menü": k, "Ne yapar?": v}
      for k, v in (dict(MENU) | {
@@ -181,7 +165,7 @@ st.dataframe(
      }).items()],
     use_container_width=True, hide_index=True)
 
-st.subheader("5) Son kurgusal işlemler ve kapı", divider="gray")
+st.subheader(i18n.m('5) Son kurgusal işlemler ve kapı'), divider="gray")
 try:
     kayitlar = [json.loads(x) for x in
                 (ROOT / "users" / "olasilik_motor_ledger.jsonl")
@@ -194,21 +178,18 @@ try:
           "Net %": r.get("net_pct", "—")} for r in son],
         use_container_width=True, hide_index=True)
 except (OSError, ValueError):
-    st.caption("Kurgusal işlem defteri henüz yok.")
+    st.caption(i18n.m('Kurgusal işlem defteri henüz yok.'))
 if _mod_snapshot["mode"] == "PAPER":
-    st.error("**Mod: PAPER-ONLY** · gerçek emir: 0 · karar: **NO-GO**",
+    st.error(i18n.m('**Mod: PAPER-ONLY** · gerçek emir: 0 · karar: **NO-GO**'),
              icon=":material/lock:")
 else:
     st.warning(
-        f"**Mod: {_mod_snapshot['mode']}** · gerçek emir kaydı: {_gercek_emir_sayisi} · "
-        f"kalan {_mod_snapshot['remaining_orders']} emir / ₺{_mod_snapshot['remaining_try']:,.0f} · "
-        f"bitiş {_mod_snapshot['expires_at']} · EDGE: "
-        f"{'GO' if _mod_snapshot['edge_go'] else 'NO-GO'}",
+        i18n.m('**Mod: {p0}** · gerçek emir kaydı: {p1} · kalan {p2} emir / ₺{p3:,.0f} · bitiş {p4} · EDGE: {p5}', p0=_mod_snapshot['mode'], p1=_gercek_emir_sayisi, p2=_mod_snapshot['remaining_orders'], p3=_mod_snapshot['remaining_try'], p4=_mod_snapshot['expires_at'], p5='GO' if _mod_snapshot['edge_go'] else 'NO-GO'),
         icon=":material/warning:")
 st.caption("Maker/spread gözlemi: " + str(maker_spread.summary().get("records", 0)) +
            " tur kaydı. Sistem boş durmuyor; strateji kanıtı **NO-GO**.")
 
-st.subheader("6) Webhook ve gece taraması", divider="gray")
+st.subheader(i18n.m('6) Webhook ve gece taraması'), divider="gray")
 try:
     import socket as _socket
 
@@ -237,4 +218,4 @@ try:
                ("yapılandırılmış (yalnızca izinli sohbet: /bakiye /durum /durdur)"
                 if _tgc.configured() else "kapalı (token/izin listesi yok)") + ".")
 except Exception:
-    st.caption("Webhook/gece taraması durumu okunamadı.")
+    st.caption(i18n.m('Webhook/gece taraması durumu okunamadı.'))

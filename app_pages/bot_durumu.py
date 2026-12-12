@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pandas as pd
 import streamlit as st
+from ui import i18n
 
 from ui import (
     auto_open,
@@ -78,7 +79,7 @@ def _panel():
     from ui import kar_tahmini as _kt
 
     _kt_s = _kt.tahmin(st.session_state.get("user") or "hakancabuk")
-    st.subheader("Gün sonu kâr tahmini", divider="gray")
+    st.subheader(i18n.m('Gün sonu kâr tahmini'), divider="gray")
     t1, t2, t3, t4 = st.columns(4)
     t1.metric("Gerçekleşen (bugün)", f"{_kt_s['gerceklesen_try']:+.2f} ₺")
     t2.metric("Açık pozisyon K/Z", f"{_kt_s['acik_kz_try']:+.2f} ₺")
@@ -144,22 +145,7 @@ def _panel():
     text = ("GÜVENLİK FRENİ" if _guvenlik_freni else
             "ÇALIŞIYOR" if procs_ok else "DURDU")
     st.markdown(
-        f"""
-        <div style="text-align:center;padding:18px 0 6px 0;">
-          <div style="display:inline-flex;align-items:center;gap:18px;
-                      padding:14px 34px;border:2px solid {color};border-radius:18px;
-                      background:rgba(0,0,0,.25);">
-            <span style="width:26px;height:26px;border-radius:50%;background:{color};
-                  box-shadow:0 0 22px {color};animation:botpulse 1.2s infinite;"></span>
-            <span style="font-size:34px;font-weight:800;color:{color};
-                  letter-spacing:2px;">BOT {text}</span>
-          </div>
-        </div>
-        <style>
-        @keyframes botpulse {{ 0%,100% {{ opacity:1; transform:scale(1); }}
-                              50% {{ opacity:.35; transform:scale(.78); }} }}
-        </style>
-        """,
+        i18n.m('\n        <div style="text-align:center;padding:18px 0 6px 0;">\n          <div style="display:inline-flex;align-items:center;gap:18px;\n                      padding:14px 34px;border:2px solid {p0};border-radius:18px;\n                      background:rgba(0,0,0,.25);">\n            <span style="width:26px;height:26px;border-radius:50%;background:{p1};\n                  box-shadow:0 0 22px {p2};animation:botpulse 1.2s infinite;"></span>\n            <span style="font-size:34px;font-weight:800;color:{p3};\n                  letter-spacing:2px;">BOT {p4}</span>\n          </div>\n        </div>\n        <style>\n        @keyframes botpulse {{ 0%,100% {{ opacity:1; transform:scale(1); }}\n                              50% {{ opacity:.35; transform:scale(.78); }} }}\n        </style>\n        ', p0=color, p1=color, p2=color, p3=color, p4=text),
         unsafe_allow_html=True,
     )
     from ui import kullanici_emir as _ke
@@ -167,10 +153,7 @@ def _panel():
     _oacik = bool(_ke.auto_aktif_kullanicilar())
     if _guvenlik_freni:
         st.caption(
-            "**Otonom mod açık, süreçler ayakta** — ancak güvenlik freni "
-            "(HALT/KILL) nedeniyle gerçek emirler durduruldu. Bu arıza değil; "
-            "Acil Denetim sayfasından onay ifadesiyle kaldırılabilir. "
-            "Olasılık motoru ve kağıt analiz çalışmaya devam ediyor."
+            i18n.m('**Otonom mod açık, süreçler ayakta** — ancak güvenlik freni (HALT/KILL) nedeniyle gerçek emirler durduruldu. Bu arıza değil; Acil Denetim sayfasından onay ifadesiyle kaldırılabilir. Olasılık motoru ve kağıt analiz çalışmaya devam ediyor.')
         )
     else:
         st.caption("Süreçler ayakta. " + (
@@ -183,9 +166,7 @@ def _panel():
         st.error("**" + ", ".join(dead) + " DURMUŞ** — aşağıdaki düğmeyle "
                  "yeniden başlatabilirsiniz.", icon=":material/error:")
     elif dead and _guvenlik_freni:
-        st.caption("`tr_runner` HALT nedeniyle **bilinçli olarak** durdu; "
-                   "fren kaldırılınca watchdog 60 sn içinde geri başlatır. "
-                   "Aşağıdaki düğmeye basmanıza gerek yok.")
+        st.caption(i18n.m('`tr_runner` HALT nedeniyle **bilinçli olarak** durdu; fren kaldırılınca watchdog 60 sn içinde geri başlatır. Aşağıdaki düğmeye basmanıza gerek yok.'))
 
     # HALT nedeni ve bitiş zamanı — ışığın hemen altında, görünür yerde.
     if _halt_active0:
@@ -197,53 +178,41 @@ def _panel():
         except Exception:
             _kalan, _bitis = 0, "—"
         st.warning(
-            f"**Güvenlik freni: {_halt_reason0}** · bitiş **{_bitis}** "
-            f"(kalan {_kalan//3600} sa {_kalan%3600//60} dk). Gerçek alım/satım "
-            "durdu; kağıt analiz sürüyor. Kaldırmak için: Acil Denetim → "
-            "`CANLI-EMIR-ONAYLIYORUM` → **HALT'I KALDIR**.",
+            i18n.m("**Güvenlik freni: {p0}** · bitiş **{p1}** (kalan {p2} sa {p3} dk). Gerçek alım/satım durdu; kağıt analiz sürüyor. Kaldırmak için: Acil Denetim → `CANLI-EMIR-ONAYLIYORUM` → **HALT'I KALDIR**.", p0=_halt_reason0, p1=_bitis, p2=_kalan // 3600, p3=_kalan % 3600 // 60),
             icon=":material/warning:")
     elif _ks0.is_active():
         st.error(
-            "**KILL-SWITCH AKTİF** — tüm gerçek işlemler durduruldu. "
-            "Kaldırmak için Acil Denetim → `CANLI-EMIR-ONAYLIYORUM`.",
+            i18n.m('**KILL-SWITCH AKTİF** — tüm gerçek işlemler durduruldu. Kaldırmak için Acil Denetim → `CANLI-EMIR-ONAYLIYORUM`.'),
             icon=":material/stop:")
 
     _btn, _ = st.columns([1, 3])
     with _btn:
-        if st.button("Kağıt modda botu başlat", type="primary",
+        if st.button(i18n.m('Kağıt modda botu başlat'), type="primary",
                      icon=":material/play_arrow:", key="paper_bot_baslat",
-                     help="Otonom süreçleri ve kurgusal olasılık motorunu "
-                          "başlatır. Gerçek emir kapısını açmaz."):
+                     help=i18n.m('Otonom süreçleri ve kurgusal olasılık motorunu başlatır. Gerçek emir kapısını açmaz.')):
             _paper_bot_baslat()
-            st.toast("Kağıt mod botu başlatıldı. Gerçek emir kapalı, "
-                     "NO-GO korunuyor.", icon=":material/check:")
+            st.toast(i18n.m('Kağıt mod botu başlatıldı. Gerçek emir kapalı, NO-GO korunuyor.'), icon=":material/check:")
             st.rerun()
 
-    with st.expander("Teknik ayrıntılar (geliştiriciler için)",
+    with st.expander(i18n.m('Teknik ayrıntılar (geliştiriciler için)'),
                      icon=":material/code:"):
         st.caption(
-            f"Kanıt: enabled={enabled} · phrase={phrase} · STOP_FILE={stop} · "
-            f"config_gate={gate} · WATCHDOG={w_alive} · SCHEDULER={s_alive} · "
-            f"MOTOR={r_alive} · YÖNETİCİ={a_alive} · "
-            f"PAPER_ONLY={order_gate.status()['paper_only']}"
+            i18n.m('Kanıt: enabled={p0} · phrase={p1} · STOP_FILE={p2} · config_gate={p3} · WATCHDOG={p4} · SCHEDULER={p5} · MOTOR={p6} · YÖNETİCİ={p7} · PAPER_ONLY={p8}', p0=enabled, p1=phrase, p2=stop, p3=gate, p4=w_alive, p5=s_alive, p6=r_alive, p7=a_alive, p8=order_gate.status()['paper_only'])
         )
     # GÜVENLİK — API ANAHTARI çekme izni (kullanıcı Binance TR API Yönetimi'nden doğruladı).
     # canWithdraw hesap durumudur, anahtar izni DEĞİL — o yüzden kullanılmıyor.
     _wd = bool(strategy_mode._load_cfg().get("security", {}).get(
         "withdraw_permission", True))
     if _wd:
-        st.error("⚠️ **Withdraw izni açık** — Binance TR'den kapatın, "
-                 "bot withdraw olmadan da çalışır.", icon=":material/warning:")
+        st.error(i18n.m("⚠️ **Withdraw izni açık** — Binance TR'den kapatın, bot withdraw olmadan da çalışır."), icon=":material/warning:")
     else:
-        st.success("✅ Withdraw kapalı - Güvenli")
-        st.caption("Binance TR API Yönetimi ekranında Çekme İşlemleri kapalı "
-                   "(kullanıcı doğrulaması) — bot çekme yapmaz.")
+        st.success(i18n.m('✅ Withdraw kapalı - Güvenli'))
+        st.caption(i18n.m('Binance TR API Yönetimi ekranında Çekme İşlemleri kapalı (kullanıcı doğrulaması) — bot çekme yapmaz.'))
     # TOZ BİRİKMESİ — bot sadece uyarır, API dönüşümü denemez (endpoint yok)
     _dust = tr_scalper._load().get("dust") or {}
     if float(_dust.get("qty", 0) or 0) > 0:
         st.warning(
-            f"**Toz birikti:** {_dust['qty']} {_dust.get('asset', '')} "
-            f"(₺{float(_dust.get('try', 0)):.2f}) — Binance TR'den TRY'ye dönüştürün.",
+            i18n.m("**Toz birikti:** {p0} {p1} (₺{p2:.2f}) — Binance TR'den TRY'ye dönüştürün.", p0=_dust['qty'], p1=_dust.get('asset', ''), p2=float(_dust.get('try', 0))),
             icon=":material/info:",
         )
 
@@ -325,41 +294,33 @@ def _panel():
     from ui import quick_profit as _qp
     _br = risk_brakes.status()
     st.caption(
-        f"POZİSYON: %5-7 · Skora göre · ₺{bal*0.05:.2f}-{bal*0.07:.2f} · "
-        f"günlük zarar limiti ₺{float(_br.get('daily_limit_try', 0)):.2f} (%10) · "
-        f"Trailing DD ₺{float(_br.get('day_peak_balance', 0)) * 0.08:.2f} (%8) · "
-        f"Kâr Kilidi ₺{tr_scalper.PROFIT_LOCK_TRY:.2f}"
+        i18n.m('POZİSYON: %5-7 · Skora göre · ₺{p0:.2f}-{p1:.2f} · günlük zarar limiti ₺{p2:.2f} (%10) · Trailing DD ₺{p3:.2f} (%8) · Kâr Kilidi ₺{p4:.2f}', p0=bal * 0.05, p1=bal * 0.07, p2=float(_br.get('daily_limit_try', 0)), p3=float(_br.get('day_peak_balance', 0)) * 0.08, p4=tr_scalper.PROFIT_LOCK_TRY)
     )
-    st.caption("Skor 35-50: %5 · 50-70: %6 · 70+: %7 · Üst limit %7 (asla %10'a çıkmaz)")
+    st.caption(i18n.m("Skor 35-50: %5 · 50-70: %6 · 70+: %7 · Üst limit %7 (asla %10'a çıkmaz)"))
     # STALE-DATA + SLIPPAGE CUSUM — güvenlik frenleri
     from ui import safety_guards as _sg
 
     _fresh_ok, _fresh_msg = _sg.stale_check()
     if _fresh_ok:
-        st.caption(f"✅ Fiyat Tazeliği: **{_fresh_msg}**")
+        st.caption(i18n.m('✅ Fiyat Tazeliği: **{p0}**', p0=_fresh_msg))
     else:
-        st.error(f"⚠️ Fiyat Tazeliği: **BAYAT** — {_fresh_msg} — Alım Durduruldu",
+        st.error(i18n.m('⚠️ Fiyat Tazeliği: **BAYAT** — {p0} — Alım Durduruldu', p0=_fresh_msg),
                  icon=":material/warning:")
     _sgst = _sg.status()
     if _sgst["state"] == "ALARM":
-        st.error(f"🚨 {_sgst['msg']}", icon=":material/error:")
+        st.error(i18n.m('🚨 {p0}', p0=_sgst['msg']), icon=":material/error:")
     elif _sgst["state"] == "UYARI":
         st.warning(_sgst["msg"], icon=":material/warning:")
     else:
-        st.caption(f"✅ Slippage CUSUM: **%{_sgst['cusum_pct']:.2f} - Normal** "
-                   f"(model %{_sgst['expected_pct']:.2f} · son 5 ort. %{_sgst['recent5_avg_pct']:.2f})")
+        st.caption(i18n.m('✅ Slippage CUSUM: **%{p0:.2f} - Normal** (model %{p1:.2f} · son 5 ort. %{p2:.2f})', p0=_sgst['cusum_pct'], p1=_sgst['expected_pct'], p2=_sgst['recent5_avg_pct']))
     # OFI / L2 DEPTH — temiz mi toxic mi
     from ui import order_flow as _ofi_mod
 
     _ofi = _ofi_mod.check("BTC_TRY")
     if str(_ofi.get("state", "")) == "Toxic":
-        st.error(f"**OFI: Toxic** — bid %{float(_ofi.get('bid_pct', 0) or 0):.1f}, "
-                 f"spread %{float(_ofi.get('spread_pct', 0) or 0):.2f} "
-                 f"· {_ofi.get('reason', 'neden yok')} (alım atlanır)", icon=":material/warning:")
+        st.error(i18n.m('**OFI: Toxic** — bid %{p0:.1f}, spread %{p1:.2f} · {p2} (alım atlanır)', p0=float(_ofi.get('bid_pct', 0) or 0), p1=float(_ofi.get('spread_pct', 0) or 0), p2=_ofi.get('reason', 'neden yok')), icon=":material/warning:")
     else:
-        st.caption(f"✅ OFI: **Temiz** · bid %{float(_ofi.get('bid_pct', 0) or 0):.1f} · "
-                   f"spread %{float(_ofi.get('spread_pct', 0) or 0):.2f} · "
-                   f"{_ofi.get('at', 'zaman yok')}")
+        st.caption(i18n.m('✅ OFI: **Temiz** · bid %{p0:.1f} · spread %{p1:.2f} · {p2}', p0=float(_ofi.get('bid_pct', 0) or 0), p1=float(_ofi.get('spread_pct', 0) or 0), p2=_ofi.get('at', 'zaman yok')))
     if pos:
         age = int(time.time() - float(pos.get("entry_ts", time.time())))
         k.metric("AÇIK POZİSYON", f"{pos['symbol']} · ₺{pos['cost']:.2f}",
@@ -370,15 +331,13 @@ def _panel():
              help="trades.csv — komisyon + slippage dahil gerçek net")
     _gun = strategy_mode._state()
     st.caption(
-        f"**Bugün:** {len(_today_rows)} işlem, {_day_kar} kârlı, {_day_zarar} zararlı, "
-        f"Net Kar: {_day_net:+.2f} TL — işlem/zararlı işlem sınırı YOK, "
-        "sadece portföy %10 freni var"
+        i18n.m('**Bugün:** {p0} işlem, {p1} kârlı, {p2} zararlı, Net Kar: {p3:+.2f} TL — işlem/zararlı işlem sınırı YOK, sadece portföy %10 freni var', p0=len(_today_rows), p1=_day_kar, p2=_day_zarar, p3=_day_net)
     )
     # KÂR / ZARAR İSTATİSTİĞİ — vaat değil, trades.csv'den gerçek rakam
     from ui import trade_stats as _ts
 
     _ks = _ts.stats()
-    st.subheader("Kâr Zarar İstatistiği", divider="gray")
+    st.subheader(i18n.m('Kâr Zarar İstatistiği'), divider="gray")
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Bugün İşlem", f"{_ks['today_trades']}",
               delta=f"{_ks['today_wins']} kârlı / {_ks['today_losses']} zararlı")
@@ -387,11 +346,7 @@ def _panel():
     k4.metric("Win Rate", f"%{_ks['win_rate']:.0f}",
               help=f"Tüm zamanlar: {_ks['all_trades']} kapamış işlem")
     st.caption(
-        f"Ortalama kâr: **%{_ks['avg_win_pct']:+.2f}** · "
-        f"ortalama zarar: **%{_ks['avg_loss_pct']:+.2f}** · "
-        f"en iyi coin: **{_ks['best_coin']} ({_ks['best_coin_net']:+.2f} ₺)** · "
-        f"en kötü coin: **{_ks['worst_coin']} ({_ks['worst_coin_net']:+.2f} ₺)** "
-        "— komisyon ve slippage dahil gerçek net"
+        i18n.m('Ortalama kâr: **%{p0:+.2f}** · ortalama zarar: **%{p1:+.2f}** · en iyi coin: **{p2} ({p3:+.2f} ₺)** · en kötü coin: **{p4} ({p5:+.2f} ₺)** — komisyon ve slippage dahil gerçek net', p0=_ks['avg_win_pct'], p1=_ks['avg_loss_pct'], p2=_ks['best_coin'], p3=_ks['best_coin_net'], p4=_ks['worst_coin'], p5=_ks['worst_coin_net'])
     )
     # PORTFÖY DURUMU — 5 pozisyon, açık K/Z, zararın karla kapatılması
     _sc = tr_scalper._load()
@@ -405,11 +360,9 @@ def _panel():
         except Exception:
             pass
     _offset = "Evet" if _day_kar > 0 and _day_zarar > 0 else "Hayır"
-    st.subheader("Portföy Durumu", divider="gray")
+    st.subheader(i18n.m('Portföy Durumu'), divider="gray")
     st.caption(
-        f"Açık Pozisyon **{_open_n}/5** · Toplam Açık K/Z **{_open_pnl:+.2f} TL** · "
-        f"Bugün Kapanan İşlem **{len(_today_rows)}** · Bugün Net **{_day_net:+.2f} TL** · "
-        f"Bir işlemin zararı diğer işlemin kârıyla kapatıldı mı? **{_offset}**"
+        i18n.m('Açık Pozisyon **{p0}/5** · Toplam Açık K/Z **{p1:+.2f} TL** · Bugün Kapanan İşlem **{p2}** · Bugün Net **{p3:+.2f} TL** · Bir işlemin zararı diğer işlemin kârıyla kapatıldı mı? **{p4}**', p0=_open_n, p1=_open_pnl, p2=len(_today_rows), p3=_day_net, p4=_offset)
     )
     # EKONOMİK SAĞLIK — bot process değil, para üretiyor mu izler
     from ui import economic_health
@@ -419,23 +372,19 @@ def _panel():
         st.warning("**Ekonomik sağlık uyarısı:** " + " · ".join(_eh["alerts"]),
                    icon=":material/monitor_heart:")
     else:
-        st.caption(f"✅ Ekonomik sağlık OK · son işlem {_eh['last_trade']} "
-                   f"({_eh['hours_since']} sa önce) · hata {_eh['errors_1h']}/saat · "
-                   f"bakiye ₺{_eh['balance']:,.2f} · komisyon API doğrulaması "
-                   f"%{tr_scalper.live_commission()*100:.1f}")
+        st.caption(i18n.m('✅ Ekonomik sağlık OK · son işlem {p0} ({p1} sa önce) · hata {p2}/saat · bakiye ₺{p3:,.2f} · komisyon API doğrulaması %{p4:.1f}', p0=_eh['last_trade'], p1=_eh['hours_since'], p2=_eh['errors_1h'], p3=_eh['balance'], p4=tr_scalper.live_commission() * 100))
 
     # SON İŞLEM — yukarıda okunan trades.csv'nin son satırı
     st.divider()
-    st.subheader("Son İşlem", divider="gray")
+    st.subheader(i18n.m('Son İşlem'), divider="gray")
     _last_row = _rows[-1] if _rows else None
     if _last_row:
         _net = float(_last_row.get("net_kar_zarar", 0) or 0)
         st.markdown(
-            f"**Son İşlem:** {_last_row.get('tarih', '—')} - "
-            f"{_last_row.get('sembol', '—')} - Net: {_net:+.2f} TL"
+            i18n.m('**Son İşlem:** {p0} - {p1} - Net: {p2:+.2f} TL', p0=_last_row.get('tarih', '—'), p1=_last_row.get('sembol', '—'), p2=_net)
         )
     else:
-        st.info("Henüz işlem yok", icon=":material/info:")
+        st.info(i18n.m('Henüz işlem yok'), icon=":material/info:")
 
     # --- FRENLER ---
     br = risk_brakes.status()
@@ -448,11 +397,7 @@ def _panel():
         f"({br.get('day_realized_pnl', 0):+.2f} / -{limit:.2f} ₺)"
     ))
     st.caption(
-        f"Trailing drawdown: zirve ₺{br.get('day_peak_balance', 0):,.2f} · "
-        f"%{br.get('dd_limit_pct', 0):.0f} kilit "
-        f"({'AŞILDI ⚠️' if br.get('dd_breached') else 'mesafe OK ✅'}) · "
-        f"Ani çöküş: son 5 dk %{br.get('crash_limit_pct', 0):.0f} → "
-        f"{br.get('crash_remaining', 0) // 60} dk bekleme kaldı"
+        i18n.m('Trailing drawdown: zirve ₺{p0:,.2f} · %{p1:.0f} kilit ({p2}) · Ani çöküş: son 5 dk %{p3:.0f} → {p4} dk bekleme kaldı', p0=br.get('day_peak_balance', 0), p1=br.get('dd_limit_pct', 0), p2='AŞILDI ⚠️' if br.get('dd_breached') else 'mesafe OK ✅', p3=br.get('crash_limit_pct', 0), p4=br.get('crash_remaining', 0) // 60)
     )
 
     # KOMİSYON + VOLATİLİTE
@@ -474,15 +419,10 @@ def _panel():
     reg = market_regime.regime("BTC_TRY")
     _rc = {"BOĞA": "#22c55e", "AYI": "#ef4444", "YATAY": "#eab308"}.get(reg["name"], "#94a3b8")
     st.markdown(
-        f'<div style="text-align:center;padding:8px 0 12px 0;">'
-        f'<span style="font-size:26px;font-weight:800;color:{_rc};letter-spacing:3px;">'
-        f'REJİM: {reg["name"]}</span></div>',
+        i18n.m('<div style="text-align:center;padding:8px 0 12px 0;"><span style="font-size:26px;font-weight:800;color:{p0};letter-spacing:3px;">REJİM: {p1}</span></div>', p0=_rc, p1=reg['name']),
         unsafe_allow_html=True,
     )
-    st.caption(f"ADX {float(reg.get('adx', 0) or 0):.1f} · "
-               f"fiyat {float(reg.get('price', 0) or 0):.2f} / "
-               f"EMA50 {float(reg.get('ema50', 0) or 0):.2f} — "
-               f"{reg['reason']}")
+    st.caption(i18n.m('ADX {p0:.1f} · fiyat {p1:.2f} / EMA50 {p2:.2f} — {p3}', p0=float(reg.get('adx', 0) or 0), p1=float(reg.get('price', 0) or 0), p2=float(reg.get('ema50', 0) or 0), p3=reg['reason']))
     # REJİME GÖRE OTOMATİK MOD — kullanıcı seçmez (BOĞA=EMA50, YATAY/AYI=KÜÇÜK KÂR)
     from ui import strategy_mode as sm
 
@@ -493,36 +433,27 @@ def _panel():
                   else "NAKİTTE BEKLEME" if reg["bear"] else "NORMAL")
     _mc = "#eab308" if _auto_mode == sm.QUICK else "#22c55e"
     st.markdown(
-        f'<div style="text-align:center;padding:6px 0 10px 0;">'
-        f'<span style="font-size:22px;font-weight:800;color:{_mc};letter-spacing:2px;">'
-        f'REJİM: {_auto_reg} - MOD: {strat_label}</span></div>',
+        i18n.m('<div style="text-align:center;padding:6px 0 10px 0;"><span style="font-size:22px;font-weight:800;color:{p0};letter-spacing:2px;">REJİM: {p1} - MOD: {p2}</span></div>', p0=_mc, p1=_auto_reg, p2=strat_label),
         unsafe_allow_html=True,
     )
     sm_st = sm._state()
     st.caption(
-        f"Otomatik mod (kullanıcı seçmez) · rejim durumu: **{rejim_modu}** · "
-        f"işlem/zararlı işlem sınırı **YOK** · portföy freni **%10** · "
-        f"son geçiş {sm_st.get('changed_at', '—')}"
+        i18n.m('Otomatik mod (kullanıcı seçmez) · rejim durumu: **{p0}** · işlem/zararlı işlem sınırı **YOK** · portföy freni **%10** · son geçiş {p1}', p0=rejim_modu, p1=sm_st.get('changed_at', '—'))
     )
     if _auto_mode == sm.QUICK:
         try:
             from ui import quick_profit
 
             _bt = quick_profit.backtest(30)
-            st.metric("30 GÜN BACKTEST (SÜREKLİ KÜÇÜK KAR)",
-                      f"{_bt['islem']} işlem · {_bt['karli']} kârlı · {_bt['toplam_kar_pct']:+.2f}%",
-                      help=f"hedef %{quick_profit.TAKE_PCT*100:.1f} · komisyon çift yön %0.2 · "
-                           f"slippage %{quick_profit.SLIPPAGE*100:.1f}")
+            st.metric(i18n.m('30 GÜN BACKTEST (SÜREKLİ KÜÇÜK KAR)'),
+                      i18n.m('{p0} işlem · {p1} kârlı · {p2:+.2f}%', p0=_bt['islem'], p1=_bt['karli'], p2=_bt['toplam_kar_pct']),
+                      help=i18n.m('hedef %{p0:.1f} · komisyon çift yön %0.2 · slippage %{p1:.1f}', p0=quick_profit.TAKE_PCT * 100, p1=quick_profit.SLIPPAGE * 100))
             _watch = _qp.dynamic_watchlist()
-            st.caption(f"**Dinamik Top-10:** {', '.join(_watch)} · "
-                       f"Son güncelleme: {time.strftime('%H:%M')}")
-            st.caption("**Akıllı Sepet — 30 coin taranıyor "
-                       "(8 Güvenli + 12 Hacimli + 10 Fırsatçı)** · "
-                       "Dinamik Top-10 bugün bu coin'lere öncelik veriyor · "
-                       "aynı anda max 5 pozisyon (skora göre %5-7)")
+            st.caption(i18n.m('**Dinamik Top-10:** {p0} · Son güncelleme: {p1}', p0=', '.join(_watch), p1=time.strftime('%H:%M')))
+            st.caption(i18n.m("**Akıllı Sepet — 30 coin taranıyor (8 Güvenli + 12 Hacimli + 10 Fırsatçı)** · Dinamik Top-10 bugün bu coin'lere öncelik veriyor · aynı anda max 5 pozisyon (skora göre %5-7)"))
             _skor = quick_profit.scan(list(tr_scalper.SYMBOLS))
             if _skor:
-                st.subheader("30 coin skor tablosu (0-100)", divider="gray")
+                st.subheader(i18n.m('30 coin skor tablosu (0-100)'), divider="gray")
                 st.dataframe(pd.DataFrame([{
                     "Coin": r["symbol"], "Kademe": r["kademe"], "SKOR": r["score"],
                     "RSI": f"{r['rsi']:.1f}", "RSI puanı": r["rsi_puan"],
@@ -535,31 +466,23 @@ def _panel():
                 } for r in _skor]), width='stretch', hide_index=True)
                 _max_skor = max(float(r["score"]) for r in _skor)
                 if _max_skor < 10:
-                    st.info("Şu an piyasa durgun — fırsat yok (en yüksek skor "
-                            f"{_max_skor:.1f}/100). Skor formülü doğru: son 30 günde "
-                            "100'e kadar çıktı, şu an RSI/düşüş/hacim/BB sinyali yok.",
+                    st.info(i18n.m("Şu an piyasa durgun — fırsat yok (en yüksek skor {p0:.1f}/100). Skor formülü doğru: son 30 günde 100'e kadar çıktı, şu an RSI/düşüş/hacim/BB sinyali yok.", p0=_max_skor),
                             icon=":material/info:")
         except Exception as _be:
-            st.caption(f"backtest verisi alınamadı: {type(_be).__name__}")
+            st.caption(i18n.m('backtest verisi alınamadı: {p0}', p0=type(_be).__name__))
     g = tr_scalper._load().get("grid", {})
     if rejim_modu == "GRID":
-        st.caption(f"Grid kademeleri: **{int(g.get('bought', 0))} alındı / "
-                   f"{int(g.get('sold', 0))} satıldı** · "
-                   f"parça ₺{float(g.get('part', 0)):.2f} · %1 adım · "
-                   f"anchor {float(g.get('anchor', 0)):.4f}")
-        st.info("YATAY rejim — Grid modu aktif, %1 düşüşte al / %1 yükselişte sat.",
+        st.caption(i18n.m('Grid kademeleri: **{p0} alındı / {p1} satıldı** · parça ₺{p2:.2f} · %1 adım · anchor {p3:.4f}', p0=int(g.get('bought', 0)), p1=int(g.get('sold', 0)), p2=float(g.get('part', 0)), p3=float(g.get('anchor', 0))))
+        st.info(i18n.m('YATAY rejim — Grid modu aktif, %1 düşüşte al / %1 yükselişte sat.'),
                 icon=":material/grid_on:")
     elif rejim_modu == "AYI (%5, RSI<25)":
-        st.info("**Ayı rejimi — SÜREKLİ KÜÇÜK KAR aktif:** %5 pozisyon (₺276.33), "
-                "RSI<25 ile az işlem. Ayıda Nakitte Kalma kuralı BU modda uygulanmaz "
-                "(sadece EMA50 modunda geçerli). Spot long-only.",
+        st.info(i18n.m('**Ayı rejimi — SÜREKLİ KÜÇÜK KAR aktif:** %5 pozisyon (₺276.33), RSI<25 ile az işlem. Ayıda Nakitte Kalma kuralı BU modda uygulanmaz (sadece EMA50 modunda geçerli). Spot long-only.'),
                 icon=":material/info:")
     elif rejim_modu == "NAKİTTE BEKLEME":
         _pos_now = tr_scalper._load().get("position")
         cash_pct = 0 if _pos_now else 100
-        st.error("**Strateji: Ayıda Nakitte Kalma Aktif** — alım yok, Grid yok, "
-                 "short/futures/yok. Spot long-only.", icon=":material/warning:")
-        st.metric("Nakit Oranı", f"%{cash_pct}", help=f"Binance TR canlı bakiye: ₺{bal:,.2f}")
+        st.error(i18n.m('**Strateji: Ayıda Nakitte Kalma Aktif** — alım yok, Grid yok, short/futures/yok. Spot long-only.'), icon=":material/warning:")
+        st.metric(i18n.m('Nakit Oranı'), i18n.m('%{p0}', p0=cash_pct), help=i18n.m('Binance TR canlı bakiye: ₺{p0:,.2f}', p0=bal))
     else:
         _bull_msg = ("BOĞA rejimi — Grid kapalı, normal EMA50 pullback modu."
                      if _auto_mode == sm.EMA50 else
@@ -572,9 +495,7 @@ def _panel():
         atr_info = market_regime.atr_stop(reg["price"], "BTC_TRY")
     except Exception as _atr_exc:
         st.warning(
-            f"ATR stop gösterilemiyor: {type(_atr_exc).__name__} — "
-            "aktif parametre kaynağı yok/bozuk (fail-closed). "
-            "Kanıtlı ilk yayın yapılmadan canlı karar parametre üretmez.",
+            i18n.m('ATR stop gösterilemiyor: {p0} — aktif parametre kaynağı yok/bozuk (fail-closed). Kanıtlı ilk yayın yapılmadan canlı karar parametre üretmez.', p0=type(_atr_exc).__name__),
             icon=":material/warning:")
         atr_info = None
     if atr_info is not None:
@@ -582,8 +503,7 @@ def _panel():
         a1.metric("ATR(14)", f"{atr_info['atr']:,.2f}")
         a2.metric("STOP MESAFESİ", f"%{atr_info['pct']:.2f}",
                   help=f"1.5 × ATR = {atr_info['distance']:,.2f} · stop {atr_info['stop']:,.2f}")
-        st.caption("Stop mesafesi = 1.5 × ATR(14) — NORMAL ve GRID modlarında geçerli. "
-                   "Sabit %3 stop kaldırıldı.")
+        st.caption(i18n.m('Stop mesafesi = 1.5 × ATR(14) — NORMAL ve GRID modlarında geçerli. Sabit %3 stop kaldırıldı.'))
 
     # ARDIŞIK ZARAR SINIRI KALDIRILDI — sadece portföy %10 freni var
     st.markdown(
@@ -594,12 +514,11 @@ def _panel():
     )
     _until = float(tr_scalper._load().get("loss_streak_until", 0) or 0)
     if _until > time.time():
-        st.error(f"24 saatlik fren aktif — kalan {int((_until-time.time())//3600)} sa "
-                 f"{int((_until-time.time())%3600//60)} dk", icon=":material/block:")
+        st.error(i18n.m('24 saatlik fren aktif — kalan {p0} sa {p1} dk', p0=int((_until - time.time()) // 3600), p1=int((_until - time.time()) % 3600 // 60)), icon=":material/block:")
 
     # MULTI-TIMEFRAME ONAY (sadece NORMAL modda)
     st.divider()
-    st.subheader("Zaman dilimi onayı (NORMAL mod)", divider="gray")
+    st.subheader(i18n.m('Zaman dilimi onayı (NORMAL mod)'), divider="gray")
     mtf = market_regime.mtf_confirm("BTC_TRY")
     daily_txt = "ONAYLI ✅" if mtf.get("daily") else "ONAYSIZ ❌"
     h4_txt = "ONAYLI ✅" if mtf.get("h4") else "ONAYSIZ ❌"
@@ -609,12 +528,12 @@ def _panel():
     m2.metric("4 Saatlik", h4_txt)
     m3.metric("Son Karar", decision)
     if rejim_modu == "GRID":
-        st.caption("GRID modunda bu onay aranmaz — Grid kendi kuralıyla çalışır.")
-    st.caption(f"Kural: günlük EMA50 sinyali + 4s EMA50 üstü = AL; 4s altı = BEKLE. · {mtf.get('reason', '')}")
+        st.caption(i18n.m('GRID modunda bu onay aranmaz — Grid kendi kuralıyla çalışır.'))
+    st.caption(i18n.m('Kural: günlük EMA50 sinyali + 4s EMA50 üstü = AL; 4s altı = BEKLE. · {p0}', p0=mtf.get('reason', '')))
 
     # CORRELATION PROTECTION
     st.divider()
-    st.subheader("Korelasyon koruması", divider="gray")
+    st.subheader(i18n.m('Korelasyon koruması'), divider="gray")
     from ui import correlation_guard
 
     open_pos = tr_scalper._load().get("position") or {}
@@ -631,43 +550,40 @@ def _panel():
                      columns=["Coin", "BTC", "ETH", "XRP", "DOGE"]),
         width='stretch', hide_index=True,
     )
-    st.caption(f"Kural: korelasyon > {correlation_guard.CORR_LIMIT} ise aynı anda alım yok · "
-               f"son {correlation_guard.CORR_DAYS} günlük kapanış")
+    st.caption(i18n.m('Kural: korelasyon > {p0} ise aynı anda alım yok · son {p1} günlük kapanış', p0=correlation_guard.CORR_LIMIT, p1=correlation_guard.CORR_DAYS))
 
     # MANUEL MÜDAHALE KAYDI
     st.divider()
-    st.subheader("Manuel Müdahaleler", divider="gray")
+    st.subheader(i18n.m('Manuel Müdahaleler'), divider="gray")
     from ui import manual_log
 
     mrows = manual_log.recent(5)
     if mrows:
         st.dataframe(pd.DataFrame(mrows), width='stretch', hide_index=True)
     else:
-        st.info("Henüz manuel müdahale yok — botun kendi işlemleri trades.csv'de ayrı tutulur.",
+        st.info(i18n.m("Henüz manuel müdahale yok — botun kendi işlemleri trades.csv'de ayrı tutulur."),
                 icon=":material/info:")
-    st.caption("Elle alım/satım (bakiye değişimi ile tespit) ve bot durdur/başlat "
-               "manual_log.csv'ye yazılır · trades.csv SADECE bot işlemleri")
+    st.caption(i18n.m("Elle alım/satım (bakiye değişimi ile tespit) ve bot durdur/başlat manual_log.csv'ye yazılır · trades.csv SADECE bot işlemleri"))
 
     # PERFORMANS PANOSU DIŞA AKTARMA
     st.divider()
-    st.subheader("Performans panosu — haftalık özet", divider="gray")
+    st.subheader(i18n.m('Performans panosu — haftalık özet'), divider="gray")
     from ui import performance_export
 
     pe = performance_export.last()
-    st.caption(f"Son dışa aktarma: **{pe['week']}** · {pe['at']} · "
-               f"her Pazar 23:00 · eski haftalar korunur")
-    if st.button("HAFTALIK ÖZETİ GÖSTER", icon=":material/table:", key="weekly_summary_btn"):
+    st.caption(i18n.m('Son dışa aktarma: **{p0}** · {p1} · her Pazar 23:00 · eski haftalar korunur', p0=pe['week'], p1=pe['at']))
+    if st.button(i18n.m('HAFTALIK ÖZETİ GÖSTER'), icon=":material/table:", key="weekly_summary_btn"):
         st.session_state["show_weekly_summary"] = not st.session_state.get("show_weekly_summary", False)
     if st.session_state.get("show_weekly_summary"):
         prs = performance_export.rows()
         if prs:
             st.dataframe(pd.DataFrame(prs), width='stretch', hide_index=True)
         else:
-            st.info("Henüz haftalık özet yok — ilk Pazar 23:00'te oluşacak.", icon=":material/info:")
+            st.info(i18n.m("Henüz haftalık özet yok — ilk Pazar 23:00'te oluşacak."), icon=":material/info:")
 
     # GÜNLÜK SAĞLIK RAPORU
     st.divider()
-    st.subheader("Günlük sağlık raporu", divider="gray")
+    st.subheader(i18n.m('Günlük sağlık raporu'), divider="gray")
     from ui import health_report
 
     hr = health_report.last()
@@ -676,12 +592,12 @@ def _panel():
     r2.metric("Sonraki Rapor", health_report.next_run())
     rp = ROOT / "daily_report.txt"
     if rp.exists():
-        with st.expander("Son raporu oku", icon=":material/description:"):
+        with st.expander(i18n.m('Son raporu oku'), icon=":material/description:"):
             st.text(rp.read_text(encoding="utf-8"))
 
     # GÜNLÜK RAPOR — 23:00, gerçek rakam
     st.divider()
-    st.subheader("Günlük Rapor (23:00)", divider="gray")
+    st.subheader(i18n.m('Günlük Rapor (23:00)'), divider="gray")
     from ui import autonomous_ops as _ao
     _dr = _ao.daily_report_data()
     g1, g2, g3, g4 = st.columns(4)
@@ -691,16 +607,12 @@ def _panel():
     g3.metric("Win Rate", f"%{_dr['win_rate']:.0f}")
     g4.metric("Bakiye", f"₺{_dr['balance']:,.2f}")
     st.caption(
-        f"Son 7 gün net: **{_dr['week_net']:+.2f} TL** · "
-        f"Açık pozisyon: **{_dr['open_position']}** · "
-        f"Gerçek TP kanıtı: **{_dr['tp_proof']}** · "
-        f"Motor defteri: **{_dr['motor_ledger']}** · "
-        f"Rapor saati: {_dr['at']} — vaat değil, trades.csv'den gerçek rakam"
+        i18n.m("Son 7 gün net: **{p0:+.2f} TL** · Açık pozisyon: **{p1}** · Gerçek TP kanıtı: **{p2}** · Motor defteri: **{p3}** · Rapor saati: {p4} — vaat değil, trades.csv'den gerçek rakam", p0=_dr['week_net'], p1=_dr['open_position'], p2=_dr['tp_proof'], p3=_dr['motor_ledger'], p4=_dr['at'])
     )
 
     # YEDEK + FELAKET KURTARMA
     st.divider()
-    st.subheader("Yedek + Felaket Kurtarma", divider="gray")
+    st.subheader(i18n.m('Yedek + Felaket Kurtarma'), divider="gray")
     from ui import disaster_recovery as dr
 
     ds = dr.status()
@@ -709,29 +621,25 @@ def _panel():
     d2.metric("Yedek Durumu", ds["status"])
     d3.metric("Kurtarma Testi", ds["recovery"])
     if ds["open_position"]:
-        st.caption(f"Kurtarılan açık pozisyon: **{ds['open_position']}** — sıfırdan başlanmadı.")
-    st.caption("Her işlemden sonra trades.csv + state.json + backups/ tarihli kopya · "
-               "bozuksa önceki yedek, ikisi de bozuksa işlem yok")
+        st.caption(i18n.m('Kurtarılan açık pozisyon: **{p0}** — sıfırdan başlanmadı.', p0=ds['open_position']))
+    st.caption(i18n.m('Her işlemden sonra trades.csv + state.json + backups/ tarihli kopya · bozuksa önceki yedek, ikisi de bozuksa işlem yok'))
 
     # VOLATİLİTEYE GÖRE POZİSYON BOYUTU
     st.divider()
-    st.subheader("Volatiliteye göre pozisyon boyutu", divider="gray")
+    st.subheader(i18n.m('Volatiliteye göre pozisyon boyutu'), divider="gray")
     from ui import vol_position
 
     vs = vol_position.atr_state("BTC_TRY")
     vcolor = {"Normal": "#22c55e", "Yüksek": "#eab308", "Çok Yüksek": "#ef4444"}.get(vs["state"], "#94a3b8")
     st.markdown(
-        f'<div style="text-align:center;padding:6px 0 10px 0;">'
-        f'<span style="font-size:18px;font-weight:800;color:{vcolor};">'
-        f'ATR Durumu: {vs["state"]} · Pozisyon Boyutu: %5 · ₺276.33</span></div>',
+        i18n.m('<div style="text-align:center;padding:6px 0 10px 0;"><span style="font-size:18px;font-weight:800;color:{p0};">ATR Durumu: {p1} · Pozisyon Boyutu: %5 · ₺276.33</span></div>', p0=vcolor, p1=vs['state']),
         unsafe_allow_html=True,
     )
-    st.caption(f"Gerekçe: {vs['reason']} · ATR {vs['atr']} / 30g ort. {vs['avg']} (oran {vs['ratio']}) · "
-               "Sürekli Küçük Kar modunda tüm işlemler %5 (₺276.33), eski %7/%10 kaldırıldı")
+    st.caption(i18n.m('Gerekçe: {p0} · ATR {p1} / 30g ort. {p2} (oran {p3}) · Sürekli Küçük Kar modunda tüm işlemler %5 (₺276.33), eski %7/%10 kaldırıldı', p0=vs['reason'], p1=vs['atr'], p2=vs['avg'], p3=vs['ratio']))
 
     # BALİNA / HABER KORUMASI
     st.divider()
-    st.subheader("Balina / Haber koruması", divider="gray")
+    st.subheader(i18n.m('Balina / Haber koruması'), divider="gray")
     from ui import whale_guard
 
     wg = whale_guard.status()
@@ -739,12 +647,11 @@ def _panel():
     w1.metric("Son 5 Dk Hareket", f"%{wg['move_pct']:+.2f}")
     w2.metric("Balina Koruması", "Aktif ⛔" if wg["active"] else "Pasif ✅")
     w3.metric("Kalan Bekleme", f"{wg['remaining_min']} dk")
-    st.caption("5 dk içinde %3+ düşüş veya yükseliş → 30 dk yeni alım yok · "
-               "16-Check Gate'in 15. kontrolü")
+    st.caption(i18n.m("5 dk içinde %3+ düşüş veya yükseliş → 30 dk yeni alım yok · 16-Check Gate'in 15. kontrolü"))
 
     # SLIPPAGE + EMİR DOLUMU
     st.divider()
-    st.subheader("Emir dolumu ve slippage", divider="gray")
+    st.subheader(i18n.m('Emir dolumu ve slippage'), divider="gray")
     from ui import order_guard
 
     og = order_guard.last()
@@ -752,12 +659,11 @@ def _panel():
     o1, o2 = st.columns(2)
     o1.metric("Son Emir Durumu", og.get("status", "—") + (" (GERÇEK)" if has_order else " (YOK)"))
     o2.metric("Son Slippage", f"%{og.get('slippage_pct', 0):.2f}" if has_order else "---")
-    st.caption("Gerçek emir gelene kadar slippage gösterilmez (test verisi kullanılmaz) · "
-               f"maksimum kayma %{order_guard.MAX_SLIPPAGE*100:.0f}")
+    st.caption(i18n.m('Gerçek emir gelene kadar slippage gösterilmez (test verisi kullanılmaz) · maksimum kayma %{p0:.0f}', p0=order_guard.MAX_SLIPPAGE * 100))
 
     # AÇIK POZİSYON KÂR/ZARAR — sadece gösterge, alım/satım mantığına dokunmaz
     st.divider()
-    st.subheader("Açık Pozisyon Kâr/Zarar", divider="gray")
+    st.subheader(i18n.m('Açık Pozisyon Kâr/Zarar'), divider="gray")
     _op = tr_scalper._load().get("position") or {}
     if _op:
         _sym = _op.get("symbol", "—")
@@ -770,18 +676,15 @@ def _panel():
         _ttp = tr_scalper.trailing_tp(_op, _cur)
         _target = float(_ttp.get("tp", 0) or 0) or _entry * (1 + tr_scalper.TAKE_PROFIT_EXPECTED)
         st.markdown(
-            f"**Açık Pozisyon:** {_sym} - Giriş: {_entry:,.4f} - "
-            f"Şu Anki Fiyat: {_cur:,.4f} - Kar/Zarar: {_pnl:+,.2f} TL (%{_pct:+.2f}) - "
-            f"Stop: {_sl:,.4f} - Hedef: {_target:,.4f}"
+            i18n.m('**Açık Pozisyon:** {p0} - Giriş: {p1:,.4f} - Şu Anki Fiyat: {p2:,.4f} - Kar/Zarar: {p3:+,.2f} TL (%{p4:+.2f}) - Stop: {p5:,.4f} - Hedef: {p6:,.4f}', p0=_sym, p1=_entry, p2=_cur, p3=_pnl, p4=_pct, p5=_sl, p6=_target)
         )
-        st.caption("Stop = 1.5 × ATR(14) fiyatı · Hedef = trailing TP satış fiyatı. "
-                   "Bu bölüm salt okunur göstergedir.")
+        st.caption(i18n.m('Stop = 1.5 × ATR(14) fiyatı · Hedef = trailing TP satış fiyatı. Bu bölüm salt okunur göstergedir.'))
     else:
-        st.info("Açık Pozisyon Yok", icon=":material/info:")
+        st.info(i18n.m('Açık Pozisyon Yok'), icon=":material/info:")
 
     # KISMİ KÂR ALIMI
     st.divider()
-    st.subheader("Kademeli Kâr Alımı", divider="gray")
+    st.subheader(i18n.m('Kademeli Kâr Alımı'), divider="gray")
     _p = tr_scalper._load().get("position") or {}
     if _auto_mode == sm.QUICK:
         _stage = int(_p.get("tp_stage", 0))
@@ -791,20 +694,19 @@ def _panel():
         k2.metric("TP2 %1.5 → %40", "Satıldı ✅" if _stage >= 2 else "Bekliyor")
         k3.metric("TP3 %2.5 → %20", "Trailing aktif ♻️" if _stage >= 3 else "Bekliyor",
                   help="Zirveden %0.5 geri çekilmede satılır")
-        st.caption("Sürekli Küçük Kar: %0.8'de %40 + breakeven · %1.5'te %40 · "
-                   "%2.5'te kalan %20 trailing. DCA kurtarma aynen çalışır.")
+        st.caption(i18n.m("Sürekli Küçük Kar: %0.8'de %40 + breakeven · %1.5'te %40 · %2.5'te kalan %20 trailing. DCA kurtarma aynen çalışır."))
     elif _p:
         k1, k2, k3 = st.columns(3)
         k1.metric("Kısmî Satış", "Yapıldı ✅" if _p.get("partial_done") else "Yapılmadı")
         k2.metric("Cebe Konan Kâr", f"{float(_p.get('partial_profit', 0)):+.2f} ₺")
         k3.metric("Kalan Pozisyon", f"₺{float(_p.get('qty', 0)) * float(_p.get('entry', 0)):.2f}")
-        st.caption("%5 karda pozisyonun %50'si satılır · EMA50 modu")
+        st.caption(i18n.m("%5 karda pozisyonun %50'si satılır · EMA50 modu"))
     else:
-        st.info("Açık pozisyon yok — kademeli satış pasif.", icon=":material/info:")
+        st.info(i18n.m('Açık pozisyon yok — kademeli satış pasif.'), icon=":material/info:")
 
     # TRAILING TAKE-PROFIT
     st.divider()
-    st.subheader("Trailing Take-Profit", divider="gray")
+    st.subheader(i18n.m('Trailing Take-Profit'), divider="gray")
     _pos = tr_scalper._load().get("position") or {}
     if _pos:
         _ttp = tr_scalper.trailing_tp(_pos, _pos.get("entry", 0))
@@ -812,13 +714,13 @@ def _panel():
         t1.metric("Trailing TP", "Aktif ✅" if _ttp["active"] else "Pasif")
         t2.metric("Zirve Fiyat", f"{_ttp['peak']:,.4f} ₺")
         t3.metric("Trailing Satış Fiyatı", f"{_ttp['tp']:,.4f} ₺" if _ttp["tp"] else "—")
-        st.caption("%5 karda aktif · zirveden %2 düşüşte sat · sadece NORMAL mod")
+        st.caption(i18n.m('%5 karda aktif · zirveden %2 düşüşte sat · sadece NORMAL mod'))
     else:
-        st.info("Açık pozisyon yok — trailing TP pasif.", icon=":material/info:")
+        st.info(i18n.m('Açık pozisyon yok — trailing TP pasif.'), icon=":material/info:")
 
     # AYLIK BACKTEST
     st.divider()
-    st.subheader("Aylık backtest (son 90 gün)", divider="gray")
+    st.subheader(i18n.m('Aylık backtest (son 90 gün)'), divider="gray")
     from ui import monthly_backtest
 
     mb = monthly_backtest.last()
@@ -828,16 +730,13 @@ def _panel():
               f"Drawdown: %{mb['max_dd']:.0f}")
     b2.metric("Son Backtest (slippage'li)",
               f"Kar: {mb.get('net_pnl_slip', 0):+.2f} TL")
-    st.caption(f"Slippage modeli: %{mb.get('slippage_pct', 0.5):.1f} dahil "
-               f"(alım üstten / satım alttan) · sonraki: {monthly_backtest.next_run()}")
+    st.caption(i18n.m('Slippage modeli: %{p0:.1f} dahil (alım üstten / satım alttan) · sonraki: {p1}', p0=mb.get('slippage_pct', 0.5), p1=monthly_backtest.next_run()))
     if mb["warn"]:
-        st.caption("Bu rakamlar **ESKİ EMA50 Pullback** stratejisine aittir (günlük trend, "
-                   "ayda 1-2 işlem). Aktif sistem **Sürekli Küçük Kar**'dır — yeni 30 gün "
-                   "backtest'inde 114 işlem, 102 kârlı, %+61.10. Bu uyarı yeni sistem için geçerli değildir.")
+        st.caption(i18n.m("Bu rakamlar **ESKİ EMA50 Pullback** stratejisine aittir (günlük trend, ayda 1-2 işlem). Aktif sistem **Sürekli Küçük Kar**'dır — yeni 30 gün backtest'inde 114 işlem, 102 kârlı, %+61.10. Bu uyarı yeni sistem için geçerli değildir."))
 
     # AUTO-OPTİMİZASYON
     st.divider()
-    st.subheader("Otomatik optimizasyon", divider="gray")
+    st.subheader(i18n.m('Otomatik optimizasyon'), divider="gray")
     from ui import auto_optimize
 
     lo = auto_optimize.last_run()
@@ -845,14 +744,13 @@ def _panel():
     o1.metric("Son Optimizasyon",
               f"{lo['at']} — ATR {lo['atr']}, Grid %{lo['grid']}")
     o2.metric("Sonraki Optimizasyon", auto_optimize.next_run())
-    st.caption(f"Korelasyon eşiği: {lo['corr']} (sabit) · "
-               f"Her Pazar 23:00 · Parametre geçmişi: params_history.csv")
+    st.caption(i18n.m('Korelasyon eşiği: {p0} (sabit) · Her Pazar 23:00 · Parametre geçmişi: params_history.csv', p0=lo['corr']))
 
     # ESKİ 8 COİN "AKILLI SEPET" BÖLÜMÜ KALDIRILDI — tek sepet: yukarıdaki 30 coin tablosu.
 
     # WEBSOCKET + ORDER BOOK
     st.divider()
-    st.subheader("Canlı veri akışı — WebSocket + Order Book", divider="gray")
+    st.subheader(i18n.m('Canlı veri akışı — WebSocket + Order Book'), divider="gray")
     from ui import ws_feed as _ws
 
     _wsst = _ws.status()
@@ -887,15 +785,14 @@ def _panel():
         _vol_txt, _vol_help = "---", "hacim alınamadı"
     w4.metric("Hacim (20b)", _vol_txt, help=_vol_help)
     if fs["connected"] and fs["price_age"] is None:
-        st.warning("WS bağlı ama veri akmıyor — REST yedekte. "
-                   "Gerçek fiyat akışı gelene kadar WebSocket'ten işlem yapılmaz.",
+        st.warning(i18n.m("WS bağlı ama veri akmıyor — REST yedekte. Gerçek fiyat akışı gelene kadar WebSocket'ten işlem yapılmaz."),
                    icon=":material/warning:")
     elif not fs["connected"]:
-        st.caption("WS bağlı değil — REST yedek aktif (GERÇEK).")
+        st.caption(i18n.m('WS bağlı değil — REST yedek aktif (GERÇEK).'))
 
     # 20-CHECK GATE — canlı veriyle senkron (eski kayıt kullanılmaz)
     st.divider()
-    st.subheader("20-CHECK GATE — son emir kontrolleri", divider="gray")
+    st.subheader(i18n.m('20-CHECK GATE — son emir kontrolleri'), divider="gray")
     from ui import check_gate
 
     # CANLI gate — kayıtlı/eski veri KULLANILMAZ
@@ -907,9 +804,7 @@ def _panel():
         summary = gate_live["summary"]
         ok_color = "#22c55e" if gate_live["ok"] else "#ef4444"
         st.markdown(
-            f'<div style="text-align:center;padding:8px 0 12px 0;">'
-            f'<span style="font-size:22px;font-weight:800;color:{ok_color};letter-spacing:1px;">'
-            f'SON EMİR KONTROLLERİ (GERÇEK — canlı): {summary}</span></div>',
+            i18n.m('<div style="text-align:center;padding:8px 0 12px 0;"><span style="font-size:22px;font-weight:800;color:{p0};letter-spacing:1px;">SON EMİR KONTROLLERİ (GERÇEK — canlı): {p1}</span></div>', p0=ok_color, p1=summary),
             unsafe_allow_html=True,
         )
         st.progress(gpass / gtotal if gtotal else 0)
@@ -921,47 +816,41 @@ def _panel():
             } for r in fixed]),
             width='stretch', hide_index=True,
         )
-        st.caption("Gate her sayfa yenilemesinde **canlı** çalışır — kayıtlı/eski veri kullanılmaz. "
-                   "Sembol standardı: hepsi USDT · en üstteki REJİM ile aynı anlık veri.")
+        st.caption(i18n.m('Gate her sayfa yenilemesinde **canlı** çalışır — kayıtlı/eski veri kullanılmaz. Sembol standardı: hepsi USDT · en üstteki REJİM ile aynı anlık veri.'))
     except Exception as exc:
-        st.warning(f"Canlı gate çalıştırılamadı: {type(exc).__name__} — eski veri gösterilmez.",
+        st.warning(i18n.m('Canlı gate çalıştırılamadı: {p0} — eski veri gösterilmez.', p0=type(exc).__name__),
                    icon=":material/warning:")
     st.caption(
-        f"Komisyon filtresi: beklenen kâr ≥ {tr_scalper.MIN_EXPECTED_RR:.0f}× komisyon "
-        f"(oran %{tr_scalper.COMMISSION*100:.2f}) · "
-        f"Yüksek volatilite: 1 saatte %{tr_scalper.VOLATILITY_PCT*100:.0f} üzeri → "
-        f"{tr_scalper.VOLATILITY_COOLDOWN//60} dk bekleme"
+        i18n.m('Komisyon filtresi: beklenen kâr ≥ {p0:.0f}× komisyon (oran %{p1:.2f}) · Yüksek volatilite: 1 saatte %{p2:.0f} üzeri → {p3} dk bekleme', p0=tr_scalper.MIN_EXPECTED_RR, p1=tr_scalper.COMMISSION * 100, p2=tr_scalper.VOLATILITY_PCT * 100, p3=tr_scalper.VOLATILITY_COOLDOWN // 60)
     )
 
     # --- SON KAYITLAR ---
     rows = tr_journal.recent(5)
     if rows:
-        st.markdown("##### Son kayıtlar")
+        st.markdown(i18n.m('##### Son kayıtlar'))
         st.dataframe(pd.DataFrame([{
             "Zaman": r.get("at"), "Tür": r.get("kind"),
             "Kayıt": " | ".join(r.get("events", [])[:2])[:180],
         } for r in reversed(rows)]), width='stretch', hide_index=True)
     # --- ACİL DURDURMA / TEKRAR BAŞLATMA ---
     st.divider()
-    st.subheader("Acil kontrol", divider="gray")
+    st.subheader(i18n.m('Acil kontrol'), divider="gray")
     c1, c2 = st.columns(2)
     with c1:
-        if st.button("🛑 BOTU ACİL DURDUR", key="emergency_stop_btn",
+        if st.button(i18n.m('🛑 BOTU ACİL DURDUR'), key="emergency_stop_btn",
                      type="primary", width='stretch'):
             res = auto_open.emergency_stop()
-            st.error(f"**BOT DURDURULDU** — enabled={res['enabled']}, STOP_FILE={res['stop_file']}. "
-                     "Açık pozisyon korunuyor, yeni alım yok.", icon=":material/stop:")
+            st.error(i18n.m('**BOT DURDURULDU** — enabled={p0}, STOP_FILE={p1}. Açık pozisyon korunuyor, yeni alım yok.', p0=res['enabled'], p1=res['stop_file']), icon=":material/stop:")
             st.rerun()
     with c2:
-        if st.button("▶ BOTU TEKRAR BAŞLAT", key="emergency_start_btn",
+        if st.button(i18n.m('▶ BOTU TEKRAR BAŞLAT'), key="emergency_start_btn",
                      width='stretch'):
             res = auto_open.emergency_start()
-            st.success(f"**BOT BAŞLATILDI** — enabled={res['enabled']}, "
-                       f"STOP_FILE={res['stop_file']}, gate={res['gate']}",
+            st.success(i18n.m('**BOT BAŞLATILDI** — enabled={p0}, STOP_FILE={p1}, gate={p2}', p0=res['enabled'], p1=res['stop_file'], p2=res['gate']),
                        icon=":material/play_arrow:")
             st.rerun()
 
-    st.caption(f"Şu an: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} · her saniye yenilenir")
+    st.caption(i18n.m('Şu an: {p0} · her saniye yenilenir', p0=datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
 
 
 st.title("BOT DURUMU", icon=":material/traffic:")

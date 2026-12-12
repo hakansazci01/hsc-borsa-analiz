@@ -9,12 +9,11 @@ import streamlit as st
 from ui import performance
 from ui.components import real_money_warning
 from ui.help_texts import h
+from ui import i18n
 
-st.subheader("Sinyal performansı — şeffaf sonuç defteri", divider="gray")
+st.subheader(i18n.m('Sinyal performansı — şeffaf sonuç defteri'), divider="gray")
 st.caption(
-    "Kapanan **her** kurgusal sinyal giriş, stop, hedef, çıkış, R çarpanı ve gerekçesiyle "
-    "kaydedilir. Kazananlar ve kaybedenler aynı yöntemle hesaplanır; gizlenen veya sonradan "
-    "seçilen sonuç yoktur. Bu, sinyallerin gerçekten işe yarayıp yaramadığını görmenin en dürüst yoludur."
+    i18n.m('Kapanan **her** kurgusal sinyal giriş, stop, hedef, çıkış, R çarpanı ve gerekçesiyle kaydedilir. Kazananlar ve kaybedenler aynı yöntemle hesaplanır; gizlenen veya sonradan seçilen sonuç yoktur. Bu, sinyallerin gerçekten işe yarayıp yaramadığını görmenin en dürüst yoludur.')
 )
 real_money_warning(compact=True)
 
@@ -24,21 +23,20 @@ summary = performance.summarize(records)
 
 if not summary:
     st.info(
-        "Henüz kapanan kurgusal sinyal yok. Bir sinyale dayanarak kurgusal pozisyon açıp "
-        "**Hesabım** sayfasından kapattığınızda sonucu burada göreceksiniz.",
+        i18n.m('Henüz kapanan kurgusal sinyal yok. Bir sinyale dayanarak kurgusal pozisyon açıp **Hesabım** sayfasından kapattığınızda sonucu burada göreceksiniz.'),
         icon=":material/info:",
     )
     st.stop()
 
 # ---- Maliyet modu (komisyon + spread + kayma) ----
 use_costs = st.toggle(
-    "Maliyetleri dahil et (komisyon + spread + kayma)",
+    i18n.m('Maliyetleri dahil et (komisyon + spread + kayma)'),
     value=True, key="perf_cost_mode",
     help=h("journal_costs"),
 )
 costly = use_costs and bool(summary.get("costs_applied"))
 if use_costs and not summary.get("costs_applied"):
-    st.caption("Bu kayıtlar maliyet alanı olmadan oluşturulmuş; maliyetli sonuç brüt ile aynı.")
+    st.caption(i18n.m('Bu kayıtlar maliyet alanı olmadan oluşturulmuş; maliyetli sonuç brüt ile aynı.'))
 
 # ---- Özet KPI'lar ----
 def _pf(value: float) -> str:
@@ -46,43 +44,36 @@ def _pf(value: float) -> str:
 
 
 with st.container(horizontal=True, wrap=True):
-    st.metric("Kapanan sinyal", summary["total"], border=True,
+    st.metric(i18n.m('Kapanan sinyal'), summary["total"], border=True,
               icon=":material/leaderboard:", help=h("signal_ledger"))
-    st.metric("Kazanma oranı",
-              f"%{summary['win_rate_after_costs_pct'] if costly else summary['win_rate_pct']}",
+    st.metric(i18n.m('Kazanma oranı'),
+              i18n.m('%{p0}', p0=summary['win_rate_after_costs_pct'] if costly else summary['win_rate_pct']),
               border=True, icon=":material/emoji_events:", help=h("win_rate"))
-    st.metric("Net R",
-              f"{summary['net_r_after_costs'] if costly else summary['net_r']:+.2f}R",
+    st.metric(i18n.m('Net R'),
+              i18n.m('{p0:+.2f}R', p0=summary['net_r_after_costs'] if costly else summary['net_r']),
               border=True, icon=":material/trending_up:", help=h("net_r"))
-    st.metric("Ortalama R",
-              f"{summary['avg_r_after_costs'] if costly else summary['avg_r']:+.3f}R",
+    st.metric(i18n.m('Ortalama R'),
+              i18n.m('{p0:+.3f}R', p0=summary['avg_r_after_costs'] if costly else summary['avg_r']),
               border=True, icon=":material/equalizer:", help=h("r_multiple"))
-    st.metric("Kâr faktörü",
+    st.metric(i18n.m('Kâr faktörü'),
               _pf(summary["profit_factor_after_costs"] if costly else summary["profit_factor"]),
               border=True, help=h("profit_factor"))
-    st.metric("Maks. düşüş",
-              f"{summary['max_drawdown_after_costs_r'] if costly else summary['max_drawdown_r']:.2f}R",
+    st.metric(i18n.m('Maks. düşüş'),
+              i18n.m('{p0:.2f}R', p0=summary['max_drawdown_after_costs_r'] if costly else summary['max_drawdown_r']),
               border=True, help=h("max_drawdown"))
 
 st.caption(
-    f"**{summary['wins']} kâr / {summary['losses']} zarar / {summary['breakeven']} başa baş** · "
-    f"Beklenti **{summary['expectancy_r']:+.3f}R**/sinyal · "
-    f"Kazanma/kayıp oranı **{summary['payoff']:.2f}** · "
-    f"En iyi **{summary['best_r']:+.2f}R** / en kötü **{summary['worst_r']:+.2f}R** · "
-    f"Seri **{summary['current_streak']:+d}** "
-    f"(en uzun kâr {summary['best_win_streak']}, zarar {summary['best_loss_streak']})"
+    i18n.m('**{p0} kâr / {p1} zarar / {p2} başa baş** · Beklenti **{p3:+.3f}R**/sinyal · Kazanma/kayıp oranı **{p4:.2f}** · En iyi **{p5:+.2f}R** / en kötü **{p6:+.2f}R** · Seri **{p7:+d}** (en uzun kâr {p8}, zarar {p9})', p0=summary['wins'], p1=summary['losses'], p2=summary['breakeven'], p3=summary['expectancy_r'], p4=summary['payoff'], p5=summary['best_r'], p6=summary['worst_r'], p7=summary['current_streak'], p8=summary['best_win_streak'], p9=summary['best_loss_streak'])
 )
 if costly:
-    st.caption(f"Toplam varsayımsal işlem maliyeti: **{summary['total_costs']:,.2f} ₺** · "
-               f"Maliyet sonrası kazanma oranı **%{summary['win_rate_after_costs_pct']}** · "
-               f"Maliyet sonrası kâr faktörü **{_pf(summary['profit_factor_after_costs'])}**")
+    st.caption(i18n.m('Toplam varsayımsal işlem maliyeti: **{p0:,.2f} ₺** · Maliyet sonrası kazanma oranı **%{p1}** · Maliyet sonrası kâr faktörü **{p2}**', p0=summary['total_costs'], p1=summary['win_rate_after_costs_pct'], p2=_pf(summary['profit_factor_after_costs'])))
 
 # ---- Kümülatif R eğrisi ve drawdown ----
 curve = pd.DataFrame(summary["curve"])
 c1, c2 = st.columns([2, 1], gap="medium")
 with c1:
     with st.container(border=True):
-        st.subheader("Kümülatif sonuç (R)", divider="gray")
+        st.subheader(i18n.m('Kümülatif sonuç (R)'), divider="gray")
         base = alt.Chart(curve).encode(
             x=alt.X("no:Q", title="Kapanan sinyal sayısı"),
             tooltip=[
@@ -103,10 +94,10 @@ with c1:
             (area + line + zero).properties(height=280),
             alt="Her kapanan sinyalden sonra kümülatif R çarpanı",
         )
-        st.caption("Yükselen çizgi toplam R kazancı; düşüşler seri kayıpları gösterir.")
+        st.caption(i18n.m('Yükselen çizgi toplam R kazancı; düşüşler seri kayıpları gösterir.'))
 with c2:
     with st.container(border=True):
-        st.subheader("Zirveden düşüş (R)", divider="gray")
+        st.subheader(i18n.m('Zirveden düşüş (R)'), divider="gray")
         dd = alt.Chart(curve).encode(
             x=alt.X("no:Q", title="Sinyal no"),
             y=alt.Y("dusus:Q", title="Düşüş (R)"),
@@ -114,12 +105,12 @@ with c2:
                      alt.Tooltip("dusus:Q", title="Düşüş (R)", format=".2f")],
         ).mark_area(opacity=0.7, color="#F87171")
         st.altair_chart(dd.properties(height=280), alt="Kümülatif R zirvesinden düşüş (drawdown)")
-        st.caption(f"En derin düşüş: **{summary['max_drawdown_r']:.2f}R**")
+        st.caption(i18n.m('En derin düşüş: **{p0:.2f}R**', p0=summary['max_drawdown_r']))
 
 # ---- Tüm sonuçlar (kayıplar dahil) ----
 with st.container(border=True):
-    st.subheader("Tüm kapanan sinyaller", divider="gray")
-    st.caption("Eskiye doğru sıralanır. Kaybettiren işlemler de aynı tabloda, aynı ölçümle yer alır.")
+    st.subheader(i18n.m('Tüm kapanan sinyaller'), divider="gray")
+    st.caption(i18n.m('Eskiye doğru sıralanır. Kaybettiren işlemler de aynı tabloda, aynı ölçümle yer alır.'))
 
     rows = []
     for rec in reversed(records):
@@ -180,7 +171,7 @@ with st.container(border=True):
         alt="Kapanan tüm kurgusal sinyallerin sonuç defteri",
     )
     st.download_button(
-        "Defteri CSV indir",
+        i18n.m('Defteri CSV indir'),
         data=table.to_csv(index=False).encode("utf-8-sig"),
         file_name="sinyal_performans.csv",
         mime="text/csv",
@@ -190,7 +181,7 @@ with st.container(border=True):
 # ---- Hisse / yön dökümü ----
 b1, b2 = st.columns(2, gap="medium")
 with b1:
-    st.subheader("Hisse bazında", divider="gray")
+    st.subheader(i18n.m('Hisse bazında'), divider="gray")
     st.dataframe(
         pd.DataFrame(performance.breakdown(records, "symbol")),
         hide_index=True,
@@ -204,7 +195,7 @@ with b1:
         alt="Hisse bazında sinyal performansı",
     )
 with b2:
-    st.subheader("Yön bazında", divider="gray")
+    st.subheader(i18n.m('Yön bazında'), divider="gray")
     st.dataframe(
         pd.DataFrame(performance.breakdown(records, "direction")),
         hide_index=True,
@@ -218,23 +209,14 @@ with b2:
         alt="Yön bazında sinyal performansı",
     )
 
-with st.expander("R çarpanı ve bu defter nasıl hesaplanıyor?", icon=":material/help:"):
+with st.expander(i18n.m('R çarpanı ve bu defter nasıl hesaplanıyor?'), icon=":material/help:"):
     st.markdown(
-        "**R çarpanı**, işlemde alınan riske (stop mesafesine) göre ölçülen kâr/zarardır. "
-        "Giriş 100 ₺, stop 95 ₺, çıkış 110 ₺ ise risk 5 ₺, kâr 10 ₺ olduğundan sonuç **+2R**'dır. "
-        "Stop mesafesi geçerli yoksa ayarlardaki zarar-durdurma yüzdesi kullanılır ve kayıtta "
-        "hangi yöntemin uygulandığı belirtilir. Bu sayede farklı fiyat ve oynaklıktaki hisseler "
-        "adil biçimde karşılaştırılabilir."
+        i18n.m("**R çarpanı**, işlemde alınan riske (stop mesafesine) göre ölçülen kâr/zarardır. Giriş 100 ₺, stop 95 ₺, çıkış 110 ₺ ise risk 5 ₺, kâr 10 ₺ olduğundan sonuç **+2R**'dır. Stop mesafesi geçerli yoksa ayarlardaki zarar-durdurma yüzdesi kullanılır ve kayıtta hangi yöntemin uygulandığı belirtilir. Bu sayede farklı fiyat ve oynaklıktaki hisseler adil biçimde karşılaştırılabilir.")
     )
     st.markdown(
-        "**Kâr faktörü** toplam kârın toplam zarara oranıdır (1 üzeri kârlı). "
-        "**Beklenti** her sinyalde ortalama kaç R kazanıldığını gösterir. "
-        "**Maksimum düşüş** kümülatif R zirvesinden görülen en büyük gerilemedir."
+        i18n.m('**Kâr faktörü** toplam kârın toplam zarara oranıdır (1 üzeri kârlı). **Beklenti** her sinyalde ortalama kaç R kazanıldığını gösterir. **Maksimum düşüş** kümülatif R zirvesinden görülen en büyük gerilemedir.')
     )
     st.warning(
-        "Bu defter kurgusal sinyallerin kaydıdır. Spread, komisyon, swap ve kayma (slippage) "
-        "dahil **değildir**; canlı koşullarda sonuçlar farklı olabilir. Geçmiş performans "
-        "gelecek sonuçların güvenilir göstergesi değildir. Kazanma oranı tek başına yeterli "
-        "değildir; kâr faktörü ve beklentiyle birlikte okunmalıdır.",
+        i18n.m('Bu defter kurgusal sinyallerin kaydıdır. Spread, komisyon, swap ve kayma (slippage) dahil **değildir**; canlı koşullarda sonuçlar farklı olabilir. Geçmiş performans gelecek sonuçların güvenilir göstergesi değildir. Kazanma oranı tek başına yeterli değildir; kâr faktörü ve beklentiyle birlikte okunmalıdır.'),
         icon=":material/warning:",
     )

@@ -10,14 +10,15 @@ from ui.core import analysis_args, analyze_symbol, scan_market
 from ui.economic_calendar import today_events
 from ui.help_texts import h
 from ui.signal_display import lamp_row
+from ui import i18n
 
 settings = st.session_state.settings
 args = analysis_args(settings)
 profile = settings["profile"]
 
 with st.container(horizontal=True, horizontal_alignment="right"):
-    st.caption(f"Analiz aralığı: **{args['period']} / {args['interval']}** · Profil: **{profile}**")
-    if st.button("Verileri yenile", icon=":material/refresh:", key="refresh_scan", help=h("instant_analysis")):
+    st.caption(i18n.m('Analiz aralığı: **{p0} / {p1}** · Profil: **{p2}**', p0=args['period'], p1=args['interval'], p2=profile))
+    if st.button(i18n.m('Verileri yenile'), icon=":material/refresh:", key="refresh_scan", help=h("instant_analysis")):
         scan_market.clear()
         analyze_symbol.clear()
         st.rerun()
@@ -45,15 +46,15 @@ conf_spark = [
     for r in results if "info" in r
 ]
 with st.container(horizontal=True, wrap=True):
-    st.metric("Taranan hisse", summary["total"], border=True,
+    st.metric(i18n.m('Taranan hisse'), summary["total"], border=True,
               icon=":material/leaderboard:", help=h("symbols"))
-    st.metric("AL sinyali", summary["buy_count"], border=True,
+    st.metric(i18n.m('AL sinyali'), summary["buy_count"], border=True,
               icon=":material/trending_up:", chart_data=al_spark,
               chart_type="bar", help=h("signal"))
-    st.metric("SAT sinyali", summary["sell_count"], border=True,
+    st.metric(i18n.m('SAT sinyali'), summary["sell_count"], border=True,
               icon=":material/trending_down:", chart_data=sat_spark,
               chart_type="bar", help=h("signal"))
-    st.metric("Ortalama güven", f"%{summary['avg_confidence']}", border=True,
+    st.metric(i18n.m('Ortalama güven'), i18n.m('%{p0}', p0=summary['avg_confidence']), border=True,
               icon=":material/speed:", chart_data=conf_spark,
               chart_type="line", help=h("confidence"))
 
@@ -61,7 +62,7 @@ st.container(height=1, border=False)
 
 # ---- Akıllı öneri ----
 with st.container(border=True):
-    st.subheader("Akıllı öneri", divider="gray")
+    st.subheader(i18n.m('Akıllı öneri'), divider="gray")
     pick = summary["pick"]
     if pick:
         pick_bt = next(
@@ -71,24 +72,23 @@ with st.container(border=True):
         rec = insights.recommendation(pick["info"], pick_bt, profile, settings["risk"])
         with st.container(horizontal=True, vertical_alignment="bottom"):
             lamp_row({"decision": rec["action"], "confidence": rec["confidence"]})
-            st.markdown(f"### {pick['symbol']}")
-            st.markdown(f"**{insights.signal_label(pick['info']['signal'])}** · Güven skoru **%{pick['confidence']}**")
+            st.markdown(i18n.m('### {p0}', p0=pick['symbol']))
+            st.markdown(i18n.m('**{p0}** · Güven skoru **%{p1}**', p0=insights.signal_label(pick['info']['signal']), p1=pick['confidence']))
         st.write(rec["rationale"])
         with st.container(horizontal=True, horizontal_alignment="right"):
-            if st.button("Hisse detayını aç", icon=":material/open_in_new:", key="pick_detail", help="Seçilen hissenin grafik ve gösterge detaylarına geçer."):
+            if st.button(i18n.m('Hisse detayını aç'), icon=":material/open_in_new:", key="pick_detail", help=i18n.m('Seçilen hissenin grafik ve gösterge detaylarına geçer.')):
                 st.session_state.selected_symbol = pick["symbol"]
-                st.switch_page("app_pages/hisse.py")
+                st.switch_page(i18n.m('app_pages/hisse.py'))
     else:
         st.info(
-            "Şu anda seçtiğiniz risk profiline uyan güçlü bir AL sinyali bulunmuyor. "
-            "Puanlar değiştiğinde burada yeni bir öneri görünecek.",
+            i18n.m('Şu anda seçtiğiniz risk profiline uyan güçlü bir AL sinyali bulunmuyor. Puanlar değiştiğinde burada yeni bir öneri görünecek.'),
             icon=":material/info:",
         )
 
 # ---- Sinyal tablosu + puan grafiği ----
 left, right = st.columns([1.7, 1], gap="medium")
 with left:
-    st.subheader("Sinyal paneli")
+    st.subheader(i18n.m('Sinyal paneli'))
     rows: list[dict] = []
     for r in results:
         if "error" in r:
@@ -110,7 +110,7 @@ with left:
             "Detay": info["symbol"],
         })
     if not rows:
-        st.info("İzleme listesi boş. Ayarlar sayfasından en az bir hisse ekleyin.", icon=":material/info:")
+        st.info(i18n.m('İzleme listesi boş. Ayarlar sayfasından en az bir hisse ekleyin.'), icon=":material/info:")
         st.stop()
     table = pd.DataFrame(rows)
 
@@ -146,44 +146,40 @@ with left:
         alt="Hisse sinyalleri, puanlar ve backtest özet metrikleri",
     )
     if st.session_state.pop("detail_requested", False):
-        st.switch_page("app_pages/hisse.py")
+        st.switch_page(i18n.m('app_pages/hisse.py'))
 
 with right:
-    st.subheader("Puan dağılımı")
+    st.subheader(i18n.m('Puan dağılımı'))
     components.score_chart(results)
-    st.caption("Puan -5 (güçlü sat) ile +5 (güçlü al) arasında değişir.")
+    st.caption(i18n.m('Puan -5 (güçlü sat) ile +5 (güçlü al) arasında değişir.'))
 
 # Piyasa genişliği en sonda: yavaş ağ taraması ana içeriği geciktirmesin.
 with st.container(border=True, key="piyasa_breadth"):
-    st.subheader("Piyasa genişliği", divider="gray")
+    st.subheader(i18n.m('Piyasa genişliği'), divider="gray")
     event_risk.render(event_risk.assess())
     # borsapy taraması ~4,5 sn/hisse: 800 hisse saatler alıyor. Örneklem ve
     # zaman aşımı olsa da sayfayı bloklamaması için kullanıcı isteğine bağlı.
     if "breadth_sonuc" not in st.session_state:
         st.session_state.breadth_sonuc = None
-    if st.button("Genişliği hesapla (yavaş tarama; önbellekli)", key="breadth_hesapla",
+    if st.button(i18n.m('Genişliği hesapla (yavaş tarama; önbellekli)'), key="breadth_hesapla",
                  icon=":material/query_stats:",
-                 help="BIST evreninden yayılmış örneklem taranır; sonuç 5 dk önbellekte."):
-        with st.spinner("Piyasa genişliği hesaplanıyor..."):
+                 help=i18n.m('BIST evreninden yayılmış örneklem taranır; sonuç 5 dk önbellekte.')):
+        with st.spinner(i18n.m('Piyasa genişliği hesaplanıyor...')):
             st.session_state.breadth_sonuc = breadth.compute()
     if st.session_state.breadth_sonuc:
         breadth.render(st.session_state.breadth_sonuc)
     else:
-        st.caption("Tarama yavaş olduğu için isteğe bağlı; düğmeye basınca hesaplanır.")
+        st.caption(i18n.m('Tarama yavaş olduğu için isteğe bağlı; düğmeye basınca hesaplanır.'))
 
-with st.expander("Ekonomik takvim (bugün)", icon=":material/calendar_month:"):
+with st.expander(i18n.m('Ekonomik takvim (bugün)'), icon=":material/calendar_month:"):
     events = today_events()
     if events:
-        st.caption("Türkiye ve yüksek/orta önemli olaylar üstte. Veri: borsapy EconomicCalendar.")
+        st.caption(i18n.m('Türkiye ve yüksek/orta önemli olaylar üstte. Veri: borsapy EconomicCalendar.'))
         st.dataframe(events, hide_index=True, alt="Bugünün ekonomik olay takvimi")
     else:
-        st.caption("Bugün için ekonomik olay bulunamadı.")
+        st.caption(i18n.m('Bugün için ekonomik olay bulunamadı.'))
 
-with st.expander("Bu sinyaller nasıl üretiliyor?", icon=":material/help:"):
+with st.expander(i18n.m('Bu sinyaller nasıl üretiliyor?'), icon=":material/help:"):
     st.markdown(
-        "Her hisse için RSI, MACD, trend (SMA50/SMA200), Bollinger bantları, Stokastik, "
-        "OBV ve VWAP göstergeleri ayrı ayrı puanlanır. Ağırlıklı toplam -5..+5 aralığına "
-        "çevrilir ve AL / SAT / NÖTR olarak sınıflandırılır. **Güven skoru** ise sinyal "
-        "gücünü, göstergelerin birbirini onaylamasını ve geçmiş test performansını "
-        "birleştirir. Detaylar **Hisse detayı** sayfasındadır."
+        i18n.m('Her hisse için RSI, MACD, trend (SMA50/SMA200), Bollinger bantları, Stokastik, OBV ve VWAP göstergeleri ayrı ayrı puanlanır. Ağırlıklı toplam -5..+5 aralığına çevrilir ve AL / SAT / NÖTR olarak sınıflandırılır. **Güven skoru** ise sinyal gücünü, göstergelerin birbirini onaylamasını ve geçmiş test performansını birleştirir. Detaylar **Hisse detayı** sayfasındadır.')
     )

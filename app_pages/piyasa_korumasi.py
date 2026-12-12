@@ -9,21 +9,20 @@ from __future__ import annotations
 import streamlit as st
 
 from ui import pazar_korumasi as pk
+from ui import i18n
 
-st.set_page_config(page_title="Piyasa koruması",
+st.set_page_config(page_title=i18n.m('Piyasa koruması'),
                    page_icon=":material/security:", layout="wide")
-st.error("### CANLI İŞLEM KAPALI — koruma panosu, otomatik GO YOK / NO-GO",
+st.error(i18n.m('### CANLI İŞLEM KAPALI — koruma panosu, otomatik GO YOK / NO-GO'),
          icon=":material/lock:")
 
-st.header("Sermaye erime kalkanı", divider="gray")
-st.caption("Her alım ve isteğe bağlı satış bu eşiklerden geçer. Veri yoksa "
-           "yeni risk açılmaz; koruyucu çıkışlar (stop, zaman aşımı) muaftır.")
+st.header(i18n.m('Sermaye erime kalkanı'), divider="gray")
+st.caption(i18n.m('Her alım ve isteğe bağlı satış bu eşiklerden geçer. Veri yoksa yeni risk açılmaz; koruyucu çıkışlar (stop, zaman aşımı) muaftır.'))
 
 try:
     d = pk.durum()
 except Exception as exc:
-    st.warning(f"Koruma verisi şu an okunamadı ({type(exc).__name__}). "
-               "Karar tarafı fail-closed çalışmaya devam eder.")
+    st.warning(i18n.m('Koruma verisi şu an okunamadı ({p0}). Karar tarafı fail-closed çalışmaya devam eder.', p0=type(exc).__name__))
     d = {"semboller": [], "kayma": {}, "maliyet": {}, "esikler": {},
          "engeller": [], "bugun": {"toplam": 0, "dagilim": {}},
          "tarama_yas_sn": None}
@@ -47,12 +46,9 @@ c3.metric("Kayma örneği", f"{n_ornek} dolum",
           help="Yeterli örnek yoksa temkinli varsayım kullanılır.")
 c4.metric("Kaynak", str(kayma.get("kaynak") or "—"))
 
-st.caption(f"Komisyon tarafı: {maliyet.get('komisyon_pct', '—')}% · "
-           f"kayma: {maliyet.get('kayma_pct', '—')}% · "
-           f"marj: {maliyet.get('marj_pct', '—')}% · "
-           f"kaynak: {maliyet.get('komisyon_kaynagi', '—')}")
+st.caption(i18n.m('Komisyon tarafı: {p0}% · kayma: {p1}% · marj: {p2}% · kaynak: {p3}', p0=maliyet.get('komisyon_pct', '—'), p1=maliyet.get('kayma_pct', '—'), p2=maliyet.get('marj_pct', '—'), p3=maliyet.get('komisyon_kaynagi', '—')))
 
-st.header("Uygulanan kapılar", divider="gray")
+st.header(i18n.m('Uygulanan kapılar'), divider="gray")
 kurallar = [
     ("TR primi", f"≤ %{float(esik.get('tr_prim_max_pct', 0)):.2f}",
      ("Borsa, dünya fiyatından (global USDT × canlı USDTRY) bu kadar pahalıysa "
@@ -73,9 +69,9 @@ kurallar = [
 ]
 for ad, sinir, aciklama in kurallar:
     with st.container(border=True):
-        st.markdown(f"**{ad}** · sınır: `{sinir}` — {aciklama}")
+        st.markdown(i18n.m('**{p0}** · sınır: `{p1}` — {p2}', p0=ad, p1=sinir, p2=aciklama))
 
-st.header("Açık pozisyonlar ve aday fiyatlar", divider="gray")
+st.header(i18n.m('Açık pozisyonlar ve aday fiyatlar'), divider="gray")
 satirlar = d.get("semboller") or []
 if satirlar:
     tablo = []
@@ -93,12 +89,10 @@ if satirlar:
         })
     st.dataframe(tablo, width="stretch", hide_index=True)
 else:
-    st.info("Şu an okunabilen sembol yok. Fiyat kaynağı gelmediğinde alım "
-            "yapılmaz (fail-closed).")
-st.caption("Prim pozitifse borsa dünya fiyatından pahalıdır. K/Z, en iyi "
-           "alış fiyatına göre hesaplanır; komisyon hariçtir.")
+    st.info(i18n.m('Şu an okunabilen sembol yok. Fiyat kaynağı gelmediğinde alım yapılmaz (fail-closed).'))
+st.caption(i18n.m('Prim pozitifse borsa dünya fiyatından pahalıdır. K/Z, en iyi alış fiyatına göre hesaplanır; komisyon hariçtir.'))
 
-st.header("Bugün engellenen kararlar", divider="gray")
+st.header(i18n.m('Bugün engellenen kararlar'), divider="gray")
 bugun = d.get("bugun") or {}
 b1, b2 = st.columns(2)
 b1.metric("Bugün engellenen", int(bugun.get("toplam") or 0))
@@ -113,23 +107,11 @@ if engeller:
         for e in reversed(engeller[-15:])
     ], width="stretch", hide_index=True)
 else:
-    st.caption("Henüz engellenen karar kaydı yok. Kayıtlar yalnızca bir kapı "
-               "engellediğinde yazılır.")
+    st.caption(i18n.m('Henüz engellenen karar kaydı yok. Kayıtlar yalnızca bir kapı engellediğinde yazılır.'))
 
-with st.expander("Eşikler neden bu değerlerde?"):
+with st.expander(i18n.m('Eşikler neden bu değerlerde?')):
     st.markdown(
-        "- **TR primi %0,60:** ölçülen kur sapması tek başına ~%0,20; üstüne "
-        "borsa primi bindiğinde tur maliyeti peşinen yenir.\n"
-        "- **Makas ≤ edge'in %35'i:** kalan %65, komisyon ve kaymaya rağmen "
-        "net kâr payı bırakır.\n"
-        "- **Mutlak 50 bp:** üstü likidite zayıflığıdır; küçük emirde bile "
-        "kayma büyür.\n"
-        "- **Derinlik %5:** kendi emirimiz defteri hareket ettirmesin.\n"
-        "- **Net beklenti %0,05:** sıfırın üstünde küçük bir tampon; ölçüm "
-        "hatasına yer bırakır.\n"
-        "- **Satış iskontosu %1,00:** normal TR iskontosu ~%0,2; %1 üstü "
-        "geçici panik satışıdır, beklemek sermayeyi korur.")
+        i18n.m("- **TR primi %0,60:** ölçülen kur sapması tek başına ~%0,20; üstüne borsa primi bindiğinde tur maliyeti peşinen yenir.\n- **Makas ≤ edge'in %35'i:** kalan %65, komisyon ve kaymaya rağmen net kâr payı bırakır.\n- **Mutlak 50 bp:** üstü likidite zayıflığıdır; küçük emirde bile kayma büyür.\n- **Derinlik %5:** kendi emirimiz defteri hareket ettirmesin.\n- **Net beklenti %0,05:** sıfırın üstünde küçük bir tampon; ölçüm hatasına yer bırakır.\n- **Satış iskontosu %1,00:** normal TR iskontosu ~%0,2; %1 üstü geçici panik satışıdır, beklemek sermayeyi korur."))
 
 st.divider()
-st.caption("Bu pano salt okunurdur; emir göndermez, bakiye değiştirmez. "
-           "Karar: NO-GO · gerçek emir kapalı.")
+st.caption(i18n.m('Bu pano salt okunurdur; emir göndermez, bakiye değiştirmez. Karar: NO-GO · gerçek emir kapalı.'))
