@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'data_dir.dart';
 
 class LanguagePrefs {
-  static const List<String> desteklenen = ['tr', 'en'];
+  static const List<String> desteklenen = ['tr', 'en', 'de', 'ar'];
 
   static final ValueNotifier<Locale?> notifier = ValueNotifier<Locale?>(load());
 

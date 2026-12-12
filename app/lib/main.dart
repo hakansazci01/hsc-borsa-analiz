@@ -1209,6 +1209,22 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
               Navigator.pop(ctx);
             },
           ),
+          ListTile(
+            leading: const Text('🇩🇪'),
+            title: const Text('Deutsch'),
+            onTap: () {
+              LanguagePrefs.save('de');
+              Navigator.pop(ctx);
+            },
+          ),
+          ListTile(
+            leading: const Text('🌍'),
+            title: const Text('العربية (RTL)'),
+            onTap: () {
+              LanguagePrefs.save('ar');
+              Navigator.pop(ctx);
+            },
+          ),
         ]),
       ),
     );
