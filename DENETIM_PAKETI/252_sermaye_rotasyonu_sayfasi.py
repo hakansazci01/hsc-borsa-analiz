@@ -4,14 +4,14 @@ from __future__ import annotations
 import streamlit as st
 
 from ui import sermaye_rotasyonu as sr
+from ui import i18n
 
-st.set_page_config(page_title="Sermaye Rotasyonu",
+st.set_page_config(page_title=i18n.m('Sermaye Rotasyonu'),
                    page_icon=":material/account_balance_wallet:", layout="wide")
-st.title("Sermaye Rotasyonu — Gerçek Bakiye")
-st.caption("Binance TR hesabındaki **gerçek** varlıklar ve **gerçek** fiyatlarla "
-           "parçalı hedef dağılım önerisi. **NO-GO** · plan otomatik emir göndermez.")
+st.title(i18n.m('Sermaye Rotasyonu — Gerçek Bakiye'))
+st.caption(i18n.m('Binance TR hesabındaki **gerçek** varlıklar ve **gerçek** fiyatlarla parçalı hedef dağılım önerisi. **NO-GO** · plan otomatik emir göndermez.'))
 
-if st.button("GERÇEK VERİYLE YENİLE", icon=":material/refresh:", key="sr_yenile"):
+if st.button(i18n.m('GERÇEK VERİYLE YENİLE'), icon=":material/refresh:", key="sr_yenile"):
     st.rerun()
 
 snap = sr.snapshot()
@@ -27,27 +27,22 @@ if b.get("bilinmeyen_fiyat"):
                ", ".join(b["bilinmeyen_fiyat"]) +
                " — toplama dahil edilmedi.", icon=":material/info:")
 
-st.subheader("1) Gerçek bilanço", divider="gray")
+st.subheader(i18n.m('1) Gerçek bilanço'), divider="gray")
 if b.get("satirlar"):
     st.dataframe([{
         "Varlık": r["varlik"], "Serbest": r["serbest"], "Kilitli": r["kilitli"],
         "Birim fiyat (₺)": r["birim_try"], "Değer (₺)": r["deger_try"],
     } for r in b["satirlar"]], use_container_width=True, hide_index=True)
 else:
-    st.warning("Hesaptan varlık okunamadı.", icon=":material/warning:")
+    st.warning(i18n.m('Hesaptan varlık okunamadı.'), icon=":material/warning:")
 
-st.subheader("2) Parçalı rotasyon planı", divider="gray")
+st.subheader(i18n.m('2) Parçalı rotasyon planı'), divider="gray")
 if p.get("ran"):
-    st.caption(f"Toplam ₺{p['toplam_try']:,.2f} · parça başına "
-               f"₺{p['parca_try']:,.2f} · varsayılan tur maliyeti "
-               f"%{float(p['cost_pct']):.1f}")
+    st.caption(i18n.m('Toplam ₺{p0:,.2f} · parça başına ₺{p1:,.2f} · varsayılan tur maliyeti %{p2:.1f}', p0=p['toplam_try'], p1=p['parca_try'], p2=float(p['cost_pct'])))
     st.dataframe(p["hedefler"], use_container_width=True, hide_index=True)
-    st.caption("Her hedef için maliyet ve gerekli minimum fiyat hareketi "
-               "gösterildi. Bu hareket sağlanmazsa geçiş zarar eder.")
+    st.caption(i18n.m('Her hedef için maliyet ve gerekli minimum fiyat hareketi gösterildi. Bu hareket sağlanmazsa geçiş zarar eder.'))
 else:
     st.info(str(p.get("reason", "Plan üretilemedi")))
 
-st.error("Bu ekran yalnızca **gerçek veriyle hesaplanmış plandır**; emir "
-         "gönderilmez. Gerçek emir için Kullanıcı Kararı sayfasındaki onaylı "
-         "yol kullanılır. **NO-GO** · PAPER-ONLY varsayılandır.",
+st.error(i18n.m('Bu ekran yalnızca **gerçek veriyle hesaplanmış plandır**; emir gönderilmez. Gerçek emir için Kullanıcı Kararı sayfasındaki onaylı yol kullanılır. **NO-GO** · PAPER-ONLY varsayılandır.'),
          icon=":material/lock:")

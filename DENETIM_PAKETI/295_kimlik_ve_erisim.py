@@ -9,54 +9,49 @@ from __future__ import annotations
 import streamlit as st
 
 from ui import kimlik_yonetimi as ky
+from ui import i18n
 
-st.set_page_config(page_title="Kimlik ve Erişim",
+st.set_page_config(page_title=i18n.m('Kimlik ve Erişim'),
                    page_icon=":material/key:", layout="wide")
-st.error("### CANLI İŞLEM KAPALI — kimlik görünümü salt okunur / NO-GO",
+st.error(i18n.m('### CANLI İŞLEM KAPALI — kimlik görünümü salt okunur / NO-GO'),
          icon=":material/lock:")
 
-st.header("Kullanıcı adları ve şifre durumu", divider="gray")
+st.header(i18n.m('Kullanıcı adları ve şifre durumu'), divider="gray")
 hes = ky.hesaplar()
-st.caption(f"Şifre algoritması: **{hes['algoritma']}** · "
-           f"kayıtlı hesap: **{hes['hesap_sayisi']}**")
-st.info("Şifreler **asla düz metin saklanmaz**; tuzlu PBKDF2 hash'i geri "
-        "çözülemez. Bu yüzden mevcut şifrenizi 'görmek' mümkün değil — "
-        "güvenlik gereği. Aşağıdan **yeni şifre belirleyebilirsiniz**.")
+st.caption(i18n.m('Şifre algoritması: **{p0}** · kayıtlı hesap: **{p1}**', p0=hes['algoritma'], p1=hes['hesap_sayisi']))
+st.info(i18n.m("Şifreler **asla düz metin saklanmaz**; tuzlu PBKDF2 hash'i geri çözülemez. Bu yüzden mevcut şifrenizi 'görmek' mümkün değil — güvenlik gereği. Aşağıdan **yeni şifre belirleyebilirsiniz**."))
 if hes["hesaplar"]:
     st.dataframe(hes["hesaplar"], use_container_width=True, hide_index=True)
 else:
-    st.caption("Kayıtlı kullanıcı yok.")
+    st.caption(i18n.m('Kayıtlı kullanıcı yok.'))
 
-with st.expander("Şifre sıfırla (kullanıcı onayı gerekir)"):
-    hedef = st.selectbox("Kullanıcı", [r["kullanici"] for r in hes["hesaplar"]])
-    yeni = st.text_input("Yeni şifre (en az 10 karakter)", type="password",
+with st.expander(i18n.m('Şifre sıfırla (kullanıcı onayı gerekir)')):
+    hedef = st.selectbox(i18n.m('Kullanıcı'), [r["kullanici"] for r in hes["hesaplar"]])
+    yeni = st.text_input(i18n.m('Yeni şifre (en az 10 karakter)'), type="password",
                          key="ky_yeni_sifre")
-    onay = st.text_input("Onay için 'SIFIRLA' yazın", key="ky_onay")
-    if st.button("Şifreyi sıfırla", type="primary", key="ky_sifirla"):
+    onay = st.text_input(i18n.m("Onay için 'SIFIRLA' yazın"), key="ky_onay")
+    if st.button(i18n.m('Şifreyi sıfırla'), type="primary", key="ky_sifirla"):
         if str(onay).strip().upper() != "SIFIRLA":
-            st.error("Onay metni hatalı — işlem yapılmadı.")
+            st.error(i18n.m('Onay metni hatalı — işlem yapılmadı.'))
         else:
             r = ky.sifre_sifirla(hedef, yeni)
             st.success(r["reason"]) if r.get("ok") else st.error(str(r.get("reason")))
 
-st.header("Mobil yetkiler", divider="gray")
+st.header(i18n.m('Mobil yetkiler'), divider="gray")
 m = ky.mobil_yetkiler()
-st.write("Telefondan PC'ye gönderilebilecek komutlar:")
+st.write(i18n.m("Telefondan PC'ye gönderilebilecek komutlar:"))
 for row in m["izinli"]:
-    st.markdown(f"- **{row['aciklama']}** (`{row['komut']}`)")
+    st.markdown(i18n.m('- **{p0}** (`{p1}`)', p0=row['aciklama'], p1=row['komut']))
 st.caption(m["not"])
 st.json({"gerçek_emir_yetkisi": m["emir_yetkisi"],
          "para_cekme": m["para_cekme"],
          "otomatik_go": m["gercek_emir_baslatma"],
          "verdict": "NO-GO"})
 
-st.header("Dışarıdan erişim (ev dışı)", divider="gray")
+st.header(i18n.m('Dışarıdan erişim (ev dışı)'), divider="gray")
 d = ky.dis_erisim_rehberi()
-st.caption(f"Şu anki LAN IP: **{d['lan_ip']}** · "
-           f"APK: `{d['apk_link']}`")
+st.caption(i18n.m('Şu anki LAN IP: **{p0}** · APK: `{p1}`', p0=d['lan_ip'], p1=d['apk_link']))
 for i, adim in enumerate(d["adimlar"], 1):
-    st.markdown(f"{i}. {adim}")
+    st.markdown(i18n.m('{p0}. {p1}', p0=i, p1=adim))
 st.warning(d["uyari"])
-st.caption("Bu ayarlar kullanıcı tarafından router/DDNS üzerinde yapılır; "
-           "uygulama tarafında host alanına hostname yazmak yeterlidir. "
-           "Gerçek emir yetkisi otomatik açılmaz · NO-GO.")
+st.caption(i18n.m('Bu ayarlar kullanıcı tarafından router/DDNS üzerinde yapılır; uygulama tarafında host alanına hostname yazmak yeterlidir. Gerçek emir yetkisi otomatik açılmaz · NO-GO.'))

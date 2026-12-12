@@ -14,8 +14,9 @@ import pandas as pd
 import streamlit as st
 
 from ui import gercek_varliklar as gv
+from ui import i18n
 
-st.set_page_config(page_title="Varlıklarım")
+st.set_page_config(page_title=i18n.m('Varlıklarım'))
 
 # Canlı yenileme aralığı (Streamlit fragment). Bakiye + fiyatlar her turda
 # gerçek Binance TR API'sinden okunur.
@@ -24,14 +25,10 @@ CANLI_ARALIK = "10s"
 
 @st.fragment(run_every=CANLI_ARALIK)
 def _canli_varliklar() -> None:
-    st.title("Varlıklarım — gerçek alım/satım",
+    st.title(i18n.m('Varlıklarım — gerçek alım/satım'),
              icon=":material/account_balance_wallet:")
-    st.caption("Binance TR gerçek bakiyeleri ve dolum kayıtları · alınmış değer "
-               "vurgulu, anlık değer canlı · komisyonlar gerçek hesap oranlarıyla · "
-               "salt okunur, emir gönderilmez.")
-    st.caption(f"🟢 **CANLI** — bakiye ve fiyatlar her **{CANLI_ARALIK}** yeniden "
-               "Binance TR'den okunur. Son değer aşağıdaki 'Son güncelleme' "
-               "alanında görünür.")
+    st.caption(i18n.m('Binance TR gerçek bakiyeleri ve dolum kayıtları · alınmış değer vurgulu, anlık değer canlı · komisyonlar gerçek hesap oranlarıyla · salt okunur, emir gönderilmez.'))
+    st.caption(i18n.m("🟢 **CANLI** — bakiye ve fiyatlar her **{p0}** yeniden Binance TR'den okunur. Son değer aşağıdaki 'Son güncelleme' alanında görünür.", p0=CANLI_ARALIK))
 
     _s = gv.snapshot()
     _o = _s["ozet"]
@@ -49,7 +46,7 @@ def _canli_varliklar() -> None:
               help=f"maker %{_o['maker']*100:.3f} · taker %{_o['taker']*100:.3f}")
     c7.metric("Son güncelleme", _s["zaman"], help=_o["komisyon_kaynagi"])
 
-    st.subheader("Açık varlıklar — alınmış ↔ şu an", divider="gray")
+    st.subheader(i18n.m('Açık varlıklar — alınmış ↔ şu an'), divider="gray")
     if _s["varliklar"]:
         df = pd.DataFrame(_s["varliklar"]).rename(columns={
             "sembol": "Varlık", "adet": "Adet",
@@ -65,15 +62,12 @@ def _canli_varliklar() -> None:
         )
         for v in _s["varliklar"]:
             st.caption(
-                f"**{v['sembol']}** · {v['adet']:.6f} adet · "
-                f"alınmış **₺{v['alis_degeri_try']:,.2f}** · "
-                f"şu an **₺{v['anlik_degeri_try']:,.2f}** · "
-                f"**{v['kz_try']:+,.2f} ₺ (%{v['kz_yuzde']:+.2f})**"
+                i18n.m('**{p0}** · {p1:.6f} adet · alınmış **₺{p2:,.2f}** · şu an **₺{p3:,.2f}** · **{p4:+,.2f} ₺ (%{p5:+.2f})**', p0=v['sembol'], p1=v['adet'], p2=v['alis_degeri_try'], p3=v['anlik_degeri_try'], p4=v['kz_try'], p5=v['kz_yuzde'])
             )
     else:
-        st.info("Borsada TRY/BNB dışında açık varlık yok.")
+        st.info(i18n.m('Borsada TRY/BNB dışında açık varlık yok.'))
 
-    st.subheader("Alım / satım defteri", divider="gray")
+    st.subheader(i18n.m('Alım / satım defteri'), divider="gray")
     if _s["islemler"]:
         df2 = pd.DataFrame(_s["islemler"]).rename(columns={
             "saat": "Zaman", "sembol": "Varlık", "islem": "İşlem",
@@ -83,11 +77,9 @@ def _canli_varliklar() -> None:
             "net_try": "Net ₺",
         })
         st.dataframe(df2, width="stretch", hide_index=True)
-        st.caption("Her satır gerçek borsa dolumudur. Komisyon, hesabın canlı "
-                   "maker/taker oranıyla hesaplanır; AL emirlerinde negatif, "
-                   "SAT emirlerinde tutar−komisyon olarak gösterilir.")
+        st.caption(i18n.m('Her satır gerçek borsa dolumudur. Komisyon, hesabın canlı maker/taker oranıyla hesaplanır; AL emirlerinde negatif, SAT emirlerinde tutar−komisyon olarak gösterilir.'))
     else:
-        st.info("Henüz gerçek dolum kaydı yok.")
+        st.info(i18n.m('Henüz gerçek dolum kaydı yok.'))
 
 
 _canli_varliklar()

@@ -11,18 +11,17 @@ from ui import olasilik_portfoy as op
 from ui import order_gate
 from ui import sembol_katalogu as sk
 from ui import bnb_public_data, public_klines
+from ui import i18n
 
-st.set_page_config(page_title="Kurallarım", page_icon=":material/rule:",
+st.set_page_config(page_title=i18n.m('Kurallarım'), page_icon=":material/rule:",
                    layout="wide")
 
-st.title("Kurallarım — Koşullu Al / Sat / Bekle")
-st.caption("Kendi koşullarınızı yazın: fiyat şu seviyeye gelirse al, öngörü "
-           "şunu gösterirse sat, limit sapması, hatırlatma. **NO-GO** · "
-           "kurallar otomatik gerçek emir göndermez.")
+st.title(i18n.m('Kurallarım — Koşullu Al / Sat / Bekle'))
+st.caption(i18n.m('Kendi koşullarınızı yazın: fiyat şu seviyeye gelirse al, öngörü şunu gösterirse sat, limit sapması, hatırlatma. **NO-GO** · kurallar otomatik gerçek emir göndermez.'))
 
 gate = order_gate.status()
 if not gate.get("paper_only") or gate.get("live_allowed"):
-    st.error("Gerçek emir kapısı açık — kural motoru durduruldu.",
+    st.error(i18n.m('Gerçek emir kapısı açık — kural motoru durduruldu.'),
              icon=":material/lock:")
 
 kullanici = st.session_state.get("user", "misafir")
@@ -60,16 +59,15 @@ def _coin_verisi(sembol: str) -> dict | None:
         return None
 
 
-st.subheader("Yeni kural", divider="gray")
+st.subheader(i18n.m('Yeni kural'), divider="gray")
 k1, k2 = st.columns(2)
 _katalog = sk.semboller()
-st.caption(f"Katalog: **{len(_katalog)} coin** · fiyat 60 saniyede bir yenilenir "
-           "(1 dakikalık gerçek mum). Listede arama yapmak için kutuya yazın.")
+st.caption(i18n.m('Katalog: **{p0} coin** · fiyat 60 saniyede bir yenilenir (1 dakikalık gerçek mum). Listede arama yapmak için kutuya yazın.', p0=len(_katalog)))
 sembol = k1.selectbox("Coin", _katalog, key="kk_sembol")
 
-with st.popover("Bu coinin gerçek verisi", icon=":material/insights:",
+with st.popover(i18n.m('Bu coinin gerçek verisi'), icon=":material/insights:",
                 use_container_width=True):
-    if st.button("GERÇEK VERİYİ GETİR", key=f"kk_veri_{sembol}",
+    if st.button(i18n.m('GERÇEK VERİYİ GETİR'), key=f"kk_veri_{sembol}",
                  icon=":material/refresh:"):
         st.session_state["kk_veri"] = {
             "sembol": sembol, "veri": _coin_verisi(sembol)}
@@ -84,24 +82,17 @@ with st.popover("Bu coinin gerçek verisi", icon=":material/insights:",
         if d.get("ts"):
             st.caption("Son güncelleme: " +
                        time.strftime("%H:%M:%S", time.localtime(d["ts"])))
-        st.caption(f"Model önerisi: **{d['oneri']}** · "
-                   f"{d['islem']} kapanan işlem · net %{d['net']:.2f} · "
-                   f"kazanma %{d['kazanma']:.1f}")
-        st.caption(f"Güven aralığı: {d['ga_alt']} … {d['ga_ust']} · "
-                   f"yaptırım seviyesi: {d['seviye']}")
+        st.caption(i18n.m('Model önerisi: **{p0}** · {p1} kapanan işlem · net %{p2:.2f} · kazanma %{p3:.1f}', p0=d['oneri'], p1=d['islem'], p2=d['net'], p3=d['kazanma']))
+        st.caption(i18n.m('Güven aralığı: {p0} … {p1} · yaptırım seviyesi: {p2}', p0=d['ga_alt'], p1=d['ga_ust'], p2=d['seviye']))
         st.line_chart(d["grafik"])
-        st.caption("Olasılık geçmiş fiyatlardan ölçülür; %50 üstü tek başına "
-                   "kâr demek değildir. Maliyeti aşan hareket gerekir. "
-                   "**NO-GO** · veri gerçek, emir yok.")
+        st.caption(i18n.m('Olasılık geçmiş fiyatlardan ölçülür; %50 üstü tek başına kâr demek değildir. Maliyeti aşan hareket gerekir. **NO-GO** · veri gerçek, emir yok.'))
     else:
-        st.caption("Fiyat, olasılık ve istatistikleri görmek için düğmeye basın.")
+        st.caption(i18n.m('Fiyat, olasılık ve istatistikleri görmek için düğmeye basın.'))
 
 _v = st.session_state.get("kk_veri") or {}
 if _v.get("sembol") == sembol and _v.get("veri"):
     _d = _v["veri"]
-    st.caption(f"**{sembol}** · gerçek fiyat ₺{_d['fiyat']:,.2f} · "
-               f"olasılık %{_d['olasilik']*100:.1f} · öneri **{_d['oneri']}** "
-               "— eşikleri buna göre yazabilirsiniz.")
+    st.caption(i18n.m('**{p0}** · gerçek fiyat ₺{p1:,.2f} · olasılık %{p2:.1f} · öneri **{p3}** — eşikleri buna göre yazabilirsiniz.', p0=sembol, p1=_d['fiyat'], p2=_d['olasilik'] * 100, p3=_d['oneri']))
 
 kosul_etiket = k2.selectbox(
     "Koşul", ["Fiyat şu değerin altına inerse",
@@ -115,9 +106,9 @@ TIPLER = {"Fiyat şu değerin altına inerse": "price_below",
           "Yükseliş olasılığı şu % değerin üstündeyse": "prob_above",
           "Yükseliş olasılığı şu % değerin altındaysa": "prob_below",
           "Öngörü AL (50) / SAT (49) / BEKLE": "forecast"}
-deger = st.number_input("Eşik değer", min_value=0.0, value=0.0, step=0.01,
+deger = st.number_input(i18n.m('Eşik değer'), min_value=0.0, value=0.0, step=0.01,
                         key="kk_deger",
-                        help="Fiyat ₺ veya olasılık % cinsinden; öngörü için 50/49/0")
+                        help=i18n.m('Fiyat ₺ veya olasılık % cinsinden; öngörü için 50/49/0'))
 a1, a2, a3 = st.columns(3)
 aksiyon = a1.selectbox("Ne yapsın?", list(kk.AKSİYONLAR), key="kk_aksiyon")
 limit = a2.number_input("Limit sapması %", min_value=0.0, value=0.0,
@@ -141,7 +132,7 @@ if st.button("KURAL EKLE", type="primary", icon=":material/add:", key="kk_ekle")
     if r.get("ok"):
         st.rerun()
 
-st.subheader("Kayıtlı kurallar", divider="gray")
+st.subheader(i18n.m('Kayıtlı kurallar'), divider="gray")
 kurallar = kk.listele(kullanici)
 if kurallar:
     for r in kurallar:
@@ -155,14 +146,14 @@ if kurallar:
             kk.guncelle(kullanici, r["id"], enabled=not r.get("enabled"))
             st.rerun()
         if c3.button("SİNYAL GÖSTER", key=f"kk_gos_{r['id']}"):
-            st.info("Bu kural için son sinyaller aşağıdaki geçmişte listelenir.")
+            st.info(i18n.m('Bu kural için son sinyaller aşağıdaki geçmişte listelenir.'))
         if c4.button("SİL", key=f"kk_sil_{r['id']}"):
             kk.sil(kullanici, r["id"])
             st.rerun()
 else:
-    st.info("Henüz kural yok. Yukarıdan ekleyin.")
+    st.info(i18n.m('Henüz kural yok. Yukarıdan ekleyin.'))
 
-st.subheader("Son tetiklenen sinyaller", divider="gray")
+st.subheader(i18n.m('Son tetiklenen sinyaller'), divider="gray")
 gecmis = kk.gecmis(kullanici)
 if gecmis:
     st.dataframe([{
@@ -174,9 +165,9 @@ if gecmis:
         "Gerçek emir": str(g.get("order_sent")),
     } for g in gecmis[-20:]], use_container_width=True, hide_index=True)
 else:
-    st.caption("Henüz tetiklenen sinyal yok.")
+    st.caption(i18n.m('Henüz tetiklenen sinyal yok.'))
 
-if st.button("ŞİMDİ DEĞERLENDİR", icon=":material/play_arrow:",
+if st.button(i18n.m('ŞİMDİ DEĞERLENDİR'), icon=":material/play_arrow:",
              key="kk_simdi"):
     try:
         oran = float(bnb_public_data.usdtry())
@@ -187,15 +178,12 @@ if st.button("ŞİMDİ DEĞERLENDİR", icon=":material/play_arrow:",
             if satirlar:
                 fiyatlar[s] = float(satirlar[-1][4]) * oran
         tetik = kk.degerlendir(kullanici, prices=fiyatlar, bildir=False)
-        st.success(f"Değerlendirme tamamlandı: {len(tetik)} sinyal.",
+        st.success(i18n.m('Değerlendirme tamamlandı: {p0} sinyal.', p0=len(tetik)),
                    icon=":material/check:")
         for t in tetik:
-            st.write(f"**{t['symbol']}** → {t['action']} @ {t['price']:.4f} "
-                     "(gerçek emir gönderilmedi)")
+            st.write(i18n.m('**{p0}** → {p1} @ {p2:.4f} (gerçek emir gönderilmedi)', p0=t['symbol'], p1=t['action'], p2=t['price']))
     except Exception as exc:
-        st.warning(f"Değerlendirilemedi: {type(exc).__name__}",
+        st.warning(i18n.m('Değerlendirilemedi: {p0}', p0=type(exc).__name__),
                    icon=":material/warning:")
 
-st.caption("Kurallar yalnızca hatırlatma/sinyal üretir. Gerçek emir için "
-           "Kullanıcı Kararı sayfasındaki onaylı yol kullanılır. **NO-GO** · "
-           "CANLI İŞLEM KAPALI.")
+st.caption(i18n.m('Kurallar yalnızca hatırlatma/sinyal üretir. Gerçek emir için Kullanıcı Kararı sayfasındaki onaylı yol kullanılır. **NO-GO** · CANLI İŞLEM KAPALI.'))

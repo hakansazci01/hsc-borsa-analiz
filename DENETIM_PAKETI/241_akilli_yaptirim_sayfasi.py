@@ -5,13 +5,13 @@ import streamlit as st
 
 from ui import akilli_yaptirim as ay
 from ui import order_gate
+from ui import i18n
 
-st.set_page_config(page_title="Akıllı Yaptırımlar",
+st.set_page_config(page_title=i18n.m('Akıllı Yaptırımlar'),
                    page_icon=":material/gavel:", layout="wide")
 
-st.title("Akıllı Yaptırımlar")
-st.caption("Kapanan kurgusal işlemlerin maliyet sonrası istatistiğine göre "
-           "her coin için kademeli karar üretir. **NO-GO** · gerçek emir kapalı.")
+st.title(i18n.m('Akıllı Yaptırımlar'))
+st.caption(i18n.m('Kapanan kurgusal işlemlerin maliyet sonrası istatistiğine göre her coin için kademeli karar üretir. **NO-GO** · gerçek emir kapalı.'))
 
 gate = order_gate.status()
 snap = ay.snapshot()
@@ -24,7 +24,7 @@ c2.metric("DURDUR", sum(1 for r in satirlar if r["level"] == "DURDUR"))
 c3.metric("SOĞUT", sum(1 for r in satirlar if r["level"] == "SOGUT"))
 c4.metric("Kağıt mod", "AÇIK" if cfg.get("enabled") else "KAPALI")
 
-st.subheader("İstatistikler ve kararlar", divider="gray")
+st.subheader(i18n.m('İstatistikler ve kararlar'), divider="gray")
 if satirlar:
     tablo = []
     for r in satirlar:
@@ -42,19 +42,15 @@ if satirlar:
         })
     st.dataframe(tablo, use_container_width=True, hide_index=True)
 else:
-    st.info("Henüz kapanan kurgusal işlem yok; yaptırım kararı üretilemedi.")
+    st.info(i18n.m('Henüz kapanan kurgusal işlem yok; yaptırım kararı üretilemedi.'))
 
-st.subheader("Seviyeler ne anlama geliyor?", divider="gray")
+st.subheader(i18n.m('Seviyeler ne anlama geliyor?'), divider="gray")
 st.markdown(
-    "- **YOK:** İstatistiksel sorun görünmüyor; kurgusal motor serbestçe işlem yapabilir.\n"
-    "- **UYARI:** Kazanma oranı düşük veya güven aralığı sıfırı geçiyor; izleme devam eder.\n"
-    "- **KÜÇÜLT:** Drawdown eşik aştı; parça büyüklüğü azaltılmalı.\n"
-    "- **SOĞUT:** Ortalama net beklenti eşik altında; yeni girişler yavaşlatılmalı.\n"
-    "- **DURDUR:** Net beklentinin güven aralığı tamamen negatif; coin yeni parça almaz."
+    i18n.m('- **YOK:** İstatistiksel sorun görünmüyor; kurgusal motor serbestçe işlem yapabilir.\n- **UYARI:** Kazanma oranı düşük veya güven aralığı sıfırı geçiyor; izleme devam eder.\n- **KÜÇÜLT:** Drawdown eşik aştı; parça büyüklüğü azaltılmalı.\n- **SOĞUT:** Ortalama net beklenti eşik altında; yeni girişler yavaşlatılmalı.\n- **DURDUR:** Net beklentinin güven aralığı tamamen negatif; coin yeni parça almaz.')
 )
 
-st.subheader("Eşikleri siz belirleyin", divider="gray")
-aktif = st.toggle("Yaptırımları kağıt motora uygula",
+st.subheader(i18n.m('Eşikleri siz belirleyin'), divider="gray")
+aktif = st.toggle(i18n.m('Yaptırımları kağıt motora uygula'),
                   value=bool(cfg.get("enabled", True)), key="ay_aktif")
 a1, a2, a3 = st.columns(3)
 m_min = a1.number_input("En az işlem", min_value=3, max_value=60,
@@ -70,13 +66,11 @@ m_dd = b1.number_input("Azami drawdown %", min_value=0.5, max_value=30.0,
 m_wr = b2.slider("Asgari kazanma oranı", 0.1, 0.9,
                  float(cfg["low_win_rate"]), 0.05, key="ay_wr")
 
-if st.button("EŞİKLERİ KAYDET", icon=":material/save:", key="ay_kaydet"):
+if st.button(i18n.m('EŞİKLERİ KAYDET'), icon=":material/save:", key="ay_kaydet"):
     ay.save_config(enabled=aktif, min_trades=m_min, bad_ci_trades=m_ci,
                    weak_mean_pct=m_zayif, max_drawdown_pct=m_dd,
                    low_win_rate=m_wr)
-    st.toast("Akıllı yaptırım eşikleri güncellendi.", icon=":material/check:")
+    st.toast(i18n.m('Akıllı yaptırım eşikleri güncellendi.'), icon=":material/check:")
     st.rerun()
 
-st.caption("Bu kararlar yalnızca kurgusal motoru etkiler; gerçek emir kapısı "
-           "değişmez. Uyarılar bilgilendirmedir, karar sizin. **NO-GO** · "
-           "CANLI İŞLEM KAPALI.")
+st.caption(i18n.m('Bu kararlar yalnızca kurgusal motoru etkiler; gerçek emir kapısı değişmez. Uyarılar bilgilendirmedir, karar sizin. **NO-GO** · CANLI İŞLEM KAPALI.'))

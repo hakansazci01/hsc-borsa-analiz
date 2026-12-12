@@ -9,52 +9,47 @@ import streamlit as st
 
 from ui import admin_gozlem as ag
 from ui import sifre_kasasi as kasa
+from ui import i18n
 
-st.set_page_config(page_title="Yönetim Merkezi",
+st.set_page_config(page_title=i18n.m('Yönetim Merkezi'),
                    page_icon=":material/admin_panel_settings:", layout="wide")
-st.error("### CANLI İŞLEM KAPALI — yönetim görünümü salt okunur / NO-GO",
+st.error(i18n.m('### CANLI İŞLEM KAPALI — yönetim görünümü salt okunur / NO-GO'),
          icon=":material/lock:")
 
 _user = str(st.session_state.get("user") or "")
 if not _user or st.session_state.get("guest_read_only"):
-    st.warning("Bu sayfayı görmek için kayıtlı kullanıcıyla giriş yapın "
-               "(misafir erişimi salt okunur değildir).")
+    st.warning(i18n.m('Bu sayfayı görmek için kayıtlı kullanıcıyla giriş yapın (misafir erişimi salt okunur değildir).'))
     st.stop()
 
-tabs = st.tabs(["Kullanıcılar", "Şifre kasası", "Aktivite", "Yetki matrisi"])
+tabs = st.tabs([i18n.m('Kullanıcılar'), i18n.m('Şifre kasası'), i18n.m('Aktivite'), i18n.m('Yetki matrisi')])
 
 with tabs[0]:
-    st.header("Tüm kullanıcılar", divider="gray")
+    st.header(i18n.m('Tüm kullanıcılar'), divider="gray")
     d = ag.kullanicilar()
-    st.caption(f"Toplam **{len(d['kullanicilar'])}** hesap · "
-               f"kasadaki **{d['kasa']['vaultlu_hesap']}** şifre · "
-               f"algoritma {d['kullanicilar'][0]['algoritma'] if d['kullanicilar'] else '—'}")
+    st.caption(i18n.m('Toplam **{p0}** hesap · kasadaki **{p1}** şifre · algoritma {p2}', p0=len(d['kullanicilar']), p1=d['kasa']['vaultlu_hesap'], p2=d['kullanicilar'][0]['algoritma'] if d['kullanicilar'] else '—'))
     st.dataframe(d["kullanicilar"], use_container_width=True, hide_index=True)
 
 with tabs[1]:
-    st.header("Yönetici şifre kasası", divider="gray")
+    st.header(i18n.m('Yönetici şifre kasası'), divider="gray")
     durum = kasa.durum()
-    st.caption(f"Anahtar mevcut: **{durum['master_var']}** · "
-               f"vaultlu hesap: **{durum['vaultlu_hesap']}/{durum['toplam_hesap']}**")
-    st.info("Eski hesapların şifresi yalnızca tuzlu PBKDF2 hash olarak saklıdır "
-            "ve **kurtarılamaz**. Yeni kayıt/sıfırlamalar kasaya da yazılır; "
-            "aşağıda yönetici onayıyla açılabilir. Her açılış denetim kaydına girer.")
+    st.caption(i18n.m('Anahtar mevcut: **{p0}** · vaultlu hesap: **{p1}/{p2}**', p0=durum['master_var'], p1=durum['vaultlu_hesap'], p2=durum['toplam_hesap']))
+    st.info(i18n.m('Eski hesapların şifresi yalnızca tuzlu PBKDF2 hash olarak saklıdır ve **kurtarılamaz**. Yeni kayıt/sıfırlamalar kasaya da yazılır; aşağıda yönetici onayıyla açılabilir. Her açılış denetim kaydına girer.'))
     accounts = [r["kullanici"] for r in ag.kullanicilar()["kullanicilar"]]
-    hedef = st.selectbox("Kullanıcı", accounts, key="yon_kasa_user")
-    onay = st.text_input("Onay için 'YONETICI-ONAYI' yazın", key="yon_kasa_onay")
-    if st.button("Şifreyi göster", type="primary", key="yon_kasa_goster"):
+    hedef = st.selectbox(i18n.m('Kullanıcı'), accounts, key="yon_kasa_user")
+    onay = st.text_input(i18n.m("Onay için 'YONETICI-ONAYI' yazın"), key="yon_kasa_onay")
+    if st.button(i18n.m('Şifreyi göster'), type="primary", key="yon_kasa_goster"):
         r = kasa.goster(hedef, onay)
         if r.get("ok"):
-            st.success(f"**{r['kullanici']}** şifresi: `{r['sifre']}`")
+            st.success(i18n.m('**{p0}** şifresi: `{p1}`', p0=r['kullanici'], p1=r['sifre']))
             st.caption(r["reason"])
         else:
             st.error(str(r.get("reason")))
-    st.caption("Son kasa olayları")
+    st.caption(i18n.m('Son kasa olayları'))
     st.json(durum["son_olaylar"])
 
 with tabs[2]:
-    st.header("Kullanıcı aktivitesi", divider="gray")
-    secilen = st.selectbox("Kullanıcı seçin",
+    st.header(i18n.m('Kullanıcı aktivitesi'), divider="gray")
+    secilen = st.selectbox(i18n.m('Kullanıcı seçin'),
                            [r["kullanici"] for r in ag.kullanicilar()["kullanicilar"]],
                            key="yon_akt_user")
     a = ag.aktivite(secilen)
@@ -63,16 +58,15 @@ with tabs[2]:
     c2.metric("Cihaz komutu", a["komut_sayisi"])
     c3.metric("Oturum", a["oturum_sayisi"])
     c4.metric("Karar", a["karar_sayisi"])
-    st.subheader("Emirler")
+    st.subheader(i18n.m('Emirler'))
     st.json(a["emirler"])
-    st.subheader("Cihaz komutları")
+    st.subheader(i18n.m('Cihaz komutları'))
     st.json(a["cihaz_komutlari"])
-    st.subheader("Ayar değişiklikleri")
+    st.subheader(i18n.m('Ayar değişiklikleri'))
     st.json(a["ayar_degisiklikleri"])
 
 with tabs[3]:
-    st.header("Yetki matrisi", divider="gray")
+    st.header(i18n.m('Yetki matrisi'), divider="gray")
     st.dataframe(ag.yetki_matrisi()["roller"], use_container_width=True,
                  hide_index=True)
-    st.caption("Gerçek emir yetkisi yalnızca kullanıcı onayındadır; "
-               "yönetici görünümü bile otomatik GO vermez · NO-GO.")
+    st.caption(i18n.m('Gerçek emir yetkisi yalnızca kullanıcı onayındadır; yönetici görünümü bile otomatik GO vermez · NO-GO.'))

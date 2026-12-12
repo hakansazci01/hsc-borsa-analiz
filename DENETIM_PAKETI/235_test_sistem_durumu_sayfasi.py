@@ -17,7 +17,7 @@ def test_status_page_has_clear_proof_sections():
 
 def test_bot_status_light_and_paper_button():
     text = (ROOT / "app_pages" / "bot_durumu.py").read_text(encoding="utf-8")
-    for needed in ('"ÇALIŞIYOR" if procs_ok else "DURDU"', "BOT {text}",
+    for needed in ('"ÇALIŞIYOR" if procs_ok else "DURDU"', "BOT ",
                    "GÜVENLİK FRENİ", "HALT'I KALDIR",
                    "Gerçek emir: KAPALI", "Kağıt modda botu başlat",
                    "Teknik ayrıntılar"):

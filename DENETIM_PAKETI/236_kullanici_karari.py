@@ -21,32 +21,25 @@ from ui import sermaye_rotasyonu as sr
 from ui import truth_engine as _te
 from ui import net_edge as _ne
 from ui import bnb_try_donusum as _bd
+from ui import i18n
 
 ROOT = Path(__file__).resolve().parent.parent
 _MOD = _te.snapshot()
 KARAR = ROOT / "users" / "kullanici_gercek_karari.jsonl"
-st.set_page_config(page_title="Kullanıcı Kararı",
+st.set_page_config(page_title=i18n.m('Kullanıcı Kararı'),
                    page_icon=":material/gavel:", layout="wide")
 
-st.title("Kullanıcı Kararı — Gerçek Para")
+st.title(i18n.m('Kullanıcı Kararı — Gerçek Para'))
 if _MOD["mode"] == "PAPER":
-    st.error("PAPER-ONLY · GERÇEK ALIM-SATIM EMRİ GÖNDERİLMEZ · **NO-GO**",
+    st.error(i18n.m('PAPER-ONLY · GERÇEK ALIM-SATIM EMRİ GÖNDERİLMEZ · **NO-GO**'),
              icon=":material/lock:")
 else:
     st.warning(
-        f"**Mod: {_MOD['mode']}** · gerçek emir modu açık. "
-        f"Kalan {_MOD['remaining_orders']} emir / ₺{_MOD['remaining_try']:,.0f} · "
-        f"bitiş {_MOD['expires_at']} · EDGE "
-        f"{'GO' if _MOD['edge_go'] else 'NO-GO'}.",
+        i18n.m('**Mod: {p0}** · gerçek emir modu açık. Kalan {p1} emir / ₺{p2:,.0f} · bitiş {p3} · EDGE {p4}.', p0=_MOD['mode'], p1=_MOD['remaining_orders'], p2=_MOD['remaining_try'], p3=_MOD['expires_at'], p4='GO' if _MOD['edge_go'] else 'NO-GO'),
         icon=":material/warning:")
 
 st.markdown(
-    "Bu ekran, analizleri okuduktan sonra **kendi kararınızla** gerçek "
-    "para işlemi yapmak isteyen kullanıcı içindir. Kararınızı kaydederiz; "
-    "bu kayıt tek başına kapıyı açmaz. Otomatik emirler yalnızca açtığınız "
-    "onaylı mod ve sınırlar içinde gönderilir; elle emir için aşağıdaki "
-    "düğmeleri kullanırsınız. AL emirlerinde edge kanıtı yoksa yalnızca "
-    "açıkça verdiğiniz karar kaydıyla ilerlenir."
+    i18n.m('Bu ekran, analizleri okuduktan sonra **kendi kararınızla** gerçek para işlemi yapmak isteyen kullanıcı içindir. Kararınızı kaydederiz; bu kayıt tek başına kapıyı açmaz. Otomatik emirler yalnızca açtığınız onaylı mod ve sınırlar içinde gönderilir; elle emir için aşağıdaki düğmeleri kullanırsınız. AL emirlerinde edge kanıtı yoksa yalnızca açıkça verdiğiniz karar kaydıyla ilerlenir.')
 )
 
 gate = order_gate.status()
@@ -54,7 +47,7 @@ durum = motor.snapshot().get("state") or {}
 net = float(durum.get("net_pct_cum", 0))
 kapali = int(durum.get("closed", 0))
 
-st.subheader("0) Nelerde gerçek emir verebilirsiniz?", divider="gray")
+st.subheader(i18n.m('0) Nelerde gerçek emir verebilirsiniz?'), divider="gray")
 _kripto = bool(binance_tr_bot.configured())
 _hisse = bool(broker.live_configured())
 st.dataframe([
@@ -69,40 +62,33 @@ st.dataframe([
     {"Varlık": "Dünya hisseleri", "Analiz": "VAR (salt okunur)",
      "Gerçek emir": "KAPALI", "Açıklama": "Fiyat/piyasa bağlamı için; emir gönderilmez."},
 ], use_container_width=True, hide_index=True)
-st.caption("İncelediğiniz herhangi bir materyalin bilgisini kullanarak seçim "
-           "yapabilirsiniz; gerçek emir yalnızca bağlantısı olan varlıkta "
-           "ve sizin onayınızla iletilir. **NO-GO** varsayılandır.")
+st.caption(i18n.m('İncelediğiniz herhangi bir materyalin bilgisini kullanarak seçim yapabilirsiniz; gerçek emir yalnızca bağlantısı olan varlıkta ve sizin onayınızla iletilir. **NO-GO** varsayılandır.'))
 
-st.subheader("1) Şu anki gerçek durum", divider="gray")
+st.subheader(i18n.m('1) Şu anki gerçek durum'), divider="gray")
 c1, c2, c3 = st.columns(3)
 c1.metric("Kapanan kurgusal işlem", kapali)
 c2.metric("Maliyet sonrası net", f"%{net:.2f}")
 c3.metric("Gerçek emir izni", str(bool(gate.get("live_allowed"))))
-st.caption("Kanıt eşikleri (DSR ≥ 0,95 / PBO < 0,1) karşılanmadı. "
-           "Yani bu karar, sistemin önerisi değil, **sizin tercihinizdir.** "
-           "**NO-GO** korunuyor.")
+st.caption(i18n.m('Kanıt eşikleri (DSR ≥ 0,95 / PBO < 0,1) karşılanmadı. Yani bu karar, sistemin önerisi değil, **sizin tercihinizdir.** **NO-GO** korunuyor.'))
 
-st.subheader("2) Riskleri okuyup onaylayın", divider="gray")
-r1 = st.checkbox("Net sonuçların maliyet sonrası negatif olduğunu okudum.",
+st.subheader(i18n.m('2) Riskleri okuyup onaylayın'), divider="gray")
+r1 = st.checkbox(i18n.m('Net sonuçların maliyet sonrası negatif olduğunu okudum.'),
                  key="karar_r1")
-r2 = st.checkbox("İstatistiksel eşiklerin geçilmediğini anladım.",
+r2 = st.checkbox(i18n.m('İstatistiksel eşiklerin geçilmediğini anladım.'),
                  key="karar_r2")
-r3 = st.checkbox("Bakiyemin tamamını veya bir kısmını kaybetme riskini "
-                 "kabul ediyorum.", key="karar_r3")
-r4 = st.checkbox("Bu işlemi sistem önermiyor; kararı ben veriyorum.",
+r3 = st.checkbox(i18n.m('Bakiyemin tamamını veya bir kısmını kaybetme riskini kabul ediyorum.'), key="karar_r3")
+r4 = st.checkbox(i18n.m('Bu işlemi sistem önermiyor; kararı ben veriyorum.'),
                  key="karar_r4")
 if st.session_state.get("guest_read_only"):
-    st.info("Misafir oturumu: kararınız yalnızca bu oturumda görünür, "
-            "kalıcı kayda yazılmaz.", icon=":material/info:")
+    st.info(i18n.m('Misafir oturumu: kararınız yalnızca bu oturumda görünür, kalıcı kayda yazılmaz.'), icon=":material/info:")
 
-st.subheader("3) Onay", divider="gray")
-st.caption("Yazı yazmanıza gerek yok — yukarıdaki dört kutuyu işaretlemeniz "
-           "yeterli. Uyarılar bilgilendirmedir; karar sizin.")
+st.subheader(i18n.m('3) Onay'), divider="gray")
+st.caption(i18n.m('Yazı yazmanıza gerek yok — yukarıdaki dört kutuyu işaretlemeniz yeterli. Uyarılar bilgilendirmedir; karar sizin.'))
 hepsi = bool(r1 and r2 and r3 and r4)
 
 if st.button("KARARIMI KAYDET", type="primary",
              icon=":material/gavel:", key="karar_kaydet", disabled=not hepsi,
-             help="Yalnızca kararınızı kaydeder; gerçek emir kapısını açmaz."):
+             help=i18n.m('Yalnızca kararınızı kaydeder; gerçek emir kapısını açmaz.')):
     row = {
         "ts": time.time(),
         "user": st.session_state.get("user", "misafir"),
@@ -120,19 +106,16 @@ if st.button("KARARIMI KAYDET", type="primary",
             KARAR.parent.mkdir(parents=True, exist_ok=True)
             with KARAR.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
-            st.success("Kararınız kaydedildi. Bu kayıt gerçek emir kapısını "
-                       "açmaz; **NO-GO** korunuyor.", icon=":material/check:")
+            st.success(i18n.m('Kararınız kaydedildi. Bu kayıt gerçek emir kapısını açmaz; **NO-GO** korunuyor.'), icon=":material/check:")
         except OSError:
-            st.warning("Karar kaydedilemedi; kapı yine kapalı.",
+            st.warning(i18n.m('Karar kaydedilemedi; kapı yine kapalı.'),
                        icon=":material/warning:")
     else:
-        st.info("Misafir oturumunda kalıcı kayıt yok; kapı kapalı.")
+        st.info(i18n.m('Misafir oturumunda kalıcı kayıt yok; kapı kapalı.'))
 
-st.subheader("4) Kendi emrinizi gönderin", divider="gray")
+st.subheader(i18n.m('4) Kendi emrinizi gönderin'), divider="gray")
 st.markdown(
-    "Yardımcı yapay zekâ **sizin adınıza emir açmaz**. Aşağıdaki alanları "
-    "siz doldurur, iki ayrı düğmeyle önce onay verir, sonra emri "
-    "gönderirsiniz. Analiz yukarıda duruyor; karar sizin."
+    i18n.m('Yardımcı yapay zekâ **sizin adınıza emir açmaz**. Aşağıdaki alanları siz doldurur, iki ayrı düğmeyle önce onay verir, sonra emri gönderirsiniz. Analiz yukarıda duruyor; karar sizin.')
 )
 
 _kullanici = st.session_state.get("user", "misafir")
@@ -142,8 +125,8 @@ d1.metric("Bugün gönderilen emir", _durum.get("today_orders", 0))
 d2.metric("Günlük limit", _durum.get("max_daily", 2))
 d3.metric("Tek emir limiti", f"₺{float(_durum.get('max_try', 100)):.0f}")
 
-st.subheader("Gerçek bakiye ile hazırlanmış alım planı", divider="gray")
-if st.button("PLANI GERÇEK VERİYLE HAZIRLA", icon=":material/play_arrow:",
+st.subheader(i18n.m('Gerçek bakiye ile hazırlanmış alım planı'), divider="gray")
+if st.button(i18n.m('PLANI GERÇEK VERİYLE HAZIRLA'), icon=":material/play_arrow:",
              key="kr_plan_btn"):
     _b = sr.bilanco()
     _p = sr.plan(_b, slices=4, min_prob=0.56, cost_pct=0.5)
@@ -156,8 +139,7 @@ if st.button("PLANI GERÇEK VERİYLE HAZIRLA", icon=":material/play_arrow:",
                           "fiyat": float(_f["fiyat"]),
                           "tutar": float(_h["hedef_try"])})
     st.session_state["kr_plan_rows"] = _rows
-    st.caption(f"Gerçek bakiye ₺{_b.get('toplam_try', 0):,.2f} · "
-               f"{len(_rows)} parça hazırlandı.")
+    st.caption(i18n.m('Gerçek bakiye ₺{p0:,.2f} · {p1} parça hazırlandı.', p0=_b.get('toplam_try', 0), p1=len(_rows)))
 
 for _i, _r in enumerate(st.session_state.get("kr_plan_rows", [])):
     k1, k2, k3, k4 = st.columns([2, 2, 2, 2])
@@ -176,17 +158,16 @@ _sembol = f1.selectbox("Coin", sk.semboller(), key="kul_sembol")
 _yon = f2.selectbox("Yön", ["AL", "SAT"], key="kul_yon")
 _qty = f3.number_input("Adet", min_value=0.0, value=0.0, step=0.000001,
                        format="%.8f", key="kul_qty")
-_fiyat = st.number_input("Limit fiyatı (₺)", min_value=0.0, value=0.0,
+_fiyat = st.number_input(i18n.m('Limit fiyatı (₺)'), min_value=0.0, value=0.0,
                          step=0.01, key="kul_fiyat",
-                         help="Piyasa emri yerine limit emir önerilir; kaymayı sınırlar.")
+                         help=i18n.m('Piyasa emri yerine limit emir önerilir; kaymayı sınırlar.'))
 _tutar = float(_qty) * float(_fiyat)
 _lim = kullanici_emir.load_limits()
 st.caption("Tahmini emir tutarı: ₺" + f"{_tutar:,.2f}" +
            (" · mevcut limitinizi aşıyor" if _tutar > _lim["max_try"] else ""))
 
-with st.expander("Emir sınırlarını siz belirleyin", icon=":material/tune:"):
-    st.caption("Bu sınırlar sadece yanlışlıkla tekrar eden emirlere karşı "
-               "korumadır. İstediğiniz gibi değiştirebilirsiniz.")
+with st.expander(i18n.m('Emir sınırlarını siz belirleyin'), icon=":material/tune:"):
+    st.caption(i18n.m('Bu sınırlar sadece yanlışlıkla tekrar eden emirlere karşı korumadır. İstediğiniz gibi değiştirebilirsiniz.'))
     y1, y2 = st.columns(2)
     _yeni_try = y1.number_input("Emir başına azami ₺", min_value=1.0,
                                 max_value=kullanici_emir.LIMIT_CAP_TRY,
@@ -198,7 +179,7 @@ with st.expander("Emir sınırlarını siz belirleyin", icon=":material/tune:"):
                                 key="lim_gun")
     if st.button("SINIRLARI KAYDET", key="lim_kaydet"):
         kullanici_emir.save_limits(max_try=_yeni_try, max_daily=_yeni_gun)
-        st.toast("Emir sınırlarınız güncellendi.", icon=":material/check:")
+        st.toast(i18n.m('Emir sınırlarınız güncellendi.'), icon=":material/check:")
         st.rerun()
 
 _onay_var = bool(_durum.get("consent"))
@@ -206,9 +187,9 @@ k1, k2 = st.columns(2)
 with k1:
     if st.button("KULLANICI ONAYIYLA EMRE HAZIRLAN",
                  icon=":material/verified:", key="kul_arm",
-                 help="Tek kullanımlık, 10 dakika geçerli onay."):
+                 help=i18n.m('Tek kullanımlık, 10 dakika geçerli onay.')):
         if st.session_state.get("guest_read_only"):
-            st.info("Misafir oturumunda kalıcı emir kaydı yok; kapı kapalı.")
+            st.info(i18n.m('Misafir oturumunda kalıcı emir kaydı yok; kapı kapalı.'))
         else:
             r = kullanici_emir.arm(
                 _kullanici, symbol=_sembol,
@@ -223,9 +204,9 @@ with k2:
     hazir = bool(_durum.get("consent")) and str(
         _durum["consent"].get("symbol")) == _sembol and abs(
         float(_durum["consent"].get("qty", 0)) - float(_qty)) < 1e-12
-    if st.button("GERÇEK EMİRİ GÖNDER", type="primary",
+    if st.button(i18n.m('GERÇEK EMİRİ GÖNDER'), type="primary",
                  icon=":material/send:", key="kul_place", disabled=not hazir,
-                 help="Yalnızca yukarıdaki onayla eşleşen emir gönderilir."):
+                 help=i18n.m('Yalnızca yukarıdaki onayla eşleşen emir gönderilir.')):
         r = kullanici_emir.place(
             _kullanici, symbol=_sembol,
             side="BUY" if _yon == "AL" else "SELL",
@@ -235,26 +216,21 @@ with k2:
             icon=":material/check:" if r.get("ok") else ":material/error:")
         st.caption("Sonuç kaydedildi: " + str(r)[:200])
 
-st.subheader("Otonom gerçek mod — tek sefer onay", divider="gray")
+st.subheader(i18n.m('Otonom gerçek mod — tek sefer onay'), divider="gray")
 _auto = kullanici_emir.auto_status(_kullanici)
 a1, a2, a3 = st.columns(3)
 a1.metric("Otonom durum", "AÇIK" if _auto.get("aktif") else "KAPALI")
 a2.metric("Kalan emir", _auto.get("kalan_emir", 0))
 a3.metric("Kalan limit", f"₺{float(_auto.get('kalan_try', 0)):.2f}")
 o1, o2, o3 = st.columns(3)
-st.caption("Varsayılanlar ₺1000 yatırımına göre ayarlı: ₺1000 / 10 emir / 7 gün. "
-           "Teknik tavan ₺10.000 / 50 emir; sınır istemediğiniz için azamiye "
-           "çıkarabilirsiniz.")
+st.caption(i18n.m('Varsayılanlar ₺1000 yatırımına göre ayarlı: ₺1000 / 10 emir / 7 gün. Teknik tavan ₺10.000 / 50 emir; sınır istemediğiniz için azamiye çıkarabilirsiniz.'))
 _omax = o1.number_input("Toplam ₺ limiti", min_value=10.0, value=1000.0,
                         step=50.0, key="oto_try")
 _oade = o2.number_input("Emir sayısı", min_value=1, max_value=50, value=10,
                         key="oto_adet")
 _osaat = o3.number_input("Süre (saat)", min_value=1.0, max_value=720.0,
                          value=168.0, step=1.0, key="oto_saat")
-st.warning("Bu mod, sizin tek onayınızdan sonra arka plandaki olasılık motorunun "
-           "BTC/ETH/BNB/XRP/SOL için sınırlar içinde gerçek emir göndermesini "
-           "sağlar. Süre dolunca kendiliğinden kapanır; kill-switch her zaman "
-           "üstünlük sağlar. Mevcut istatistikler negatif — riski siz üstleniyorsunuz.",
+st.warning(i18n.m('Bu mod, sizin tek onayınızdan sonra arka plandaki olasılık motorunun BTC/ETH/BNB/XRP/SOL için sınırlar içinde gerçek emir göndermesini sağlar. Süre dolunca kendiliğinden kapanır; kill-switch her zaman üstünlük sağlar. Mevcut istatistikler negatif — riski siz üstleniyorsunuz.'),
            icon=":material/warning:")
 try:
     _canli_yetki = kullanici_emir.order_gate.canli_yetki()
@@ -262,12 +238,10 @@ except Exception:
     _canli_yetki = {"acik": False, "kaynak": None}
 if not _canli_yetki.get("acik"):
     st.caption(
-        "P0-12: otonom kota artık canlı yetki olmadan açılamaz. Yetki "
-        "**Otonom yetki** sayfasından insan onayıyla arm edilir (insan kilidi + "
-        "onay ifadesi ya da HUMAN_ARM token'ı).")
+        i18n.m("P0-12: otonom kota artık canlı yetki olmadan açılamaz. Yetki **Otonom yetki** sayfasından insan onayıyla arm edilir (insan kilidi + onay ifadesi ya da HUMAN_ARM token'ı)."))
 b1, b2 = st.columns(2)
 with b1:
-    if st.button("OTONOM MODU BAŞLAT", type="primary", key="oto_baslat"):
+    if st.button(i18n.m('OTONOM MODU BAŞLAT'), type="primary", key="oto_baslat"):
         r = kullanici_emir.arm_auto(
             _kullanici, max_total_try=_omax, max_orders=_oade,
             sure_saat=_osaat, ack=bool(r4))
@@ -280,27 +254,20 @@ with b1:
 with b2:
     if st.button("OTONOM MODU DURDUR", key="oto_dur"):
         kullanici_emir.disarm_auto(_kullanici)
-        st.caption("Otonom mod kapatıldı. Varsayılan **NO-GO**.")
+        st.caption(i18n.m('Otonom mod kapatıldı. Varsayılan **NO-GO**.'))
         st.rerun()
 
-st.caption("Uyarılar bilgilendirmedir; kararı siz verirsiniz. Otonom modu siz "
-           "açarsınız, motor sizin sınırlarınız içinde çalışır; kill-switch "
-           "teknik güvenlik olarak kalır. Varsayılan: **NO-GO** · PAPER-ONLY.")
+st.caption(i18n.m('Uyarılar bilgilendirmedir; kararı siz verirsiniz. Otonom modu siz açarsınız, motor sizin sınırlarınız içinde çalışır; kill-switch teknik güvenlik olarak kalır. Varsayılan: **NO-GO** · PAPER-ONLY.'))
 
 # ::DEV — NET EDGE KAPISI (varsayılan AÇIK = kâr odaklı)
 st.divider()
-st.subheader("Net edge kapısı (maliyet sonrası kâr)", divider="gray")
+st.subheader(i18n.m('Net edge kapısı (maliyet sonrası kâr)'), divider="gray")
 _ne_cfg = _ne.config()
 _ne_izin, _ne_gerekce, _ne_stat = _ne.karar()
 st.caption(
-    f"Gerçek örneklem **{_ne_stat.get('n', 0)}/10** · ortalama net "
-    f"**%{_ne_stat.get('mean_pct', 0):+.4f}** · %95 alt "
-    f"**%{_ne_stat.get('ci_low_pct', 0):+.4f}**. "
-    "Araştırma: maliyet sonrası beklenti kanıtlanmadan işlem açmak uzun vadeli "
-    "kârı azaltır. Varsayılan olarak sistem bekler; açık pozisyonların satışı "
-    "(risk yönetimi) her zaman çalışır."
+    i18n.m('Gerçek örneklem **{p0}/10** · ortalama net **%{p1:+.4f}** · %95 alt **%{p2:+.4f}**. Araştırma: maliyet sonrası beklenti kanıtlanmadan işlem açmak uzun vadeli kârı azaltır. Varsayılan olarak sistem bekler; açık pozisyonların satışı (risk yönetimi) her zaman çalışır.', p0=_ne_stat.get('n', 0), p1=_ne_stat.get('mean_pct', 0), p2=_ne_stat.get('ci_low_pct', 0))
 )
-_yeni_ne = st.toggle("Net edge kapısını KAPAT (kanıtsız işlem — risk sizde)",
+_yeni_ne = st.toggle(i18n.m('Net edge kapısını KAPAT (kanıtsız işlem — risk sizde)'),
                      value=not bool(_ne_cfg.get("enabled", True)),
                      key="ne_kapali")
 if _yeni_ne != (not bool(_ne_cfg.get("enabled", True))):
@@ -312,26 +279,21 @@ st.caption("Kapı durumu: **" + ("KAPALI — kanıtsız işlem açılabilir ⚠�
 
 # ::DEV — TRY bakiyesi azsa BNB'den TRY'ye dönüşüm (kullanıcı onaylı gerçek satış)
 st.divider()
-st.subheader("BNB → Türk Lirası", divider="gray")
+st.subheader(i18n.m('BNB → Türk Lirası'), divider="gray")
 _p = _bd.plan()
 st.caption(
-    f"Canlı: BNB **{_p['bnb']:.8f}** · fiyat **₺{_p['fiyat']:,.2f}** · "
-    f"TRY **₺{_p['try']:,.2f}**. Yarısını çevirirseniz yaklaşık "
-    f"**₺{_p['tutar_try']:,.2f}** eklenir ve toplam TRY "
-    f"**₺{_p['sonrası_try']:,.2f}** olur."
+    i18n.m('Canlı: BNB **{p0:.8f}** · fiyat **₺{p1:,.2f}** · TRY **₺{p2:,.2f}**. Yarısını çevirirseniz yaklaşık **₺{p3:,.2f}** eklenir ve toplam TRY **₺{p4:,.2f}** olur.', p0=_p['bnb'], p1=_p['fiyat'], p2=_p['try'], p3=_p['tutar_try'], p4=_p['sonrası_try'])
 )
-_onay_bnb = st.checkbox("BNB'nin yarısını gerçekten satıp TRY'ye çevirmeyi onaylıyorum",
+_onay_bnb = st.checkbox(i18n.m("BNB'nin yarısını gerçekten satıp TRY'ye çevirmeyi onaylıyorum"),
                         key="bnb_try_onay")
-if st.button("BNB'Yİ SAT / TRY'YE ÇEVİR", type="primary",
+if st.button(i18n.m("BNB'Yİ SAT / TRY'YE ÇEVİR"), type="primary",
              icon=":material/currency_exchange:", key="bnb_try_cevir"):
     if not _onay_bnb:
-        st.error("Önce onay kutusunu işaretleyin.", icon=":material/error:")
+        st.error(i18n.m('Önce onay kutusunu işaretleyin.'), icon=":material/error:")
     else:
         r = _bd.convert(_kullanici)
         if r.get("ok"):
-            st.success(f"Gerçek satış gönderildi: {r['plan']['miktar']:.8f} BNB "
-                       f"≈ ₺{r['plan']['tutar_try']:,.2f}. Bakiye birazdan "
-                       "güncellenir.", icon=":material/check:")
+            st.success(i18n.m('Gerçek satış gönderildi: {p0:.8f} BNB ≈ ₺{p1:,.2f}. Bakiye birazdan güncellenir.', p0=r['plan']['miktar'], p1=r['plan']['tutar_try']), icon=":material/check:")
             st.rerun()
         else:
             st.error("RED: " + str(r.get("reason")), icon=":material/error:")
