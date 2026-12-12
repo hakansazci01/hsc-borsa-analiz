@@ -1067,6 +1067,62 @@ async def app_version():
             "not": "sürüm bilgisidir; emir yetkisi değildir"}
 
 
+@app.get("/orders/open")
+async def get_open_orders():
+    """Borsadaki açık emirler (salt okunur) + niyet defteriyle mutabakat.
+
+    Emir göndermez; yalnızca sorgular. Mutabakat, defterdeki niyetleri
+    borsadaki gerçek emir durumuyla karşılaştırır.
+    """
+    from ui import binance_tr_bot as _bt
+    from ui import emir_defteri as _ed
+    from ui import order_gateway as _gw
+
+    liste: list = []
+    ok = False
+    try:
+        ok, data = _bt._request(_gw.ORDER_PATH, signed=True)
+        if ok and isinstance(data, dict):
+            liste = ((data.get("data") or {}).get("list") or [])
+    except Exception:
+        ok = False
+    mutabakat: dict = {}
+    try:
+        def _sorgu(sembol: str, kimlik: str) -> dict:
+            for e in liste:
+                if not isinstance(e, dict):
+                    continue
+                if str(e.get("clientOrderId") or "") == str(kimlik) or \
+                        str(e.get("orderId") or "") == str(kimlik):
+                    return {"durum": str(e.get("status") or ""),
+                            "dolan": e.get("executedQty")}
+            return {}
+
+        mutabakat = _ed.mutabakat(_sorgu)
+    except Exception as exc:
+        mutabakat = {"ok": False, "reason": f"mutabakat:{type(exc).__name__}"}
+    return {"ok": bool(ok), "count": len(liste), "orders": liste[:50],
+            "mutabakat": mutabakat, "verdict": "NO-GO", "live_allowed": False,
+            "not": "salt okunur sorgu; emir gönderilmez"}
+
+
+@app.get("/orders/query/{order_id}")
+async def get_order_query(order_id: str, symbol: str = Query("BTC_TRY")):
+    """Tek emrin borsadaki durumu (salt okunur)."""
+    from ui import binance_tr_bot as _bt
+    from ui import order_gateway as _gw
+
+    try:
+        ok, data = _bt._request(
+            _gw.ORDER_PATH + f"?symbol={symbol}&orderId={order_id}",
+            signed=True)
+    except Exception:
+        ok, data = False, {}
+    return {"ok": bool(ok),
+            "data": (data or {}).get("data") if isinstance(data, dict) else None,
+            "verdict": "NO-GO", "live_allowed": False}
+
+
 @app.get("/apk")
 async def get_apk_direct(request: Request):
     """Doğrudan APK indirme (token/TTL yok; defalarca indirilebilir)."""

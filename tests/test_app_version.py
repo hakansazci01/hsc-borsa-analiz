@@ -62,3 +62,38 @@ def test_ws_uzak_erisim_token_ister_yerel_serbest():
             with c.websocket_connect(
                     "/ws", headers={"X-Forwarded-For": "1.2.3.4"}) as ws:
                 ws.receive_text()
+
+
+def test_orders_open_mutabakat_ve_sorgu(monkeypatch):
+    """Acik emir okuma ucu gercek veriyi mutabakata verir; emir gondermez."""
+    from ui import binance_tr_bot as b
+
+    monkeypatch.setattr(
+        b, "_request",
+        lambda path, **kw: (True, {"data": {"list": [
+            {"orderId": 11, "clientOrderId": "CID-1", "status": "NEW",
+             "executedQty": "0.0"}]}}))
+    with TestClient(app) as c:
+        r = c.get("/orders/open")
+        assert r.status_code == 200
+        d = r.json()
+        assert d["ok"] is True and d["count"] == 1
+        assert d["live_allowed"] is False and d["verdict"] == "NO-GO"
+        assert isinstance(d["mutabakat"], dict)
+        q = c.get("/orders/query/11")
+        assert q.status_code == 200
+        assert q.json()["live_allowed"] is False
+
+
+def test_orders_open_borsa_hatasinda_cokmez(monkeypatch):
+    from ui import binance_tr_bot as b
+
+    def patla(path, **kw):
+        raise RuntimeError("ag yok")
+
+    monkeypatch.setattr(b, "_request", patla)
+    with TestClient(app) as c:
+        r = c.get("/orders/open")
+    assert r.status_code == 200
+    assert r.json()["ok"] is False
+    assert r.json()["live_allowed"] is False
