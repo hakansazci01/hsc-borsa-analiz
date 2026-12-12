@@ -110,3 +110,13 @@ def test_sayfa_metinleri_ingilizce_kapsamda(sayfa):
     eksik = sorted(k for k in anahtarlar if k not in i18n.sozluk("en"))
     assert anahtarlar, f"{sayfa}: hiç i18n.m kullanılmamış"
     assert eksik == [], f"{sayfa}: İngilizcesi eksik: {eksik}"
+
+
+def test_de_ar_dilleri_etkin():
+    """F5: panelde de/ar seçilebilir ve çekirdek metinler çevrilmiştir."""
+    assert set(i18n.DILLER) == {"tr", "en", "de", "ar"}
+    for dil in ("de", "ar"):
+        s = i18n.sozluk(dil)
+        assert s.get("Ayarları kaydet") not in (None, "Ayarları kaydet")
+        assert s.get("dil.secim")
+    assert i18n.cevir("Ayarları kaydet", dil_="ar") != "Ayarları kaydet"

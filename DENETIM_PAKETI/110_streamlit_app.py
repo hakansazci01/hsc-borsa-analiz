@@ -445,7 +445,7 @@ with st.sidebar:
         _secili = st.selectbox(
             _i18n.cevir("dil.secim"), list(_i18n.DILLER),
             index=list(_i18n.DILLER).index(_i18n.dil()),
-            format_func=lambda k: {"tr": "Türkçe", "en": "English"}.get(k, k),
+            format_func=lambda k: {"tr": "Türkçe", "en": "English", "de": "Deutsch", "ar": "العربية"}.get(k, k),
             key="dil_secici")
         if _secili != _i18n.dil():
             _i18n.dil_ayarla(_secili)

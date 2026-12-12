@@ -23,7 +23,7 @@ TERCIH = USERS / "dil.json"
 LOCALES = ROOT / "locales"
 
 VARSAYILAN = "tr"
-DILLER = ("tr", "en")
+DILLER = ("tr", "en", "de", "ar")
 
 #: Başlangıç sözlüğü (F1'de genişletilir). İngilizce anahtarlar Türkçeyle aynı.
 _SOZLUK: dict[str, dict[str, str]] = {
