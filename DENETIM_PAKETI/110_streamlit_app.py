@@ -393,6 +393,20 @@ with st.sidebar:
             st.session_state.mobile_menu_open = False
             st.rerun()
     st.caption(f"Oturum: **{user}**")
+    # Dil seçici (F0/F1) — tercih kalıcı; çeviri kapsamı F1'de genişler.
+    try:
+        from ui import i18n as _i18n
+
+        _secili = st.selectbox(
+            _i18n.cevir("dil.secim"), list(_i18n.DILLER),
+            index=list(_i18n.DILLER).index(_i18n.dil()),
+            format_func=lambda k: {"tr": "Türkçe", "en": "English"}.get(k, k),
+            key="dil_secici")
+        if _secili != _i18n.dil():
+            _i18n.dil_ayarla(_secili)
+            st.rerun()
+    except Exception:
+        pass
     # ::DEV — otonom durum HER sayfada tek satırda görünsün (sayfa gezmek gerekmesin).
     try:
         from ui import otonom_durum as _odurum

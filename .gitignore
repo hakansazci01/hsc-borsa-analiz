@@ -96,3 +96,6 @@ tools/
 firecrawl-main/
 .firecrawl/
 backups/
+
+# Sifre kasasi anahtari - ASLA commit edilmez
+keys/
