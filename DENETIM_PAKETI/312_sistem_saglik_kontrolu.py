@@ -340,6 +340,16 @@ def kontrol():
         _ekle(s, UYARI, "emir provası (gerçek veri)",
               f"okunamadı: {type(exc).__name__}")
 
+    # 8i2 — defter hash zinciri (kurcalama/silme tespiti, salt okunur)
+    try:
+        from ui import olasilik_motor as _om_z
+
+        _z = _om_z.zincir_dogrula()
+        _ekle(s, OK if _z.get("ok") else HATA, "defter hash zinciri",
+              f"kayit={_z.get('n')} bozuk={_z.get('bozuk') or 'yok'}")
+    except Exception as exc:
+        _ekle(s, UYARI, "defter hash zinciri", f"okunamadı: {type(exc).__name__}")
+
     # 8j — strateji karnesi (gerçek kapanmış işlemlerden, salt okunur)
     try:
         from ui import strateji_karnesi as _sk

@@ -21,22 +21,93 @@ from typing import Any
 
 from ui import auth
 
-MASTER_FILE = Path(auth.USERS_DIR) / "admin_master.key"
+ROOT = Path(__file__).resolve().parent.parent
+# Anahtar veri dizininden (users/) AYRI tutulur: OS kullanıcı kasası (DPAPI)
+# ile korunur; veri sızsa bile anahtar ayrı konumda/OS altında kalır.
+KEY_DIR = ROOT / "keys"
+MASTER_FILE = KEY_DIR / "admin_master.key"
+# Geriye dönük uyum için takma adlar.
+MASTER_KEY_FILE = MASTER_FILE
+KEY_FILE = MASTER_FILE
+KEY_STORE = MASTER_FILE
 AUDIT_FILE = Path(auth.USERS_DIR) / "admin_kasa_denetim.jsonl"
+
+
+def _dpapi_protect(data: bytes) -> bytes | None:
+    """Windows DPAPI ile veriyi OS kullanıcı anahtarına bağla (None = kullanılamaz)."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class _BLOB(ctypes.Structure):
+            _fields_ = [("cbData", wintypes.DWORD),
+                        ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+        buf = ctypes.create_string_buffer(data)
+        inp = _BLOB(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
+        out = _BLOB()
+        ok = ctypes.windll.crypt32.CryptProtectData(
+            ctypes.byref(inp), None, None, None, None, 0, ctypes.byref(out))
+        if not ok:
+            return None
+        try:
+            return ctypes.string_at(out.pbData, out.cbData)
+        finally:
+            ctypes.windll.kernel32.LocalFree(out.pbData)
+    except Exception:
+        return None
+
+
+def _dpapi_unprotect(data: bytes) -> bytes | None:
+    """DPAPI ile korunmuş veriyi aç (başarısızsa None)."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class _BLOB(ctypes.Structure):
+            _fields_ = [("cbData", wintypes.DWORD),
+                        ("pbData", ctypes.POINTER(ctypes.c_char))]
+
+        buf = ctypes.create_string_buffer(data)
+        inp = _BLOB(len(data), ctypes.cast(buf, ctypes.POINTER(ctypes.c_char)))
+        out = _BLOB()
+        ok = ctypes.windll.crypt32.CryptUnprotectData(
+            ctypes.byref(inp), None, None, None, None, 0, ctypes.byref(out))
+        if not ok:
+            return None
+        try:
+            return ctypes.string_at(out.pbData, out.cbData)
+        finally:
+            ctypes.windll.kernel32.LocalFree(out.pbData)
+    except Exception:
+        return None
 
 
 def _master() -> bytes:
     try:
         if MASTER_FILE.exists():
-            v = MASTER_FILE.read_bytes().strip()
+            raw = MASTER_FILE.read_bytes()
+            # OS kasasından (DPAPI) açmayı dene.
+            un = _dpapi_unprotect(raw)
+            if un is not None and len(un) >= 32:
+                return un
+            # Eski/ham anahtar (geriye dönük uyum).
+            v = raw.strip()
             if len(v) >= 32:
                 return v
         MASTER_FILE.parent.mkdir(parents=True, exist_ok=True)
         key = secrets.token_hex(32).encode("ascii")
+        # OS kasasına bağla; kullanılamazsa ham (fail-open DEĞİL: anahtar yine üretilir).
+        protected = _dpapi_protect(key)
+        payload = protected if protected is not None else key
         fd, tmp = tempfile.mkstemp(prefix=MASTER_FILE.name + ".",
                                    dir=str(MASTER_FILE.parent))
         with os.fdopen(fd, "wb") as fh:
-            fh.write(key)
+            fh.write(payload)
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp, MASTER_FILE)

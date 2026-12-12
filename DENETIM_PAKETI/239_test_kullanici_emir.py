@@ -86,9 +86,11 @@ def test_single_use_consent_in_gate():
     armed = ke.arm("u", symbol="BTC_TRY", side="BUY", qty=0.00001,
                    price=3000000, phrase=ke.PHRASE, acks=ACKS)
     assert armed["ok"] is True
-    # Kapı varsayılan olarak kapalı, onay tek emir için geçici açılır.
-    assert order_gate.guard("POST", "/open/v1/orders")[0] is True
-    assert order_gate.guard("POST", "/open/v1/orders")[0] is False
+    # Kapı varsayılan olarak kapalı; onay YALNIZCA niyeti eşleşen tek emir
+    # için geçici açılır (G1: sembol+yön+miktar bağlı).
+    niyet = {"symbol": "BTC_TRY", "side": 0, "qty": 0.00001}
+    assert order_gate.guard("POST", "/open/v1/orders", intent=niyet)[0] is True
+    assert order_gate.guard("POST", "/open/v1/orders", intent=niyet)[0] is False
     assert order_gate.user_order_context() is None
 
 

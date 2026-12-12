@@ -124,7 +124,6 @@ def suresi_gecenleri_iptal_et() -> list[str]:
     try:
         from ui import binance_tr_bot as _bt
         from ui import kullanici_emir as _ke
-        from ui import order_gate as _gate
         from ui import order_gateway as _gw
 
         ok, data = _bt._request(_gw.OPEN_ORDERS_PATH, signed=True)
@@ -142,12 +141,8 @@ def suresi_gecenleri_iptal_et() -> list[str]:
             if yas < TTL_SEC:
                 continue
             try:
-                _gate.arm_user_order(
-                    symbol=sym,
-                    side="BUY" if str(o.get("side")) in ("0", "1") else "SELL",
-                    qty=float(o.get("origQty") or 0) or 1e-9,
-                    notional_try=max(1.0, float(o.get("origQuoteQty") or 1)),
-                    phrase_ok=True, ack_ok=True)
+                # F1 — ARKA PLAN KENDİNİ YETKİLENDİRMEZ: burada onay token'ı
+                # üretilmez. İptal risk AZALTAN işlemdir ve token istemez.
                 from ui import tr_scalper as _ts2
 
                 r = _ts2.cancel_order(order_id=o.get("orderId"))
