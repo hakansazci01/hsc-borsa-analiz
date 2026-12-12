@@ -32,6 +32,7 @@ st.set_page_config(
 
 from ui import auth  # noqa: E402
 from ui import admin_panel as _admin  # noqa: E402 ::DEV88 yönetici paneli
+from ui import legal_consent as _legal  # noqa: E402 ::F3 yasal onay kaydi
 from ui import mobile_layout as _mlayout  # noqa: E402 ::DEV95 mobil düzen
 from ui import session_persistence as _session  # noqa: E402 ::DEV84 F5 oturumu
 from ui import disclosure, guide_ui, motion, tr_ui, visual  # noqa: E402
@@ -230,12 +231,33 @@ def _render_auth() -> None:
                         f"{'✓' if ok else '✗'} {name}" for name, ok in pw["checks"].items()
                     )
                 )
+                with st.expander("Kullanım koşulları · Gizlilik · Risk uyarısı"):
+                    st.markdown(
+                        "**Özet:** Bu uygulama analiz ve karar-destek aracıdır; "
+                        "**yatırım tavsiyesi değildir**. Kripto varlıklar yüksek "
+                        "oynaklık taşır ve sermayenin tamamı kaybedilebilir. "
+                        "Gerçek emir yetkisi varsayılan olarak **kapalıdır (NO-GO)**. "
+                        "Verileriniz üçüncü taraflarla paylaşılmaz; API anahtarları "
+                        "yalnızca yerel şifreli kasada tutulur. 18 yaşından küçükler "
+                        "için değildir. Bulunduğunuz ülkenin vergi ve düzenlemelerine "
+                        "uymak sizin sorumluluğunuzdadır."
+                    )
+                    st.caption(f"Tam metin: {_legal.DOKUMAN} (TR/EN)")
+                onay = st.checkbox(
+                    "Kullanım koşullarını, gizlilik politikasını ve risk uyarısını "
+                    "okudum ve kabul ediyorum.", key="reg_legal")
                 if st.form_submit_button("Hesap oluştur", width="stretch"):
-                    try:
-                        auth.register(new_user, new_pass)
-                        st.success("Hesap oluşturuldu. Giriş yapabilirsiniz.", icon=":material/check:")
-                    except ValueError as exc:
-                        st.error(str(exc), icon=":material/error:")
+                    if not onay:
+                        st.error(
+                            "Devam etmek için yasal metinleri kabul etmelisiniz.",
+                            icon=":material/gavel:")
+                    else:
+                        try:
+                            auth.register(new_user, new_pass)
+                            _legal.kabul_et(new_user)
+                            st.success("Hesap oluşturuldu. Giriş yapabilirsiniz.", icon=":material/check:")
+                        except ValueError as exc:
+                            st.error(str(exc), icon=":material/error:")
 
         # Meta 17. parti — misafir girişi: salt okunur, yazma/emir YOK.
         if st.button("Misafir olarak devam", key="guest_login",
@@ -265,6 +287,29 @@ if not st.session_state.user:
 
 user = st.session_state.user
 _admin.ensure_admin()  # ::DEV88 — ilk yerel hesap yönetici olur
+# F3 — yasal onay: kayıtlı değilse bir kez istenir ve kalıcı kaydedilir.
+if _legal.gerekli(user):
+    with st.container(border=True):
+        st.warning(
+            "Yasal onay gerekli: devam ederken kullanım koşulları, gizlilik "
+            "politikası ve risk uyarısı onayı kaydedilir.",
+            icon=":material/gavel:")
+        with st.expander("Kullanım koşulları · Gizlilik · Risk uyarısı"):
+            st.markdown(
+                "**Özet:** Analiz/karar-destek aracıdır, **yatırım tavsiyesi "
+                "değildir**. Kripto varlıklar oynaktır; tüm sermaye kaybedilebilir. "
+                "Gerçek emir yetkisi varsayılan olarak **kapalıdır (NO-GO)**. "
+                "Veriler üçüncü taraflarla paylaşılmaz; API anahtarları yerel "
+                "şifreli kasada tutulur. 18+ · ülke vergi/düzenleme sorumluluğu "
+                "kullanıcıdadır."
+            )
+            st.caption(f"Tam metin: {_legal.DOKUMAN} (TR/EN)")
+        _onay = st.checkbox("Okudum ve kabul ediyorum",
+                            key=f"legal_onay_{user}")
+        if st.button("Onayla ve kaydet", key="legal_kaydet",
+                     type="primary", disabled=not _onay):
+            _legal.kabul_et(user)
+            st.rerun()
 disclosure.render_once(user)
 if st.session_state.settings_owner != user or "settings" not in st.session_state:
     st.session_state.settings = load_settings(auth.settings_path(user))
