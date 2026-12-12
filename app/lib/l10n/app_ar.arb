@@ -1,0 +1,14 @@
+{
+  "@@locale": "ar",
+  "uygulamaAd": "HSC Borsa Analiz",
+  "panelGiris": "مرحبًا، {kullanici}",
+  "panelCikis": "تسجيل الخروج",
+  "ortakEvet": "نعم",
+  "ortakHayir": "لا",
+  "ortakYukleniyor": "جارٍ التحميل…",
+  "ortakHata": "خطأ",
+  "paraBakiye": "الرصيد",
+  "paraKar": "الربح/الخسارة",
+  "emirGercekKapali": "لا يتم إرسال أوامر حقيقية (NO-GO)",
+  "dilSecim": "اللغة"
+}

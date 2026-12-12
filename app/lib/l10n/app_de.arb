@@ -1,0 +1,14 @@
+{
+  "@@locale": "de",
+  "uygulamaAd": "HSC Borsa Analiz",
+  "panelGiris": "Willkommen, {kullanici}",
+  "panelCikis": "Abmelden",
+  "ortakEvet": "Ja",
+  "ortakHayir": "Nein",
+  "ortakYukleniyor": "Wird geladen…",
+  "ortakHata": "Fehler",
+  "paraBakiye": "Guthaben",
+  "paraKar": "Gewinn/Verlust",
+  "emirGercekKapali": "Echte Aufträge werden nie gesendet (NO-GO)",
+  "dilSecim": "Sprache"
+}
