@@ -155,6 +155,123 @@ _SOZLUK: dict[str, dict[str, str]] = {
         "8. Sistem özeti": "8. System summary",
         "Detay: KÂR MERKEZİ, Fırsat maliyeti, Sinyal kalitesi, Finansal analiz.":
             "Details: PROFIT CENTER, Opportunity cost, Signal quality, Financial analysis.",
+        # --- F1: Ayarlar (app_pages/ayarlar.py) ---
+        "Ayarlar": "Settings",
+        "Değişiklikler **Kaydet**'e bastığınızda analiz sayfalarına yansır ve tarayıcıda saklanır. Her ayarın üzerine fareyi getirerek neyi değiştirdiğinizi görebilirsiniz.":
+            "Changes apply to analysis pages when you press **Save** and are stored in the browser. Hover over each setting to see what it changes.",
+        "Ayarlarda nereye ne yazmalı?": "What goes where in Settings?",
+        "**İzleme listesi:** Hisse ekle alanına `THYAO` veya `GARAN` yazıp Ekleyin; tam liste BIST tarayıcı sayfasındadır.":
+            "**Watchlist:** Type `THYAO` or `GARAN` in the add-stock field and press Add; the full list is on the BIST screener page.",
+        "**Risk profili:** Temkinli/Dengeli/Atak seçimi sinyal eşiklerini ve pozisyon boyutunu değiştirir.":
+            "**Risk profile:** Cautious/Balanced/Aggressive changes signal thresholds and position size.",
+        "**Bildirim kanalları:** ntfy/Telegram/e-posta tamamen opsiyoneldir; anahtar olmadan da çalışır.":
+            "**Notification channels:** ntfy/Telegram/email are fully optional; the app works without keys.",
+        "**Kaydet:** Değişiklikler Kaydet'e basıldığında geçerli olur; Varsayılana dön geri alır.":
+            "**Save:** Changes take effect when you press Save; Reset to defaults undoes them.",
+        "**Veri sıfırlama:** Hesabım sayfasındaki Verilerimi sıfırla ayarları, portföyü ve performans defterini temizler.":
+            "**Data reset:** Reset my data on the Account page clears settings, portfolio and the performance journal.",
+        "Nereye ne yazmalı?": "What goes where?",
+        "Varsayılan ayarlar nelerdir?": "What are the default settings?",
+        "Uygulama ilk açıldığında veya **Varsayılana dön**'e basıldığında bu değerler kullanılır. Kişisel ayarlarınız kaydedilmediği sürece varsayılanlar geçerlidir.":
+            "These values are used when the app first opens or when **Reset to defaults** is pressed. Defaults apply until your personal settings are saved.",
+        "Ayar": "Setting",
+        "Varsayılan": "Default",
+        "Açıklama": "Description",
+        "İzleme listesi": "Watchlist",
+        "Veri aralığı": "Data range",
+        "Risk profili": "Risk profile",
+        "Güçlü AL / AL eşiği": "Strong BUY / BUY threshold",
+        "SAT / Güçlü SAT eşiği": "SELL / Strong SELL threshold",
+        "RSI eşikleri": "RSI thresholds",
+        "Pozisyon büyüklüğü": "Position size",
+        "Stop / Hedef": "Stop / Target",
+        "Başlangıç sermayesi": "Initial capital",
+        "Azami pozisyon": "Max positions",
+        "Uygulamanın varsayılan ayarları ve açıklamaları":
+            "The app's default settings and their descriptions",
+        "Takip edilecek hisseler": "Stocks to follow",
+        "Özel sembol ekle": "Add a custom symbol",
+        "Örn. BIMAS.IS veya MSFT": "e.g. BIMAS.IS or MSFT",
+        "Ekle": "Add",
+        "Yazdığınız sembolü izleme listesine ekler.":
+            "Adds the symbol you typed to the watchlist.",
+        "{sym} listeye eklendi.": "{sym} added to the list.",
+        "Veri ayarları ve risk profili": "Data settings and risk profile",
+        "Veri periyodu": "Data period",
+        "Zaman aralığı": "Time interval",
+        "Sinyal eşikleri": "Signal thresholds",
+        "Güçlü AL ≥": "Strong BUY ≥",
+        "AL ≥": "BUY ≥",
+        "SAT ≤": "SELL ≤",
+        "Güçlü SAT ≤": "Strong SELL ≤",
+        "Nötr": "Neutral",
+        "RSI aşırı düşük": "RSI oversold",
+        "RSI aşırı yüksek": "RSI overbought",
+        "Gösterge ağırlıkları": "Indicator weights",
+        "Risk yönetimi": "Risk management",
+        "Maksimum açık pozisyon": "Maximum open positions",
+        "İşlem başına sermaye %": "Capital per trade %",
+        "Stop-loss %": "Stop-loss %",
+        "Take-profit %": "Take-profit %",
+        "Performans defterinde maliyetleri düş":
+            "Subtract costs in the performance journal",
+        "Spread varsayımı %": "Spread assumption %",
+        "İşlem koruma kuralları": "Trade protection rules",
+        "Cooldown (bar)": "Cooldown (bars)",
+        "Stop uyarısı (adet)": "Stop warning (count)",
+        "Günlük zarar limiti %": "Daily loss limit %",
+        "Drawdown durma %": "Drawdown halt %",
+        "Bildirim kanalları": "Notification channels",
+        "Telegram botu nasıl oluşturulur? (3 adım)":
+            "How to create a Telegram bot? (3 steps)",
+        "1. Telegram'da **@BotFather**'a git, `/newbot` yaz. Botun adını ve kullanıcı adını belirle; sana uzun bir **token** verir. Onu aşağıdaki *Bot token* alanına yapıştır.\n2. Token'ı aldıktan sonra yeni botuna Telegram'dan bir mesaj gönder (örn. `/start`).\n3. Aşağıdaki **Chat ID'yi otomatik algıla** düğmesine bas; ID kendiliğinden dolar. Alternatif olarak @userinfobot'a `/start` yazıp ID'ni kopyalayabilirsin.":
+            "1. In Telegram go to **@BotFather** and type `/newbot`. Choose the bot's name and username; it gives you a long **token**. Paste it into the *Bot token* field below.\n2. After getting the token, send a message to your new bot on Telegram (e.g. `/start`).\n3. Press **Detect Chat ID automatically** below; the ID fills in by itself. Alternatively type `/start` to @userinfobot and copy your ID.",
+        "Bot görüşmeleri Telegram sunucularında saklanır. Token/chat ID yalnızca bu makinedeki secrets.toml dosyasına kaydedilir.":
+            "Bot conversations are stored on Telegram servers. The token/chat ID is saved only to secrets.toml on this machine.",
+        "Telegram bildirimlerini etkinleştir": "Enable Telegram notifications",
+        "Bot token": "Bot token",
+        "BotFather'dan alınan token": "Token from BotFather",
+        "Chat ID": "Chat ID",
+        "Örn. 123456789": "e.g. 123456789",
+        "Chat ID'yi otomatik algıla": "Detect Chat ID automatically",
+        "Botunuza Telegram'dan mesaj gönderdikten sonra ID'yi otomatik bulur.":
+            "Finds the ID automatically after you message your bot on Telegram.",
+        "Chat ID bulundu: {found}": "Chat ID found: {found}",
+        "Telegram bilgilerini kaydet": "Save Telegram details",
+        "Token ve chat id'yi secrets.toml dosyasına yazar.":
+            "Writes the token and chat id to secrets.toml.",
+        "Telegram bilgileri kaydedildi (değerler gösterilmez). Kontrol komutları (/bakiye /durum /durdur), işçiler yeniden başladığında etkinleşir — Sistem Durumu sayfasından doğrulayın.":
+            "Telegram details saved (values are not shown). Control commands (/balance /status /stop) become active when the workers restart — verify on the System Status page.",
+        "Telegram test bildirimi": "Telegram test notification",
+        "Alternatif 1: ntfy.sh push bildirimi (hesapsız)":
+            "Alternative 1: ntfy.sh push notification (no account)",
+        "ntfy bildirimlerini etkinleştir": "Enable ntfy notifications",
+        "ntfy konusu": "ntfy topic",
+        "Rastgele konu oluştur": "Create a random topic",
+        "Yeni konu oluşturuldu.": "New topic created.",
+        "ntfy aboneliğini aç: {topic}": "Open the ntfy subscription: {topic}",
+        "ntfy bilgilerini kaydet": "Save ntfy details",
+        "ntfy konusu kaydedildi.": "ntfy topic saved.",
+        "ntfy test bildirimi": "ntfy test notification",
+        "Alternatif 2: e-posta bildirimi (Gmail)":
+            "Alternative 2: email notification (Gmail)",
+        "E-posta bildirimlerini etkinleştir": "Enable email notifications",
+        "Gmail adresi": "Gmail address",
+        "Uygulama şifresi (16 haneli)": "App password (16 characters)",
+        "Alıcı (boşsa gönderen)": "Recipient (sender if empty)",
+        "E-posta bilgilerini kaydet": "Save email details",
+        "E-posta ayarları kaydedildi.": "Email settings saved.",
+        "E-posta test bildirimi": "Email test notification",
+        "Ayarları kaydet": "Save settings",
+        "Misafir modu salt okunur — ayarlar kaydedilemez.":
+            "Guest mode is read-only — settings cannot be saved.",
+        "En az bir hisse sembolü seçmelisiniz.":
+            "You must select at least one stock symbol.",
+        "Ayarlar kaydedildi ve analizler yenilendi.":
+            "Settings saved and analyses refreshed.",
+        "Varsayılana dön": "Reset to defaults",
+        "Mevcut ayarların JSON görünümü (gizli alanlar maskeli)":
+            "JSON view of current settings (secrets masked)",
     },
 }
 

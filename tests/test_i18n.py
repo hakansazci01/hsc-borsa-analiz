@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from ui import i18n
 
 
@@ -66,13 +68,27 @@ def test_m_serbest_metin_ve_fallback(tmp_path, monkeypatch):
     assert i18n.m("Bu metin yok") == "Bu metin yok"
 
 
-def test_ana_panel_metinleri_ingilizce_kapsamda():
-    """i18n.m ile sarmalanan her Ana Panel metninin İngilizcesi olmalı."""
+def test_yardim_metinleri_ingilizce_kapsamda(tmp_path, monkeypatch):
+    """Tüm tooltip metinlerinin İngilizcesi locales/en.json içinde olmalı."""
+    from ui import help_texts
+
+    monkeypatch.setattr(i18n, "TERCIH", tmp_path / "dil.json")
+    i18n.dil_ayarla("en")
+    en = i18n.sozluk("en")
+    eksik = sorted(k for k, v in help_texts.TOOLTIPS.items() if v not in en)
+    assert eksik == [], f"İngilizcesi eksik tooltip: {eksik}"
+    assert help_texts.h("max_drawdown").startswith("Largest percentage drop")
+    assert help_texts.h("bilinmeyen") == ""
+
+
+@pytest.mark.parametrize("sayfa", ["ana_panel", "ayarlar"])
+def test_sayfa_metinleri_ingilizce_kapsamda(sayfa):
+    """i18n.m ile sarmalanan her sayfa metninin İngilizcesi olmalı."""
     import ast
     import pathlib
 
     yol = (pathlib.Path(__file__).resolve().parent.parent
-           / "app_pages" / "ana_panel.py")
+           / "app_pages" / f"{sayfa}.py")
     agac = ast.parse(yol.read_text(encoding="utf-8"))
     anahtarlar = set()
     for d in ast.walk(agac):
@@ -83,5 +99,5 @@ def test_ana_panel_metinleri_ingilizce_kapsamda():
                 and isinstance(d.args[0].value, str)):
             anahtarlar.add(d.args[0].value)
     eksik = sorted(k for k in anahtarlar if k not in i18n.sozluk("en"))
-    assert anahtarlar, "Ana Panel'de hiç i18n.m kullanılmamış"
-    assert eksik == [], f"İngilizcesi eksik: {eksik}"
+    assert anahtarlar, f"{sayfa}: hiç i18n.m kullanılmamış"
+    assert eksik == [], f"{sayfa}: İngilizcesi eksik: {eksik}"

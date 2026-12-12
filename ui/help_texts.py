@@ -191,5 +191,17 @@ TOOLTIPS: dict[str, str] = {
 
 
 def h(key: str) -> str:
-    """Tooltip metnini döndürür; bilinmeyen anahtar boş string üretmez."""
-    return TOOLTIPS.get(key, "")
+    """Tooltip metnini döndürür; bilinmeyen anahtar boş string üretmez.
+
+    Metin i18n katmanından geçer: İngilizce çeviri ``locales/en.json``
+    içindeyse çevrilir, yoksa Türkçe aynen döner.
+    """
+    metin = TOOLTIPS.get(key, "")
+    if not metin:
+        return ""
+    try:
+        from ui import i18n
+
+        return i18n.m(metin)
+    except Exception:
+        return metin
