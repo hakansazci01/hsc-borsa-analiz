@@ -2,7 +2,7 @@
   "positions": {},
   "net_pct_cum": -324.7475175683516,
   "closed": 199,
-  "updated": 1797102332.465218,
+  "updated": 1797106485.1100857,
   "mode": "Yükselişte tut",
   "risk": "Atak",
   "son_sat": {
@@ -47,27 +47,45 @@
       "expire": 1797107624.342367,
       "karar_fiyat": 0.7785
     },
+    "BTCUSDT": {
+      "limit": 47781.621764,
+      "ts": 1797105850.7319205,
+      "expire": 1797149050.7319205,
+      "karar_fiyat": 47791.18
+    },
+    "ETHUSDT": {
+      "limit": 1463.867168,
+      "ts": 1797105851.0798042,
+      "expire": 1797149051.0798042,
+      "karar_fiyat": 1464.16
+    },
     "SOLUSDT": {
-      "limit": 57.93841,
-      "ts": 1797091270.1313396,
-      "expire": 1797134470.1313396,
-      "karar_fiyat": 57.95
+      "limit": 57.568484,
+      "ts": 1797105851.9033167,
+      "expire": 1797149051.9033167,
+      "karar_fiyat": 57.58
+    },
+    "BNBUSDT": {
+      "limit": 450.229936,
+      "ts": 1797106485.1070702,
+      "expire": 1797149685.1070702,
+      "karar_fiyat": 450.32
     }
   },
   "maker_stats": {
-    "deneme": 40,
-    "dolum": 34,
+    "deneme": 44,
+    "dolum": 35,
     "iptal": 4,
     "yer_yok": 4,
-    "sure_sn_toplam": 492131.2
+    "sure_sn_toplam": 506710.7
   },
   "dca_positions": {
     "BTCUSDT": {
       "adet": 1.0,
       "maliyet_toplam": 48095.62,
       "ortalama": 48095.62,
-      "bar": 0,
-      "son_bar_ts": 1797091200.0,
+      "bar": 1,
+      "son_bar_ts": 1797105600.0,
       "son_alim_bar": 0,
       "mae": -0.8541526234613572,
       "mfe": 0.2563435090347177
@@ -76,8 +94,8 @@
       "adet": 1.0,
       "maliyet_toplam": 1471.41,
       "ortalama": 1471.41,
-      "bar": 0,
-      "son_bar_ts": 1797091200.0,
+      "bar": 1,
+      "son_bar_ts": 1797105600.0,
       "son_alim_bar": 0,
       "mae": -0.9154484474075852,
       "mfe": 0.14339986815365968
