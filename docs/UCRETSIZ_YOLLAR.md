@@ -49,12 +49,17 @@
 # SIRALI PLAN (önce ücretsizler)
 
 1. **(Sen, 5 dk, ücretsiz)** Gizlilik URL'si: `docs/site/` klasörünü GitHub Pages'e yükle.
+   ✅ **OTONOM TAMAMLANDI:** https://hakansazci01.github.io/hsc-borsa-analiz/privacy_tr.html
 2. **(Ben, otonom)** Mobil arayüz çevirilerini tamamla (kalan büyük iş).
 3. **(Sen, ücretsiz)** GitHub Releases'e imzalı APK'yı yükle
    (`app/build/app/outputs/flutter-apk/app-release.apk`).
+   ✅ **OTONOM TAMAMLANDI:** https://github.com/hakansazci01/hsc-borsa-analiz/releases/tag/v1.0.0
 4. **(Sen, ücretsiz)** SignPath Foundation başvurusu (EXE imzası için).
+   🟡 Taslak hazır: `docs/SIGNPATH_BASVURU.md` (başvuru senin kimliğinle yapılır).
 5. **(Sen, ücretsiz)** Firewall UAC onayı: `scripts\guvenlik_duvari.ps1`.
+   ✅ **OTONOM TAMAMLANDI:** kurallar doğrulandı (yerel ağ izinli, genel ağ bloklu).
 6. **(Sen, ücretsiz)** İkinci borsa API anahtarı (salt okuma) → panelde kasaya gir.
+   🟡 Halka açık fiyat adapteri hazır (OKX çapraz doğrulamada); canlı bağlantı için anahtar gerekir.
 7. **(Sen, ücretli/ops.)** Google Play hesabı ve hukuk incelemesi.
 
 ## Benden istediklerin (sırayla)
