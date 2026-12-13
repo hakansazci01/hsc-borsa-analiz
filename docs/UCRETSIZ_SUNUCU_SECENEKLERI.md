@@ -53,3 +53,19 @@ ben şifreyle konsola girmem. SSH erişimi verdiğinde kurulumun tamamını oton
 - **Kalan ücretsiz seçenekler**: Cloudflare Tunnel (hesapsız, kullanılıyor),
   GitHub Releases/Pages (kullanılıyor), Railway (kart istemez, 5$/ay), Fly.io (kartla 5$/ay kredi).
 - Hazır araç: `scripts/tunel_baslat.ps1` iki tüneli başlatır ve adresleri `users/tunel_urls.txt`'e yazar.
+
+## 13.12.2026 7/24 barındırma karşılaştırması (güncel fiyat sayfalarından)
+| Seçenek | Ücret | 7/24 mü? | RAM | Kalıcı disk | Not |
+|---|---|---|---|---|---|
+| **Railway Free** | 0$ ($5/ay kredi) | ⚠️ servis 5-10 dk trafiksiz uyur; motor sürekli istek atarsa uyanık kalır | 0,5 GB/servis | 0,5 GB | Kart istemez; RAM dar |
+| **Railway Hobby** | 5$/ay (5$ kullanım dahil) | ✅ always-on | 48 GB'a kadar | 5 GB | Basit dağıtım |
+| **Fly.io** | Kartla 5$/ay kredi | ✅ | 256 MB–1 GB | Bölüm başına 0,15$/GB | 512 MB makine ~3,69$/ay |
+| **Hetzner Cloud** | ~€5,49–5,99/ay | ✅ | 2–4 GB | 40 GB+ | Tam VM; en stabil/hesaplı |
+| **GCP e2-micro** | 0$ (Always Free) | ✅ | 1 GB | 30 GB | Billing doğrulaması tamamlanınca |
+| **Oracle Always Free** | 0$ | ✅ | 12–24 GB ARM | 200 GB | Hesap vermiyor |
+
+**Öneri:**
+- **Kart istemeyen ücretsiz deneme:** Railway Free (0,5 GB ile hafif servis).
+- **En stabil ve ucuz sürekli çalışma:** Hetzner Cloud (~€6/ay, tam VM) → SSH verilirse kurulum betiği hazır.
+- **Zaten açtığın GCP:** billing doğrulanınca e2-micro ücretsiz.
+
