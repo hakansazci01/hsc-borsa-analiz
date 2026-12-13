@@ -1574,6 +1574,12 @@ def tick(fetch: Any = None) -> dict[str, Any]:
 
 def snapshot() -> dict[str, Any]:
     gate = order_gate.status()
+    try:
+        from ui import kar_atifi as _ka
+
+        _kar_atfi = _ka.ozet()
+    except Exception:  # tanısal; panel çökmesin
+        _kar_atfi = {"ok": False, "live_allowed": False}
     return {"ok": True, "config": load_config(), "state": _load_state(),
             # Kalıcı maker sayaçları: canlı kâğıt defterde dolum/iptal oranı.
             "maker_stats": dict(_load_state().get("maker_stats") or {}),
@@ -1581,6 +1587,8 @@ def snapshot() -> dict[str, Any]:
             "net_bilesik": bilesik_net(),
             # İşlem kalitesi: MAE/MFE ve kâr yakalama oranı.
             "trade_quality": trade_quality(),
+            # Kâr atfı: kayıpların çıkış nedeni/strateji/sembol ayrıştırması.
+            "kar_atfi": _kar_atfi,
             # Defter bütünlüğü: hash zinciri doğrulaması.
             "zincir": zincir_dogrula(),
             "paper_only": bool(gate.get("paper_only")),

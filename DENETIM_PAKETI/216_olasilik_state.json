@@ -2,7 +2,7 @@
   "positions": {},
   "net_pct_cum": -339.90688900930536,
   "closed": 204,
-  "updated": 1797176204.3895566,
+  "updated": 1797187743.4239054,
   "mode": "Yükselişte tut",
   "risk": "Atak",
   "son_sat": {
@@ -41,63 +41,32 @@
     "APTUSDT": 1797087139.482265,
     "ATUSDT": 1797148386.1275945
   },
-  "bekleyen_maker": {
-    "BNBUSDT": {
-      "limit": 450.349912,
-      "ts": 1797163222.2259223,
-      "expire": 1797206422.2259223,
-      "karar_fiyat": 450.44
-    },
-    "BTCUSDT": {
-      "limit": 47534.951108,
-      "ts": 1797163548.2199302,
-      "expire": 1797206748.2199302,
-      "karar_fiyat": 47544.46
-    },
-    "ETHUSDT": {
-      "limit": 1468.7062,
-      "ts": 1797163549.8665564,
-      "expire": 1797206749.8665564,
-      "karar_fiyat": 1469.0
-    },
-    "XRPUSDT": {
-      "limit": 0.78074382,
-      "ts": 1797163550.4642427,
-      "expire": 1797206750.4642427,
-      "karar_fiyat": 0.7809
-    },
-    "SOLUSDT": {
-      "limit": 57.468504,
-      "ts": 1797163874.896928,
-      "expire": 1797207074.896928,
-      "karar_fiyat": 57.48
-    }
-  },
+  "bekleyen_maker": {},
   "maker_stats": {
     "deneme": 52,
-    "dolum": 41,
+    "dolum": 46,
     "iptal": 6,
     "yer_yok": 4,
-    "sure_sn_toplam": 615199.6
+    "sure_sn_toplam": 696836.5
   },
   "dca_positions": {
     "BTCUSDT": {
-      "adet": 1.0,
-      "maliyet_toplam": 48095.62,
-      "ortalama": 48095.62,
-      "bar": 5,
-      "son_bar_ts": 1797163200.0,
-      "son_alim_bar": 0,
+      "adet": 2.0,
+      "maliyet_toplam": 95927.28,
+      "ortalama": 47963.64,
+      "bar": 6,
+      "son_bar_ts": 1797177600.0,
+      "son_alim_bar": 6,
       "mae": -1.406614573218945,
       "mfe": 1.2150170847158082
     },
     "ETHUSDT": {
-      "adet": 1.0,
-      "maliyet_toplam": 1471.41,
-      "ortalama": 1471.41,
-      "bar": 5,
-      "son_bar_ts": 1797163200.0,
-      "son_alim_bar": 0,
+      "adet": 2.0,
+      "maliyet_toplam": 2949.79,
+      "ortalama": 1474.895,
+      "bar": 6,
+      "son_bar_ts": 1797177600.0,
+      "son_alim_bar": 6,
       "mae": -1.2967153954370425,
       "mfe": 1.531863994399929
     }
