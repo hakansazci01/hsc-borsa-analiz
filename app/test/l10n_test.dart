@@ -10,27 +10,31 @@ Map<String, dynamic> _arb(String yol) {
 }
 
 void main() {
-  test('app_en.arb tüm app_tr.arb anahtarlarını kapsar', () {
-    final tr = _arb('lib/l10n/app_tr.arb');
-    final en = _arb('lib/l10n/app_en.arb');
-    final trAnahtarlar = tr.keys
-        .where((k) => !k.startsWith('@'))
-        .toSet();
-    final enAnahtarlar = en.keys
-        .where((k) => !k.startsWith('@'))
-        .toSet();
-    final eksik = trAnahtarlar.difference(enAnahtarlar);
-    expect(eksik, isEmpty, reason: 'Eksik İngilizce çeviriler: $eksik');
-  });
+  for (final dil in ['en', 'de', 'ar']) {
+    test('app_$dil.arb tüm app_tr.arb anahtarlarını kapsar', () {
+      final tr = _arb('lib/l10n/app_tr.arb');
+      final hedef = _arb('lib/l10n/app_$dil.arb');
+      final trAnahtarlar = tr.keys
+          .where((k) => !k.startsWith('@'))
+          .toSet();
+      final hedefAnahtarlar = hedef.keys
+          .where((k) => !k.startsWith('@'))
+          .toSet();
+      final eksik = trAnahtarlar.difference(hedefAnahtarlar);
+      expect(eksik, isEmpty, reason: 'Eksik $dil çevirileri: $eksik');
+    });
+  }
 
-  test('yer tutucular iki dilde aynı', () {
+  test('yer tutucular tüm dillerde aynı', () {
     final tr = _arb('lib/l10n/app_tr.arb');
-    final en = _arb('lib/l10n/app_en.arb');
     final desen = RegExp(r'\{(\w+)\}');
-    for (final k in tr.keys.where((k) => !k.startsWith('@'))) {
-      final trYer = desen.allMatches('${tr[k]}').map((m) => m.group(1)).toSet();
-      final enYer = desen.allMatches('${en[k]}').map((m) => m.group(1)).toSet();
-      expect(enYer, trYer, reason: '$k: yer tutucular uyuşmuyor');
+    for (final dil in ['en', 'de', 'ar']) {
+      final hedef = _arb('lib/l10n/app_$dil.arb');
+      for (final k in tr.keys.where((k) => !k.startsWith('@'))) {
+        final trYer = desen.allMatches('${tr[k]}').map((m) => m.group(1)).toSet();
+        final hedefYer = desen.allMatches('${hedef[k] ?? ''}').map((m) => m.group(1)).toSet();
+        expect(hedefYer, trYer, reason: '$dil · $k: yer tutucular uyuşmuyor');
+      }
     }
   });
 }
