@@ -281,6 +281,22 @@ _SOZLUK: dict[str, dict[str, str]] = {
         "Kâr faktörü": "Profit factor",
         "Tanısal analiz; emir üretmez, NO-GO değişmez.":
             "Diagnostic analysis; it does not create orders and does not change NO-GO.",
+        # --- F1: Laboratuvar parametre optimizasyonu ---
+        "Parametre optimizasyonu (walk-forward)":
+            "Parameter optimization (walk-forward)",
+        "En iyi parametre TÜM veride değil, eğitim diliminde seçilir ve görülmemiş test diliminde ölçülür. OOS kanıtı olmadan parametre kullanılmaz; NO-GO korunur.":
+            "The best parameter is chosen on the training slice, not all data, and measured on the unseen test slice. Without OOS evidence the parameter is not used; NO-GO stays.",
+        "En iyi parametre": "Best parameter",
+        "Eğitim net %": "Train net %",
+        "OOS net %": "OOS net %",
+        "Aşırı-uydurma işareti: eğitimde iyi, testte kötü. Bu parametre kullanılmamalı.":
+            "Overfitting sign: good in training, bad in test. This parameter should not be used.",
+        "OOS pozitif ve şans eşiğinin üzerinde; yine de tek dilim kanıt değildir (NO-GO).":
+            "OOS is positive and above the chance threshold; still, one slice is not proof (NO-GO).",
+        "OOS kanıtı yok: parametre seçimi yapılmadı, NO-GO korunur.":
+            "No OOS evidence: parameter selection not made, NO-GO kept.",
+        "Optimizasyon çalıştırılamadı: {p0}":
+            "Optimization could not run: {p0}",
     },
 }
 

@@ -328,3 +328,48 @@ with st.container(border=True):
 
     for _satir in _edge_senkron.panel_satirlari():
         st.caption(_satir)
+
+    # PARAMETRE OPTIMIZASYONU (walk-forward + aşırı-uydurma koruması)
+    try:
+        from ui import hyperopt as _ho
+
+        st.subheader(i18n.m("Parametre optimizasyonu (walk-forward)"), divider="gray")
+        st.caption(i18n.m("En iyi parametre TÜM veride değil, eğitim diliminde seçilir ve görülmemiş test diliminde ölçülür. OOS kanıtı olmadan parametre kullanılmaz; NO-GO korunur."))
+        _kapanislar = [float(x) for x in df["Close"].tolist() if float(x) > 0]
+
+        def _deneme(p, dilim):
+            nn = int(p["n"])
+            if len(dilim) <= nn + 1:
+                return 0.0
+            seri = [float(x) for x in dilim]
+            sma = sum(seri[:nn]) / nn
+            net, poz, giris = 0.0, False, 0.0
+            for j in range(nn, len(seri)):
+                sma += (seri[j] - seri[j - nn]) / nn
+                if seri[j] > sma and not poz:
+                    poz, giris = True, seri[j]
+                elif seri[j] < sma and poz:
+                    net += seri[j] / giris - 1.0
+                    poz = False
+            if poz:
+                net += seri[-1] / giris - 1.0
+            return net * 100.0
+
+        _hr = _ho.tara(_kapanislar, [{"n": 5}, {"n": 10}, {"n": 20}, {"n": 30}],
+                       _deneme, embargo=2)
+        if _hr.get("ok"):
+            st.dataframe(_hr["rows"], hide_index=True, width="stretch")
+            _h1, _h2, _h3 = st.columns(3)
+            _h1.metric(i18n.m("En iyi parametre"), str(_hr["best_params"]))
+            _h2.metric(i18n.m("Eğitim net %"), f"{_hr['egitim_net']:+.3f}")
+            _h3.metric(i18n.m("OOS net %"), f"{_hr['oos_net']:+.3f}")
+            if _hr["overfit"]:
+                st.warning(i18n.m("Aşırı-uydurma işareti: eğitimde iyi, testte kötü. Bu parametre kullanılmamalı."), icon=":material/warning:")
+            elif _hr["aday"]:
+                st.info(i18n.m("OOS pozitif ve şans eşiğinin üzerinde; yine de tek dilim kanıt değildir (NO-GO)."), icon=":material/info:")
+            else:
+                st.caption(i18n.m("OOS kanıtı yok: parametre seçimi yapılmadı, NO-GO korunur."))
+        else:
+            st.caption(i18n.m("Optimizasyon çalıştırılamadı: {p0}", p0=_hr.get("reason")))
+    except Exception:
+        pass

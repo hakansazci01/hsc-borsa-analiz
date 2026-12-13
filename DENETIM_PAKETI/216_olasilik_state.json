@@ -1,8 +1,18 @@
 {
-  "positions": {},
+  "positions": {
+    "SHELLUSDT": {
+      "entry": 0.03698,
+      "last": 0.0364,
+      "peak": 0.03698,
+      "acc": -0.01575331985272398,
+      "ts": 1797195873.0741954,
+      "mae": -0.01575331985272398,
+      "mfe": 0.0
+    }
+  },
   "net_pct_cum": -339.90688900930536,
   "closed": 204,
-  "updated": 1797189046.8683121,
+  "updated": 1797199760.4927907,
   "mode": "Yükselişte tut",
   "risk": "Atak",
   "son_sat": {
@@ -41,9 +51,22 @@
     "APTUSDT": 1797087139.482265,
     "ATUSDT": 1797148386.1275945
   },
-  "bekleyen_maker": {},
+  "bekleyen_maker": {
+    "ETHUSDT": {
+      "limit": 1475.644812,
+      "ts": 1797192299.0765622,
+      "expire": 1797235499.0765622,
+      "karar_fiyat": 1475.94
+    },
+    "BNBUSDT": {
+      "limit": 449.730036,
+      "ts": 1797192299.7298973,
+      "expire": 1797235499.7298973,
+      "karar_fiyat": 449.82
+    }
+  },
   "maker_stats": {
-    "deneme": 52,
+    "deneme": 54,
     "dolum": 46,
     "iptal": 6,
     "yer_yok": 4,
@@ -54,8 +77,8 @@
       "adet": 2.0,
       "maliyet_toplam": 95927.28,
       "ortalama": 47963.64,
-      "bar": 6,
-      "son_bar_ts": 1797177600.0,
+      "bar": 7,
+      "son_bar_ts": 1797192000.0,
       "son_alim_bar": 6,
       "mae": -1.406614573218945,
       "mfe": 1.2150170847158082
@@ -64,8 +87,8 @@
       "adet": 2.0,
       "maliyet_toplam": 2949.79,
       "ortalama": 1474.895,
-      "bar": 6,
-      "son_bar_ts": 1797177600.0,
+      "bar": 7,
+      "son_bar_ts": 1797192000.0,
       "son_alim_bar": 6,
       "mae": -1.2967153954370425,
       "mfe": 1.531863994399929
