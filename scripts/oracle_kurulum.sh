@@ -23,6 +23,18 @@ echo "== 1) Sistem paketleri"
 sudo apt-get update -y
 sudo apt-get install -y python3-venv python3-pip git nginx curl
 
+echo "== 1b) Swap (1 GB VM'lerde OOM'a karşı stabilite)"
+if ! swapon --show | grep -q '/swapfile'; then
+  if [ "$(free -m | awk '/Mem:/{print $2}')" -lt 2048 ]; then
+    sudo fallocate -l 2G /swapfile
+    sudo chmod 600 /swapfile
+    sudo mkswap /swapfile
+    sudo swapon /swapfile
+    grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+    echo "2 GB swap etkin"
+  fi
+fi
+
 echo "== 2) Kaynak kodu ($BRANCH)"
 if [ ! -d "$DIR/.git" ]; then
   git clone --branch "$BRANCH" "$REPO" "$DIR"
