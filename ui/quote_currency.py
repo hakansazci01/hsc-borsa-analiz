@@ -90,6 +90,20 @@ def borsa_sembolu(sembol: Any, borsa: str) -> str:
     return f"{base}{quote}"
 
 
+def usdtry_kaynaktan() -> float | None:
+    """Gerçek USD/TRY kurunu tek kaynaktan oku (halka açık Binance Global).
+
+    Ağ yoksa/okunamazsa ``None`` döner (uydurma kur YOK). Salt okunur.
+    """
+    try:
+        from ui import bnb_public_data
+
+        kur = float(bnb_public_data.usdtry() or 0)
+        return kur if kur > 0 else None
+    except Exception:
+        return None
+
+
 def analiz() -> dict[str, Any]:
     return {"quotes": list(QUOTES), "borsa": dict(BORSA),
             "canli_emir": False, "verdict": "NO-GO", "live_allowed": False}

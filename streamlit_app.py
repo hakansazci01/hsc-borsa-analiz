@@ -36,12 +36,16 @@ from ui import legal_consent as _legal  # noqa: E402 ::F3 yasal onay kaydi
 from ui import mobile_layout as _mlayout  # noqa: E402 ::DEV95 mobil düzen
 from ui import session_persistence as _session  # noqa: E402 ::DEV84 F5 oturumu
 from ui import disclosure, guide_ui, motion, tr_ui, visual  # noqa: E402
+from ui import rtl as _rtl  # noqa: E402 ::F5 sagdan-sola yerlesim
 from ui.windows_safety import render as _safety  # noqa: E402 ::DEV72 ana giriş şeridi
 from ui import mobile_install_panel  # noqa: E402 ::DEV72 ana giriş
 from ui.core import load_settings  # noqa: E402
 from ui.market_ticker import render_sidebar_ticker  # noqa: E402
 from ui.password_tools import generate_password, strength  # noqa: E402
 from ui.style import inject_modern_style  # noqa: E402
+
+# F5: Arapça seçiliyse panel sağdan-sola yerleşir (diğer diller değişmez).
+_rtl.uygula()
 
 # PWA: Android/iOS ana ekrana eklenebilir (manifest + service worker)
 # L8 — app `static` served at `/app/static`; JS `unsafe_allow_javascript`.

@@ -105,8 +105,24 @@ def crosscheck(symbol: str = "BTC_TRY", *, interval: str = "1m",
         from ui import data_freshness as fresh
         fresh.mark_verified(symbol, note="crosscheck")  # ::DEV27
     bybit_try = bybit_price_try(symbol, getter=getter, rate_getter=rate_getter)
+    okx_try = None
+    if bybit_try is None:
+        # Üçüncü kaynak: OKX herkese açık ticker (anahtarsız) × USD/TRY.
+        try:
+            from ui import borsa_adapter, quote_currency
+
+            a = quote_currency.ayristir(symbol)
+            if a["quote"] == "TRY" and a["base"]:
+                r = borsa_adapter.fiyat(f"{a['base']}USDT", "okx", getter=getter)
+                kur = (rate_getter() if rate_getter is not None else _usdtry_rate())
+                if r.get("ok") and kur and float(kur) > 0:
+                    okx_try = float(r["fiyat"]) * float(kur)
+        except Exception:
+            okx_try = None
     if bybit_try is not None:
         s, kaynak, bnx = bybit_try, "bybit", None
+    elif okx_try is not None:
+        s, kaynak, bnx = okx_try, "okx", None
     else:
         bnx = secondary_price(symbol, getter=getter)
         s, kaynak = bnx, "binance_tr"
@@ -119,7 +135,7 @@ def crosscheck(symbol: str = "BTC_TRY", *, interval: str = "1m",
     return {"ok": status != "VERI_YOK", "verdict": "NO-GO",
             "symbol": str(symbol).upper(), "status": status,
             "primary": p, "secondary": s, "secondary_source": kaynak,
-            "bybit": bybit_try, "binance_tr": bnx,
+            "bybit": bybit_try, "okx": okx_try, "binance_tr": bnx,
             "deviation_pct": deviation,
             "thresholds": {"ok_pct": OK_PCT, "warn_pct": WARN_PCT},
             "live_allowed": False,
@@ -128,5 +144,6 @@ def crosscheck(symbol: str = "BTC_TRY", *, interval: str = "1m",
 
 def audit() -> dict[str, Any]:
     return {"ok": True, "go": False, "verdict": "NO-GO",
-            "live_allowed": False, "sources": 3,
-            "feeds": ["binance_tr_candles", "bybit_ticker", "binance_tr_ticker"]}
+            "live_allowed": False, "sources": 4,
+            "feeds": ["binance_tr_candles", "bybit_ticker", "okx_ticker",
+                      "binance_tr_ticker"]}

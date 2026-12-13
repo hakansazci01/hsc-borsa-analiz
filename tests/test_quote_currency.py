@@ -47,6 +47,21 @@ def test_borsa_sembolu():
     assert qc.borsa_sembolu("XYZ", "binance_global") == ""
 
 
+def test_usdtry_gercek_kaynak(monkeypatch):
+    from ui import bnb_public_data
+
+    monkeypatch.setattr(bnb_public_data, "usdtry", lambda: 42.5)
+    assert qc.usdtry_kaynaktan() == 42.5
+    monkeypatch.setattr(bnb_public_data, "usdtry", lambda: 0)
+    assert qc.usdtry_kaynaktan() is None
+
+    def patla():
+        raise OSError("ağ yok")
+
+    monkeypatch.setattr(bnb_public_data, "usdtry", patla)
+    assert qc.usdtry_kaynaktan() is None
+
+
 def test_goster_ve_analiz():
     assert qc.goster("btc_try") == "BTC/TRY"
     assert qc.goster("") == "?"

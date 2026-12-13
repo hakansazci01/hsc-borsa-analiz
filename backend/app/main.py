@@ -1140,14 +1140,17 @@ async def mcp_jsonrpc(msg: dict):
 
 @app.get("/tax/lots")
 async def tax_lots(method: str = Query("FIFO"),
-                   format: str = Query("json")):
+                   format: str = Query("json"),
+                   ulke: str = Query("TR")):
     """Kapalı işlemlerden FIFO/LIFO/HIFO maliyet bazı + CSV (salt okunur).
 
     Vergi tavsiyesi DEĞİLDİR; yalnızca kayıtlı gerçek işlemlerden lot
-    eşleştirmesi üretir. Emir göndermez.
+    eşleştirmesi üretir. Ülke profili para birimi, yöntem ve yerel saati verir.
+    Emir göndermez.
     """
     from ui import tax_lot_export
     from ui import trade_stats
+    from ui import ulke_vergi
 
     islemler: list[dict] = []
     atlanan = 0
@@ -1165,7 +1168,7 @@ async def tax_lots(method: str = Query("FIFO"),
         ts = r.get("tarih")
         islemler.append({"side": "BUY", "qty": qty, "price": alis, "ts": ts})
         islemler.append({"side": "SELL", "qty": qty, "price": satis, "ts": ts})
-    sonuc = tax_lot_export.cost_basis(islemler, method=method)
+    sonuc = ulke_vergi.lot_raporu(islemler, ulke=ulke, yontem=method)
     sonuc.update({"verdict": "NO-GO", "live_allowed": False,
                   "kaynak_islem": len(islemler) // 2, "atlanan": atlanan,
                   "not": "vergi tavsiyesi degildir; salt okunur lot eslestirmesi"})
@@ -1173,6 +1176,22 @@ async def tax_lots(method: str = Query("FIFO"),
         satirlar = tax_lot_export.export_csv_rows(sonuc)
         return PlainTextResponse("\n".join(satirlar), media_type="text/csv")
     return sonuc
+
+
+@app.get("/privacy", response_class=HTMLResponse)
+async def privacy(dil: str = Query("tr")):
+    """Gizlilik politikası (mağaza için barındırılan URL)."""
+    from ui import yasal_sayfa
+
+    return HTMLResponse(yasal_sayfa.sayfa("privacy", dil))
+
+
+@app.get("/terms", response_class=HTMLResponse)
+async def terms(dil: str = Query("tr")):
+    """Kullanım koşulları (TR/EN)."""
+    from ui import yasal_sayfa
+
+    return HTMLResponse(yasal_sayfa.sayfa("terms", dil))
 
 
 @app.get("/apk")
