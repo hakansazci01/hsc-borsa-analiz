@@ -43,3 +43,13 @@
 ## Not
 Hesap oluşturma ve giriş adımları kimlik doğrulaması gerektirdiği için senin tarafında kalır;
 ben şifreyle konsola girmem. SSH erişimi verdiğinde kurulumun tamamını otonom yaparım.
+
+## 13.12.2026 ek araştırma (resmi dokümanlar)
+- **Hugging Face Spaces**: Gradio/Docker Space oluşturmak artık ücretli plan (PRO) gerektiriyor;
+  yalnızca statik Space ücretsiz. → Panelimiz için uygun değil.
+- **PythonAnywhere ücretsiz (Beginner)**: 1 web uygulaması, 1 web worker, 2 konsol, SSH yok,
+  zamanlanmış/sürekli görev yok, dış internet beyaz liste, 512 MB disk, günde 100 CPU-sn.
+  → 7/24 motor için uygun değil.
+- **Kalan ücretsiz seçenekler**: Cloudflare Tunnel (hesapsız, kullanılıyor),
+  GitHub Releases/Pages (kullanılıyor), Railway (kart istemez, 5$/ay), Fly.io (kartla 5$/ay kredi).
+- Hazır araç: `scripts/tunel_baslat.ps1` iki tüneli başlatır ve adresleri `users/tunel_urls.txt`'e yazar.
