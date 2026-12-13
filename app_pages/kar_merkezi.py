@@ -1263,3 +1263,22 @@ st.caption(_ul.clean("Detaylar: **Meta işbirliği**, **Sinyal kalitesi**, "
                      "**Fırsat maliyeti**, **Finansal analiz** sayfaları · "
                      "Kanıt: `reports/META_OPENCODE_ORTAK_CALISMA_RAPORU.md`, "
                      "`reports/META_ORTAK_DONGU_RAPORU.md`"))
+
+# Kâr atfı: kayıpların çıkış nedeni / strateji / sembol ayrıştırması (salt okunur)
+try:
+    from ui import kar_atifi as _kat
+
+    _ka_r = _kat.ozet()
+    _ka_g = _ka_r.get("genel") or {}
+    st.subheader(i18n.m("Kâr atfı — kayıplar nereden geliyor?"), divider="gray")
+    _k1, _k2, _k3, _k4 = st.columns(4)
+    _k1.metric(i18n.m("İşlem"), _ka_r.get("islem", 0))
+    _k2.metric(i18n.m("Toplam net"), f"%{float(_ka_g.get('toplam_pct') or 0):+.2f}")
+    _k3.metric(i18n.m("Kazanma oranı"),
+               f"%{float(_ka_g.get('kazanma') or 0) * 100:.1f}")
+    _k4.metric(i18n.m("Kâr faktörü"), _ka_g.get("kar_faktoru") or "—")
+    for _t in (_ka_r.get("tani") or [])[:5]:
+        st.caption("• " + _ul.clean(_t))
+    st.caption(i18n.m("Tanısal analiz; emir üretmez, NO-GO değişmez."))
+except Exception:
+    pass

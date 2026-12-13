@@ -272,6 +272,15 @@ _SOZLUK: dict[str, dict[str, str]] = {
         "Varsayılana dön": "Reset to defaults",
         "Mevcut ayarların JSON görünümü (gizli alanlar maskeli)":
             "JSON view of current settings (secrets masked)",
+        # --- F1: Kâr Merkezi kâr atfı bölümü ---
+        "Kâr atfı — kayıplar nereden geliyor?":
+            "Profit attribution — where do losses come from?",
+        "İşlem": "Trades",
+        "Toplam net": "Total net",
+        "Kazanma oranı": "Win rate",
+        "Kâr faktörü": "Profit factor",
+        "Tanısal analiz; emir üretmez, NO-GO değişmez.":
+            "Diagnostic analysis; it does not create orders and does not change NO-GO.",
     },
 }
 
