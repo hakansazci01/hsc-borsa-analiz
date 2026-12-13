@@ -34687,3 +34687,201 @@
 [2026-12-13 11:40:46] KÂĞIT GÜNLÜK FREN: -12.65% (3 kapanış) — yeni genel alım yok (koruma serbest)
 [2026-12-13 11:40:46] TUR açık=2 kapanan=202 kümülatif_net=%-337.3966
 [2026-12-13 11:40:46] TUR beklemede: sinyal yok
+[2026-12-13 11:45:57] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 11:45:57] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 11:45:58] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 67.4, z 2.66), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 11:45:58] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 67.6, z 2.08), momentum=True (13 kesişim ort%-1.20)
+[2026-12-13 11:45:59] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 57.9, z 1.71), momentum=False (11 kesişim ort%-1.08)
+[2026-12-13 11:45:59] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 72.7, z 2.54), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 11:45:59] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.8, z 2.43), momentum=True (15 kesişim ort%-0.00)
+[2026-12-13 11:46:00] KÂĞIT GÜNLÜK FREN: -12.65% (3 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 11:46:00] TUR açık=2 kapanan=202 kümülatif_net=%-337.3966
+[2026-12-13 11:46:00] TUR beklemede: sinyal yok
+[2026-12-13 11:51:10] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 11:51:11] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 67.4, z 2.66), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 11:51:11] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 67.6, z 2.08), momentum=True (13 kesişim ort%-1.20)
+[2026-12-13 11:51:12] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 57.9, z 1.71), momentum=False (11 kesişim ort%-1.08)
+[2026-12-13 11:51:12] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 72.7, z 2.54), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 11:51:12] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.8, z 2.43), momentum=True (15 kesişim ort%-0.00)
+[2026-12-13 11:51:14] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 11:51:17] KÂĞIT GÜNLÜK FREN: -12.65% (3 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 11:51:17] TUR açık=2 kapanan=202 kümülatif_net=%-337.3966
+[2026-12-13 11:51:17] TUR beklemede: sinyal yok
+[2026-12-13 11:56:28] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 11:56:28] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 11:56:29] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 67.4, z 2.66), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 11:56:29] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 67.6, z 2.08), momentum=True (13 kesişim ort%-1.20)
+[2026-12-13 11:56:29] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 57.9, z 1.71), momentum=False (11 kesişim ort%-1.08)
+[2026-12-13 11:56:30] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 72.7, z 2.54), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 11:56:30] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.8, z 2.43), momentum=True (15 kesişim ort%-0.00)
+[2026-12-13 11:56:31] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 11:56:32] KÂĞIT GÜNLÜK FREN: -12.55% (4 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 11:56:32] SAT CKBUSDT net %0.098 (veri yok, timeout)
+[2026-12-13 11:56:32] TUR açık=1 kapanan=203 kümülatif_net=%-337.2987
+[2026-12-13 11:56:32] SAT CKBUSDT net %0.098 (veri yok, timeout)
+[2026-12-13 12:01:40] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 12:01:40] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:01:41] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:01:42] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:01:43] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:01:43] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:01:44] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:01:46] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 12:01:49] KÂĞIT GÜNLÜK FREN: -12.55% (4 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:01:49] TUR açık=1 kapanan=203 kümülatif_net=%-337.2987
+[2026-12-13 12:01:49] TUR beklemede: sinyal yok
+[2026-12-13 12:06:55] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 12:06:56] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:06:56] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:06:57] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:06:57] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:06:57] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:06:58] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:07:00] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 12:07:00] KÂĞIT GÜNLÜK FREN: -12.55% (4 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:07:00] TUR açık=1 kapanan=203 kümülatif_net=%-337.2987
+[2026-12-13 12:07:00] TUR beklemede: sinyal yok
+[2026-12-13 12:12:13] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 12:12:13] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:12:14] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:12:14] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:12:15] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:12:15] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:12:15] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:12:18] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 12:12:21] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:12:21] SAT INITUSDT net %-2.608 (izleyen_stop)
+[2026-12-13 12:12:21] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 12:12:21] SAT INITUSDT net %-2.608 (izleyen_stop)
+[2026-12-13 12:17:32] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 12:17:32] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:17:33] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:17:33] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:17:34] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:17:34] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:17:34] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:17:36] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 12:17:37] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:17:37] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 12:17:37] TUR beklemede: sinyal yok
+[2026-12-13 12:22:48] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 12:22:48] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:22:49] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:22:49] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:22:51] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:22:51] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:22:51] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:22:53] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 12:22:56] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:22:56] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 12:22:56] TUR beklemede: sinyal yok
+[2026-12-13 12:28:08] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 12:28:08] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:28:09] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:28:09] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:28:10] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:28:10] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:28:11] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:28:12] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 12:28:13] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:28:13] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 12:28:13] TUR beklemede: sinyal yok
+[2026-12-13 12:33:24] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 12:33:24] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:33:25] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:33:25] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:33:26] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:33:26] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:33:26] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:33:28] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 12:33:30] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:33:30] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 12:33:30] TUR beklemede: sinyal yok
+[2026-12-13 12:38:40] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 12:38:40] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:38:41] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:38:42] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:38:42] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:38:42] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:38:43] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:38:44] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 12:38:45] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:38:45] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 12:38:45] TUR beklemede: sinyal yok
+[2026-12-13 12:43:56] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 12:43:57] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:43:57] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:43:58] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:43:58] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:43:59] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:44:00] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:44:02] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:44:02] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 12:44:02] TUR beklemede: sinyal yok
+[2026-12-13 12:49:07] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:49:14] GERÇEK ALIM YETKİSİ YOK ACT_TRY: kanıt yok
+[2026-12-13 12:49:14] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:49:15] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:49:15] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:49:16] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:49:16] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:49:18] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 12:49:19] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:49:19] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 12:49:19] TUR beklemede: sinyal yok
+[2026-12-13 12:54:24] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 12:54:25] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:54:31] GERÇEK ALIM YETKİSİ YOK ACT_TRY: kanıt yok
+[2026-12-13 12:54:32] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:54:32] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:54:32] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:54:33] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:54:33] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:54:35] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 12:54:38] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:54:38] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 12:54:38] TUR beklemede: sinyal yok
+[2026-12-13 12:59:49] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 12:59:49] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 12:59:55] GERÇEK ALIM YETKİSİ YOK ACT_TRY: kanıt yok
+[2026-12-13 12:59:55] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 61.9, z 0.93), momentum=True (18 kesişim ort%+0.27)
+[2026-12-13 12:59:56] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 64.0, z 0.96), momentum=True (15 kesişim ort%-0.05)
+[2026-12-13 12:59:56] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 58.1, z 0.44), momentum=False (11 kesişim ort%-1.16)
+[2026-12-13 12:59:56] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 65.2, z 0.64), momentum=True (13 kesişim ort%-1.25)
+[2026-12-13 12:59:57] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 69.3, z 1.45), momentum=True (18 kesişim ort%-0.48)
+[2026-12-13 12:59:58] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 12:59:58] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 12:59:58] TUR beklemede: sinyal yok
+[2026-12-13 13:05:09] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 13:05:16] GERÇEK ALIM YETKİSİ YOK ACT_TRY: kanıt yok
+[2026-12-13 13:05:16] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 59.3, z 0.73), momentum=True (17 kesişim ort%+0.39)
+[2026-12-13 13:05:17] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 59.1, z 0.78), momentum=True (15 kesişim ort%+0.01)
+[2026-12-13 13:05:17] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 58.9, z 0.25), momentum=True (13 kesişim ort%-1.30)
+[2026-12-13 13:05:18] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 57.0, z 1.05), momentum=False (11 kesişim ort%-1.04)
+[2026-12-13 13:05:18] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 67.7, z 1.46), momentum=True (18 kesişim ort%-0.37)
+[2026-12-13 13:05:21] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 13:05:24] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 13:05:24] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 13:05:24] TUR beklemede: sinyal yok
+[2026-12-13 13:10:36] TOZ TEMİZLİK: BTC_TRY (minNotional/step altı, satılamaz)
+[2026-12-13 13:10:36] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 13:10:42] GERÇEK ALIM YETKİSİ YOK ACT_TRY: veri taze değil: TR emir defteri: emir defteri boş; makine denetimi: go bayrağı, çelişki yok, DSR, PBO, OOS net beklenti
+[2026-12-13 13:10:42] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 59.3, z 0.73), momentum=True (17 kesişim ort%+0.39)
+[2026-12-13 13:10:43] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 59.1, z 0.78), momentum=True (15 kesişim ort%+0.01)
+[2026-12-13 13:10:43] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 58.9, z 0.25), momentum=True (13 kesişim ort%-1.30)
+[2026-12-13 13:10:43] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 57.0, z 1.05), momentum=False (11 kesişim ort%-1.04)
+[2026-12-13 13:10:44] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 67.7, z 1.46), momentum=True (18 kesişim ort%-0.37)
+[2026-12-13 13:10:44] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 13:10:44] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 13:10:44] TUR beklemede: sinyal yok
+[2026-12-13 13:15:56] MUTLAK EDGE HENÜZ KANITLANMADI (bilgi): Güven aralığı sıfırı geçiyor (alt %-639.0476) — edge belirsiz — olasılık + hızlı kapı ile parçalı giriş devam eder
+[2026-12-13 13:16:03] GERÇEK ALIM YETKİSİ YOK ACT_TRY: kanıt yok
+[2026-12-13 13:16:03] İSTATİSTİKSEL RED BTC_TRY: kanıt yok: dip=64 olay ort%-1.14 win%52, şu an dip mi=False (RSI 59.3, z 0.73), momentum=True (17 kesişim ort%+0.39)
+[2026-12-13 13:16:04] İSTATİSTİKSEL RED XRP_TRY: kanıt yok: dip=52 olay ort%-2.57 win%14, şu an dip mi=False (RSI 59.1, z 0.78), momentum=True (15 kesişim ort%+0.01)
+[2026-12-13 13:16:04] İSTATİSTİKSEL RED BNB_TRY: kanıt yok: dip=41 olay ort%-2.79 win%43, şu an dip mi=False (RSI 58.9, z 0.25), momentum=True (13 kesişim ort%-1.30)
+[2026-12-13 13:16:05] İSTATİSTİKSEL RED SOL_TRY: kanıt yok: dip=73 olay ort%-1.50 win%37, şu an dip mi=False (RSI 57.0, z 1.05), momentum=False (11 kesişim ort%-1.04)
+[2026-12-13 13:16:05] İSTATİSTİKSEL RED ETH_TRY: kanıt yok: dip=38 olay ort%+0.57 win%69, şu an dip mi=False (RSI 67.7, z 1.46), momentum=True (18 kesişim ort%-0.37)
+[2026-12-13 13:16:07] ROTASYON TAKİBİ: 1 gerçek varlık eklendi
+[2026-12-13 13:16:09] KÂĞIT GÜNLÜK FREN: -15.16% (5 kapanış) — yeni genel alım yok (koruma serbest)
+[2026-12-13 13:16:09] TUR açık=0 kapanan=204 kümülatif_net=%-339.9069
+[2026-12-13 13:16:09] TUR beklemede: sinyal yok

@@ -42,19 +42,25 @@ def locale(dil_: str | None = None) -> str:
 
 
 def para(miktar: Any, birim: str = "TRY", *, ondalik: int = 2,
-         dil_: str | None = None) -> str:
-    """Para biçimi: '1.234,56 ₺' (tr) · '₺1,234.56' (en) · '€1.234,56' (de)."""
+         dil_: str | None = None, isaret: bool = False) -> str:
+    """Para biçimi: '1.234,56 ₺' (tr) · '₺1,234.56' (en) · '€1.234,56' (de).
+
+    ``isaret`` verilirse pozitif değerlerde de '+' gösterilir ('+1.234,56 ₺').
+    """
     d = dil_ or dil()
     try:
         x = float(miktar)
     except (TypeError, ValueError):
         return "—"
     birim = str(birim or "TRY").upper()
+    deger = abs(x) if isaret else x
     try:
-        sayi = _b_decimal(x, format=f"#,##0.{'0' * ondalik}" if ondalik > 0 else "#,##0",
+        sayi = _b_decimal(deger, format=f"#,##0.{'0' * ondalik}" if ondalik > 0 else "#,##0",
                           locale=locale(d))
     except Exception:
-        sayi = f"{x:,.{ondalik}f}"
+        sayi = f"{deger:,.{ondalik}f}"
+    if isaret:
+        sayi = ("+" if x >= 0 else "-") + sayi
     simge = SIMGE.get(birim, birim + " ")
     if birim == "USDT":
         simge = "USDT "

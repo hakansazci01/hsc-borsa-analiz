@@ -14,6 +14,8 @@ def test_para_dile_gore():
     assert en == "₺1,234.56"
     assert "1.234,56" in de and "€" in de
     assert lf.para("x") == "—"
+    assert lf.para(1234.56, "TRY", dil_="tr", isaret=True) == "+1.234,56 ₺"
+    assert lf.para(-5, "TRY", dil_="tr", isaret=True) == "-5,00 ₺"
 
 
 def test_para_ondalik_ve_birimler():
