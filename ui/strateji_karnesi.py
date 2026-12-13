@@ -105,3 +105,19 @@ def karne(rows: list[dict[str, Any]], min_n: int = MIN_N) -> dict[str, Any]:
 
 def ozet(yol: pathlib.Path | None = None) -> dict[str, Any]:
     return karne(_oku(yol))
+
+
+def izin(karne_sonuc: dict[str, Any], strateji: str) -> dict[str, Any]:
+    """Yeni giriş izni: seviye DUR ise HAYIR (kâr odaklı otomatik fren).
+
+    YETERSIZ/IZLE/DEVAM serbest; yalnızca güven aralığı TAMAMEN negatif olan
+    strateji durdurulur. Emir göndermez; yalnızca karar verir.
+    """
+    for s in karne_sonuc.get("stratejiler") or []:
+        if str(s.get("strateji")) == str(strateji):
+            return {"izin": s.get("seviye") != "DUR", "seviye": s.get("seviye"),
+                    "n": s.get("n"), "neden": s.get("neden"),
+                    "live_allowed": False, "go": False}
+    return {"izin": True, "seviye": "YOK", "n": 0,
+            "neden": "bu strateji için kapanmış işlem yok",
+            "live_allowed": False, "go": False}

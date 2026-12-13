@@ -669,3 +669,19 @@ def test_hash_zinciri_dogrulanir(monkeypatch, tmp_path):
     sonuc = m.zincir_dogrula()
     assert sonuc["ok"] is False
     assert "zincir" in str(sonuc["bozuk"])
+
+def test_karne_dur_girisi_engeller(monkeypatch):
+    """Karnesi DUR olan stratejiye yeni giris yok; okunamazsa eski davranis."""
+    from ui import olasilik_motor as om
+    from ui import strateji_karnesi as sk
+
+    rows = [{"side": "SAT", "strategy": "x", "net_pct": -1.0}] * 11
+    monkeypatch.setattr(sk, "ozet", lambda: sk.karne(rows, min_n=10))
+    assert om._karne_izinli("x") is False
+    assert om._karne_izinli("bilinmeyen") is True
+
+    def patla():
+        raise RuntimeError("defter okunamadi")
+
+    monkeypatch.setattr(sk, "ozet", patla)
+    assert om._karne_izinli("x") is True

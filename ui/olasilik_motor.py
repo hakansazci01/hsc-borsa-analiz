@@ -281,6 +281,19 @@ def pozisyon_stopu(entry: float, peak: float, px: float, atr_pct: float) -> floa
                peak * (1.0 - 2.0 * atr / 100.0))
 
 
+def _karne_izinli(strateji: str) -> bool:
+    """Strateji karnesi DUR demiyorsa giriş serbest (kâr odaklı otomatik fren).
+
+    Karne okunamazsa eski davranış korunur (True); DUR ise kesin engel.
+    """
+    try:
+        from ui import strateji_karnesi as _sk
+
+        return bool(_sk.izin(_sk.ozet(), strateji)["izin"])
+    except Exception:
+        return True
+
+
 def fiyat_saglikli(onceki: float, yeni: float, *, tolerans_pct: float = 50.0) -> bool:
     """Bir turda fiyatın %50'den fazla zıplaması veri hatası sayılır.
 
@@ -1400,6 +1413,9 @@ def tick(fetch: Any = None) -> dict[str, Any]:
             actions.append(f"AL {_sym} maker dolum @{_limit:.4f} (paper)")
             slots -= 1
         # 2) Yeni sinyal: hemen almak yerine post-only bekleyen emir koy.
+        if not _karne_izinli("rsi2_rev"):
+            _log("AÇILMADI (karne DUR): rsi2_rev")
+            slots = 0
         for sym in _rsi2.MAJORS:
             if slots <= 0 or sym not in series:
                 continue
@@ -1442,7 +1458,8 @@ def tick(fetch: Any = None) -> dict[str, Any]:
             _dstate = {}
             state["dca_positions"] = _dstate
         _ddet = _dca.motor_turu_detay(_dstate)
-        for _a in _ddet.get("alimlar") or []:
+        _dca_ok = _karne_izinli("dca")
+        for _a in ((_ddet.get("alimlar") or []) if _dca_ok else []):
             _append_ledger({"side": "AL", "symbol": _a["symbol"],
                             "price": round(float(_a["price"]), 8),
                             "cost_pct": round(cost * 100, 4), "paper": True,
@@ -1509,6 +1526,10 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                          else float(_stt.get("mom_ort_pct") or 0.0))
             if not _stt.get("izin") or _beklenen <= 2.0 * float(cost) * 100.0:
                 continue
+            _str_ad = str(_stt.get("tur") or "edge")
+            if not _karne_izinli(_str_ad):
+                _log(f"AÇILMADI (karne DUR): {_str_ad}")
+                continue
         except Exception:
             continue  # edge ölçülemiyorsa KAĞIT emir de yok (fail-closed)
         price = float(series[sym][-1])
@@ -1531,7 +1552,8 @@ def tick(fetch: Any = None) -> dict[str, Any]:
             pass
         _append_ledger({"side": "AL", "symbol": sym,
                         "probability": round(p, 6), "price": round(price, 4),
-                        "cost_pct": round(cost * 100, 4), "paper": True})
+                        "cost_pct": round(cost * 100, 4), "paper": True,
+                        "strategy": _str_ad})
         actions.append(f"AL {sym} olasılık %{p*100:.1f}")
         slots -= 1
 

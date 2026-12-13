@@ -51,6 +51,16 @@ def test_karne_drift_tespiti():
     assert stabil is not None and stabil["drift"] is False
 
 
+def test_izin_dur_engeller():
+    k = sk.karne(_satirlar("kotu", [-2.0] * 11), min_n=10)
+    r = sk.izin(k, "kotu")
+    assert r["izin"] is False and r["seviye"] == "DUR"
+    assert r["live_allowed"] is False
+    assert sk.izin(k, "bilinmeyen")["izin"] is True
+    iyi = sk.karne(_satirlar("iyi", [1.0] * 11), min_n=10)
+    assert sk.izin(iyi, "iyi")["izin"] is True
+
+
 def test_ozet_bozuk_satiri_atlar(tmp_path):
     p = tmp_path / "defter.jsonl"
     p.write_text(
