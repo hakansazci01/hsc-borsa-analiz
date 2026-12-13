@@ -105,13 +105,19 @@ def compare(close: Any, high: Any, low: Any, regimes: Any,
     h = hodl(close, capital)
     d = dca(close, capital)
     tr = trend(close, capital)
+    from ui import market_maker as _mm
+
+    _mms = _mm.simulate(close, high, low, capital)
+    mm = {"ok": _mms["ok"],
+          "gross": _mms.get("gross"), "cost": _mms.get("cost"),
+          "net": _mms.get("net"), "turnovers": _mms.get("fills")}
     gsim = ga.simulate_grid(close, high, low, regimes, capital=capital)
     grid = {"ok": gsim["ok"],
             "gross": round(gsim["total_pnl"] + gsim["fees"], 4) if gsim["ok"] else None,
             "cost": gsim["fees"] if gsim["ok"] else None,
             "net": gsim["total_pnl"] if gsim["ok"] else None,
             "turnovers": gsim["fills"] if gsim["ok"] else None}
-    rows = {"HODL": h, "DCA": d, "GRID": grid, "TREND": tr}
+    rows = {"HODL": h, "DCA": d, "GRID": grid, "TREND": tr, "MM": mm}
     valid = {k: v["net"] for k, v in rows.items() if v["ok"] and v.get("net") is not None}
     if not valid:
         return {"ok": False, "reason": "karsilastirma:veri_yok", "live_allowed": False}

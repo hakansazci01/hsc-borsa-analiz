@@ -22,10 +22,10 @@ def test_compare_and_audit():
     c = 100 + np.cumsum(rng.normal(0, 0.5, 160))
     regs = ["yatay"] * 160
     r = sc.compare(c, c + 0.3, c - 0.3, regs)
-    assert r["ok"] is True and set(r["rows"]) == {"HODL", "DCA", "GRID", "TREND"}
+    assert r["ok"] is True and set(r["rows"]) == {"HODL", "DCA", "GRID", "TREND", "MM"}
     a = sc.audit(c, c + 0.3, c - 0.3, regs)
     assert a["verdict"] == "NO-GO" and a["go"] is False
-    assert a["best"] in ("HODL", "DCA", "GRID", "TREND") and a["live_allowed"] is False
+    assert a["best"] in ("HODL", "DCA", "GRID", "TREND", "MM") and a["live_allowed"] is False
 
 
 def test_trend_donchian():
