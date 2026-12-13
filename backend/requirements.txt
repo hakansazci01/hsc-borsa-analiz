@@ -2,7 +2,7 @@
 # Core
 fastapi==0.115.0
 uvicorn[standard]==0.30.6
-websockets==13.1
+websockets==17.4
 aiohttp==3.10.5
 aiofiles==24.1.0
 python-dotenv==1.0.1
