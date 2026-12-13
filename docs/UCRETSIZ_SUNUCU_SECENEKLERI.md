@@ -1,0 +1,45 @@
+# ÜCRETSİZ SUNUCU SEÇENEKLERİ (Araştırma: 13.12.2026)
+
+> Kaynaklar doğrudan resmi dokümanlardan okundu: Oracle OCI Free Tier,
+> Google Cloud Free Tier, Fly.io Pricing, Koyeb Pricing.
+> Emir kapısı NO-GO; barındırma bunu değiştirmez.
+
+## Karşılaştırma
+
+| Sağlayıcı | Ücretsiz olan | Sınırlar / dikkat | Bizim için |
+|---|---|---|---|
+| **Oracle Cloud Always Free** | Ampere ARM: 4 OCPU / 24 GB RAM (deneme sonrası 2/12), 2 AMD mikro VM, 200 GB disk, 10 TB/ay çıkış | Kayıtta telefon + kart doğrulaması (ücret çekilmez); bölge kapasitesi bazen dolu ("out of capacity") | ⭐ **En uygun**: Streamlit + backend + motor rahat sığar |
+| **Google Cloud Free Tier** | 1 adet `e2-micro` VM (1 GB RAM, paylaşımlı vCPU), 30 GB disk — yalnız ABD bölgeleri (us-west1/us-central1/us-east1); 90 gün 300$ deneme kredisi | 1 GB RAM: iki servis için sıkı; kalıcı ücretsiz ama süresiz | 🥈 **Yedek**: hafif kurulum için yeterli |
+| **Fly.io Free plan** | Karta bağlayınca ayda **5$ kullanım kredisi**, 3 makineye kadar | En ucuz sürekli makine 2.19$/ay (256 MB); 1 GB makine ~6.7$/ay → kredi yetmez | 🥉 Küçük/tek servis için |
+| **Koyeb** | Kalıcı ücretsiz compute planı yok (Pro 29$/ay; Postgres 5 saat ücretsiz) | — | ❌ Uygun değil |
+| **AWS / Azure** | 12 ay deneme (küçük VM) + kısa süreli krediler | Süre sonunda ücretli | ⏳ Geçici |
+
+## Öneri
+1. **Oracle Always Free** (birincil) — kapasite bulunursa en güçlüsü.
+2. **Google Cloud e2-micro** (yedek) — Oracle kapasite vermezse hemen buraya geç.
+3. Fly.io yalnızca çok hafif bir tek servis gerekirse.
+
+## Senin yapman gerekenler (sağlayıcıya göre)
+
+### Oracle (önerilen)
+1. https://signup.cloud.oracle.com → hesap (e-posta, telefon, kart doğrulaması).
+2. **Home region**: Frankfurt (TR'ye en yakın).
+3. Compute → Create Instance → **Ubuntu 24.04 ARM**, Ampere A1, **SSH public key** yükle.
+4. Güvenlik listesi: 22 portu yalnız kendi IP'ne.
+5. Bana ver: instance **IP** + **özel SSH anahtarının yolu** (şifre değil).
+
+### Google Cloud (yedek)
+1. https://console.cloud.google.com/freetrial → hesap (kart doğrulaması, 1$ geçici tutar).
+2. Compute Engine → Create VM → **e2-micro**, bölge `us-central1` (ücretsiz olan yerlerden biri), Ubuntu 24.04, SSH anahtarı ekle.
+3. 30 GB standart disk sınırını aşma.
+4. Bana ver: IP + SSH anahtar yolu.
+
+## Benim yapacağım otonom işler (SSH verildikten sonra)
+- `scripts/oracle_kurulum.sh` (Ubuntu ARM/x86 uyumlu) ile Python ortamı, servis, nginx kurulumu.
+- `launch_all.py` systemd servisi, sağlık kontrolü, log izleme.
+- Cloudflare Quick Tunnel veya nginx + Let's Encrypt ile ücretsiz HTTPS.
+- APK/panel erişim adreslerinin yapılandırılması.
+
+## Not
+Hesap oluşturma ve giriş adımları kimlik doğrulaması gerektirdiği için senin tarafında kalır;
+ben şifreyle konsola girmem. SSH erişimi verdiğinde kurulumun tamamını otonom yaparım.

@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# HSC Borsa Analiz — Ubuntu tabanli bulut kurulumu
+#   - Oracle Cloud Always Free (ARM/aarch64 veya AMD x86)
+#   - Google Cloud Free Tier e2-micro (x86_64)
+# Ayrintili secenek karsilastirmasi: docs/UCRETSIZ_SUNUCU_SECENEKLERI.md
+#
+# Kullanim (Oracle instance icinde, SSH ile):
+#   bash oracle_kurulum.sh
+#
+# Notlar:
+# - users/ (sirlar, bakiye) ve dist_windows/ REPOYA GIRMEZ; bu betik onlari
+#   olusturmaz. Panel ilk acilista kendi yerel dosyalarini kurar.
+# - Gercek emir kapisi NO-GO kalir; bu betik yalnizca uygulamayi barindirir.
+set -euo pipefail
+
+REPO="${REPO:-https://github.com/hakansazci01/hsc-borsa-analiz.git}"
+BRANCH="${BRANCH:-main}"
+DIR="${DIR:-$HOME/hsc-borsa-analiz}"
+PORT_BACKEND="${PORT_BACKEND:-8010}"
+PORT_PANEL="${PORT_PANEL:-8501}"
+
+echo "== 1) Sistem paketleri"
+sudo apt-get update -y
+sudo apt-get install -y python3-venv python3-pip git nginx curl
+
+echo "== 2) Kaynak kodu ($BRANCH)"
+if [ ! -d "$DIR/.git" ]; then
+  git clone --branch "$BRANCH" "$REPO" "$DIR"
+else
+  git -C "$DIR" fetch origin && git -C "$DIR" checkout "$BRANCH" && git -C "$DIR" pull --ff-only
+fi
+cd "$DIR"
+
+echo "== 3) Python ortami"
+python3 -m venv .venv
+# shellcheck disable=SC1091
+. .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+
+mkdir -p users logs
+
+echo "== 4) systemd servisleri"
+sudo tee /etc/systemd/system/hsc-app.service >/dev/null <<EOF
+[Unit]
+Description=HSC Borsa Analiz (backend + panel)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=$USER
+WorkingDirectory=$DIR
+Environment=PYTHONUNBUFFERED=1
+ExecStart=$DIR/.venv/bin/python launch_all.py
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable hsc-app.service
+sudo systemctl restart hsc-app.service
+
+echo "== 5) Yerel erisim kontrolu"
+sleep 8
+curl -fsS "http://127.0.0.1:${PORT_BACKEND}/health" || echo "UYARI: backend henuz yanit vermedi (log: journalctl -u hsc-app -n 100)"
+curl -fsSI "http://127.0.0.1:${PORT_PANEL}/" | head -n 1 || echo "UYARI: panel henuz yanit vermedi"
+
+cat <<'SON'
+
+== Kurulum tamam ==
+Kontroller:
+  systemctl status hsc-app
+  journalctl -u hsc-app -f
+
+Uzak erisim (ucretsiz) icin iki secenek:
+  A) Cloudflare Quick Tunnel:  cloudflared tunnel --url http://localhost:8501
+     (ve backend icin ikinci tunel: cloudflared tunnel --url http://localhost:8010)
+  B) Oracle guvenlik listesinde 8501/8010 portlarini YALNIZ kendi IP'ne ac
+     (0.0.0.0/0 degil) + nginx ters vekil + Let's Encrypt.
+
+GUVENLIK: Gercek emir kapisi varsayilan NO-GO'dur; burada acilmaz.
+SON
