@@ -112,7 +112,7 @@ packaging==26.3
     #   altair
     #   matplotlib
     #   streamlit
-pandas==3.1.1
+pandas==3.1.2
     # via
     #   hsc-borsa-analiz (pyproject.toml)
     #   borsapy
