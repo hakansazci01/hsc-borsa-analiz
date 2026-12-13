@@ -67,18 +67,51 @@ def dca(close: Any, capital: float = 506.0, n_entries: int = 12,
             "live_allowed": False}
 
 
+def trend(close: Any, capital: float = 506.0, commission_pct: float = 0.0010,
+          *, giris_n: int = 20, cikis_n: int = 10) -> dict[str, Any]:
+    """Donchian kanal kırılımı (trend takip): N-bar zirvesi üstü al, M-bar dibi altı sat.
+
+    Long/flat; kaldıraç yok. Maliyet komisyon modelinden düşülür. Emir YOK.
+    """
+    c = [_fin(x) for x in ([] if close is None else close)]
+    c = [x for x in c if x is not None and x > 0]
+    cap = _fin(capital)
+    g, cn = int(giris_n), int(cikis_n)
+    if len(c) < g + cn + 5 or cap is None or cap <= 0 or g < 2 or cn < 2:
+        return {"ok": False, "reason": "trend:veri_yok", "live_allowed": False}
+    nakit, adet = cap, 0.0
+    turnovers = trades = 0
+    for i in range(max(g, cn), len(c)):
+        if adet == 0.0:
+            if c[i] > max(c[i - g:i]):
+                adet, nakit = nakit / c[i], 0.0
+                turnovers += 1
+                trades += 1
+        elif c[i] < min(c[i - cn:i]):
+            nakit, adet = adet * c[i], 0.0
+            turnovers += 1
+            trades += 1
+    final = nakit + adet * c[-1]
+    gross = final - cap
+    cost = cap * _cost(turnovers, commission_pct)
+    return {"ok": True, "gross": round(gross, 4), "cost": round(cost, 4),
+            "net": round(gross - cost, 4), "turnovers": turnovers,
+            "trades": trades, "acik": adet > 0.0, "live_allowed": False}
+
+
 def compare(close: Any, high: Any, low: Any, regimes: Any,
             capital: float = 506.0) -> dict[str, Any]:
-    """Üç stratejiyi aynı sermaye ve maliyetle karşılaştır."""
+    """Dört stratejiyi aynı sermaye ve maliyetle karşılaştır."""
     h = hodl(close, capital)
     d = dca(close, capital)
+    tr = trend(close, capital)
     gsim = ga.simulate_grid(close, high, low, regimes, capital=capital)
     grid = {"ok": gsim["ok"],
             "gross": round(gsim["total_pnl"] + gsim["fees"], 4) if gsim["ok"] else None,
             "cost": gsim["fees"] if gsim["ok"] else None,
             "net": gsim["total_pnl"] if gsim["ok"] else None,
             "turnovers": gsim["fills"] if gsim["ok"] else None}
-    rows = {"HODL": h, "DCA": d, "GRID": grid}
+    rows = {"HODL": h, "DCA": d, "GRID": grid, "TREND": tr}
     valid = {k: v["net"] for k, v in rows.items() if v["ok"] and v.get("net") is not None}
     if not valid:
         return {"ok": False, "reason": "karsilastirma:veri_yok", "live_allowed": False}
