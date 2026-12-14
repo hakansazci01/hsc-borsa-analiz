@@ -40,3 +40,22 @@ Kaynak veri: Kaggle `franoisgeorgesjulien/crypto` (Binance 1h OHLCV, ~2,8 yıl),
   TREND önde. Yani "piyasayı yenmek" değil, "tutarlılık" hedeflenmeli.
 - Sonraki adım: GRID parametrelerini çoklu-coin üzerinde walk-forward ile
   doğrulamak; MM/BOLL'u ya düzeltmek ya devre dışı bırakmak.
+
+## Walk-forward sonrası DÜZELTME (14.12.2026)
+
+Her coin ilk %70 eğitim / son %30 test. Parametre eğitim ortalamasına göre
+seçildi, görülmemiş dilimde ölçüldü.
+
+| Strateji | En iyi parametre (eğitim) | Eğitim ort. | OOS ort. | OOS pozitif |
+|---|---|---:|---:|---:|
+| GRID | levels (0.01, 0.02, 0.03) | +2.528 | **−33** | 3/9 |
+| BOLL | k=3.0 | −209 | **−151** | 0/9 |
+| MM | spread %0,3 | −259 | **−243** | 0/9 |
+
+**Düzeltme:** Önceki "GRID 9/9 pozitif" sonucu TÜM dönem üzerinde (in-sample)
+ölçülmüştü; walk-forward'da GRID de dahil hiçbiri OOS'ta pozitif değil.
+Bu yüzden bu üç strateji güvenilir kâr kaynağı olarak SUNULMAZ; motor
+parametreleri bu sonuçlara göre DEĞİŞTİRİLMEDİ (kanıt yok).
+
+Kural olarak benimsenmeli: bir strateji ancak **OOS pozitif + yılların en az
+2/3'ünde pozitif** ise "aday" sayılır.
