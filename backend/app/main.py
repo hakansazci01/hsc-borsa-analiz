@@ -1146,6 +1146,28 @@ async def mcp_jsonrpc(msg: dict):
     return yanit
 
 
+@app.get("/triggers")
+async def triggers_list():
+    """Kullanıcı tetikleyici kuralları (bildir/duraklat; emir yok)."""
+    from ui import tetikleyici as _tk
+
+    return {"ok": True, "kurallar": _tk.kurallar(), "analiz": _tk.analiz()}
+
+
+@app.post("/triggers")
+async def triggers_add(govde: dict):
+    from ui import tetikleyici as _tk
+
+    return _tk.ekle(govde if isinstance(govde, dict) else {})
+
+
+@app.delete("/triggers/{kural_id}")
+async def triggers_delete(kural_id: str):
+    from ui import tetikleyici as _tk
+
+    return _tk.sil(kural_id)
+
+
 @app.get("/signal/market")
 async def signal_market(limit: int = Query(100, ge=1, le=500)):
     """Sinyal marketi: yayıncılar ve son sinyaller (salt okunur)."""

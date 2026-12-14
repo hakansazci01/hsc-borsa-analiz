@@ -113,6 +113,17 @@ def decide() -> dict[str, Any]:
     bull = bool(regime.get("bull"))
     now_px = btc_price()
 
+    # TETİKLEYİCİLER: kullanıcı kuralları (bildir / yeni girişi duraklat).
+    _tetik: dict = {}
+    try:
+        from ui import tetikleyici as _tk
+
+        _tetik = _tk.degerlendir(
+            {"fiyatlar": ({"BTC_TRY": now_px} if now_px else {}),
+             "net_pct": float(state.get("net_pct_cum") or 0)})
+    except Exception:
+        _tetik = {}
+
     last = state.get("last_prediction")
     scored = _score(last, now_px)
     tests = state.get("prediction_tests", [])
@@ -161,6 +172,9 @@ def decide() -> dict[str, Any]:
         reasons.append(f"ayı rejimi ({regime.get('dist_pct', '?')}%)")
     if acc["n"] >= MIN_SAMPLES and acc["rate"] is not None and acc["rate"] < MIN_ACCURACY:
         reasons.append(f"öngörü isabeti düşük (%{acc['rate']})")
+    # Tetikleyici mesajları / duraklatma karar seviyesine girer.
+    for _m in (_tetik.get("mesajlar") or []):
+        reasons.append(_m)
 
     open_it = not reasons
     decision = "OPEN" if open_it else "CLOSED"
@@ -174,6 +188,7 @@ def decide() -> dict[str, Any]:
         "robust": robust,
         "decision": decision,
         "reasons": reasons,
+        "tetikleyici": _tetik.get("tetiklenen") or [],
         "best_train": research.get("best_train"),
         "evidence": research.get("evidence"),
         "best_evidence": best_ev,

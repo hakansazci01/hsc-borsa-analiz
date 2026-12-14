@@ -183,6 +183,7 @@ Dış hesap/anahtar gerektirenler (senin yapman gerekenler):
 | Sinyal marketi | `ui/sinyal_market.py` + `/signal/*` uçları | ✅ |
 | Sentiment skoru | `ui/duygu_analizi.py` (agent haber hattına bağlı) | ✅ |
 | OCO / bracket emir | `ui/oco_emir.py` (`/orders/open` denetimi) | ✅ |
+| Tetikleyiciler (koşul → eylem) | `ui/tetikleyici.py` + `/triggers` uçları; otonom döngüde duraklatma | ✅ |
 | iOS uygulaması | `app/ios` yok | 🔒 macOS gerekir |
 
 Ölçüm: **48 panel sayfası · 427 test dosyası · tam paket 2352 passed, 0 failed.**
