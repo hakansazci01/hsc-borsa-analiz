@@ -93,3 +93,47 @@ def test_bos_cihaz_tokeni():
 def test_analiz():
     a = fcm.analiz()
     assert a["verdict"] == "NO-GO" and a["live_allowed"] is False
+
+def test_token_deposu_ve_gonder_hepsine(tmp_path, monkeypatch):
+    monkeypatch.setattr(fcm, "TOKEN_DOSYA", tmp_path / "tok.json")
+    monkeypatch.setattr(fcm, "HESAP_DOSYA", tmp_path / "yok.json")
+    assert fcm.tokenler() == {}
+    assert fcm.token_kaydet("")["ok"] is False
+    assert fcm.token_kaydet("t1", cihaz="telefon")["adet"] == 1
+    assert fcm.token_kaydet("t2", kullanici="ali")["adet"] == 2
+    assert set(fcm.tokenler()) == {"t1", "t2"}
+    # hesap yok -> gonderim fail-soft
+    r = fcm.gonder_hepsine("b", "g")
+    assert r["denenen"] == 2 and r["gonderildi"] == 0 and r["ok"] is False
+
+
+def test_gonder_hepsine_basarili(tmp_path, monkeypatch):
+    _hesap(tmp_path, monkeypatch)
+    monkeypatch.setattr(fcm, "TOKEN_DOSYA", tmp_path / "tok.json")
+    fcm.token_kaydet("a")
+    fcm.token_kaydet("b")
+
+    def opener(req, timeout=None):
+        if req.full_url == fcm.TOKEN_URL:
+            return _Yanit({"access_token": "tok", "expires_in": 3600})
+        return _Yanit({"name": "projects/hsc-test/messages/1"})
+
+    r = fcm.gonder_hepsine("B", "G", opener=opener)
+    assert r["ok"] is True and r["gonderildi"] == 2 and r["denenen"] == 2
+
+
+def test_push_uc_noktalari(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(fcm, "TOKEN_DOSYA", tmp_path / "tok.json")
+    from backend.app.main import app
+
+    with TestClient(app) as c:
+        s = c.get("/push/status").json()
+        assert s["ok"] is True and s["cihaz"] == 0
+        r = c.post("/push/register", json={"token": "abc", "cihaz": "test"})
+        assert r.json()["ok"] is True and r.json()["adet"] == 1
+        monkeypatch.setattr(fcm, "gonder_hepsine",
+                            lambda *a, **k: {"ok": True, "gonderildi": 1})
+        g = c.post("/push/send", json={"baslik": "t", "govde": "g"})
+        assert g.json()["ok"] is True

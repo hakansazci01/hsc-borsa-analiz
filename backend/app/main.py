@@ -124,6 +124,7 @@ async def lifespan(app: FastAPI):
     manager.register_command_handler("status_request", handle_status_request)
     manager.register_command_handler("focus_page", handle_focus_page)
     manager.register_command_handler("pause_monitor", handle_pause_monitor)
+    manager.register_command_handler("fcm_token", handle_fcm_token)
 
     logger.info("Backend startup complete")
 
@@ -383,6 +384,16 @@ async def handle_pause_monitor(device: str, payload: Dict) -> bool:
     # Would pause signal engine monitoring
     logger.info(f"Monitor pause requested by {device}")
     return True
+
+
+async def handle_fcm_token(device: str, payload: Dict) -> bool:
+    """Mobil cihazın FCM token'ını kaydet (bildirim göndermek için)."""
+    from backend.app.services import fcm_push as _fp
+
+    r = _fp.token_kaydet(payload.get("token") or "", cihaz=device,
+                         kullanici=payload.get("user") or "")
+    logger.info(f"FCM token kaydi: {r.get('ok')} ({r.get('adet', 0)} cihaz)")
+    return bool(r.get("ok"))
 
 
 # ============================================================
@@ -1166,6 +1177,35 @@ async def triggers_delete(kural_id: str):
     from ui import tetikleyici as _tk
 
     return _tk.sil(kural_id)
+
+
+@app.get("/push/status")
+async def push_status():
+    """FCM hazırlığı ve kayıtlı cihaz sayısı (sır göstermez)."""
+    from backend.app.services import fcm_push as _fp
+
+    return {"ok": True, "hazir": _fp.hazir(), "cihaz": len(_fp.tokenler()),
+            "analiz": _fp.analiz()}
+
+
+@app.post("/push/register")
+async def push_register(govde: dict):
+    """Cihaz FCM token'ını kaydet."""
+    from backend.app.services import fcm_push as _fp
+
+    g = govde if isinstance(govde, dict) else {}
+    return _fp.token_kaydet(g.get("token") or "", cihaz=g.get("cihaz") or "",
+                            kullanici=g.get("kullanici") or "")
+
+
+@app.post("/push/send")
+async def push_send(govde: dict):
+    """Kayıtlı tüm cihazlara bildirim gönder (gerçek gönderim; emir değil)."""
+    from backend.app.services import fcm_push as _fp
+
+    g = govde if isinstance(govde, dict) else {}
+    return _fp.gonder_hepsine(g.get("baslik") or "HSC Borsa Analiz",
+                              g.get("govde") or "", g.get("veri") or None)
 
 
 @app.get("/signal/market")

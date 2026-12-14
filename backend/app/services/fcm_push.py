@@ -129,8 +129,55 @@ def gonder(cihaz_token: str, baslik: str, govde: str,
 
 def analiz() -> dict[str, Any]:
     return {"servis": "fcm", "hazir": hazir(),
-            "hesap_dosyasi": str(HESAP_DOSYA),
+            "hesap_dosyasi": str(HESAP_DOSYA), "cihaz": len(tokenler()),
             "verdict": "NO-GO", "live_allowed": False}
 
 
-__all__ = ["HESAP_DOSYA", "hesap", "hazir", "erisim_tokeni", "gonder", "analiz"]
+# ---------------------------------------------------------- cihaz token deposu
+TOKEN_DOSYA = ROOT / "users" / "fcm_tokens.json"
+
+
+def tokenler() -> dict[str, dict[str, Any]]:
+    """Kayıtlı cihaz token'ları (bozuk dosya -> boş, fail-soft)."""
+    try:
+        d = json.loads(pathlib.Path(TOKEN_DOSYA).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def token_kaydet(token: str, *, cihaz: str = "", kullanici: str = "") -> dict[str, Any]:
+    """Cihaz token'ını kaydet (tekrar kayıt üzerine yazar)."""
+    t = str(token or "").strip()
+    if not t:
+        return {"ok": False, "reason": "token_yok", "live_allowed": False}
+    d = tokenler()
+    d[t] = {"cihaz": str(cihaz)[:60], "kullanici": str(kullanici)[:60],
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    p = pathlib.Path(TOKEN_DOSYA)
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+    except OSError as exc:
+        return {"ok": False, "reason": f"yazilamadi:{type(exc).__name__}",
+                "live_allowed": False}
+    return {"ok": True, "adet": len(d), "live_allowed": False, "go": False}
+
+
+def gonder_hepsine(baslik: str, govde: str, veri: dict[str, str] | None = None, *,
+                   opener: Opener | None = None,
+                   hesap_: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Kayıtlı tüm cihazlara bildirim gönder (kısmi başarı dürüstçe raporlanır)."""
+    hedefler = list(tokenler())
+    if not hedefler:
+        return {"ok": False, "reason": "kayitli_cihaz_yok", "live_allowed": False}
+    sonuc = [gonder(t, baslik, govde, veri, opener=opener, hesap_=hesap_)
+             for t in hedefler]
+    basarili = sum(1 for x in sonuc if x.get("ok"))
+    return {"ok": basarili > 0, "denenen": len(hedefler),
+            "gonderildi": basarili, "sonuclar": sonuc,
+            "live_allowed": False, "go": False}
+
+
+__all__ = ["HESAP_DOSYA", "TOKEN_DOSYA", "hesap", "hazir", "erisim_tokeni",
+           "gonder", "tokenler", "token_kaydet", "gonder_hepsine", "analiz"]
