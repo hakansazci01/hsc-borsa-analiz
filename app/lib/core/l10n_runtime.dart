@@ -43,6 +43,15 @@ class L {
           'Pending commands are kept safely in the queue; no data loss, NO real order, NO-GO preserved.',
       'Tek dokunuşla yeniden bağlan': 'Reconnect with one tap',
       'Hedef': 'Target',
+      'Tema': 'Theme',
+      'Yazı boyutu': 'Text size',
+      'Yardım': 'Help',
+      'Ayarlar': 'Settings',
+      'Kurulum Yükle': 'Install app',
+      'SMS aç': 'Open SMS',
+      'Bağlantı kopyala': 'Copy link',
+      'Raporu kopyala': 'Copy report',
+      'Hızlı eylemler': 'Quick actions',
     },
     'de': {
       'Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)':
@@ -63,6 +72,15 @@ class L {
           'Wartende Befehle werden sicher in der Warteschlange gehalten; kein Datenverlust, KEINE echte Order, NO-GO bleibt bestehen.',
       'Tek dokunuşla yeniden bağlan': 'Mit einem Tippen neu verbinden',
       'Hedef': 'Ziel',
+      'Tema': 'Design',
+      'Yazı boyutu': 'Schriftgröße',
+      'Yardım': 'Hilfe',
+      'Ayarlar': 'Einstellungen',
+      'Kurulum Yükle': 'App installieren',
+      'SMS aç': 'SMS öffnen',
+      'Bağlantı kopyala': 'Link kopieren',
+      'Raporu kopyala': 'Bericht kopieren',
+      'Hızlı eylemler': 'Schnellaktionen',
     },
     'ar': {
       'Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)':
@@ -83,6 +101,15 @@ class L {
           'تُحفظ الأوامر المعلقة بأمان في قائمة الانتظار؛ لا فقدان للبيانات، ولا أوامر حقيقية، ويبقى NO-GO محفوظاً.',
       'Tek dokunuşla yeniden bağlan': 'إعادة الاتصال بلمسة واحدة',
       'Hedef': 'الهدف',
+      'Tema': 'المظهر',
+      'Yazı boyutu': 'حجم الخط',
+      'Yardım': 'مساعدة',
+      'Ayarlar': 'الإعدادات',
+      'Kurulum Yükle': 'تثبيت التطبيق',
+      'SMS aç': 'فتح الرسائل',
+      'Bağlantı kopyala': 'نسخ الرابط',
+      'Raporu kopyala': 'نسخ التقرير',
+      'Hızlı eylemler': 'إجراءات سريعة',
     },
   };
 }

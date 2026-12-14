@@ -2,19 +2,20 @@
 import 'package:flutter/material.dart';
 
 import 'accessibility_prefs.dart';
+import 'l10n_runtime.dart';
 
 const double kMinTouchTarget = 48.0;
-const List<String> kTouchTargets = [
-  'Tema',
-  'Yazı boyutu',
-  'Yardım',
-  'Ayarlar',
-  'Kurulum Yükle',
-  'SMS aç',
-  'Bağlantı kopyala',
-  'Raporu kopyala',
-  'Hızlı eylemler',
-];
+List<String> get kTouchTargets => [
+      L.tr('Tema'),
+      L.tr('Yazı boyutu'),
+      L.tr('Yardım'),
+      L.tr('Ayarlar'),
+      L.tr('Kurulum Yükle'),
+      L.tr('SMS aç'),
+      L.tr('Bağlantı kopyala'),
+      L.tr('Raporu kopyala'),
+      L.tr('Hızlı eylemler'),
+    ];
 
 /// Asgari 48×48 dokunma alanı + ekran okuyucu etiketi.
 Widget touchButton({
