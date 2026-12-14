@@ -1537,6 +1537,20 @@ def tick(fetch: Any = None) -> dict[str, Any]:
         if _kor_g:
             _log(f"AÇILMADI (korelasyon): {_kor_g}")
             continue
+        # MARUZİYET TAVANI + PORTFÖY ISISI: dilim başına değer/risk ile denetle.
+        try:
+            from ui import maruziyet as _mz
+
+            _cap = float(cfg.get("capital_try") or 0)
+            _dilim = max(int(par.get("slices") or 1), 1)
+            _slot_deger = _cap / _dilim
+            _mzr = _mz.kontrol(positions, _cap, yeni_deger=_slot_deger,
+                               yeni_risk=_slot_deger * 0.05)
+            if not _mzr["izin"]:
+                _log(f"AÇILMADI (maruziyet): {_mzr['neden']}")
+                continue
+        except Exception:
+            pass  # tavan hesabı yapılamazsa mevcut akış korunur
         positions[sym] = {"entry": price, "last": price,
                           "peak": price, "acc": 0.0, "ts": time.time()}
         try:
@@ -1580,6 +1594,13 @@ def snapshot() -> dict[str, Any]:
         _kar_atfi = _ka.ozet()
     except Exception:  # tanısal; panel çökmesin
         _kar_atfi = {"ok": False, "live_allowed": False}
+    try:
+        from ui import maruziyet as _mz
+
+        _maruz = _mz.isit(_load_state().get("positions") or {},
+                          float(load_config().get("capital_try") or 0))
+    except Exception:
+        _maruz = {"live_allowed": False}
     return {"ok": True, "config": load_config(), "state": _load_state(),
             # Kalıcı maker sayaçları: canlı kâğıt defterde dolum/iptal oranı.
             "maker_stats": dict(_load_state().get("maker_stats") or {}),
@@ -1589,6 +1610,8 @@ def snapshot() -> dict[str, Any]:
             "trade_quality": trade_quality(),
             # Kâr atfı: kayıpların çıkış nedeni/strateji/sembol ayrıştırması.
             "kar_atfi": _kar_atfi,
+            # Maruziyet/ısı: anlık portföy risk görünümü.
+            "maruziyet": _maruz,
             # Defter bütünlüğü: hash zinciri doğrulaması.
             "zincir": zincir_dogrula(),
             "paper_only": bool(gate.get("paper_only")),
