@@ -7,6 +7,12 @@ plugins {
 import java.io.FileInputStream
 import java.util.Properties
 
+// Firebase yapilandirmasi varsa google-services eklentisini uygula; yoksa
+// derleme normal devam eder (FCM ozelligi sessizce devre disi kalir).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val keystorePropsFile = rootProject.file("../../keys/release.properties")
 val keystoreProps = Properties()
 if (keystorePropsFile.exists()) {

@@ -99,3 +99,7 @@ backups/
 
 # Sifre kasasi anahtari - ASLA commit edilmez
 keys/
+
+# Firebase / FCM kisisel yapilandirma (asla repoya girmez)
+app/android/app/google-services.json
+users/fcm_service_account.json
