@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'api_base.dart';
+import 'hsc_token.dart';
 
 import 'data_dir.dart';
 
@@ -52,8 +53,10 @@ class MobileAuthStore {
   static Future<String?> load({String? dir}) async {
     try {
       final v = (await _file(dir: dir).readAsString()).trim();
+      HscToken.value = v.isNotEmpty ? v : null;
       return v.isNotEmpty ? v : null;
     } catch (_) {
+      HscToken.value = null;
       return null;
     }
   }
@@ -62,9 +65,11 @@ class MobileAuthStore {
     final f = _file(dir: dir);
     await f.parent.create(recursive: true);
     await f.writeAsString(token);
+    HscToken.value = token;
   }
 
   static Future<void> clear({String? dir}) async {
+    HscToken.value = null;
     try {
       final f = _file(dir: dir);
       if (f.existsSync()) await f.delete();

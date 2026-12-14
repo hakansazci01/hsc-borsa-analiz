@@ -508,12 +508,11 @@ class SignalEngine:
         position_size = portfolio_config.initial_capital_try * portfolio_config.risk_per_trade_pct
         estimated_net = net_strength * position_size * 0.01  # rough estimate
 
-        # Create decision
-        self._decision_seq += 1
+        # Create decision (seq'yi VERITABANI atar: kalici DB'de eski kayitlarla
+        # cakismasin; onceki bellek-içi sayaç her açılışta sıfırdan başlıyordu).
         fingerprint = self._generate_fingerprint(symbol, signals)
 
         decision = Decision(
-            seq=self._decision_seq,
             reason_code=self._get_reason_code(signals, action),
             fingerprint=fingerprint,
             device="server",
@@ -526,6 +525,7 @@ class SignalEngine:
         async with get_session() as session:
             session.add(decision)
             await session.commit()
+        self._decision_seq = int(decision.seq or self._decision_seq)
 
         # Store history point
         history = HistoryPoint(

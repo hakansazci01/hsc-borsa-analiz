@@ -252,7 +252,7 @@ class ConnectionManager:
     async def _handle_command(self, device: str, msg: Dict) -> None:
         """Process command from device."""
         payload = msg.get("payload", {})
-        action = payload.get("action", "")
+        action = payload.get("action", "") or msg.get("action", "")
         target_device = payload.get("device", device)
 
         logger.info(f"Command from {device}: action={action}, target={target_device}")
@@ -262,6 +262,7 @@ class ConnectionManager:
             "status_request",
             "focus_page",
             "pause_monitor",
+            "fcm_token",  # cihaz bildirim token'ı (emir değil)
         }
 
         if action not in allowed_actions:

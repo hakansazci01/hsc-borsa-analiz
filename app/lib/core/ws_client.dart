@@ -1,6 +1,7 @@
 // WebSocket istemcisi — tek bağlantı, çift yönlü, exponential backoff.
 // Kopma: salt okunur; bağlanınca last_seen_seq+1'den catch-up.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'offline_queue.dart';
@@ -72,19 +73,26 @@ class WsClient {
     // Yeniden bağlanınca bekleyen komutları sırayla gönder (Meta ::DEV4).
     unawaited(queue.drain((item) async {
       if (!connected) return false;
-      _channel!.sink.add(item);
+      _channel!.sink.add(jsonEncode(item));
       return true;
     }));
     _sub = ch.stream.listen(
       (data) {
         lastMessageAt = DateTime.now();
+        // Sunucu JSON METNI gonderir; Map bekleyen kontroller icin coz.
+        dynamic veri = data;
+        if (data is String) {
+          try {
+            veri = jsonDecode(data);
+          } catch (_) {}
+        }
         // Bağlantı gerçekten çalışıyor → kurtarma durumunu sıfırla.
         if (_attempt != 0 || nextRetryMs != null) {
           _attempt = 0;
           nextRetryMs = null;
         }
-        if (data is Map<String, dynamic> && data['type'] == 'ack') {
-          lastAckSeq = (data['seq'] as num?)?.toInt();
+        if (veri is Map<String, dynamic> && veri['type'] == 'ack') {
+          lastAckSeq = (veri['seq'] as num?)?.toInt();
           lastAckAt = DateTime.now();
           if (_sendTimes.isNotEmpty) {
             final sentAt = _sendTimes.removeAt(0);
@@ -94,9 +102,9 @@ class WsClient {
             if (_latencies.length > 1000) _latencies.removeAt(0);
           }
         }
-        messages.add(data);
-        if (data is Map<String, dynamic> && data['type'] == 'broadcast') {
-          tracker.publish(BroadcastMessage.fromJson(data));
+        messages.add(veri);
+        if (veri is Map<String, dynamic> && veri['type'] == 'broadcast') {
+          tracker.publish(BroadcastMessage.fromJson(veri));
         }
       },
       onError: (_) {
@@ -114,7 +122,8 @@ class WsClient {
       await queue.enqueue(payload); // kopuksa KAYDET, kaybolmasın
       return;
     }
-    _channel!.sink.add(payload);
+    // WebSocket soketi yalnizca metin/ikili kabul eder: JSON'a cevir.
+    _channel!.sink.add(jsonEncode(payload));
   }
 
   void _reconnect() {

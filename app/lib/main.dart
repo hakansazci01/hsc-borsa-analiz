@@ -30,6 +30,7 @@ import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'core/hsc_http.dart';
 import 'core/host_config.dart';
 import 'core/onboarding.dart';
 import 'core/setup_code.dart';
@@ -78,6 +79,9 @@ import 'core/widget_bridge.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Uzak sunucu kimliği: tüm HttpClient isteklerine oturum token'ı eklenir.
+  // Token yoksa davranış değişmez (yerel ağ modu).
+  HttpOverrides.global = HscHttpOverrides();
   runApp(const ProviderScope(child: HscApp()));
 }
 
@@ -1598,6 +1602,9 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     }
     final saved = await HostConfig.load();
     if (saved != null) _host = saved.authority;
+    // Oturum token'ı WS/HTTP istemcileri OLUŞTURULMADAN önce yüklenmeli:
+    // aksi halde ilk bağlantılar token'sız gider (uzak sunucu 403 verir).
+    final savedToken = await MobileAuthStore.load();
     _initClients();
 
     // Initialize mobile services
@@ -1608,7 +1615,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     await _checkForUpdate();
     // ::DEV93 — kullanıcı adı/şifre ZORUNLU; doğrulanmış anahtar varsa doğrudan
     // Windows arayüzünün aynısına (WebView) geçilir.
-    final token = await MobileAuthStore.load();
+    final token = savedToken;
     if (token != null && await MobileAuthClient(_host).verify(token)) {
       // Biyometrik kilit açıksa oturum ancak parmak iziyle açılır.
       var biyoGecti = true;
@@ -1645,10 +1652,11 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   Future<void> _initMobileServices() async {
     // Her mobil servis BAGIMSIZ acilir: biri basarisiz olsa da (orn. Firebase
     // yapilandirmasi yoksa) uygulama acilis ekraninda takilip kalmaz.
-    Future<void> calm(String ad, Future<void> Function() fn) async {
+    Future<void> calm(String ad, Future<void> Function() fn,
+        {Duration limit = const Duration(seconds: 3)}) async {
       try {
         // Opsiyonel servis açılışı ASLA uygulamayı süresiz bekletmez.
-        await fn().timeout(const Duration(seconds: 3));
+        await fn().timeout(limit);
       } catch (e) {
         debugPrint('$ad init atlandi: $e');
       }
@@ -1661,7 +1669,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     await calm('Biometric', () => BiometricAuthService().initialize());
 
     // Initialize FCM
-    await calm('FCM', () => FCMService().initialize(wsClient: client));
+    await calm('FCM', () => FCMService().initialize(wsClient: client),
+        limit: const Duration(seconds: 30));
 
     // Initialize deep link service
     await calm(

@@ -170,6 +170,9 @@ def _start_backend(port: int = 8010) -> int | None:
         return None
     probe = socket.socket()
     try:
+        # TIME_WAIT'teki eski dinleyici yüzünden yanlış "dolu" sanmayalım;
+        # gerçek bir dinleyici varsa bind yine başarısız olur.
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         probe.bind(("0.0.0.0", port))
         probe.close()
     except OSError:

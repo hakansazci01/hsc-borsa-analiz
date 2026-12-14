@@ -6,6 +6,7 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 
 import 'ws_client.dart';
+import 'host_config.dart';
 
 class DeepLinkService {
   static final DeepLinkService _instance = DeepLinkService._internal();
@@ -81,12 +82,26 @@ class DeepLinkService {
     }
   }
 
-  void _handleConnect(Map<String, String> params) {
+  Future<void> _handleConnect(Map<String, String> params) async {
     final host = params['host'] ?? '';
     final port = params['port'] ?? '8010';
+    final scheme = (params['scheme'] ?? 'http').toLowerCase() == 'https'
+        ? 'https'
+        : 'http';
     final autoConnect = params['auto'] == 'true';
 
     if (host.isNotEmpty) {
+      // Adresi KALICI yapılandır: uygulama yeniden açıldığında da geçerli.
+      // (Dokunma enjeksiyonu kısıtlı cihazlarda/QR akışında tek yol.)
+      try {
+        await HostConfig.save(scheme == 'https' ? 'https://$host:$port' : '$host:$port');
+      } catch (_) {}
+      final ui = params['ui'] ?? '';
+      if (ui.isNotEmpty) {
+        try {
+          await HostConfig.saveUi(ui);
+        } catch (_) {}
+      }
       _wsClient?.send({
         'type': 'command',
         'action': 'connect_host',
@@ -154,8 +169,14 @@ class DeepLinkService {
 
   // Generate deep link URLs
   static String generateConnectLink(
-      {required String host, int port = 8010, bool auto = false}) {
-    return '$_scheme://$_host/connect?host=$host&port=$port&auto=$auto';
+      {required String host,
+      int port = 8010,
+      bool auto = false,
+      String scheme = 'http',
+      String ui = ''}) {
+    final ek = scheme == 'https' ? '&scheme=https' : '';
+    final uiEk = ui.isNotEmpty ? '&ui=${Uri.encodeComponent(ui)}' : '';
+    return '$_scheme://$_host/connect?host=$host&port=$port&auto=$auto$ek$uiEk';
   }
 
   static String generateAlertLink(

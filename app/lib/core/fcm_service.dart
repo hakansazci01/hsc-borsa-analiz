@@ -30,7 +30,8 @@ class FCMService {
   factory FCMService() => _instance;
   FCMService._internal();
 
-  final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  // Firebase.initializeApp() tamamlanmadan erişilmemeli -> geç (lazy) erişim.
+  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
   final MethodChannel _fcmChannel =
@@ -59,6 +60,10 @@ class FCMService {
       // Get FCM token
       _fcmToken = await _messaging.getToken();
       debugPrint('FCM Token: $_fcmToken');
+      if (_fcmToken != null) {
+        // İlk token'ı da sunucuya bildir (yalnız yenilemeyi beklemek eksikti).
+        _sendTokenToServer(_fcmToken!);
+      }
 
       // Listen for token refresh
       _messaging.onTokenRefresh.listen((token) {
@@ -347,19 +352,38 @@ class FCMService {
     }
   }
 
+  Timer? _pendingTimer;
+
+  Future<void> _gonder(String token) async {
+    await _wsClient?.send({
+      'type': 'command',
+      'action': 'fcm_token',
+      'payload': {'token': token},
+      'device': _wsClient?.device ?? 'mobil',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('pending_fcm_token');
+  }
+
   Future<void> _sendTokenToServer(String token) async {
     if (_wsClient?.connected == true) {
-      await _wsClient?.send({
-        'type': 'command',
-        'action': 'fcm_token',
-        'payload': {'token': token},
-        'device': _wsClient?.device ?? 'mobil',
-      });
-    } else {
-      // Store locally and send when connected
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('pending_fcm_token', token);
+      await _gonder(token);
+      return;
     }
+    // WS henüz hazır değil: sakla ve bağlantı kurulunca gönder (2 dk dene).
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('pending_fcm_token', token);
+    _pendingTimer?.cancel();
+    var deneme = 0;
+    _pendingTimer = Timer.periodic(const Duration(seconds: 5), (t) async {
+      deneme++;
+      if (_wsClient?.connected == true) {
+        t.cancel();
+        await _gonder(token);
+      } else if (deneme >= 24) {
+        t.cancel();
+      }
+    });
   }
 
   // Public method to send test notification
