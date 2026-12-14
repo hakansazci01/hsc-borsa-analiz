@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chart_service.dart';
+import 'l10n_runtime.dart';
 
 /// Strategy block types
 enum StrategyBlockType {
@@ -227,10 +228,10 @@ final strategyBuilderProvider =
 class StrategyBuilderNotifier extends StateNotifier<VisualStrategy?> {
   StrategyBuilderNotifier() : super(null);
 
-  void createNew({String name = 'Yeni Strateji', String symbol = 'BTCUSDT'}) {
+  void createNew({String? name, String symbol = 'BTCUSDT'}) {
     state = VisualStrategy(
       id: 'strat_${DateTime.now().millisecondsSinceEpoch}',
-      name: name,
+      name: name ?? L.tr(L.tr('Yeni Strateji')),
       symbol: symbol,
     );
   }
@@ -325,29 +326,29 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(strategy?.name ?? 'Strateji Oluşturucu'),
+        title: Text(strategy?.name ?? L.tr('Strateji Oluşturucu')),
         actions: [
           if (strategy != null) ...[
             IconButton(
               icon: const Icon(Icons.save),
               onPressed: _saveStrategy,
-              tooltip: 'Kaydet',
+              tooltip: L.tr('Kaydet'),
             ),
             IconButton(
               icon: const Icon(Icons.code),
               onPressed: _generateCode,
-              tooltip: 'Kod Oluştur',
+              tooltip: L.tr('Kod Oluştur'),
             ),
             IconButton(
               icon: const Icon(Icons.play_arrow),
               onPressed: _runBacktest,
-              tooltip: 'Backtest Çalıştır',
+              tooltip: L.tr('Backtest Çalıştır'),
             ),
           ],
           IconButton(
             icon: const Icon(Icons.add),
             onPressed: () => notifier.createNew(),
-            tooltip: 'Yeni Strateji',
+            tooltip: L.tr('Yeni Strateji'),
           ),
         ],
       ),
@@ -370,14 +371,14 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
 
   Widget _buildPalette() {
     final categories = {
-      'Giriş':
+      L.tr('Giriş'):
           StrategyBlockType.values.where((t) => t.category == 'entry').toList(),
-      'Çıkış':
+      L.tr('Çıkış'):
           StrategyBlockType.values.where((t) => t.category == 'exit').toList(),
-      'Filtre': StrategyBlockType.values
+      L.tr('Filtre'): StrategyBlockType.values
           .where((t) => t.category == 'filter')
           .toList(),
-      'Risk':
+      L.tr('Risk'):
           StrategyBlockType.values.where((t) => t.category == 'risk').toList(),
     };
 
@@ -386,10 +387,10 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('Bloklar',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(L.tr(L.tr('Bloklar')),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ),
           Expanded(
             child: ListView(
@@ -525,9 +526,9 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
               ),
               PopupMenuButton<String>(
                 itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'delete', child: Text('Sil')),
-                  const PopupMenuItem(
-                      value: 'duplicate', child: Text('Kopyala')),
+                  PopupMenuItem(value: 'delete', child: Text(L.tr('Sil'))),
+                  PopupMenuItem(
+                      value: 'duplicate', child: Text(L.tr('Kopyala'))),
                 ],
                 onSelected: (value) {
                   if (value == 'delete') {
@@ -568,13 +569,13 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
     switch (block.type) {
       case StrategyBlockType.emaCrossover:
         return Column(children: [
-          _paramRow('Hızlı', '${block.parameters['fast'] ?? 12}'),
-          _paramRow('Yavaş', '${block.parameters['slow'] ?? 26}'),
+          _paramRow(L.tr('Hızlı'), '${block.parameters['fast'] ?? 12}'),
+          _paramRow(L.tr('Yavaş'), '${block.parameters['slow'] ?? 26}'),
         ]);
       case StrategyBlockType.rsiCondition:
         return Column(children: [
           _paramRow('Period', '${block.parameters['period'] ?? 14}'),
-          _paramRow('Seviye', '${block.parameters['level'] ?? 30}'),
+          _paramRow(L.tr('Seviye'), '${block.parameters['level'] ?? 30}'),
         ]);
       case StrategyBlockType.takeProfit:
         return _paramRow('TP %', '${block.parameters['percent'] ?? 2}');
@@ -627,7 +628,7 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
             ],
           ),
           const Divider(),
-          const Text('Parametreler',
+          Text(L.tr('Parametreler'),
               style: TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           _buildParameterEditor(_selectedBlock!),
@@ -637,7 +638,7 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.delete),
-                  label: const Text('Sil'),
+                  label: Text(L.tr('Sil')),
                   onPressed: () => ref
                       .read(strategyBuilderProvider.notifier)
                       .removeBlock(_selectedBlock!.id),
@@ -647,7 +648,7 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
               Expanded(
                 child: FilledButton.icon(
                   icon: const Icon(Icons.copy),
-                  label: const Text('Kopyala'),
+                  label: Text(L.tr('Kopyala')),
                   onPressed: () => _duplicateBlock(_selectedBlock!),
                 ),
               ),
@@ -663,14 +664,14 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
     return Column(
       children: [
         if (block.type == StrategyBlockType.emaCrossover) ...[
-          _numberField('Hızlı EMA', 'fast', block.parameters['fast'] ?? 12),
-          _numberField('Yavaş EMA', 'slow', block.parameters['slow'] ?? 26),
+          _numberField(L.tr('Hızlı EMA'), 'fast', block.parameters['fast'] ?? 12),
+          _numberField(L.tr('Yavaş EMA'), 'slow', block.parameters['slow'] ?? 26),
         ],
         if (block.type == StrategyBlockType.rsiCondition) ...[
           _numberField('Period', 'period', block.parameters['period'] ?? 14),
-          _numberField('Seviye', 'level', block.parameters['level'] ?? 30),
+          _numberField(L.tr('Seviye'), 'level', block.parameters['level'] ?? 30),
           _dropdownField(
-              'Koşul',
+              L.tr('Koşul'),
               'condition',
               block.parameters['condition'] ?? 'oversold',
               ['oversold', 'overbought', 'cross_up', 'cross_down']),
@@ -678,7 +679,7 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
         if (block.type == StrategyBlockType.takeProfit ||
             block.type == StrategyBlockType.stopLoss) ...[
           _numberField(
-              'Yüzde %',
+              L.tr('Yüzde %'),
               'percent',
               block.parameters['percent'] ??
                   (block.type == StrategyBlockType.takeProfit ? 2 : 1)),
@@ -788,7 +789,7 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
   void _saveStrategy() async {
     // Save to local storage / backend
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Strateji kaydedildi')),
+      SnackBar(content: Text(L.tr('Strateji kaydedildi'))),
     );
   }
 
@@ -800,7 +801,7 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Kod Oluştur'),
+        title: Text(L.tr(L.tr('Kod Oluştur'))),
         content: SingleChildScrollView(
           child: SelectableText(
               _generatePineScript(ref.read(strategyBuilderProvider)!)),
@@ -808,10 +809,10 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Kapat')),
+              child: Text(L.tr('Kapat'))),
           FilledButton(
               onPressed: () => _copyToClipboard(),
-              child: const Text('Kopyala')),
+              child: Text(L.tr('Kopyala'))),
         ],
       ),
     );
@@ -892,7 +893,7 @@ class _StrategyBuilderScreenState extends ConsumerState<StrategyBuilderScreen> {
   void _runBacktest() {
     // Run backtest via backend
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Backtest başlatıldı...')),
+      SnackBar(content: Text(L.tr('Backtest başlatıldı...'))),
     );
   }
 }

@@ -17,6 +17,7 @@ class WsClient {
   final Random _random;
   static const int maxAttempts = 8;
   int? nextRetryMs;
+  Timer? _retryTimer;
   dynamic _channel; // dynamic: testlerde taklit kanal enjekte edilebilsin
   StreamSubscription? _sub;
   final SequenceTracker tracker = SequenceTracker();
@@ -142,7 +143,8 @@ class WsClient {
     final base = exp.clamp(100, 30000);
     final jitter = _random.nextInt((base * 0.25).toInt() + 1);
     nextRetryMs = base + jitter;
-    Timer(Duration(milliseconds: nextRetryMs!), () {
+    _retryTimer?.cancel();
+    _retryTimer = Timer(Duration(milliseconds: nextRetryMs!), () {
       if (!_closedByUser) connect();
     });
   }
@@ -156,6 +158,8 @@ class WsClient {
 
   void close() {
     _closedByUser = true;
+    _retryTimer?.cancel();
+    _retryTimer = null;
     _sub?.cancel();
     _channel?.sink.close();
     _channel = null;

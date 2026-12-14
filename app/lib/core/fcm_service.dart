@@ -353,6 +353,14 @@ class FCMService {
   }
 
   Timer? _pendingTimer;
+  bool _kapali = false;
+
+  /// Ekran kapanınca bekleyen yeniden denemeleri durdur (kaynak sızıntısı yok).
+  void durdur() {
+    _kapali = true;
+    _pendingTimer?.cancel();
+    _pendingTimer = null;
+  }
 
   Future<void> _gonder(String token) async {
     await _wsClient?.send({
@@ -366,6 +374,7 @@ class FCMService {
   }
 
   Future<void> _sendTokenToServer(String token) async {
+    if (_kapali) return;
     if (_wsClient?.connected == true) {
       await _gonder(token);
       return;
@@ -377,6 +386,10 @@ class FCMService {
     var deneme = 0;
     _pendingTimer = Timer.periodic(const Duration(seconds: 5), (t) async {
       deneme++;
+      if (_kapali) {
+        t.cancel();
+        return;
+      }
       if (_wsClient?.connected == true) {
         t.cancel();
         await _gonder(token);

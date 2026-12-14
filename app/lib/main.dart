@@ -86,7 +86,9 @@ void main() async {
 }
 
 class HscApp extends StatelessWidget {
-  const HscApp({super.key});
+  final ChannelFactory? wsFactory;
+
+  const HscApp({super.key, this.wsFactory});
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<String>(
@@ -121,7 +123,7 @@ class HscApp extends StatelessWidget {
                         .copyWith(textScaler: TextScaler.linear(scale)),
                     child: child ?? const SizedBox.shrink());
               },
-              home: const TerminalScreen(),
+              home: TerminalScreen(wsFactory: wsFactory),
             ),
           ),
         ),
@@ -136,7 +138,9 @@ const autoSetup = bool.fromEnvironment('HSC_AUTO_SETUP', defaultValue: false);
 const targetDevice = wsDevice == 'mobil' ? 'masaüstü' : 'mobil';
 
 class TerminalScreen extends ConsumerStatefulWidget {
-  const TerminalScreen({super.key});
+  final ChannelFactory? wsFactory;
+
+  const TerminalScreen({super.key, this.wsFactory});
 
   @override
   ConsumerState<TerminalScreen> createState() => _TerminalScreenState();
@@ -144,7 +148,9 @@ class TerminalScreen extends ConsumerStatefulWidget {
 
 class _TerminalScreenState extends ConsumerState<TerminalScreen>
     with WidgetsBindingObserver {
-  late final WsClient client;
+  WsClient? _client;
+  WsClient get client => _client!;
+  set client(WsClient value) => _client = value;
   late final DecisionClient _decisions;
   late final HealthClient _health;
   late final HistoryClient _historyClient;
@@ -1600,18 +1606,23 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
         // yazılamazsa mevcut ayar korunur; fail-closed
       }
     }
-    final saved = await HostConfig.load();
+    final saved = await HostConfig.load()
+        .timeout(const Duration(seconds: 2), onTimeout: () => null);
     if (saved != null) _host = saved.authority;
     // Oturum token'ı WS/HTTP istemcileri OLUŞTURULMADAN önce yüklenmeli:
     // aksi halde ilk bağlantılar token'sız gider (uzak sunucu 403 verir).
-    final savedToken = await MobileAuthStore.load();
+    // Dosya okuması yavaş/askıda olsa bile uygulama açılışta takılı kalmaz.
+    final savedToken = await MobileAuthStore.load()
+        .timeout(const Duration(seconds: 2), onTimeout: () => null);
     _initClients();
+
+    // Arayüz HEMEN hazır: servisler arka planda açılır (spinner'da takılma yok).
+    if (mounted) setState(() => _ready = true);
 
     // Initialize mobile services
     await _initMobileServices();
 
     if (!mounted) return;
-    setState(() => _ready = true);
     await _checkForUpdate();
     // ::DEV93 — kullanıcı adı/şifre ZORUNLU; doğrulanmış anahtar varsa doğrudan
     // Windows arayüzünün aynısına (WebView) geçilir.
@@ -1650,6 +1661,9 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   }
 
   Future<void> _initMobileServices() async {
+    // flutter test ortaminda eklenti kanallari yoktur; baslatma denemesi
+    // dakikalarca askida kalir. Testte servisleri acma (uretimde degismez).
+    if (Platform.environment['FLUTTER_TEST'] == 'true') return;
     // Her mobil servis BAGIMSIZ acilir: biri basarisiz olsa da (orn. Firebase
     // yapilandirmasi yoksa) uygulama acilis ekraninda takilip kalmaz.
     Future<void> calm(String ad, Future<void> Function() fn,
@@ -1669,8 +1683,9 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     await calm('Biometric', () => BiometricAuthService().initialize());
 
     // Initialize FCM
-    await calm('FCM', () => FCMService().initialize(wsClient: client),
-        limit: const Duration(seconds: 30));
+    // FCM yavaş olabilir (Firebase/token): arayüz açılışını BLOKLAMAZ.
+    // initialize() kendi içinde hata yakalar; ek timeout timer'ı gerekmez.
+    unawaited(FCMService().initialize(wsClient: client));
 
     // Initialize deep link service
     await calm(
@@ -1691,7 +1706,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     final cfg = HostConfig.parse(_host);
     final wsSema = cfg.secure ? 'wss' : 'ws';
     client = WsClient('$wsSema://${cfg.host}:${cfg.port}/ws/seq',
-        device: wsDevice, queue: OfflineQueue(FileQueueStorage()));
+        device: wsDevice, queue: OfflineQueue(FileQueueStorage()),
+        factory: widget.wsFactory);
     _decisions = DecisionClient(_host);
     _health = HealthClient(_host);
     _historyClient = HistoryClient(_host);
@@ -1775,7 +1791,9 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   @override
   void dispose() {
     _statusTimer?.cancel();
-    client.close();
+    // Henüz istemci oluşmadan ağaç yıkılabilir (ör. açılış hatası/test).
+    _client?.close();
+    FCMService().durdur();
     DeepLinkService().dispose();
     super.dispose();
   }
