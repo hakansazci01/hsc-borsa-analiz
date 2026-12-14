@@ -158,3 +158,35 @@ Dış hesap/anahtar gerektirenler (senin yapman gerekenler):
 - Çok borsa canlı API anahtarları
 - EXE kod imzası (SignPath başvurusu)
 - iOS derlemesi (macOS + Apple hesabı)
+
+---
+
+# SON TARAMA (14.12.2026) — dosya sisteminden doğrulandı
+
+| Yetenek | Kodda | Durum |
+|---|---|---|
+| Maruziyet tavanı / portföy ısısı | `ui/maruziyet.py` | ✅ motora bağlı |
+| Hyperopt (overfit korumalı) | `ui/hyperopt.py` | ✅ Laboratuvar'da |
+| Çok borsa fiyat adapteri | `ui/borsa_adapter.py` | ✅ OKX çapraz doğrulamada |
+| Locale biçimlendirme | `ui/locale_format.py` | ✅ modül + testler |
+| RTL panel | `ui/rtl.py` | ✅ Arapça |
+| Ülke bazlı vergi + saat | `ui/ulke_vergi.py` | ✅ `/tax/lots?ulke=` |
+| Yasal onay + HTML sayfalar | `ui/legal_consent.py`, `ui/yasal_sayfa.py` | ✅ |
+| Kâr atfı | `ui/kar_atifi.py` | ✅ Kâr Merkezi'nde |
+| Piyasa yapıcı | `ui/market_maker.py` | ✅ 6'lı karşılaştırmada |
+| AI sağlayıcıları | `ui/inference_client.py` | ✅ Gemini/Ollama/OpenCode |
+| Bollinger stratejisi | `ui/strategy_comparison.py` | ✅ |
+| Onboarding (mobil) | `app/lib/core/onboarding.dart` | ✅ |
+| Docker | `docker-compose.yml` var, Dockerfile yok | 🟡 |
+| Copy trading | dosya yok | ❌ |
+| Sinyal marketi | dosya yok | ❌ |
+| Sentiment skoru | dosya yok | ❌ |
+| OCO / bracket emir | dosya yok | ❌ |
+| Tema yönetimi | dosya yok | ❌ |
+| iOS uygulaması | `app/ios` yok | 🔒 macOS gerekir |
+
+Ölçüm: **48 panel sayfası · 426 test dosyası · tam paket 2336 passed, 0 failed.**
+
+Karar: araştırma fazı bitti. Kalan ❌ satırları sıradaki otonom geliştirme turlarında,
+her biri gerçek bir akışa bağlanarak eklenecek; dış hesap gerektirenler kullanıcıdadır.
+
