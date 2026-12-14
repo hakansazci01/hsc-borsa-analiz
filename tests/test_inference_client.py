@@ -69,3 +69,42 @@ def test_analiz_anahtari_sizdirmaz(monkeypatch):
     a = ic.analiz()
     assert a["anahtar_var"] is True
     assert "gizli-anahtar" not in json.dumps(a)
+
+
+def test_gemini_saglayicisi(monkeypatch):
+    monkeypatch.setenv("HSC_INFERENCE_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "gemini-test")
+    gorulen = {}
+
+    def opener(req, timeout=None):
+        gorulen["url"] = req.full_url
+        gorulen["auth"] = req.get_header("Authorization")
+        return _Yanit({"model": "gemini-2.0-flash",
+                       "choices": [{"message": {"content": "selam"}}]})
+
+    r = ic.sohbet([{"role": "user", "content": "x"}], opener=opener)
+    assert r["ok"] is True and r["text"] == "selam"
+    assert "generativelanguage.googleapis.com" in gorulen["url"]
+    assert gorulen["auth"] == "Bearer gemini-test"
+    assert ic.analiz()["saglayici"] == "gemini"
+
+
+def test_ollama_anahtarsiz(monkeypatch):
+    monkeypatch.setenv("HSC_INFERENCE_PROVIDER", "ollama")
+    gorulen = {}
+
+    def opener(req, timeout=None):
+        gorulen["url"] = req.full_url
+        return _Yanit({"model": "llama3.2",
+                       "choices": [{"message": {"content": "yerel"}}]})
+
+    r = ic.sohbet([{"role": "user", "content": "x"}], opener=opener)
+    assert r["ok"] is True and r["text"] == "yerel"
+    assert "127.0.0.1:11434" in gorulen["url"]
+
+
+def test_gecersiz_saglayici_opencode_doner(monkeypatch):
+    monkeypatch.setenv("HSC_INFERENCE_PROVIDER", "uydurma")
+    assert ic.saglayici_sec() == "opencode"
+    monkeypatch.delenv("HSC_INFERENCE_PROVIDER", raising=False)
+    assert ic.saglayici_sec() == "opencode"

@@ -99,12 +99,48 @@ def trend(close: Any, capital: float = 506.0, commission_pct: float = 0.0010,
             "trades": trades, "acik": adet > 0.0, "live_allowed": False}
 
 
+def bollinger(close: Any, capital: float = 506.0, commission_pct: float = 0.0010,
+              *, n: int = 20, k: float = 2.0) -> dict[str, Any]:
+    """Bollinger ortalamaya dönüş: alt banda değince al, orta bandı geçince sat.
+
+    Long/flat; kaldıraç yok. Maliyet komisyon modelinden düşülür. Emir YOK.
+    """
+    c = [_fin(x) for x in ([] if close is None else close)]
+    c = [x for x in c if x is not None and x > 0]
+    cap = _fin(capital)
+    ad = int(n)
+    if len(c) < ad + 5 or cap is None or cap <= 0 or ad < 5 or float(k) <= 0:
+        return {"ok": False, "reason": "bollinger:veri_yok", "live_allowed": False}
+    nakit, adet = cap, 0.0
+    turnovers = trades = 0
+    for i in range(ad - 1, len(c)):
+        pencere = c[i - ad + 1:i + 1]   # güncel bar dahil (ileri bakış yok)
+        orta = sum(pencere) / ad
+        sap = (sum((x - orta) ** 2 for x in pencere) / ad) ** 0.5
+        alt, ust = orta - float(k) * sap, orta + float(k) * sap
+        if adet == 0.0 and sap > 0 and c[i] <= alt:
+            adet, nakit = nakit / c[i], 0.0
+            turnovers += 1
+            trades += 1
+        elif adet > 0.0 and c[i] >= orta:
+            nakit, adet = adet * c[i], 0.0
+            turnovers += 1
+            trades += 1
+    final = nakit + adet * c[-1]
+    gross = final - cap
+    cost = cap * _cost(turnovers, commission_pct)
+    return {"ok": True, "gross": round(gross, 4), "cost": round(cost, 4),
+            "net": round(gross - cost, 4), "turnovers": turnovers,
+            "trades": trades, "acik": adet > 0.0, "live_allowed": False}
+
+
 def compare(close: Any, high: Any, low: Any, regimes: Any,
             capital: float = 506.0) -> dict[str, Any]:
     """Dört stratejiyi aynı sermaye ve maliyetle karşılaştır."""
     h = hodl(close, capital)
     d = dca(close, capital)
     tr = trend(close, capital)
+    bo = bollinger(close, capital)
     from ui import market_maker as _mm
 
     _mms = _mm.simulate(close, high, low, capital)
@@ -117,7 +153,8 @@ def compare(close: Any, high: Any, low: Any, regimes: Any,
             "cost": gsim["fees"] if gsim["ok"] else None,
             "net": gsim["total_pnl"] if gsim["ok"] else None,
             "turnovers": gsim["fills"] if gsim["ok"] else None}
-    rows = {"HODL": h, "DCA": d, "GRID": grid, "TREND": tr, "MM": mm}
+    rows = {"HODL": h, "DCA": d, "GRID": grid, "TREND": tr, "MM": mm,
+            "BOLL": bo}
     valid = {k: v["net"] for k, v in rows.items() if v["ok"] and v.get("net") is not None}
     if not valid:
         return {"ok": False, "reason": "karsilastirma:veri_yok", "live_allowed": False}

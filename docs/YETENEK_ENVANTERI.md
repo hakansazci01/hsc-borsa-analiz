@@ -1,0 +1,160 @@
+# YETENEK ENVANTERİ VE BOŞLUK KAYDI
+
+Tarih: 14.12.2026 · Kaynak: 3Commas, Bitsgap, Freqtrade, Hummingbot (13.12.2026
+ürün sayfaları/dokümanları) + kendi kod envanterimiz.
+**Emir kapısı NO-GO; bu belge onu değiştirmez.**
+
+İşaretler: ✅ var · 🟡 kısmi · ❌ yok · 🔒 hesap/anahtar/sertifika/cihaz gerekir ·
+🚫 bilinçli kapsam dışı
+
+## A. İşlem ve stratejiler
+| Yetenek | Bizde | Onlarda |
+|---|---|---|
+| Spot manuel işlem | ✅ | ✅ |
+| DCA | ✅ | ✅ |
+| Grid | ✅ | ✅ |
+| Sinyal / TradingView webhook | ✅ | ✅ |
+| Ortalamaya dönüş (RSI2, Bollinger) | ✅ | 🟡 |
+| Trend takip (Donchian) | ✅ | ✅ |
+| Piyasa yapıcılığı | 🟡 paper simülasyon | ✅ Hummingbot |
+| Arbitraj | 🟡 tarama modülü | ✅ 3Commas |
+| Futures / kaldıraç | 🚫 | ✅ |
+| Opsiyonlar | 🚫 | 🟡 |
+| Copy trading | ❌ | ✅ |
+| Kısmi TP / trailing / başabaş | ✅ | ✅ |
+| Post-only / reduce-only / chase | ✅ modül | ✅ |
+| OCO / bracket emir | 🟡 koruyucu plan | ✅ |
+| Portföy rotasyonu | ✅ | 🟡 |
+| Çoklu varlık (BIST + kripto) | ✅ | 🟡 |
+| Forex/emtia | 🟡 salt okunur global | ✅ |
+
+## B. Veri ve analiz
+| Yetenek | Bizde | Onlarda |
+|---|---|---|
+| Gerçek zamanlı fiyat | ✅ | ✅ |
+| Çoklu zaman dilimi mum | ✅ | ✅ |
+| Emir defteri | ✅ | ✅ |
+| Ekonomik takvim | ✅ | 🟡 |
+| KAP / haber | ✅ | 🟡 |
+| On-chain veri | ❌ | 🟡 |
+| Duyarlılık (sentiment) skoru | 🟡 haber sözlüğü | ✅ |
+| AI asistanı | 🟡 sağlayıcılar hazır (Gemini/Ollama/OpenCode), anahtar gerek | ✅ |
+| Grafik / görselleştirme | ✅ panel + mobil | ✅ |
+| Gösterge seti | ✅ RSI/MACD/BB/Stoch/OBV/VWAP | ✅ |
+| Tarayıcı (screener) | ✅ BIST | ✅ |
+| Alarmlar | ✅ Telegram/ntfy/e-posta | ✅ |
+
+## C. Yürütme ve hesaplar
+| Yetenek | Bizde | Onlarda |
+|---|---|---|
+| API anahtar kasası | ✅ DPAPI | ✅ |
+| Çok borsa CANLI yönlendirme | 🔒 tek borsa (Binance TR) | ✅ 10–400 |
+| Paper trading | ✅ varsayılan | ✅ |
+| Emir tipleri | ✅ | ✅ |
+| Borsa mutabakatı | ✅ | 🟡 |
+| Vergi/lot raporu | ✅ | ❌ |
+| Para çekme | 🚫 (bilinçli) | 🚫 genelde |
+| Alt hesaplar | ❌ | ✅ |
+
+## D. Risk
+| Yetenek | Bizde | Onlarda |
+|---|---|---|
+| Pozisyon boyutlandırma | ✅ | ✅ |
+| Stop-loss / take-profit | ✅ | ✅ |
+| Günlük zarar limiti | ✅ | ✅ |
+| Drawdown freni | ✅ | 🟡 |
+| Korelasyon sınırı | ✅ | 🟡 |
+| Maruziyet tavanı / portföy ısısı | 🟡 | ✅ |
+| Kill-switch / HALT | ✅ | 🟡 |
+| VaR / CVaR | ✅ | ❌ |
+| Stres testi | ✅ | 🟡 |
+| Tasfiye fiyatı | 🚫 (futures yok) | ✅ |
+
+## E. Kanıt ve istatistik (en güçlü olduğumuz eksen)
+| Yetenek | Bizde | Onlarda |
+|---|---|---|
+| Backtest | ✅ | ✅ |
+| Walk-forward | ✅ | 🟡 |
+| Purged CV / CPCV | ✅ | ❌ |
+| DSR / PBO | ✅ | ❌ |
+| Monte Carlo | ✅ | 🟡 |
+| HAC standart hata | ✅ | ❌ |
+| Hyperopt + overfit koruması | ✅ | ✅ Freqtrade |
+| Ön-kayıt / holdout kilitleme | ✅ | ❌ |
+| Strateji karnesi + otomatik fren | ✅ | ❌ |
+| Kâr atıf analizi | ✅ | ❌ |
+| HODL benchmark | ✅ | 🟡 |
+| Paper forward test | ✅ | 🟡 |
+
+## F. Ürün ve deneyim
+| Yetenek | Bizde | Onlarda |
+|---|---|---|
+| Web panel | ✅ 48 sayfa | ✅ |
+| Android uygulaması | ✅ imzalı APK/AAB | ✅ |
+| iOS uygulaması | ❌ (macOS derleyicisi gerekir) | ✅ |
+| Masaüstü HUD | ✅ | ❌ |
+| 4 dil + RTL | ✅ | ✅ |
+| Karanlık/aydınlık tema | 🟡 | ✅ |
+| Onboarding | 🟡 | ✅ |
+| Yasal onay + sayfalar | ✅ | ✅ |
+| Yardım / tooltip | ✅ | ✅ |
+| Dokümantasyon | 🟡 TR ağırlıklı, EN hızlı başlangıç | ✅ |
+| Misafir modu | ✅ | 🟡 |
+| Yönetim paneli | ✅ | ✅ |
+| Yedekleme/geri yükleme | ✅ | 🟡 |
+| Uygulama içi güncelleme | ✅ APK | ✅ |
+
+## G. Dağıtım ve işletim
+| Yetenek | Bizde | Onlarda |
+|---|---|---|
+| İmzalı APK | ✅ | ✅ |
+| AAB | ✅ | ✅ |
+| GitHub Release | ✅ | 🟡 |
+| Play Store | 🔒 hesap gerek | ✅ |
+| iOS App Store | ❌ | ✅ |
+| Windows EXE | ✅ | 🟡 |
+| EXE kod imzası | 🔒 sertifika gerek | 🟡 |
+| Otomatik güncelleme | ✅ APK içi | ✅ |
+| 7/24 bulut | 🔒 (ertelendi) | ✅ |
+| Tüneller/HTTPS | ✅ Cloudflare | ✅ |
+| İzleme (monitoring) | 🟡 | ✅ |
+| CI/CD | ✅ GitHub Actions | ✅ |
+| Docker dağıtımı | ❌ | ✅ |
+
+## H. Sosyal ve topluluk
+| Yetenek | Bizde | Onlarda |
+|---|---|---|
+| Copy trading | ❌ | ✅ |
+| Sinyal marketi | ❌ | ✅ |
+| Liderlik tablosu | ❌ | ✅ |
+| Topluluk / forum | ❌ | ✅ |
+| Akademi / eğitim | ❌ | ✅ |
+| Referans programı | ❌ | ✅ |
+
+## I. Ticari
+| Yetenek | Bizde | Onlarda |
+|---|---|---|
+| Abonelik / ödeme | ❌ | ✅ |
+| Destek kanalı | 🟡 | ✅ |
+| Telemetri/analitik | 🚫 (gizlilik) | ✅ |
+
+---
+
+# ÖNCELİKLİ OTONOM BOŞLUK LİSTESİ
+
+Bir sonraki turlarda sırayla kapatılacak (dış hesap gerektirmeyenler):
+1. Maruziyet tavanı + portföy ısısı modülü (risk).
+2. OCO / bracket emir planı (yürütme).
+3. Sentiment skoru (haber sözlüğü genişletme).
+4. Copy trading (paper) ve sinyal feed'i (sosyal).
+5. Karanlık/aydınlık tema + onboarding iyileştirmesi (UX).
+6. Docker dağıtımı (ops).
+7. Mobil ARB taşıması (G23, devam ediyor).
+8. EN dokümantasyon genişletmesi.
+
+Dış hesap/anahtar gerektirenler (senin yapman gerekenler):
+- Play Store hesabı (APK/AAB hazır)
+- 7/24 bulut (billing doğrulaması)
+- Çok borsa canlı API anahtarları
+- EXE kod imzası (SignPath başvurusu)
+- iOS derlemesi (macOS + Apple hesabı)

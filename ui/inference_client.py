@@ -20,13 +20,45 @@ VARSAYILAN_MODEL = "big-pickle"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
+#: Sağlayıcılar: hepsi OpenAI uyumlu /chat/completions konuşur.
+#: Ücretsiz seçenekler: Gemini (AI Studio ücretsiz katman) ve yerel Ollama.
+SAGLAYICILAR: dict[str, dict[str, Any]] = {
+    "opencode": {"ad": "OpenCode Inference", "taban": TABAN + "/v1",
+                 "model": VARSAYILAN_MODEL, "anahtar_env": "HSC_INFERENCE_KEY",
+                 "anahtar_gerek": True},
+    "gemini": {"ad": "Google Gemini", "model": "gemini-2.0-flash",
+               "taban": "https://generativelanguage.googleapis.com/v1beta/openai",
+               "anahtar_env": "GEMINI_API_KEY", "anahtar_gerek": True},
+    "ollama": {"ad": "Yerel Ollama", "model": "llama3.2",
+               "taban": "http://127.0.0.1:11434/v1",
+               "anahtar_env": "", "anahtar_gerek": False},
+}
 
-def anahtar() -> str:
-    v = str(os.environ.get("HSC_INFERENCE_KEY") or "").strip()
+
+def saglayici_sec() -> str:
+    """Etkin sağlayıcı: HSC_INFERENCE_PROVIDER > 'opencode' (geçersizse)."""
+    v = str(os.environ.get("HSC_INFERENCE_PROVIDER") or "").strip().lower()
+    return v if v in SAGLAYICILAR else "opencode"
+
+
+def anahtar(saglayici_: str | None = None) -> str:
+    s = saglayici_ or saglayici_sec()
+    if s == "opencode":  # geriye dönük: eski ortam değişkeni ve dosya
+        v = str(os.environ.get("HSC_INFERENCE_KEY") or "").strip()
+        if v:
+            return v
+        try:
+            return KEY_FILE.read_text(encoding="utf-8").strip()
+        except OSError:
+            return ""
+    cfg = SAGLAYICILAR.get(s) or {}
+    if not cfg.get("anahtar_gerek", True):
+        return ""  # Ollama anahtarsız çalışır
+    v = str(os.environ.get(cfg.get("anahtar_env") or "") or "").strip()
     if v:
         return v
     try:
-        return KEY_FILE.read_text(encoding="utf-8").strip()
+        return (ROOT / "users" / f"{s}_key").read_text(encoding="utf-8").strip()
     except OSError:
         return ""
 
@@ -34,13 +66,14 @@ def anahtar() -> str:
 def _post(yol: str, govde: dict[str, Any], *,
           opener: Callable[..., Any] | None = None,
           anahtar_: str | None = None,
-          timeout: float = 30.0) -> dict[str, Any]:
+          timeout: float = 30.0,
+          taban: str | None = None) -> dict[str, Any]:
     tok = anahtar() if anahtar_ is None else str(anahtar_)
-    if not tok:
-        return {"ok": False, "reason": "anahtar_yok"}
     req = urllib.request.Request(
-        TABAN + yol, data=json.dumps(govde).encode("utf-8"), method="POST")
-    req.add_header("Authorization", "Bearer " + tok)
+        (taban or TABAN) + yol, data=json.dumps(govde).encode("utf-8"),
+        method="POST")
+    if tok:
+        req.add_header("Authorization", "Bearer " + tok)
     req.add_header("Content-Type", "application/json")
     req.add_header("User-Agent", UA)
     req.add_header("Accept", "application/json")
@@ -54,13 +87,20 @@ def _post(yol: str, govde: dict[str, Any], *,
         return {"ok": False, "reason": type(e).__name__}
 
 
-def sohbet(mesajlar: list[dict[str, str]], *, model: str = VARSAYILAN_MODEL,
+def sohbet(mesajlar: list[dict[str, str]], *, model: str | None = None,
            opener: Callable[..., Any] | None = None,
-           anahtar_: str | None = None) -> dict[str, Any]:
+           anahtar_: str | None = None,
+           saglayici_: str | None = None) -> dict[str, Any]:
     """Mesaj listesi gönderir; {ok, text, model} veya {ok:False, reason}."""
-    r = _post("/v1/chat/completions",
-              {"model": model, "messages": mesajlar, "max_tokens": 400},
-              opener=opener, anahtar_=anahtar_)
+    s = saglayici_ if saglayici_ in SAGLAYICILAR else saglayici_sec()
+    cfg = SAGLAYICILAR[s]
+    tok = anahtar(s) if anahtar_ is None else str(anahtar_)
+    if cfg.get("anahtar_gerek", True) and not tok:
+        return {"ok": False, "reason": "anahtar_yok"}
+    secili_model = model or str(cfg.get("model") or VARSAYILAN_MODEL)
+    r = _post("/chat/completions",
+              {"model": secili_model, "messages": mesajlar, "max_tokens": 400},
+              opener=opener, anahtar_=tok, taban=str(cfg["taban"]))
     if not r.get("ok"):
         return r
     d = r.get("data") or {}
@@ -68,10 +108,14 @@ def sohbet(mesajlar: list[dict[str, str]], *, model: str = VARSAYILAN_MODEL,
         metin = d["choices"][0]["message"]["content"]
     except (KeyError, IndexError, TypeError):
         return {"ok": False, "reason": "yanit_bicimi"}
-    return {"ok": True, "text": str(metin), "model": d.get("model", model)}
+    return {"ok": True, "text": str(metin), "model": d.get("model", secili_model)}
 
 
 def analiz() -> dict[str, Any]:
-    return {"servis": "inference", "model": VARSAYILAN_MODEL,
-            "anahtar_var": bool(anahtar()),
+    s = saglayici_sec()
+    return {"servis": "inference", "saglayici": s,
+            "saglayici_adi": (SAGLAYICILAR.get(s) or {}).get("ad"),
+            "model": (SAGLAYICILAR.get(s) or {}).get("model", VARSAYILAN_MODEL),
+            "saglayicilar": sorted(SAGLAYICILAR),
+            "anahtar_var": bool(anahtar(s)),
             "not": "istege bagli AI yorumu; emir uretmez, kapiyi acmaz"}

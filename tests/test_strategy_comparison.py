@@ -22,10 +22,25 @@ def test_compare_and_audit():
     c = 100 + np.cumsum(rng.normal(0, 0.5, 160))
     regs = ["yatay"] * 160
     r = sc.compare(c, c + 0.3, c - 0.3, regs)
-    assert r["ok"] is True and set(r["rows"]) == {"HODL", "DCA", "GRID", "TREND", "MM"}
+    assert r["ok"] is True and set(r["rows"]) == {"HODL", "DCA", "GRID", "TREND", "MM", "BOLL"}
     a = sc.audit(c, c + 0.3, c - 0.3, regs)
     assert a["verdict"] == "NO-GO" and a["go"] is False
-    assert a["best"] in ("HODL", "DCA", "GRID", "TREND", "MM") and a["live_allowed"] is False
+    assert a["best"] in ("HODL", "DCA", "GRID", "TREND", "MM", "BOLL") and a["live_allowed"] is False
+
+
+def test_bollinger_ortalamaya_donus():
+    # Düzenli dip: alt banttan alıp orta banda dönünce satar.
+    salinen = []
+    for _ in range(4):
+        salinen += [100.0] * 30 + [80.0] + [100.0] * 10
+    b = sc.bollinger(salinen, 506.0)
+    assert b["ok"] is True and b["trades"] >= 2
+    assert b["net"] <= b["gross"]  # maliyet düşülür
+    assert b["live_allowed"] is False
+    # Kısa/geçersiz veri fail-closed
+    assert sc.bollinger([1, 2, 3])["ok"] is False
+    sabit = sc.bollinger([100.0] * 100, 506.0)
+    assert sabit["ok"] is True and sabit["trades"] == 0 and sabit["net"] == 0.0
 
 
 def test_trend_donchian():
