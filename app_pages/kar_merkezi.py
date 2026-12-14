@@ -1282,3 +1282,30 @@ try:
     st.caption(i18n.m("Tanısal analiz; emir üretmez, NO-GO değişmez."))
 except Exception:
     pass
+
+# AI yorumu: yerel model (Ollama) varsa anahtar gerekmeden calisir.
+with st.expander(i18n.m("AI yorumu (yerel model)"), expanded=False):
+    if st.button(i18n.m("Yorum üret"), key="ai_kar_yorum"):
+        try:
+            from ui import inference_client as _ic
+            from ui import kar_atifi as _kat_ai
+
+            _ai_r = _kat_ai.ozet()
+            _ai_g = _ai_r.get("genel") or {}
+            _ai_ozet = (
+                f"Kapali islem: {_ai_r.get('islem')}, toplam net %{_ai_g.get('toplam_pct')}, "
+                f"kazanma orani {_ai_g.get('kazanma')}, kar faktoru {_ai_g.get('kar_faktoru')}. "
+                f"En kotu cikis nedeni: {(_ai_r.get('tani') or ['bilinmiyor'])[0]}")
+            _ic_r = _ic.sohbet([
+                {"role": "system", "content": (
+                    "Kisa, sade ve temkinli yorum yap. Yatirim tavsiyesi verme. "
+                    "Turkce yaz. En fazla 5 madde.")},
+                {"role": "user", "content": _ai_ozet + " Bu tabloya gore ne yapmaliyiz?"},
+            ])
+            if _ic_r.get("ok"):
+                st.caption(i18n.m("Yerel model yanıtı") + f" ({_ic_r.get('model')})")
+                st.write(_ic_r["text"])
+            else:
+                st.caption(i18n.m("AI yanıtı alınamadı: {p0}", p0=_ic_r.get("reason")))
+        except Exception as _ic_exc:
+            st.caption(i18n.m("AI yanıtı alınamadı: {p0}", p0=type(_ic_exc).__name__))

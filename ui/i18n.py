@@ -297,6 +297,11 @@ _SOZLUK: dict[str, dict[str, str]] = {
             "No OOS evidence: parameter selection not made, NO-GO kept.",
         "Optimizasyon çalıştırılamadı: {p0}":
             "Optimization could not run: {p0}",
+        # --- F1: AI yorumu (yerel model) ---
+        "AI yorumu (yerel model)": "AI commentary (local model)",
+        "Yorum üret": "Generate commentary",
+        "Yerel model yanıtı": "Local model response",
+        "AI yanıtı alınamadı: {p0}": "AI response unavailable: {p0}",
     },
 }
 

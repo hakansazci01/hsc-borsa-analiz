@@ -29,15 +29,21 @@ SAGLAYICILAR: dict[str, dict[str, Any]] = {
     "gemini": {"ad": "Google Gemini", "model": "gemini-2.0-flash",
                "taban": "https://generativelanguage.googleapis.com/v1beta/openai",
                "anahtar_env": "GEMINI_API_KEY", "anahtar_gerek": True},
-    "ollama": {"ad": "Yerel Ollama", "model": "llama3.2",
+    "ollama": {"ad": "Yerel Ollama", "model": "qwen2.5-coder:1.5b",
                "taban": "http://127.0.0.1:11434/v1",
                "anahtar_env": "", "anahtar_gerek": False},
 }
 
 
 def saglayici_sec() -> str:
-    """Etkin sağlayıcı: HSC_INFERENCE_PROVIDER > 'opencode' (geçersizse)."""
+    """Etkin sağlayıcı: HSC_INFERENCE_PROVIDER > users/inference_provider > 'opencode'."""
     v = str(os.environ.get("HSC_INFERENCE_PROVIDER") or "").strip().lower()
+    if v not in SAGLAYICILAR:
+        try:
+            v = (ROOT / "users" / "inference_provider").read_text(
+                encoding="utf-8").strip().lower()
+        except OSError:
+            v = ""
     return v if v in SAGLAYICILAR else "opencode"
 
 
@@ -100,7 +106,8 @@ def sohbet(mesajlar: list[dict[str, str]], *, model: str | None = None,
     secili_model = model or str(cfg.get("model") or VARSAYILAN_MODEL)
     r = _post("/chat/completions",
               {"model": secili_model, "messages": mesajlar, "max_tokens": 400},
-              opener=opener, anahtar_=tok, taban=str(cfg["taban"]))
+              opener=opener, anahtar_=tok, taban=str(cfg["taban"]),
+              timeout=180.0 if s == "ollama" else 30.0)
     if not r.get("ok"):
         return r
     d = r.get("data") or {}
