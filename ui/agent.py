@@ -69,11 +69,10 @@ def agent_inputs(
 
         news_score = 0.0
         try:
+            from ui import duygu_analizi
+
             news = bp.Ticker(sym).news or []
-            for item in news[:12]:
-                title = str((item.get("content") or {}).get("title") or item.get("title") or "").lower()
-                news_score += sum(1 for w in BULL_WORDS if w in title) - sum(1 for w in BEAR_WORDS if w in title)
-            news_score = max(-1.0, min(1.0, news_score / 6.0))
+            news_score = float(duygu_analizi.skor(news)["skor"])
         except Exception:
             pass
 
