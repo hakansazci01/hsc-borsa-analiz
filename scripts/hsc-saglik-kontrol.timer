@@ -1,0 +1,10 @@
+[Unit]
+Description=HSC saglik kontrolu her 5 dakika
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+Unit=hsc-saglik-kontrol.service
+
+[Install]
+WantedBy=timers.target

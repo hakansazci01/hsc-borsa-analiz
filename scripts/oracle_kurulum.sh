@@ -91,6 +91,12 @@ sudo systemctl daemon-reload
 sudo systemctl enable hsc-app.service
 sudo systemctl restart hsc-app.service
 
+echo "== 4b) Saglik kontrolu (5 dk'da bir, gerekirse yeniden baslat)"
+sudo install -m 755 scripts/hsc-saglik-kontrol.sh /usr/local/bin/hsc-saglik-kontrol.sh
+sudo install -m 644 scripts/hsc-saglik-kontrol.service scripts/hsc-saglik-kontrol.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now hsc-saglik-kontrol.timer
+
 echo "== 5) Yerel erisim kontrolu"
 sleep 8
 curl -fsS "http://127.0.0.1:${PORT_BACKEND}/health" || echo "UYARI: backend henuz yanit vermedi (log: journalctl -u hsc-app -n 100)"

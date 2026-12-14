@@ -1,0 +1,6 @@
+[Unit]
+Description=HSC saglik kontrolu (panel + backend)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hsc-saglik-kontrol.sh
