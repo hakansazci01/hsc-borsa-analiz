@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chart_service.dart';
 import 'chart_widgets.dart';
+import 'l10n_runtime.dart';
 
 /// Replay state
 enum ReplayState { stopped, playing, paused }
@@ -228,7 +229,7 @@ class ReplayToolbar extends ConsumerWidget {
                   onPressed: state == ReplayState.stopped
                       ? controller.stepBackward
                       : null,
-                  tooltip: 'Geri (Bar)',
+                  tooltip: L.tr('Geri (Bar)'),
                 ),
 
                 // Play/Pause/Stop
@@ -240,7 +241,7 @@ class ReplayToolbar extends ConsumerWidget {
                   onPressed: state == ReplayState.stopped
                       ? controller.stepForward
                       : null,
-                  tooltip: 'İleri (Bar)',
+                  tooltip: L.tr('İleri (Bar)'),
                 ),
               ],
             ),
@@ -276,7 +277,7 @@ class ReplayToolbar extends ConsumerWidget {
       return IconButton(
         icon: const Icon(Icons.pause, size: 32),
         onPressed: controller.pause,
-        tooltip: 'Duraklat',
+        tooltip: L.tr('Duraklat'),
         color: Colors.orange,
       );
     }
@@ -287,13 +288,13 @@ class ReplayToolbar extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.play_arrow, size: 28),
             onPressed: controller.play,
-            tooltip: 'Devam Et',
+            tooltip: L.tr('Devam Et'),
             color: Colors.green,
           ),
           IconButton(
             icon: const Icon(Icons.stop, size: 28),
             onPressed: controller.stop,
-            tooltip: 'Durdur',
+            tooltip: L.tr('Durdur'),
             color: Colors.red,
           ),
         ],
@@ -302,7 +303,7 @@ class ReplayToolbar extends ConsumerWidget {
     return IconButton(
       icon: const Icon(Icons.play_arrow, size: 32),
       onPressed: controller.play,
-      tooltip: 'Başlat',
+      tooltip: L.tr('Başlat'),
       color: Colors.green,
     );
   }
@@ -338,7 +339,7 @@ class ReplayChartWidget extends ConsumerWidget {
     final replayData = controller.getVisibleBars(lookbackBars);
 
     if (replayData.isEmpty) {
-      return const Center(child: Text('Replay verisi yok'));
+      return Center(child: Text(L.tr('Replay verisi yok')));
     }
 
     final currentBar = controller.getCurrentBar();

@@ -68,6 +68,22 @@ class L {
       'Canlı aktivite': 'Live activity',
       'Gerçek alım satım emri gönderilmez.':
           'No real buy/sell order is sent.',
+      'Durum sorgula': 'Query status',
+      'Backend sağlık ve son seq durumunu sorar; yan etki YOK.':
+          'Asks the backend health and last seq status; NO side effects.',
+      'Sayfa odağı': 'Focus page',
+      'Hedef cihazda ilgili paneli öne getirir; emir değildir.':
+          'Brings the panel to the front on the target device; it is not an order.',
+      'İzlemeyi duraklat': 'Pause monitoring',
+      'Sinyal izlemeyi geçici duraklatır; canlı emir açmaz.':
+          'Temporarily pauses signal monitoring; it does not open live orders.',
+      'Geri (Bar)': 'Back (bar)',
+      'İleri (Bar)': 'Forward (bar)',
+      'Duraklat': 'Pause',
+      'Devam Et': 'Resume',
+      'Durdur': 'Stop',
+      'Başlat': 'Start',
+      'Replay verisi yok': 'No replay data',
     },
     'de': {
       'Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)':
@@ -113,6 +129,22 @@ class L {
       'Canlı aktivite': 'Live-Aktivität',
       'Gerçek alım satım emri gönderilmez.':
           'Es wird keine echte Kauf-/Verkaufsorder gesendet.',
+      'Durum sorgula': 'Status abfragen',
+      'Backend sağlık ve son seq durumunu sorar; yan etki YOK.':
+          'Fragt Backend-Zustand und letzte Seq ab; KEINE Nebenwirkungen.',
+      'Sayfa odağı': 'Seite fokussieren',
+      'Hedef cihazda ilgili paneli öne getirir; emir değildir.':
+          'Bringt das Panel auf dem Zielgerät nach vorne; keine Order.',
+      'İzlemeyi duraklat': 'Überwachung pausieren',
+      'Sinyal izlemeyi geçici duraklatır; canlı emir açmaz.':
+          'Pausiert die Signalüberwachung vorübergehend; öffnet keine echten Orders.',
+      'Geri (Bar)': 'Zurück (Bar)',
+      'İleri (Bar)': 'Vor (Bar)',
+      'Duraklat': 'Pausieren',
+      'Devam Et': 'Fortsetzen',
+      'Durdur': 'Stoppen',
+      'Başlat': 'Starten',
+      'Replay verisi yok': 'Keine Replay-Daten',
     },
     'ar': {
       'Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)':
@@ -158,6 +190,22 @@ class L {
       'Canlı aktivite': 'النشاط المباشر',
       'Gerçek alım satım emri gönderilmez.':
           'لا يتم إرسال أي أمر شراء أو بيع حقيقي.',
+      'Durum sorgula': 'استعلام الحالة',
+      'Backend sağlık ve son seq durumunu sorar; yan etki YOK.':
+          'يستعلم عن صحة الخادم وآخر حالة seq؛ لا آثار جانبية.',
+      'Sayfa odağı': 'تركيز الصفحة',
+      'Hedef cihazda ilgili paneli öne getirir; emir değildir.':
+          'يجلب اللوحة إلى المقدمة على الجهاز المستهدف؛ ليس أمراً.',
+      'İzlemeyi duraklat': 'إيقاف المراقبة مؤقتاً',
+      'Sinyal izlemeyi geçici duraklatır; canlı emir açmaz.':
+          'يوقف مراقبة الإشارات مؤقتاً؛ لا يفتح أوامر حقيقية.',
+      'Geri (Bar)': 'رجوع (شريط)',
+      'İleri (Bar)': 'تقدم (شريط)',
+      'Duraklat': 'إيقاف مؤقت',
+      'Devam Et': 'استئناف',
+      'Durdur': 'إيقاف',
+      'Başlat': 'بدء',
+      'Replay verisi yok': 'لا توجد بيانات إعادة',
     },
   };
 }
