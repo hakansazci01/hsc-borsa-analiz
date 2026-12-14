@@ -1,0 +1,42 @@
+# ÇOKLU-COİN STRATEJİ TESTİ (14.12.2026)
+
+Kaynak veri: Kaggle `franoisgeorgesjulien/crypto` (Binance 1h OHLCV, ~2,8 yıl),
+4 saatliğe çevrildi. Her coin için 506 TL başlangıç, komisyon modeli dahil
+(`ui/strategy_comparison.py`). **Emir kapısı NO-GO; bu test onu değiştirmez.**
+
+## Sonuçlar (net TL, 4h)
+
+| Coin | HODL | DCA | GRID | TREND | MM | BOLL |
+|---|---:|---:|---:|---:|---:|---:|
+| BTCUSDT | +2.832 | +1.028 | +446 | +2.133 | −456 | −1.545 |
+| ETHUSDT | +2.066 | +1.855 | +985 | +4.857 | −455 | −1.649 |
+| SOLUSDT | +3.808 | +726 | +1.013 | +471 | −455 | −929 |
+| BNBUSDT | +62.355 | +8.869 | +412 | +52.968 | −457 | −1.429 |
+| ADAUSDT | −22 | +442 | +718 | +2.430 | −455 | −1.445 |
+| AVAXUSDT | +425 | −155 | +241 | +4.589 | +212 | −965 |
+| LINKUSDT | +6.913 | +820 | +14.425 | +3.001 | −456 | −989 |
+| DOTUSDT | +87 | −300 | +321 | −547 | −455 | −906 |
+| ATOMUSDT | +293 | −60 | +1.886 | −245 | −455 | +1.898 |
+
+## Özet (9 coin)
+
+| Strateji | Ortalama | Medyan | Pozitif | HODL'u geçen |
+|---|---:|---:|---:|---:|
+| HODL | +8.751 | +2.066 | 8/9 | — |
+| TREND | +7.740 | +2.430 | 7/9 | 3/9 |
+| GRID | +2.272 | +718 | **9/9** | 4/9 |
+| DCA | +1.469 | +726 | 6/9 | 1/9 |
+| MM | −382 | −455 | 1/9 | 0/9 |
+| BOLL | −884 | −989 | 1/9 | 1/9 |
+
+## Yorum ve kararlar
+- **GRID en tutarlı strateji:** 9/9 coin pozitif. Ortalaması HODL'un altında
+  ama hiçbir coin'de kaybetmiyor; sermaye koruması için değerli.
+- **TREND güçlü ama kırılgan:** 7/9 pozitif; DOT ve ATOM'da kaybediyor.
+  Rejim filtresi olmadan tek başına kullanılmamalı.
+- **MM ve BOLL bu haliyle kullanılmamalı** (1/9 pozitif). Parametre/davranış
+  iyileştirilmeden kuyrukta "güvenilir strateji" sayılmaz.
+- **HODL hâlâ en yüksek ortalama** (boğa dönemi + BNB uç örneği); medyanda
+  TREND önde. Yani "piyasayı yenmek" değil, "tutarlılık" hedeflenmeli.
+- Sonraki adım: GRID parametrelerini çoklu-coin üzerinde walk-forward ile
+  doğrulamak; MM/BOLL'u ya düzeltmek ya devre dışı bırakmak.
