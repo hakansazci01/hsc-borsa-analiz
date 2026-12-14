@@ -59,3 +59,11 @@ parametreleri bu sonuçlara göre DEĞİŞTİRİLMEDİ (kanıt yok).
 
 Kural olarak benimsenmeli: bir strateji ancak **OOS pozitif + yılların en az
 2/3'ünde pozitif** ise "aday" sayılır.
+
+| TREND | (100, 50) | +11.017 | **−68** | 3/9 |
+
+TREND de aynı desende: eğitimde çok güçlü (10.000 TL üzeri), OOS'ta negatif.
+Sonuç: **hiçbir strateji ailesi bu veride OOS pozitif değil.** Bu, emir kapısının
+NO-GO varsayılanını doğrular; yeni strateji eklemek yerine OOS dayanıklılığı
+(gelişmiş rejim dağılımı, maliyet azaltma, istikrarlı parametre seçimi) üzerine
+çalışılmalı.
