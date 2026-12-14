@@ -84,3 +84,18 @@ Yıl toplamları (filtresiz): 2017 +299 · 2018 −640 · 2019 +45 · 2020 +569 
 **Sonuç:** RSI2 de dahil hiçbir strateji OOS'ta pozitif değil. Rejim filtresi
 eğitimde iyileştiriyor ama OOS'ta kurtarmıyor. Bu nedenle kâr motoru tarafında
 "tamamdır" DENEMEZ; emir kapısı NO-GO doğru varsayılandır.
+
+## GRID maliyet duyarlılığı (14.12.2026)
+
+Aynı walk-forward bölümü, 9 coin, maliyet her dolumda tur başına:
+
+| Maliyet | Eğitim ort. | OOS ort. | OOS pozitif |
+|---:|---:|---:|---:|
+| 20 bp | +2.790 TL | +89 TL | 4/9 |
+| 30 bp | +2.724 TL | +59 TL | 4/9 |
+| 40 bp | +2.659 TL | +28 TL | 4/9 |
+| 60 bp | +2.528 TL | −33 TL | 3/9 |
+
+Gerçek maker maliyetiyle (≈30 bp) bile GRID OOS ortalaması yalnız +59 TL ve
+4/9 coin pozitif: bu **gürültü düzeyinde**, kanıtlanmış edge değil. Maliyet
+düşüşü yönü doğru ama tek başına yeterli değil.
