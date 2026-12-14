@@ -29,8 +29,15 @@ def _seri(x: Any) -> list[float]:
 
 def simulate(close: Any, high: Any, low: Any, capital: float = 506.0, *,
              spread_pct: float = 0.10, max_envanter_pct: float = 50.0,
-             lot_pct: float = 10.0, commission_pct: float = 0.0010) -> dict[str, Any]:
-    """Basit piyasa yapıcı simülasyonu; maliyet sonrası net ve dolum sayısı."""
+             lot_pct: float = 10.0, commission_pct: float = 0.0010,
+             envanter_kaydirma: float = 0.0,
+             trend_sma: int = 0) -> dict[str, Any]:
+    """Basit piyasa yapıcı simülasyonu; maliyet sonrası net ve dolum sayısı.
+
+    ``envanter_kaydirma`` (0..1): uzun envanterde kotasyonları aşağı çekerek
+    satışı, kısa envanterde yukarı çekerek alımı teşvik eder (0 = eski davranış).
+    ``trend_sma`` > 0 ise fiyat bu ortalamanın altındayken YENİ ALIM yapılmaz.
+    """
     c, h, l = _seri(close), _seri(high), _seri(low)
     n = min(len(c), len(h), len(l))
     try:
@@ -39,6 +46,8 @@ def simulate(close: Any, high: Any, low: Any, capital: float = 506.0, *,
         envanter_tavan = max(0.0, float(max_envanter_pct)) / 100.0 * cap
         lot = max(0.0, float(lot_pct)) / 100.0 * cap
         kom = max(0.0, float(commission_pct))
+        kaydirma = min(max(float(envanter_kaydirma), 0.0), 1.0)
+        sma = max(int(trend_sma), 0)
     except (TypeError, ValueError):
         return {"ok": False, "reason": "gecersiz_parametre", "live_allowed": False}
     if n < 20 or cap <= 0 or yay <= 0 or envanter_tavan <= 0 or lot <= 0:
@@ -51,9 +60,15 @@ def simulate(close: Any, high: Any, low: Any, capital: float = 506.0, *,
     for i in range(1, n):
         orta = c[i - 1]
         yari = orta * yay / 2.0
-        alis, satis = orta - yari, orta + yari
+        alim_serbest = True
+        if sma and i >= sma:
+            alim_serbest = orta >= sum(c[i - sma:i]) / sma
+        envanter_orani = (adet * orta / envanter_tavan
+                          if envanter_tavan > 0 else 0.0)
+        kaydir = orta * yay * kaydirma * max(min(envanter_orani, 1.0), -1.0)
+        alis, satis = orta - yari - kaydir, orta + yari - kaydir
         envanter_try = adet * orta
-        if l[i] <= alis and envanter_try < envanter_tavan:
+        if alim_serbest and l[i] <= alis and envanter_try < envanter_tavan:
             miktar = min(lot, envanter_tavan - envanter_try)
             maliyet = miktar * (1.0 + kom)
             if maliyet <= nakit and miktar > 0:
