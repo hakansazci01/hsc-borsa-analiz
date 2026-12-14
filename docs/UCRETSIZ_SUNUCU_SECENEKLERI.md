@@ -63,6 +63,21 @@ ben şifreyle konsola girmem. SSH erişimi verdiğinde kurulumun tamamını oton
 | **Hetzner Cloud** | ~€5,49–5,99/ay | ✅ | 2–4 GB | 40 GB+ | Tam VM; en stabil/hesaplı |
 | **GCP e2-micro** | 0$ (Always Free) | ✅ | 1 GB | 30 GB | Billing doğrulaması tamamlanınca |
 | **Oracle Always Free** | 0$ | ✅ | 12–24 GB ARM | 200 GB | Hesap vermiyor |
+| **Azure Free (12 ay)** | 0$ (12 ay) | ✅ | 750 saat B1s/B2pts v2 (1 GB) | 64 GB | Kart + telefon; TR destekleniyor; sonra ücretli |
+| **AWS Free (6 ay)** | 0$ (100$+100$ kredi) | ✅ | t3/t4 küçük VM | 30 GB | 6 ay sonra hesap kapanır; kalıcı değil |
+| **Hugging Face Spaces** | Gradio/Docker artık ücretli | ❌ | — | Kalıcı değil | Yalnızca statik ücretsiz |
+| **PythonAnywhere Free** | 0$ | ❌ | 1 web uygulaması | 512 MB | SSH/sürekli görev yok, dış internet kısıtlı |
+| **Koyeb** | Kalıcı ücretsiz compute yok | ❌ | — | — | Pro 29$/ay |
+
+**Sıralama (bizim ~700 MB RAM + kalıcı disk + 7/24 ihtiyacımız için):**
+1. **Oracle Always Free** (en güçlü, hesap sorunu çözülürse)
+2. **GCP e2-micro** (süresiz, 1 GB; swap ile)
+3. **Azure B1s** (12 ay ücretsiz, sonra ücretli)
+4. **AWS Free** (6 ay kredi)
+5. **Fly.io** (~1,7$/ay etkin, 1 GB)
+6. **Railway Free** (kart yok ama 0,5 GB → yalnız hafif servis)
+7. **Hetzner** (~€6/ay, en stabil)
+
 
 **Öneri:**
 - **Kart istemeyen ücretsiz deneme:** Railway Free (0,5 GB ile hafif servis).
