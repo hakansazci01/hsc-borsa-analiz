@@ -99,3 +99,17 @@ Aynı walk-forward bölümü, 9 coin, maliyet her dolumda tur başına:
 Gerçek maker maliyetiyle (≈30 bp) bile GRID OOS ortalaması yalnız +59 TL ve
 4/9 coin pozitif: bu **gürültü düzeyinde**, kanıtlanmış edge değil. Maliyet
 düşüşü yönü doğru ama tek başına yeterli değil.
+
+## Parametre kararliligi (15.12.2026)
+
+Soru: bir yil en iyi olan parametre, SONRAKI yil da ise yariyor mu? (9 coin, 4h)
+
+| Aile | Onceki yilin en iyisi sonraki yil pozitif | Not |
+|---|---|---|
+| GRID | 4/6 | 2022'de TUM parametreler ~-5.700 TL |
+| TREND | 3/6 | 2022-2023'te TUM parametreler negatif |
+
+Yillik toplamlar buyuk saliniyor (TREND 2021: +17.000 TL, 2022: -2.400 TL).
+**Sonuc:** parametre performansi buyuk olcude piyasa rejimine bagli; gecmisin
+"en iyi parametresi" guvenilir degil. Bu, statik parametre setleri yerine
+rejim-farkinda dagitim (veya hic islem yapmama) gerektigini gosterir.
