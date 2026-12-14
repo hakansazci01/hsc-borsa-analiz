@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -80,21 +81,24 @@ def main() -> None:
         if app_alive():
             _log("Streamlit zaten ayakta — yeni süreç başlatılmadı")
             return
-        # pythonw ile -m streamlit: pencereresiz (streamlit.exe başlatıcısı
-        # görünür konsol açıyordu). Yoksa eski streamlit.exe yedeği.
-        pyw = ROOT / ".venv" / "Scripts" / "pythonw.exe"
-        if pyw.exists():
-            cmd = [str(pyw), "-m", "streamlit", "run", "streamlit_app.py",
-                   "--server.port", "8501", "--server.headless", "true"]
-        else:
-            cmd = [str(ROOT / ".venv" / "Scripts" / "streamlit.exe"),
-                   "run", "streamlit_app.py", "--server.port", "8501",
-                   "--server.headless", "true"]
+        # Windows: pythonw ile penceresiz. Linux/macOS: venv/bin/python.
+        adaylar = (
+            [ROOT / ".venv" / "Scripts" / "pythonw.exe",
+             ROOT / ".venv" / "Scripts" / "python.exe"]
+            if os.name == "nt"
+            else [ROOT / ".venv" / "bin" / "python"]
+        )
+        py = next((a for a in adaylar if a.exists()), Path(sys.executable))
+        cmd = [str(py), "-m", "streamlit", "run", "streamlit_app.py",
+               "--server.port", "8501", "--server.headless", "true",
+               "--server.address", "0.0.0.0"]
+        kwargs = ({"creationflags": 0x00000008 | 0x00000200}
+                  if os.name == "nt" else {"start_new_session": True})
         subprocess.Popen(
             cmd,
             cwd=str(ROOT),
-            creationflags=0x00000008 | 0x00000200,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            **kwargs,
         )
         _log("Streamlit (analiz/arayüz) başlatıldı — gerçek emir gönderilmez")
     except SystemExit as exc:

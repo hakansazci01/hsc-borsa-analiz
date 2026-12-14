@@ -44,6 +44,28 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+
+
+def _venv_python() -> Path | None:
+    """Platforma uygun venv Python'u (Windows: Scripts, Linux/macOS: bin)."""
+    adaylar = (
+        [ROOT / ".venv" / "Scripts" / "pythonw.exe",
+         ROOT / ".venv" / "Scripts" / "python.exe"]
+        if os.name == "nt"
+        else [ROOT / ".venv" / "bin" / "python"]
+    )
+    for aday in adaylar:
+        if aday.exists():
+            return aday
+    mevcut = Path(sys.executable)
+    return mevcut if mevcut.exists() else None
+
+
+def _pop_kwargs() -> dict:
+    """Windows'ta penceresiz/detached; diğer platformlarda yeni oturum."""
+    if os.name == "nt":
+        return {"creationflags": 0x00000008 | 0x00000200}
+    return {"start_new_session": True}
 sys.path.insert(0, str(ROOT))
 # Masaüstü simgesi HSC_START_LOG=manual_start.log geçirir; aksi halde autostart.log
 AUTOSTART_LOG = ROOT / "users" / os.environ.get("HSC_START_LOG", "autostart.log")
@@ -115,19 +137,16 @@ def _wait_old_gone(timeout_sec: float = 15.0) -> int:
 
 def _start_module(name: str) -> int | None:
     """Tek bir arka plan modülünü proje .venv'i ile başlatır; PID döner."""
-    # pythonw: pencereresiz başlatma (venv python.exe başlatıcısı her işçide
-    # görünür konsol açıyordu; yeniden başlatmalarda pencereler birikiyordu).
-    exe = ROOT / ".venv" / "Scripts" / "pythonw.exe"
-    if not exe.exists():
-        exe = ROOT / ".venv" / "Scripts" / "python.exe"
-    if not exe.exists():
-        _autolog(f"UYARI: {exe} yok, {name} başlatılamadı")
+    # pythonw (Windows): penceresiz başlatma. Linux/macOS'ta venv/bin/python.
+    exe = _venv_python()
+    if exe is None:
+        _autolog(f"UYARI: venv Python yok, {name} başlatılamadı")
         return None
     try:
         proc = subprocess.Popen(
             [str(exe), "-m", name], cwd=str(ROOT),
-            creationflags=0x00000008 | 0x00000200,  # DETACHED + NEW_PROCESS_GROUP
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            **_pop_kwargs(),
         )
         return proc.pid
     except Exception as exc:
@@ -145,11 +164,9 @@ def _start_backend(port: int = 8010) -> int | None:
     """
     import socket
 
-    exe = ROOT / ".venv" / "Scripts" / "pythonw.exe"
-    if not exe.exists():
-        exe = ROOT / ".venv" / "Scripts" / "python.exe"
-    if not exe.exists():
-        _autolog(f"UYARI: {exe} yok, backend başlatılamadı")
+    exe = _venv_python()
+    if exe is None:
+        _autolog("UYARI: venv Python yok, backend başlatılamadı")
         return None
     probe = socket.socket()
     try:
@@ -170,8 +187,8 @@ def _start_backend(port: int = 8010) -> int | None:
                 [str(exe), "-m", "uvicorn", "backend.app.main:app",
                  "--host", "0.0.0.0", "--port", str(port)],
                 cwd=str(ROOT),
-                creationflags=0x00000008 | 0x00000200,
                 stdout=fh, stderr=subprocess.STDOUT,
+                **_pop_kwargs(),
             )
         finally:
             fh.close()

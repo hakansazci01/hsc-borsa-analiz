@@ -50,6 +50,17 @@ python3 -m venv .venv
 pip install --upgrade pip
 pip install -r requirements.txt
 
+# Backend'in kendi bagimliliklari (kok requirements'ta yok).
+# ta-lib sistem kutuphanesi ister ve backend cekirdegi icin zorunlu degil.
+if [ -f backend/requirements.txt ]; then
+  grep -viE '^[[:space:]]*ta-lib' backend/requirements.txt > /tmp/backend_req.txt || true
+  pip install -r /tmp/backend_req.txt || pip install fastapi 'uvicorn[standard]' \
+    websockets aiohttp aiofiles python-dotenv pydantic-settings sqlalchemy \
+    aiosqlite httpx python-multipart jinja2 email-validator loguru \
+    prometheus-client scipy scikit-learn
+  pip install greenlet || true   # SQLAlchemy asyncio
+fi
+
 mkdir -p users logs
 
 echo "== 4) systemd servisleri"
@@ -60,12 +71,15 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-Type=simple
+# launch_all.py iscileri baslatip cikar; forking + RemainAfterExit servisi
+# ayakta tutar (Type=simple tum cgroup'u oldururdu).
+Type=forking
+RemainAfterExit=yes
 User=$USER
 WorkingDirectory=$DIR
 Environment=PYTHONUNBUFFERED=1
 ExecStart=$DIR/.venv/bin/python launch_all.py
-Restart=always
+Restart=on-failure
 RestartSec=10
 TimeoutStopSec=30
 
