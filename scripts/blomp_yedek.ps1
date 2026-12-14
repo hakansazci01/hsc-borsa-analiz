@@ -37,15 +37,27 @@ if (-not (Test-Path $kaynak)) {
     exit 0
 }
 
+function Rclone {
+    # PowerShell 5.1 yerel programların stderr'ini hata sayar; çıkış kodunu
+    # kendimiz denetleriz. Çıktı doğrudan yazılır, dönüş değeri YALNIZ koddur.
+    param([Parameter(ValueFromRemainingArguments = $true)][string[]]$Arg)
+    $onceki = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    & $rclone @Arg --log-level ERROR 2>&1 | ForEach-Object { Write-Host "$_" }
+    $kod = $LASTEXITCODE
+    $ErrorActionPreference = $onceki
+    return $kod
+}
+
 Write-Host "== Blomp baglantisi =="
-& $rclone lsd blomp: 2>&1 | Select-Object -First 5
-if ($LASTEXITCODE -ne 0) { throw "Blomp baglantisi kurulamadi (anahtar/kova adi?)" }
+if ((Rclone lsd blomp:) -ne 0) { throw "Blomp baglantisi kurulamadi (anahtar/kova adi?)" }
 
 Write-Host "== Sifreli yedekler yukleniyor =="
 # copy (sync DEGIL): buluttaki eski yedekler asla silinmez.
-& $rclone copy $kaynak "blomp:$($cfg.bucket)/hsc-yedek" -P --transfers 2
-if ($LASTEXITCODE -ne 0) { throw "Yukleme basarisiz" }
+if ((Rclone copy $kaynak "blomp:$($cfg.bucket)/hsc-yedek" --transfers 2) -ne 0) {
+    throw "Yukleme basarisiz"
+}
 
 Write-Host "== Dogrulama =="
-& $rclone ls "blomp:$($cfg.bucket)/hsc-yedek" | Select-Object -Last 5
+$kod = Rclone ls "blomp:$($cfg.bucket)/hsc-yedek"
 Write-Host "TAMAM: yedekler Blomp'ta (sifreli)."
