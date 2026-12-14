@@ -2,20 +2,21 @@
 import 'package:flutter/material.dart';
 
 import 'accessibility_prefs.dart';
+import 'l10n_runtime.dart';
 
-const List<String> kDisconnectSteps = [
-  'Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)',
-  'Telefon ve bilgisayar aynı Wi-Fi ağında mı?',
-  'Windows Güvenlik Duvarı 8010 portuna izin veriyor mu?',
-  'Ayar simgesinden PC IP adresini doğrulayın.',
-  'Ağ değiştiyse (örn. 4G’ye geçtiyseniz) Wi-Fi’ye dönün.',
-];
+List<String> get kDisconnectSteps => [
+      L.tr('Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)'),
+      L.tr('Telefon ve bilgisayar aynı Wi-Fi ağında mı?'),
+      L.tr('Windows Güvenlik Duvarı 8010 portuna izin veriyor mu?'),
+      L.tr('Ayar simgesinden PC IP adresini doğrulayın.'),
+      L.tr('Ağ değiştiyse (örn. 4G’ye geçtiyseniz) Wi-Fi’ye dönün.'),
+    ];
 
 /// Kopuk durumda gösterilir — yalnızca bağlantıyı yeniden dener, emir YOK.
 Widget disconnectGuide({required String host, required VoidCallback onRetry}) =>
     accessible(
-      label: 'Bağlantı koptu. Türkçe çözüm adımları ve tek dokunuşla '
-          'yeniden bağlanma düğmesi. Gerçek emir gönderilmez, NO-GO korunur.',
+      label: L.tr('Bağlantı koptu. Türkçe çözüm adımları ve tek dokunuşla '
+          'yeniden bağlanma düğmesi. Gerçek emir gönderilmez, NO-GO korunur.'),
       child: Card(
         margin: const EdgeInsets.all(12),
         color: Colors.orange.shade50,
@@ -24,13 +25,13 @@ Widget disconnectGuide({required String host, required VoidCallback onRetry}) =>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Bağlantı koptu — ne yapmalısınız?',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(L.tr('Bağlantı koptu — ne yapmalısınız?'),
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 6),
-              const Text(
-                  'Bekleyen komutlar kuyrukta güvenle saklanır; '
-                  'veri kaybı yok, gerçek emir YOK, NO-GO korunur.',
-                  style: TextStyle(fontSize: 12)),
+              Text(
+                  L.tr('Bekleyen komutlar kuyrukta güvenle saklanır; '
+                      'veri kaybı yok, gerçek emir YOK, NO-GO korunur.'),
+                  style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 8),
               ...kDisconnectSteps.asMap().entries.map((e) => Text(
                   '${e.key + 1}. ${e.value}',
@@ -38,11 +39,11 @@ Widget disconnectGuide({required String host, required VoidCallback onRetry}) =>
               const SizedBox(height: 10),
               ElevatedButton.icon(
                 icon: const Icon(Icons.refresh),
-                label: const Text('Tek dokunuşla yeniden bağlan'),
+                label: Text(L.tr('Tek dokunuşla yeniden bağlan')),
                 onPressed: onRetry,
               ),
               const SizedBox(height: 4),
-              Text('Hedef: $host', style: const TextStyle(fontSize: 11)),
+              Text('${L.tr('Hedef')}: $host', style: const TextStyle(fontSize: 11)),
             ],
           ),
         ),

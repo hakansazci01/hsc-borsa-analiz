@@ -50,6 +50,7 @@ import 'core/accessibility_prefs.dart';
 import 'core/theme_prefs.dart';
 import 'core/safety_banner.dart';
 import 'core/disconnect_guide.dart';
+import 'core/l10n_runtime.dart';
 import 'core/touch_targets.dart';
 import 'core/activity_badge.dart';
 import 'core/global_markets.dart';
@@ -107,10 +108,15 @@ class HscApp extends StatelessWidget {
                   useMaterial3: true,
                   brightness: Brightness.dark,
                   colorSchemeSeed: Colors.teal),
-              builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(textScaler: TextScaler.linear(scale)),
-                  child: child ?? const SizedBox.shrink()),
+              builder: (context, child) {
+                // Çalışma-zamanı çeviri katmanı: bağlam gerektirmeyen metinler
+                // için dili bir kez ayarla (ARB ile aynı seçili locale).
+                L.setLocale(Localizations.localeOf(context));
+                return MediaQuery(
+                    data: MediaQuery.of(context)
+                        .copyWith(textScaler: TextScaler.linear(scale)),
+                    child: child ?? const SizedBox.shrink());
+              },
               home: const TerminalScreen(),
             ),
           ),
