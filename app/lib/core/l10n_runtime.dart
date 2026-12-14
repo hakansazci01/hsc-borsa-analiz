@@ -52,6 +52,22 @@ class L {
       'Bağlantı kopyala': 'Copy link',
       'Raporu kopyala': 'Copy report',
       'Hızlı eylemler': 'Quick actions',
+      'son doğrulanan': 'last verified',
+      'VERİ BAYAT': 'DATA STALE',
+      'BAĞLI': 'CONNECTED',
+      'KOPTU': 'DISCONNECTED',
+      'YENİDEN_DENENİYOR': 'RECONNECTING',
+      'son senkron': 'last sync',
+      'EMİR YOK': 'NO ORDERS',
+      'PAPER-ONLY · GERÇEK EMİR YOK · NO-GO':
+          'PAPER-ONLY · NO REAL ORDERS · NO-GO',
+      'PAPER-ONLY · GERÇEK ALIM-SATIM EMRİ GÖNDERİLMEZ · NO-GO':
+          'PAPER-ONLY · NO REAL BUY/SELL ORDER IS SENT · NO-GO',
+      'Güvenlik: PAPER-ONLY. Gerçek alım satım emri GÖNDERİLMEZ. Tüm sonuçlar maliyet sonrası NET ve NO-GO kararıdır.':
+          'Safety: PAPER-ONLY. No real buy/sell order is SENT. All results are NET after cost and a NO-GO decision.',
+      'Canlı aktivite': 'Live activity',
+      'Gerçek alım satım emri gönderilmez.':
+          'No real buy/sell order is sent.',
     },
     'de': {
       'Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)':
@@ -81,6 +97,22 @@ class L {
       'Bağlantı kopyala': 'Link kopieren',
       'Raporu kopyala': 'Bericht kopieren',
       'Hızlı eylemler': 'Schnellaktionen',
+      'son doğrulanan': 'zuletzt bestätigt',
+      'VERİ BAYAT': 'DATEN VERALTET',
+      'BAĞLI': 'VERBUNDEN',
+      'KOPTU': 'GETRENNT',
+      'YENİDEN_DENENİYOR': 'VERBINDUNG NEU',
+      'son senkron': 'letzte Synchronisierung',
+      'EMİR YOK': 'KEINE ORDERS',
+      'PAPER-ONLY · GERÇEK EMİR YOK · NO-GO':
+          'PAPER-ONLY · KEINE ECHTEN ORDERS · NO-GO',
+      'PAPER-ONLY · GERÇEK ALIM-SATIM EMRİ GÖNDERİLMEZ · NO-GO':
+          'PAPER-ONLY · ES WIRD KEINE ECHTE KAUF-/VERKAUFSORDER GESENDET · NO-GO',
+      'Güvenlik: PAPER-ONLY. Gerçek alım satım emri GÖNDERİLMEZ. Tüm sonuçlar maliyet sonrası NET ve NO-GO kararıdır.':
+          'Sicherheit: PAPER-ONLY. Es wird keine echte Kauf-/Verkaufsorder GESENDET. Alle Ergebnisse sind NETTO nach Kosten und eine NO-GO-Entscheidung.',
+      'Canlı aktivite': 'Live-Aktivität',
+      'Gerçek alım satım emri gönderilmez.':
+          'Es wird keine echte Kauf-/Verkaufsorder gesendet.',
     },
     'ar': {
       'Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)':
@@ -110,6 +142,22 @@ class L {
       'Bağlantı kopyala': 'نسخ الرابط',
       'Raporu kopyala': 'نسخ التقرير',
       'Hızlı eylemler': 'إجراءات سريعة',
+      'son doğrulanan': 'آخر تحقق',
+      'VERİ BAYAT': 'البيانات قديمة',
+      'BAĞLI': 'متصل',
+      'KOPTU': 'انقطع',
+      'YENİDEN_DENENİYOR': 'إعادة المحاولة',
+      'son senkron': 'آخر مزامنة',
+      'EMİR YOK': 'لا أوامر',
+      'PAPER-ONLY · GERÇEK EMİR YOK · NO-GO':
+          'PAPER-ONLY · لا أوامر حقيقية · NO-GO',
+      'PAPER-ONLY · GERÇEK ALIM-SATIM EMRİ GÖNDERİLMEZ · NO-GO':
+          'PAPER-ONLY · لا يتم إرسال أوامر شراء/بيع حقيقية · NO-GO',
+      'Güvenlik: PAPER-ONLY. Gerçek alım satım emri GÖNDERİLMEZ. Tüm sonuçlar maliyet sonrası NET ve NO-GO kararıdır.':
+          'الأمان: PAPER-ONLY. لا يتم إرسال أي أمر شراء أو بيع حقيقي. جميع النتائج صافية بعد التكلفة وقرار NO-GO.',
+      'Canlı aktivite': 'النشاط المباشر',
+      'Gerçek alım satım emri gönderilmez.':
+          'لا يتم إرسال أي أمر شراء أو بيع حقيقي.',
     },
   };
 }

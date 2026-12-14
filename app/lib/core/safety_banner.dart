@@ -1,10 +1,12 @@
 // Sabit güvenlik banner'ı (Meta ::DEV60) — her ekranda PAPER-ONLY / NO-GO.
 import 'package:flutter/material.dart';
 
+import 'l10n_runtime.dart';
+
 /// Ekran okuyucu için açıklayıcı etiket + yüksek kontrast görsel uyarı.
 Widget safetyBanner({bool compact = false}) => Semantics(
-      label: 'Güvenlik: PAPER-ONLY. Gerçek alım satım emri GÖNDERİLMEZ. '
-          'Tüm sonuçlar maliyet sonrası NET ve NO-GO kararıdır.',
+      label: L.tr('Güvenlik: PAPER-ONLY. Gerçek alım satım emri GÖNDERİLMEZ. '
+          'Tüm sonuçlar maliyet sonrası NET ve NO-GO kararıdır.'),
       container: true,
       child: Container(
         width: double.infinity,
@@ -13,8 +15,8 @@ Widget safetyBanner({bool compact = false}) => Semantics(
             EdgeInsets.symmetric(horizontal: 12, vertical: compact ? 4 : 8),
         child: Text(
           compact
-              ? 'PAPER-ONLY · GERÇEK EMİR YOK · NO-GO'
-              : 'PAPER-ONLY · GERÇEK ALIM-SATIM EMRİ GÖNDERİLMEZ · NO-GO',
+              ? L.tr('PAPER-ONLY · GERÇEK EMİR YOK · NO-GO')
+              : L.tr('PAPER-ONLY · GERÇEK ALIM-SATIM EMRİ GÖNDERİLMEZ · NO-GO'),
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,

@@ -2,16 +2,18 @@
 import 'package:flutter/material.dart';
 
 import 'accessibility_prefs.dart';
+import 'l10n_runtime.dart';
 
 String activityLabel(
     {required bool connected, required bool reconnecting, DateTime? lastSync}) {
-  final state =
-      reconnecting ? 'YENİDEN_DENENİYOR' : (connected ? 'BAĞLI' : 'KOPTU');
+  final state = reconnecting
+      ? L.tr('YENİDEN_DENENİYOR')
+      : (connected ? L.tr('BAĞLI') : L.tr('KOPTU'));
   final time = lastSync == null
       ? 'N/A'
       : '${lastSync.hour.toString().padLeft(2, '0')}:'
           '${lastSync.minute.toString().padLeft(2, '0')}';
-  return '$state · son senkron $time · EMİR YOK · NO-GO';
+  return '$state · ${L.tr('son senkron')} $time · ${L.tr('EMİR YOK')} · NO-GO';
 }
 
 /// AppBar'da ve ekran üstünde kullanılan kompakt durum rozeti.
@@ -25,7 +27,7 @@ Widget activityBadge(
   final color =
       reconnecting ? Colors.orange : (connected ? Colors.green : Colors.red);
   return accessible(
-    label: 'Canlı aktivite: $label. Gerçek alım satım emri gönderilmez.',
+    label: '${L.tr('Canlı aktivite')}: $label. ${L.tr('Gerçek alım satım emri gönderilmez.')}',
     child: GestureDetector(
       onTap: onTap,
       child: Container(
