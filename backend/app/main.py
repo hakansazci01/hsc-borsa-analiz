@@ -1101,8 +1101,16 @@ async def get_open_orders():
         mutabakat = _ed.mutabakat(_sorgu)
     except Exception as exc:
         mutabakat = {"ok": False, "reason": f"mutabakat:{type(exc).__name__}"}
+    try:
+        from ui import oco_emir as _oco
+
+        oco = _oco.oco_durumu(liste)
+    except Exception as exc:
+        oco = {"ok": False, "reason": f"oco:{type(exc).__name__}",
+               "live_allowed": False}
     return {"ok": bool(ok), "count": len(liste), "orders": liste[:50],
-            "mutabakat": mutabakat, "verdict": "NO-GO", "live_allowed": False,
+            "mutabakat": mutabakat, "oco": oco,
+            "verdict": "NO-GO", "live_allowed": False,
             "not": "salt okunur sorgu; emir gönderilmez"}
 
 
@@ -1136,6 +1144,20 @@ async def mcp_jsonrpc(msg: dict):
     if yanit is None:
         return JSONResponse(status_code=202, content={"ok": True, "accepted": True})
     return yanit
+
+
+@app.post("/copy/paper")
+async def copy_paper(govde: dict):
+    """Lider sinyallerini kâğıt takipçiye uygula (emir göndermez)."""
+    from ui import copy_trading
+
+    g = govde if isinstance(govde, dict) else {}
+    return copy_trading.kopyala(
+        g.get("sinyaller") or [], g.get("sermaye") or 0,
+        kopya_orani=g.get("kopya_orani", 0.10),
+        max_pozisyon=g.get("max_pozisyon", 2),
+        komisyon_pct=g.get("komisyon_pct", 0.0010),
+    )
 
 
 @app.get("/tax/lots")
