@@ -1,6 +1,7 @@
 // Anayasa v1.0 Bölüm 6 — WebSocket mesaj sözleşmesi (Dart tarafı).
 // done yalnızca etki başarılıysa; last_seen_seq apply sonrası ilerler.
 // ignore_for_file: library_private_types_in_public_api
+import 'l10n_runtime.dart';
 
 class BroadcastMessage {
   final int seq;
@@ -53,16 +54,16 @@ String formatValue(dynamic value) {
 }
 
 String freshnessLabel(DateTime? last, {int expectedMin = 15}) {
-  if (last == null) return 'N/A · veri yok';
+  if (last == null) return L.tr('N/A · veri yok');
   final age = DateTime.now().difference(last).inMinutes;
-  if (age <= expectedMin) return 'TAZE · $age dk önce';
-  if (age <= (expectedMin * 1.5).round()) return 'GECİKMELİ · $age dk';
-  return 'BAYAT · $age dk — karar verilmez';
+  if (age <= expectedMin) return '${L.tr('TAZE')} · $age ${L.tr('dk önce')}';
+  if (age <= (expectedMin * 1.5).round()) return '${L.tr('GECİKMELİ')} · $age ${L.tr('dk')}';
+  return '${L.tr('BAYAT')} · $age ${L.tr('dk')} — ${L.tr('karar verilmez')}';
 }
 
 String connectionBadge({required bool connected, bool reconnecting = false}) {
-  if (!connected || reconnecting) return 'KOPTU — salt okunur';
-  return 'BAĞLI';
+  if (!connected || reconnecting) return L.tr('KOPTU — salt okunur');
+  return L.tr('BAĞLI');
 }
 
 class SequenceTracker {

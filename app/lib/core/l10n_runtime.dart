@@ -96,6 +96,14 @@ class L {
       'Gönderilecek SMS': 'SMS to send',
       'Son kurulum onayı sizde · gerçek emir YOK · NO-GO':
           'Final install approval is yours · NO real orders · NO-GO',
+      'N/A · veri yok': 'N/A · no data',
+      'TAZE': 'FRESH',
+      'dk önce': 'min ago',
+      'GECİKMELİ': 'DELAYED',
+      'dk': 'min',
+      'BAYAT': 'STALE',
+      'karar verilmez': 'no decision',
+      'KOPTU — salt okunur': 'DISCONNECTED — read-only',
     },
     'de': {
       'Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)':
@@ -169,6 +177,14 @@ class L {
       'Gönderilecek SMS': 'Zu sendende SMS',
       'Son kurulum onayı sizde · gerçek emir YOK · NO-GO':
           'Letzte Installationsbestätigung liegt bei dir · KEINE echten Orders · NO-GO',
+      'N/A · veri yok': 'N/A · keine Daten',
+      'TAZE': 'FRISCH',
+      'dk önce': 'Min. zuvor',
+      'GECİKMELİ': 'VERZÖGERT',
+      'dk': 'Min.',
+      'BAYAT': 'VERALTET',
+      'karar verilmez': 'keine Entscheidung',
+      'KOPTU — salt okunur': 'GETRENNT — schreibgeschützt',
     },
     'ar': {
       'Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)':
@@ -242,6 +258,14 @@ class L {
       'Gönderilecek SMS': 'الرسالة المراد إرسالها',
       'Son kurulum onayı sizde · gerçek emir YOK · NO-GO':
           'الموافقة النهائية على التثبيت لديك · لا أوامر حقيقية · NO-GO',
+      'N/A · veri yok': 'N/A · لا بيانات',
+      'TAZE': 'حديث',
+      'dk önce': 'دقيقة مضت',
+      'GECİKMELİ': 'متأخر',
+      'dk': 'دقيقة',
+      'BAYAT': 'قديم',
+      'karar verilmez': 'لا قرار',
+      'KOPTU — salt okunur': 'انقطع — للقراءة فقط',
     },
   };
 }
