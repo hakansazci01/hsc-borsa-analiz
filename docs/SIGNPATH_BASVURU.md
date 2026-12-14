@@ -76,3 +76,34 @@ ilgili alanlara yapıştır:
 > The application is privacy-first: user data stays on the device, and no
 > telemetry is collected. Real trading is disabled by default (paper mode).
 
+---
+
+## Canlı formdaki alanlar için değerler (14.12.2026 ekran görüntüsünden)
+
+| Alan | Yazılacak |
+|---|---|
+| İndirme/proje sayfası (üstteki alan) | `https://github.com/hakansazci01/hsc-borsa-analiz/releases` |
+| Privacy Policy URL | `https://hakansazci01.github.io/hsc-borsa-analiz/privacy_en.html` |
+| Wikipedia URL | boş bırak |
+| Tagline | `Paper-only market analysis and risk cockpit for Borsa İstanbul and crypto.` |
+| Category | Açılır listede en yakını: **Finance / Trading / Cryptocurrency** (varsa "Other" yerine bunlar) |
+| Description | Aşağıdaki paragraf |
+| Reputation | Aşağıdaki üç satır |
+
+**Description (yapıştır):**
+> HSC Borsa Analiz is an open-source, paper-only market analysis terminal for
+> Borsa İstanbul and crypto markets, written in Python and packaged for Windows
+> with PyInstaller. It provides technical analysis, portfolio tracking and risk
+> management, and it never places real orders by default: the real-order gate is
+> closed (NO-GO) and requires measured evidence thresholds plus explicit human
+> authorization. User data stays on the device; no telemetry is collected.
+
+**Reputation (yapıştır):**
+> Public source repository: https://github.com/hakansazci01/hsc-borsa-analiz
+> Releases (signed Android APK/AAB): https://github.com/hakansazci01/hsc-borsa-analiz/releases/tag/v1.0.1
+> Documentation (TR/EN): https://github.com/hakansazci01/hsc-borsa-analiz/blob/main/docs/README_EN.md
+
+Not: Formdaki sayfa "SignPath Foundation kullanıldığını" anmalıdır. README'ye bu
+bölüm eklendi (yerel commit); GitHub'da görünmesi için push gerekiyor.
+
+

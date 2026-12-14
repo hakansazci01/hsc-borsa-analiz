@@ -288,3 +288,10 @@ Bu proje **yatırım tavsiyesi vermez** ve **kâr garantisi etmez**. Gerçek emi
 ## Lisans
 
 MIT — detaylar için `LICENSE` dosyasına bakın.
+
+## Kod imzalama (Windows)
+Windows EXE sürümleri, açık kaynak projelere ücretsiz kod imzalama sağlayan
+**SignPath Foundation** programı üzerinden imzalanır. İmzalı sürümler
+[GitHub Releases](https://github.com/hakansazci01/hsc-borsa-analiz/releases) sayfasında yayınlanır.
+
+Gizlilik politikası: https://hakansazci01.github.io/hsc-borsa-analiz/privacy_tr.html
