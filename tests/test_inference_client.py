@@ -3,7 +3,15 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from ui import inference_client as ic
+
+
+@pytest.fixture(autouse=True)
+def _izole_tercih(tmp_path, monkeypatch):
+    """Yerel users/inference_provider tercihi testleri etkilemesin."""
+    monkeypatch.setattr(ic, "PROVIDER_DOSYA", tmp_path / "yok")
 
 
 class _Yanit:

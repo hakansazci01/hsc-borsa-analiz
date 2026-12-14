@@ -15,6 +15,7 @@ from typing import Any, Callable
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 KEY_FILE = ROOT / "users" / "inference_key"
+PROVIDER_DOSYA = ROOT / "users" / "inference_provider"
 TABAN = "https://opencode.ai/inference"
 VARSAYILAN_MODEL = "big-pickle"
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -40,7 +41,7 @@ def saglayici_sec() -> str:
     v = str(os.environ.get("HSC_INFERENCE_PROVIDER") or "").strip().lower()
     if v not in SAGLAYICILAR:
         try:
-            v = (ROOT / "users" / "inference_provider").read_text(
+            v = pathlib.Path(PROVIDER_DOSYA).read_text(
                 encoding="utf-8").strip().lower()
         except OSError:
             v = ""
