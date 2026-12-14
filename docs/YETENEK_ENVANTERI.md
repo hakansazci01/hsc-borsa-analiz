@@ -184,6 +184,8 @@ Dış hesap/anahtar gerektirenler (senin yapman gerekenler):
 | Sentiment skoru | `ui/duygu_analizi.py` (agent haber hattına bağlı) | ✅ |
 | OCO / bracket emir | `ui/oco_emir.py` (`/orders/open` denetimi) | ✅ |
 | Tetikleyiciler (koşul → eylem) | `ui/tetikleyici.py` + `/triggers` uçları; otonom döngüde duraklatma | ✅ |
+| Akademi (eğitim) | `docs/AKADEMI.md` (8 ders) | ✅ (doküman) |
+| Topluluk / sohbet | canlı topluluk platformu gerekir | 🔒 |
 | iOS uygulaması | `app/ios` yok | 🔒 macOS gerekir |
 
 Ölçüm: **48 panel sayfası · 427 test dosyası · tam paket 2352 passed, 0 failed.**
