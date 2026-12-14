@@ -78,6 +78,7 @@ RemainAfterExit=yes
 User=$USER
 WorkingDirectory=$DIR
 Environment=PYTHONUNBUFFERED=1
+Environment=MALLOC_ARENA_MAX=2
 ExecStart=$DIR/.venv/bin/python launch_all.py
 Restart=on-failure
 RestartSec=10

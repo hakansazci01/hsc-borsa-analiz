@@ -91,7 +91,9 @@ def main() -> None:
         py = next((a for a in adaylar if a.exists()), Path(sys.executable))
         cmd = [str(py), "-m", "streamlit", "run", "streamlit_app.py",
                "--server.port", "8501", "--server.headless", "true",
-               "--server.address", "0.0.0.0"]
+               "--server.address", "0.0.0.0",
+               # Dosya izleyici bellek/CPU tüketir; sunucuda gerekmez.
+               "--server.fileWatcherType", "none"]
         kwargs = ({"creationflags": 0x00000008 | 0x00000200}
                   if os.name == "nt" else {"start_new_session": True})
         subprocess.Popen(
