@@ -78,6 +78,19 @@ ben şifreyle konsola girmem. SSH erişimi verdiğinde kurulumun tamamını oton
 6. **Railway Free** (kart yok ama 0,5 GB → yalnız hafif servis)
 7. **Hetzner** (~€6/ay, en stabil)
 
+## Blomp (ücretsiz nesne depolama) — 40 GB ücretsiz
+- Kullanım: **şifreli yedeklerin uzak kopyası**, denetim arşivi, APK/AAB sürüm arşivi. Sunucu DEĞİL.
+- S3 ayarları (resmi doküman): endpoint `https://storage.blomp.com` · bölge `us-east-1` ·
+  path-style · imza V4 · kova adı = Blomp e-postası (@ → `-at-`).
+- Hazır araçlar: `scripts/blomp_yedek.ps1` (şifreli `users/backups` klasörünü yükler),
+  `scripts/blomp_s3.example.json` (ayar şablonu).
+- Kurulum: panel → S3 keys sayfasından anahtar oluştur → `users/blomp_s3.json` dosyasına yaz
+  (repoya girmez) → `powershell -File scripts\blomp_yedek.ps1`.
+
+> Güvenlik: Blomp'a yalnızca **şifreli** yedekler yüklenir. Keystore yedeği düz dosya olduğu
+> için buluta konulmaz; USB/başka cihazda tutulur.
+
+
 
 **Öneri:**
 - **Kart istemeyen ücretsiz deneme:** Railway Free (0,5 GB ile hafif servis).

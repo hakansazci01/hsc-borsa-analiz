@@ -1,0 +1,7 @@
+{
+  "access_key_id": "BLMP-BURAYA-ACCESS-KEY",
+  "secret_access_key": "BURAYA-SECRET-KEY",
+  "bucket": "kullanici-at-ornek.com",
+  "endpoint": "https://storage.blomp.com",
+  "region": "us-east-1"
+}
