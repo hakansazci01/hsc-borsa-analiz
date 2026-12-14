@@ -113,3 +113,16 @@ Yillik toplamlar buyuk saliniyor (TREND 2021: +17.000 TL, 2022: -2.400 TL).
 **Sonuc:** parametre performansi buyuk olcude piyasa rejimine bagli; gecmisin
 "en iyi parametresi" guvenilir degil. Bu, statik parametre setleri yerine
 rejim-farkinda dagitim (veya hic islem yapmama) gerektigini gosterir.
+
+## TREND + SMA200 giris filtresi (15.12.2026)
+
+| Varyant | Egitim ort. | OOS ort. | OOS pozitif | Pozitif yil |
+|---|---:|---:|---:|---:|
+| TREND (filtresiz) | +7.767 TL | **-140 TL** | 1/9 | 4/7 |
+| TREND + SMA200 | +7.646 TL | **-98 TL** | 3/9 | 4/7 |
+
+Filtre OOS'u biraz iyilestiriyor ama pozitife cevirmiyor; 2022-2023 hala negatif.
+**Nihai arastirma sonucu:** uzun-yonlu, spot strateji ailelerinin hicbiri bu
+veride OOS pozitif degil. Karli bir sistem icin farkli bir edge kaynagi
+(kisa/hedge, vadeli-fonlama, maker rebate) veya disiplinli sekilde paper-only
+kalmak gerekir. Emir kapisi NO-GO dogru varsayilandir.
