@@ -84,6 +84,18 @@ class L {
       'Durdur': 'Stop',
       'Başlat': 'Start',
       'Replay verisi yok': 'No replay data',
+      '1) Aşağıdaki SMS metnini telefonunuza gönderin (veya SMS uygulamasında aç)':
+          '1) Send the SMS text below to your phone (or open it in the SMS app)',
+      "2) Telefonda bağlantıyı açın ve APK'yı indirin":
+          '2) Open the link on the phone and download the APK',
+      '3) Android "Bilinmeyen kaynaklardan yükleme" onayını verin':
+          '3) Approve "Install from unknown sources" on Android',
+      '4) Uygulamayı açıp ilk açılışta PC IP adresini girin':
+          '4) Open the app and enter the PC IP address on first launch',
+      'Sıradaki adımlar': 'Next steps',
+      'Gönderilecek SMS': 'SMS to send',
+      'Son kurulum onayı sizde · gerçek emir YOK · NO-GO':
+          'Final install approval is yours · NO real orders · NO-GO',
     },
     'de': {
       'Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)':
@@ -145,6 +157,18 @@ class L {
       'Durdur': 'Stoppen',
       'Başlat': 'Starten',
       'Replay verisi yok': 'Keine Replay-Daten',
+      '1) Aşağıdaki SMS metnini telefonunuza gönderin (veya SMS uygulamasında aç)':
+          '1) Sende den folgenden SMS-Text an dein Telefon (oder öffne ihn in der SMS-App)',
+      "2) Telefonda bağlantıyı açın ve APK'yı indirin":
+          '2) Öffne den Link auf dem Telefon und lade die APK herunter',
+      '3) Android "Bilinmeyen kaynaklardan yükleme" onayını verin':
+          '3) Bestätige auf Android "Installation aus unbekannten Quellen"',
+      '4) Uygulamayı açıp ilk açılışta PC IP adresini girin':
+          '4) Öffne die App und gib beim ersten Start die PC-IP-Adresse ein',
+      'Sıradaki adımlar': 'Nächste Schritte',
+      'Gönderilecek SMS': 'Zu sendende SMS',
+      'Son kurulum onayı sizde · gerçek emir YOK · NO-GO':
+          'Letzte Installationsbestätigung liegt bei dir · KEINE echten Orders · NO-GO',
     },
     'ar': {
       'Bilgisayar açık ve backend çalışıyor mu? (görev çubuğunu kontrol edin)':
@@ -206,6 +230,18 @@ class L {
       'Durdur': 'إيقاف',
       'Başlat': 'بدء',
       'Replay verisi yok': 'لا توجد بيانات إعادة',
+      '1) Aşağıdaki SMS metnini telefonunuza gönderin (veya SMS uygulamasında aç)':
+          '1) أرسل نص الرسالة أدناه إلى هاتفك (أو افتحه في تطبيق الرسائل)',
+      "2) Telefonda bağlantıyı açın ve APK'yı indirin":
+          '2) افتح الرابط على الهاتف ونزّل ملف APK',
+      '3) Android "Bilinmeyen kaynaklardan yükleme" onayını verin':
+          '3) وافق على "التثبيت من مصادر غير معروفة" في Android',
+      '4) Uygulamayı açıp ilk açılışta PC IP adresini girin':
+          '4) افتح التطبيق وأدخل عنوان IP للكمبيوتر عند أول تشغيل',
+      'Sıradaki adımlar': 'الخطوات التالية',
+      'Gönderilecek SMS': 'الرسالة المراد إرسالها',
+      'Son kurulum onayı sizde · gerçek emir YOK · NO-GO':
+          'الموافقة النهائية على التثبيت لديك · لا أوامر حقيقية · NO-GO',
     },
   };
 }

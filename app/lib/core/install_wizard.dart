@@ -2,13 +2,15 @@
 // Ham URL / yüzde kodlaması gösterilmez; salt okunur, emir YOK, NO-GO.
 import 'package:flutter/material.dart';
 
+import 'l10n_runtime.dart';
+
 /// Windows sihirbazıyla BİREBİR aynı adımlar (parite kontratı).
-const List<String> installWizardSteps = <String>[
-  '1) Aşağıdaki SMS metnini telefonunuza gönderin (veya SMS uygulamasında aç)',
-  '2) Telefonda bağlantıyı açın ve APK\'yı indirin',
-  '3) Android "Bilinmeyen kaynaklardan yükleme" onayını verin',
-  '4) Uygulamayı açıp ilk açılışta PC IP adresini girin',
-];
+List<String> get installWizardSteps => <String>[
+      L.tr('1) Aşağıdaki SMS metnini telefonunuza gönderin (veya SMS uygulamasında aç)'),
+      L.tr("2) Telefonda bağlantıyı açın ve APK'yı indirin"),
+      L.tr('3) Android "Bilinmeyen kaynaklardan yükleme" onayını verin'),
+      L.tr('4) Uygulamayı açıp ilk açılışta PC IP adresini girin'),
+    ];
 
 /// sms URI'sindeki body alanındaki Türkçe mesajı çözer (fail-closed).
 String smsText(String uri) {
@@ -41,22 +43,22 @@ class InstallWizardGuide extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Sıradaki adımlar',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+        Text(L.tr('Sıradaki adımlar'),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
         ...installWizardSteps.map((s) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Text(s, style: const TextStyle(fontSize: 12)),
             )),
         if (text.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text('Gönderilecek SMS (${phoneOf(smsUri)}):',
+          Text('${L.tr('Gönderilecek SMS')} (${phoneOf(smsUri)}):',
               style:
                   const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
           SelectableText(text, style: const TextStyle(fontSize: 11)),
         ],
         const SizedBox(height: 6),
-        const Text('Son kurulum onayı sizde · gerçek emir YOK · NO-GO',
-            style: TextStyle(fontSize: 10, color: Colors.grey)),
+        Text(L.tr('Son kurulum onayı sizde · gerçek emir YOK · NO-GO'),
+            style: const TextStyle(fontSize: 10, color: Colors.grey)),
       ],
     );
   }
