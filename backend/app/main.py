@@ -1146,6 +1146,46 @@ async def mcp_jsonrpc(msg: dict):
     return yanit
 
 
+@app.get("/signal/market")
+async def signal_market(limit: int = Query(100, ge=1, le=500)):
+    """Sinyal marketi: yayıncılar ve son sinyaller (salt okunur)."""
+    from ui import sinyal_market as _sm
+
+    return _sm.liste(limit)
+
+
+@app.post("/signal/publish")
+async def signal_publish(govde: dict):
+    """Sinyal yayınla (kâğıt; emir üretmez)."""
+    from ui import sinyal_market as _sm
+
+    g = govde if isinstance(govde, dict) else {}
+    return _sm.yayinla(g.get("saglayici") or "", g.get("sinyaller") or [],
+                       baslik=g.get("baslik") or "")
+
+
+@app.post("/signal/subscribe")
+async def signal_subscribe(govde: dict):
+    """Sağlayıcıya abone ol / takibi bırak."""
+    from ui import sinyal_market as _sm
+
+    g = govde if isinstance(govde, dict) else {}
+    return _sm.abone_ol(g.get("kullanici") or "", g.get("saglayici") or "",
+                        takip=bool(g.get("takip", True)))
+
+
+@app.post("/signal/follow")
+async def signal_follow(govde: dict):
+    """Abone olunan sinyalleri kâğıt takip et (copy trading ölçümü)."""
+    from ui import sinyal_market as _sm
+
+    g = govde if isinstance(govde, dict) else {}
+    return _sm.takip_et(g.get("kullanici") or "", g.get("sermaye") or 0,
+                        kopya_orani=g.get("kopya_orani", 0.10),
+                        max_pozisyon=g.get("max_pozisyon", 2),
+                        komisyon_pct=g.get("komisyon_pct", 0.0010))
+
+
 @app.post("/copy/paper")
 async def copy_paper(govde: dict):
     """Lider sinyallerini kâğıt takipçiye uygula (emir göndermez)."""

@@ -11,9 +11,9 @@
     },
     "SHELLUSDT": {
       "entry": 0.03604,
-      "last": 0.03692,
+      "last": 0.03727,
       "peak": 0.03797,
-      "acc": 0.02571835652509189,
+      "acc": 0.035191186689865914,
       "ts": 1797215448.8732898,
       "mae": -0.007964955611837677,
       "mfe": 0.05333510961339791
@@ -30,7 +30,7 @@
   },
   "net_pct_cum": -337.50431191232764,
   "closed": 206,
-  "updated": 1797235524.6306188,
+  "updated": 1797236504.8432198,
   "mode": "Yükselişte tut",
   "risk": "Atak",
   "son_sat": {
@@ -90,18 +90,18 @@
       "karar_fiyat": 47275.22
     },
     "XRPUSDT": {
-      "limit": 0.78324332,
-      "ts": 1797221863.623257,
-      "expire": 1797265063.623257,
-      "karar_fiyat": 0.7834
+      "limit": 0.78304336,
+      "ts": 1797235852.2117505,
+      "expire": 1797279052.2117505,
+      "karar_fiyat": 0.7832
     }
   },
   "maker_stats": {
-    "deneme": 62,
-    "dolum": 52,
+    "deneme": 63,
+    "dolum": 53,
     "iptal": 6,
     "yer_yok": 4,
-    "sure_sn_toplam": 779727.3
+    "sure_sn_toplam": 793715.5
   },
   "dca_positions": {
     "BTCUSDT": {

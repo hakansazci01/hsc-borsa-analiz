@@ -177,16 +177,20 @@ Dış hesap/anahtar gerektirenler (senin yapman gerekenler):
 | AI sağlayıcıları | `ui/inference_client.py` | ✅ Gemini/Ollama/OpenCode |
 | Bollinger stratejisi | `ui/strategy_comparison.py` | ✅ |
 | Onboarding (mobil) | `app/lib/core/onboarding.dart` | ✅ |
-| Docker | `docker-compose.yml` var, Dockerfile yok | 🟡 |
-| Copy trading | dosya yok | ❌ |
-| Sinyal marketi | dosya yok | ❌ |
-| Sentiment skoru | dosya yok | ❌ |
-| OCO / bracket emir | dosya yok | ❌ |
-| Tema yönetimi | dosya yok | ❌ |
+| Tema yönetimi | `ThemePrefs` + `.streamlit/config.toml` | ✅ |
+| Docker | `backend/Dockerfile`, `Dockerfile.streamlit`, `docker-compose.yml` | ✅ |
+| Copy trading | `ui/copy_trading.py` + `/copy/paper` | ✅ |
+| Sinyal marketi | `ui/sinyal_market.py` + `/signal/*` uçları | ✅ |
+| Sentiment skoru | `ui/duygu_analizi.py` (agent haber hattına bağlı) | ✅ |
+| OCO / bracket emir | `ui/oco_emir.py` (`/orders/open` denetimi) | ✅ |
 | iOS uygulaması | `app/ios` yok | 🔒 macOS gerekir |
 
-Ölçüm: **48 panel sayfası · 426 test dosyası · tam paket 2336 passed, 0 failed.**
+Ölçüm: **48 panel sayfası · 427 test dosyası · tam paket 2352 passed, 0 failed.**
 
 Karar: araştırma fazı bitti. Kalan ❌ satırları sıradaki otonom geliştirme turlarında,
 her biri gerçek bir akışa bağlanarak eklenecek; dış hesap gerektirenler kullanıcıdadır.
+
+> Not (son güncelleme): Copy trading, sinyal marketi, sentiment, OCO, tema ve Docker
+> sonradan tamamlandı; yukarıdaki tablo güncel durumu yansıtır. Kalan tek ❌ iOS'tur
+> (macOS derleyicisi gerekir).
 
