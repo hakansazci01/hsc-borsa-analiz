@@ -296,6 +296,10 @@ async def websocket_endpoint(websocket: WebSocket, device: str = Query("mobil"))
                 await manager.handle_message(device, data)
                 continue
             action = str(msg.get("action") or "")
+            if action == "fcm_token":
+                # Bildirim token'i EMIR degil: seq/replay korumasina takilmaz.
+                await manager.handle_message(device, data)
+                continue
             _gres = await _REPLAY_GUARD.guard(msg)
             if _gres.get("duplicate"):
                 await websocket.send_json(
