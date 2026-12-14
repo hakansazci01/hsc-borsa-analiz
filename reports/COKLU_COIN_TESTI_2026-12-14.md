@@ -67,3 +67,20 @@ Sonuç: **hiçbir strateji ailesi bu veride OOS pozitif değil.** Bu, emir kapı
 NO-GO varsayılanını doğrular; yeni strateji eklemek yerine OOS dayanıklılığı
 (gelişmiş rejim dağılımı, maliyet azaltma, istikrarlı parametre seçimi) üzerine
 çalışılmalı.
+
+## RSI(2) coklu-coin OOS sonucu (14.12.2026, 9 coin, 4h)
+
+Cikis: basabas + izleyen 2ATR, 60 bar. Maliyet tur %0,30.
+Eg itim: ilk %70 · OOS: son %30.
+
+| Varyant | Eğitim ort/işlem | OOS ort/işlem | OOS pozitif coin | Pozitif yıl |
+|---|---:|---:|---:|---:|
+| RSI2 filtresiz | +%0,105 | **−%0,582** | 0/9 | 4/7 |
+| RSI2 + SMA200 | +%0,655 | **−%0,678** | 0/9 | 4/7 |
+
+Yıl toplamları (filtresiz): 2017 +299 · 2018 −640 · 2019 +45 · 2020 +569 ·
+2021 +759 · 2022 −1281 · 2023 −440.
+
+**Sonuç:** RSI2 de dahil hiçbir strateji OOS'ta pozitif değil. Rejim filtresi
+eğitimde iyileştiriyor ama OOS'ta kurtarmıyor. Bu nedenle kâr motoru tarafında
+"tamamdır" DENEMEZ; emir kapısı NO-GO doğru varsayılandır.
