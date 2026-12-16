@@ -13,13 +13,20 @@ config.yaml ``risk``:
 """
 from __future__ import annotations
 
+import json
 import math
+import os
+import tempfile
+import threading
 import time
 from pathlib import Path
 from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config.yaml"
+#: Bekleyen limit girişlerin kalıcı durumu (sır değil) ve denetim izi.
+TAKIP_FILE = ROOT / "users" / "limit_giris_takip.json"
+DENETIM_FILE = ROOT / "users" / "limit_giris_denetim.jsonl"
 
 ENTRY_TYPES = ("market", "limit")
 FALLBACKS = ("cancel", "market")
@@ -158,8 +165,16 @@ def giris_emri(symbol: str, side: int, qty: float, *,
                order_fn: Callable[..., dict[str, Any]] | None = None,
                status_fn: Callable[[Any], dict[str, Any]] | None = None,
                cancel_fn: Callable[[Any], dict[str, Any]] | None = None,
-               price_fn: Callable[[str], float] | None = None) -> dict[str, Any]:
-    """Giriş emri gönder. Tüm market/limit girişleri buradan geçer."""
+               price_fn: Callable[[str], float] | None = None,
+               bekle: bool = True,
+               on_sonuc: Callable[[dict[str, Any]], None] | None = None,
+               arka_plan: bool = True) -> dict[str, Any]:
+    """Giriş emri gönder. Tüm market/limit girişleri buradan geçer.
+
+    ``bekle=False`` limit emrinde DÖNMEZ: emir ``LimitGiris`` takibine alınır,
+    durum periyodik yoklanır (``arka_plan=True`` ise arka plan iş parçacığı),
+    kısmi dolumda dolan miktar kaydedilir ve kalan iptal edilir.
+    """
     from ui import tr_scalper as t
     if order_fn is None:
         order_fn = t._order
@@ -202,6 +217,20 @@ def giris_emri(symbol: str, side: int, qty: float, *,
                 "execution": "maker", "entry_order_type": "limit", "price_limit": lim}
 
     timeout = cfg["entry_limit_timeout_sec"]
+    if not bekle:
+        # P0-71/P0-72 açığı: burada SLEEP YOK. Emir takibe alınır; dolum/iptal
+        # arka planda (veya takipler_yokla) işlenir.
+        takip = LimitGiris(
+            symbol, side, qty, oid, lim,
+            fallback=cfg["entry_limit_fallback"], timeout_sec=timeout,
+            status_fn=status_fn, cancel_fn=cancel_fn, market_fn=order_fn,
+            now_fn=now_fn, on_sonuc=on_sonuc, fiyat_fn=price_fn)
+        takip_kaydet(takip)
+        if arka_plan:
+            arka_plan_baslat()
+        return {"ok": True, "pending": True, "order_id": oid, "filled_qty": 0.0,
+                "execution": "maker", "entry_order_type": "limit",
+                "price_limit": lim, "takip": takip.alanlar()}
     deadline = now_fn() + timeout
     filled = 0.0
     fill_px: float | None = None
@@ -254,3 +283,268 @@ def giris_emri(symbol: str, side: int, qty: float, *,
             "order_id": oid, "cancelled": bool((c or {}).get("ok")),
             "filled_qty": 0, "execution": "maker", "entry_order_type": "limit",
             "price_limit": lim}
+
+# ------------------------------------------------------------------ P0-71/72 takip
+#: Terminal durumlar; bunlardan sonra yoklama durur.
+TERMINAL = ("doldu", "kismi_iptal", "iptal", "market_fallback", "hata")
+
+
+def _takip_oku() -> dict[str, Any]:
+    try:
+        veri = json.loads(TAKIP_FILE.read_text(encoding="utf-8"))
+        return veri if isinstance(veri, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _atomik_json(path: Path, veri: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(veri, fh, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _takip_yaz(oid: Any, alanlar: dict[str, Any]) -> None:
+    veri = _takip_oku()
+    veri[str(oid)] = alanlar
+    _atomik_json(TAKIP_FILE, veri)
+
+
+def _takip_sil(oid: Any) -> None:
+    veri = _takip_oku()
+    if veri.pop(str(oid), None) is not None:
+        _atomik_json(TAKIP_FILE, veri)
+
+
+def _denetim(olay: dict[str, Any]) -> None:
+    """Denetim izi (sır yok): dar izinle, hata akışı durdurmaz."""
+    try:
+        DENETIM_FILE.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(str(DENETIM_FILE), os.O_CREAT | os.O_APPEND | os.O_WRONLY,
+                     0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"ts": time.time(),
+                                 "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                                 **olay}, ensure_ascii=False,
+                                sort_keys=True) + "\n")
+    except OSError:
+        pass
+
+
+class LimitGiris:
+    """Bekleyen limit girişin durum makinesi (uyku YOK, tek ``poll`` = tek yoklama).
+
+    Durumlar: ``acik`` → ``doldu`` | ``kismi_iptal`` | ``iptal`` |
+    ``market_fallback`` | ``hata``. Kısmi dolumda kalan miktar iptal edilir.
+    """
+
+    def __init__(self, sembol: str, yon: int, qty: float, oid: Any,
+                 lim: float, *, fallback: str = "cancel",
+                 timeout_sec: float = DEFAULT_TIMEOUT_SEC,
+                 status_fn: Callable[[Any], dict[str, Any]],
+                 cancel_fn: Callable[[Any], dict[str, Any]],
+                 market_fn: Callable[..., dict[str, Any]],
+                 now_fn: Callable[[], float] = time.time,
+                 on_sonuc: Callable[[dict[str, Any]], None] | None = None,
+                 fiyat_fn: Callable[[str], float] | None = None,
+                 state: dict[str, Any] | None = None) -> None:
+        s = state or {}
+        self.sembol = str(sembol)
+        self.yon = int(yon)
+        self.qty = float(qty)
+        self.oid = oid
+        self.lim = float(lim)
+        self.fallback = fallback if fallback in FALLBACKS else "cancel"
+        self.timeout_sec = float(timeout_sec)
+        self.status_fn = status_fn
+        self.cancel_fn = cancel_fn
+        self.market_fn = market_fn
+        self.now_fn = now_fn
+        self.on_sonuc = on_sonuc
+        self.fiyat_fn = fiyat_fn
+        self.baslangic = float(s.get("baslangic") or now_fn())
+        self.filled = float(s.get("filled") or 0.0)
+        self.durum = str(s.get("durum") or "acik")
+        self.iptal_denendi = bool(s.get("iptal_denendi"))
+        self.sonuc: dict[str, Any] | None = s.get("sonuc") or None
+        self.denetim: list[dict[str, Any]] = list(s.get("denetim") or [])
+
+    def bitis_mi(self) -> bool:
+        return self.durum in TERMINAL
+
+    def alanlar(self) -> dict[str, Any]:
+        return {"sembol": self.sembol, "yon": self.yon, "qty": self.qty,
+                "order_id": self.oid, "limit": self.lim,
+                "fallback": self.fallback, "timeout_sec": self.timeout_sec,
+                "baslangic": self.baslangic, "filled": self.filled,
+                "kalan": round(max(0.0, self.qty - self.filled), 12),
+                "durum": self.durum, "iptal_denendi": self.iptal_denendi,
+                "sonuc": self.sonuc, "denetim": self.denetim[-10:],
+                "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+
+    def _kaydet(self) -> None:
+        try:
+            _takip_yaz(self.oid, self.alanlar())
+        except Exception:
+            pass
+
+    def _iz(self, olay: str, **ek: Any) -> None:
+        row = {"order_id": self.oid, "sembol": self.sembol, "olay": olay, **ek}
+        self.denetim.append(row)
+        _denetim(row)
+
+    def _iptal(self) -> dict[str, Any]:
+        if self.iptal_denendi:
+            return {"ok": False, "reason": "daha_once_denendi"}
+        self.iptal_denendi = True
+        try:
+            return self.cancel_fn(self.oid) or {}
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "reason": f"hata:{type(exc).__name__}"}
+
+    def _bitir(self, durum: str, **ek: Any) -> dict[str, Any]:
+        self.durum = durum
+        kalan = round(max(0.0, self.qty - self.filled), 12)
+        sonuc = {"ok": durum in ("doldu", "kismi_iptal", "market_fallback"),
+                 "durum": durum, "order_id": self.oid, "sembol": self.sembol,
+                 "filled_qty": self.filled, "requested_qty": self.qty,
+                 "remaining_qty": kalan,
+                 "execution": "maker", "entry_order_type": "limit",
+                 "price_limit": self.lim, **ek}
+        self.sonuc = sonuc
+        self._iz(durum, filled=self.filled, kalan=kalan,
+                 reason=str(ek.get("reason") or "")[:120])
+        self._kaydet()
+        if self.on_sonuc is not None:
+            try:
+                self.on_sonuc(sonuc)
+            except Exception as exc:  # noqa: BLE001 - geri çağrı hatası yutulmaz, izlenir
+                self._iz("callback_hata", hata=type(exc).__name__)
+        return sonuc
+
+    def poll(self) -> dict[str, Any]:
+        """Tek yoklama (uyku yok). Terminal durumda aynı sonucu döndürür."""
+        if self.bitis_mi():
+            return self.sonuc or self.alanlar()
+        try:
+            q = self.status_fn(self.oid) or {}
+        except Exception as exc:  # noqa: BLE001
+            q = {"ok": False, "reason": f"hata:{type(exc).__name__}"}
+        if not q.get("ok"):
+            iptal = self._iptal()
+            return self._bitir("hata", reason=str(q.get("reason") or
+                                                  "durum_okunamadi")[:120],
+                               iptal=iptal)
+        govde = _body(q)
+        durum_ham = str(govde.get("status") or "").upper()
+        fq = dolan_miktar(q, 0.0)
+        if durum_ham in ("FILLED", "2") and fq <= 0:
+            # Dolu diyor ama dolum alanı yok → tanınmayan yanıt, fail-closed.
+            iptal = self._iptal()
+            return self._bitir("hata", reason="dolum_alani_yok", iptal=iptal)
+        if fq > 0:
+            self.filled = fq
+            kalan = round(self.qty - fq, 12)
+            if kalan > 0:
+                iptal = self._iptal()
+                return self._bitir("kismi_iptal", iptal=iptal)
+            return self._bitir("doldu")
+        if durum_ham in ("CANCELED", "CANCELLED", "REJECTED", "EXPIRED",
+                         "3", "5", "6"):
+            return self._bitir("iptal", reason=f"borsa:{durum_ham}")
+        if self.now_fn() - self.baslangic >= self.timeout_sec:
+            if self.fallback == "market":
+                iptal = self._iptal()
+                if not iptal.get("ok"):
+                    return self._bitir("hata", reason="iptal_edilemedi_market_yok")
+                try:
+                    mr = self.market_fn(self.sembol, self.yon, self.qty) or {}
+                except Exception as exc:  # noqa: BLE001
+                    mr = {"ok": False, "reason": f"hata:{type(exc).__name__}"}
+                self.filled = dolan_miktar(mr, 0.0)
+                return self._bitir("market_fallback" if mr.get("ok") else "hata",
+                                   market=mr, reason=str(mr.get("reason") or "")[:120])
+            iptal = self._iptal()
+            return self._bitir("iptal", reason="zaman_asimi", iptal=iptal)
+        self.durum = "acik"
+        self._kaydet()
+        return self.alanlar()
+
+
+#: Bu süreçteki canlı takipler (order_id → LimitGiris).
+_TAKIPLER: dict[str, LimitGiris] = {}
+_ARKA_PLAN: threading.Thread | None = None
+_ARKA_DUR = threading.Event()
+
+
+def takip_kaydet(t: LimitGiris) -> None:
+    _TAKIPLER[str(t.oid)] = t
+
+
+def takip_listesi() -> list[dict[str, Any]]:
+    """Panel için: açık takipler + diskte kalanlar."""
+    canli = {k: v.alanlar() for k, v in _TAKIPLER.items()}
+    for k, v in _takip_oku().items():
+        canli.setdefault(k, v)
+    return sorted(canli.values(), key=lambda x: float(x.get("baslangic") or 0))
+
+
+def takipler_yokla() -> list[dict[str, Any]]:
+    """Tüm canlı takipleri bir kez yokla; bitenleri kayıttan düşür."""
+    out: list[dict[str, Any]] = []
+    for k, t in list(_TAKIPLER.items()):
+        r = t.poll()
+        out.append(r)
+        if t.bitis_mi():
+            _TAKIPLER.pop(k, None)
+    return out
+
+
+def takipler_yukle(*, status_fn: Callable[[Any], dict[str, Any]],
+                   cancel_fn: Callable[[Any], dict[str, Any]],
+                   market_fn: Callable[..., dict[str, Any]],
+                   on_sonuc: Callable[[dict[str, Any]], None] | None = None,
+                   now_fn: Callable[[], float] = time.time) -> int:
+    """Diskte kalan yarım takipleri sürece geri yükle (yeniden başlatma)."""
+    n = 0
+    for oid, s in _takip_oku().items():
+        if not isinstance(s, dict) or s.get("durum") in TERMINAL:
+            continue
+        t = LimitGiris(s.get("sembol") or "", int(s.get("yon") or 0),
+                       float(s.get("qty") or 0), s.get("order_id") or oid,
+                       float(s.get("limit") or 0),
+                       fallback=str(s.get("fallback") or "cancel"),
+                       timeout_sec=float(s.get("timeout_sec") or DEFAULT_TIMEOUT_SEC),
+                       status_fn=status_fn, cancel_fn=cancel_fn,
+                       market_fn=market_fn, now_fn=now_fn,
+                       on_sonuc=on_sonuc, state=s)
+        takip_kaydet(t)
+        n += 1
+    return n
+
+
+def arka_plan_baslat(aralik: float = POLL_SEC) -> None:
+    """Daemon yoklama döngüsü (tek örnek). Testler bunu çağırmaz."""
+    global _ARKA_PLAN
+    if _ARKA_PLAN is not None and _ARKA_PLAN.is_alive():
+        return
+
+    def _dongu() -> None:
+        while not _ARKA_DUR.is_set():
+            try:
+                takipler_yokla()
+            except Exception:  # noqa: BLE001 - döngü asla ölmez
+                pass
+            _ARKA_DUR.wait(float(aralik))
+
+    _ARKA_PLAN = threading.Thread(target=_dongu, daemon=True,
+                                 name="limit-giris-takip")
+    _ARKA_PLAN.start()

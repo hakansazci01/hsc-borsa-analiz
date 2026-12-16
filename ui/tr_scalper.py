@@ -676,117 +676,130 @@ def buy(symbol: str, qty_override: float | None = None,
                                        "source": "tr_scalper"})
     try:
         from ui import entry_orders as _eo
-        res = _eo.giris_emri(symbol, 0, qty, ref_price=px)
+        res = _eo.giris_emri(
+            symbol, 0, qty, ref_price=px, bekle=False,
+            on_sonuc=lambda r: _giris_sonrasi(symbol, px, float(qty), r))
     except BaseException:
         state_store.release_position(symbol)
         raise
+    if res.get("pending"):
+        # Pozisyon, takip dolumu tamamlayinca _giris_sonrasi tarafindan yazilir.
+        return res
     if not res.get("ok"):
         state_store.release_position(symbol)
-    if res.get("ok"):
-        body = (res.get("data") or {}).get("data") or {}
-        # P0-72: pozisyona İSTENEN değil GERÇEKTEN DOLAN miktar yazılır.
-        # filled_qty → borsa executedQty → (alan yoksa) istenen.
-        istenen_qty = float(qty)
-        dolan = _eo.dolan_miktar(res, istenen_qty)
-        if dolan <= 0:
-            state_store.release_position(symbol)
-            return {"ok": False, "reason": "dolum yok (0) — pozisyon açılmadı",
-                    "filled_qty": 0.0, "requested_qty": istenen_qty,
-                    "entry_order_type": res.get("entry_order_type")}
-        qty = dolan
-        try:
-            from ui.autonomous_ops import _send
+        return res
+    return _giris_sonrasi(symbol, px, float(qty), res)
 
-            _send("HSC ALIM YAPILDI",
-                  f"ALIM YAPILDI — {symbol}\nFiyat: {px:,.4f} TL\nAdet: {qty}\n"
-                  f"Bakiye: {available_try():,.2f} TL")
+
+def _giris_sonrasi(symbol: str, px: float, istenen_qty: float,
+                   res: dict[str, Any]) -> dict[str, Any]:
+    """Dolum sonrasi pozisyon + bracket + defter. 0 dolumda pozisyon YOK."""
+    from ui import entry_orders as _eo
+
+    qty = _eo.dolan_miktar(res, istenen_qty)
+    if qty <= 0:
+        state_store.release_position(symbol)
+        return {"ok": False, "reason": "dolum yok (0) - pozisyon acilmadi",
+                "filled_qty": 0.0, "requested_qty": istenen_qty,
+                "entry_order_type": res.get("entry_order_type")}
+    body = (res.get("data") or {}).get("data") or {}
+    # P0-72: pozisyona İSTENEN değil GERÇEKTEN DOLAN miktar yazılır.
+    # filled_qty → borsa executedQty → (alan yoksa) istenen.
+    try:
+        from ui.autonomous_ops import _send
+
+        _send("HSC ALIM YAPILDI",
+              f"ALIM YAPILDI — {symbol}\nFiyat: {px:,.4f} TL\nAdet: {qty}\n"
+              f"Bakiye: {available_try():,.2f} TL")
+    except Exception:
+        pass
+    st = _load()
+    atr_info = market_regime.atr_stop(px, symbol)
+    st["position"] = {
+        "symbol": symbol, "qty": qty,
+        "filled_qty": qty, "requested_qty": istenen_qty, "entry": px,
+        "entry_ts": time.time(), "time": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "order_id": body.get("orderId") or body.get("id"),
+        "execution": res.get("execution") or "taker",
+        "entry_order_type": res.get("entry_order_type") or "market",
+        "cost": round(px * qty, 4), "strategy": STRATEGY_NAME,
+        "atr": atr_info["atr"], "atr_stop": atr_info["stop"],
+        "regime": market_regime.regime(symbol)["name"],
+    }
+    _save(st)
+    # P0-17 — GİRİŞ SONRASI BRACKET: stop + hedef TEK adımda kurulur.
+    # Borsa OCO destekliyorsa bacaklar borsada kalır (süreç çökse de koruma
+    # sürer); desteklemiyorsa ya da paper modda yerel izleme açılır ve
+    # `ui.oco.kontrol` stop tetiklenince piyasa emriyle kapatır.
+    try:
+        from ui import oco as _oco
+
+        _stop = float(atr_info.get("stop") or 0)
+        _risk = px - _stop
+        _hedef = (px + 2 * _risk) if _risk > 0 else px * (1 + TAKE_PROFIT_EXPECTED)
+        _bracket = _oco.bracket_kur(
+            symbol, px, _stop, _hedef, float(qty), yon="BUY",
+            mevcut_qty=float(st["position"].get("qty") or qty),
+            filters=_filters(symbol), bar_time=st["position"].get("entry_ts")) or {}
+    except Exception as _exc:
+        _bracket = {"ok": False, "reason_code": type(_exc).__name__,
+                    "gerekce": str(_exc)[:200], "uyari": ""}
+    # F18 — bracket koruma hatası sessizce yutulmaz; pozisyon korumasız
+    # bırakılamaz: fail kill + alert + kayıt + no new exposure. `MOD_YEREL`
+    # ok=true olsa bile `uyari` kaybedilmez; local monitor MOD_YEREL süreç
+    # koruması sınırı açıkça loglanır (borsa OCO ayrı).
+    if not _bracket.get("ok"):
+        _neden = (_bracket.get("gerekce") or _bracket.get("reason_code")
+                  or _bracket.get("msg") or "bracket_olusturulamadi")[:200]
+        try:
+            from ui import kill_switch as _ks
+
+            _ks.halt("reject_burst", hours=24.0,
+                     extra={"symbol": symbol, "neden": _neden[:120]})
         except Exception:
-            pass
-        st = _load()
-        atr_info = market_regime.atr_stop(px, symbol)
-        st["position"] = {
-            "symbol": symbol, "qty": qty,
-            "filled_qty": qty, "requested_qty": istenen_qty, "entry": px,
-            "entry_ts": time.time(), "time": time.strftime("%Y-%m-%d %H:%M:%S"),
-            "order_id": body.get("orderId") or body.get("id"),
-            "execution": res.get("execution") or "taker",
-            "entry_order_type": res.get("entry_order_type") or "market",
-            "cost": round(px * qty, 4), "strategy": STRATEGY_NAME,
-            "atr": atr_info["atr"], "atr_stop": atr_info["stop"],
-            "regime": market_regime.regime(symbol)["name"],
-        }
-        _save(st)
-        # P0-17 — GİRİŞ SONRASI BRACKET: stop + hedef TEK adımda kurulur.
-        # Borsa OCO destekliyorsa bacaklar borsada kalır (süreç çökse de koruma
-        # sürer); desteklemiyorsa ya da paper modda yerel izleme açılır ve
-        # `ui.oco.kontrol` stop tetiklenince piyasa emriyle kapatır.
-        try:
-            from ui import oco as _oco
-
-            _stop = float(atr_info.get("stop") or 0)
-            _risk = px - _stop
-            _hedef = (px + 2 * _risk) if _risk > 0 else px * (1 + TAKE_PROFIT_EXPECTED)
-            _bracket = _oco.bracket_kur(
-                symbol, px, _stop, _hedef, float(qty), yon="BUY",
-                mevcut_qty=float(st["position"].get("qty") or qty),
-                filters=_filters(symbol), bar_time=st["position"].get("entry_ts")) or {}
-        except Exception as _exc:
-            _bracket = {"ok": False, "reason_code": type(_exc).__name__,
-                        "gerekce": str(_exc)[:200], "uyari": ""}
-        # F18 — bracket koruma hatası sessizce yutulmaz; pozisyon korumasız
-        # bırakılamaz: fail kill + alert + kayıt + no new exposure. `MOD_YEREL`
-        # ok=true olsa bile `uyari` kaybedilmez; local monitor MOD_YEREL süreç
-        # koruması sınırı açıkça loglanır (borsa OCO ayrı).
-        if not _bracket.get("ok"):
-            _neden = (_bracket.get("gerekce") or _bracket.get("reason_code")
-                      or _bracket.get("msg") or "bracket_olusturulamadi")[:200]
             try:
                 from ui import kill_switch as _ks
-
-                _ks.halt("reject_burst", hours=24.0,
-                         extra={"symbol": symbol, "neden": _neden[:120]})
-            except Exception:
-                try:
-                    from ui import kill_switch as _ks
-                    _ks.engage(reason="reject_burst", actor="bracket_failed")
-                except Exception:
-                    pass
-            try:
-                _send("HSC BRACKET HATA — KORUMA KURULAMADI",
-                      f"{symbol} kurgusal/giriş koruma bracket'i kurulamadı: {_neden}. "
-                      f"Kill-switch/HALT etkin; pozisyon manuel kontrol.")  # type: ignore
-            except Exception:
-                try:
-                    from ui.autonomous_ops import _send as _send2
-                    _send2("HSC BRACKET HATA — KORUMA KURULAMADI",
-                           f"{symbol} koruma bracket kurulamadı: {_neden}")  # type: ignore
-                except Exception:
-                    pass
-        elif _bracket.get("uyari"):
-            try:
-                from ui.autonomous_ops import _send as _send_u
-                _send_u("HSC BRACKET UYARI",
-                        f"{symbol} koruma `yerel`/süreç-bağlı: {_bracket.get('uyari')}")  # type: ignore
+                _ks.engage(reason="reject_burst", actor="bracket_failed")
             except Exception:
                 pass
-        # P0-14 — TEK yazma yolu: dolum SQL `trades` tablosuna yazılır.
-        # DB yoksa kayıt kuyruğa düşer (ui.trade_repo), emir yolu DURMAZ.
         try:
-            from ui import trade_repo as _trade_repo
-
-            _trade_repo.record_fill(
-                symbol=symbol, side="BUY", qty=qty, price=px, fee=0.0,
-                client_order_id=str(body.get("orderId") or body.get("id") or "") or None,
-                engine="tr_scalper", mode="paper")
+            _send("HSC BRACKET HATA — KORUMA KURULAMADI",
+                  f"{symbol} kurgusal/giriş koruma bracket'i kurulamadı: {_neden}. "
+                  f"Kill-switch/HALT etkin; pozisyon manuel kontrol.")  # type: ignore
+        except Exception:
+            try:
+                from ui.autonomous_ops import _send as _send2
+                _send2("HSC BRACKET HATA — KORUMA KURULAMADI",
+                       f"{symbol} koruma bracket kurulamadı: {_neden}")  # type: ignore
+            except Exception:
+                pass
+    elif _bracket.get("uyari"):
+        try:
+            from ui.autonomous_ops import _send as _send_u
+            _send_u("HSC BRACKET UYARI",
+                    f"{symbol} koruma `yerel`/süreç-bağlı: {_bracket.get('uyari')}")  # type: ignore
         except Exception:
             pass
-        try:
-            from ui import disaster_recovery
+    # P0-14 — TEK yazma yolu: dolum SQL `trades` tablosuna yazılır.
+    # DB yoksa kayıt kuyruğa düşer (ui.trade_repo), emir yolu DURMAZ.
+    try:
+        from ui import trade_repo as _trade_repo
 
-            disaster_recovery.backup("alım sonrası")
-        except Exception:
-            pass
+        _trade_repo.record_fill(
+            symbol=symbol, side="BUY", qty=qty, price=px, fee=0.0,
+            client_order_id=str(body.get("orderId") or body.get("id") or "") or None,
+            engine="tr_scalper", mode="paper")
+    except Exception:
+        pass
+    try:
+        from ui import disaster_recovery
+
+        disaster_recovery.backup("alım sonrası")
+    except Exception:
+        pass
     return res
+
+
 
 
 def sell(symbol: str, qty: float, reason: str, partial: bool = False,

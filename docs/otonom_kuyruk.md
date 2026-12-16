@@ -44,7 +44,7 @@ için sunucuya ayrıca çekilmedi).
 | # | Görev | Durum | Test | Kısa sonuç |
 |---|---|---|---|---|
 | 1 | Kasa yedeği + sır izinleri + ana anahtar uyarısı | bitti | 8 passed + 1 skipped; 30 regresyon | Kasa `SECRET_FILES`ta; parolasız sızmaz; POSIX 0600, Windows atlanır |
-| 2 | Limit maker beklemesiz akış + kısmi dolum | bekliyor | — | — |
+| 2 | Limit maker beklemesiz akış + kısmi dolum | bitti | 8 passed + 189 regresyon | `LimitGiris` durum makinesi; kısmi dolumda kalan iptal, fallback korunur, `buy` callback ile pozisyon yazar |
 | 3 | 8d kalanı: çevrilmemiş serbest Türkçe metin | bekliyor | — | — |
 | 4 | Günlük şerit: limit/kısmi dolum görünürlüğü | bekliyor | — | — |
 | 5 | AWS doküman senkronu | bekliyor | — | — |
