@@ -10,21 +10,12 @@ Denetim sayfasında şunları gösterir:
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
-try:
-    import tomllib
-except ImportError:  # Python 3.10
-    import tomli as tomllib
 from typing import Any
 
 import streamlit as st
 
 from ui import secrets_access
 from ui.help_texts import h
-
-SECRETS_PATH = Path(__file__).resolve().parent.parent / ".streamlit" / "secrets.toml"
 
 SERVICES: list[dict[str, Any]] = [
     {

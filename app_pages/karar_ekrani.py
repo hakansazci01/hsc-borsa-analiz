@@ -6,6 +6,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from ui import i18n
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -24,7 +26,7 @@ def _cfg_get(key, default=None):
         return default
 
 
-st.title("Karar Ekranı")
+st.title(i18n.m("Karar Ekranı"))
 
 state = _read_json(ROOT / "users" / "olasilik_motor_state.json") or {}
 paper = _read_json(ROOT / "users" / "bot_feature_test" / "paper_engine.json")
@@ -33,7 +35,7 @@ closed = state.get("closed")
 net_cum = state.get("net_pct_cum")
 baslangic = state.get("baslangic_kasa")
 
-st.subheader("Karar")
+st.subheader(i18n.m("Karar"))
 st.write("Pozisyon sayısı:", len(positions) if isinstance(positions, dict) else "—")
 if isinstance(positions, dict) and positions:
     for sym, pos in positions.items():
@@ -41,13 +43,13 @@ if isinstance(positions, dict) and positions:
 else:
     st.write("Açık pozisyon yok → BEKLE")
 
-st.subheader("Edge")
+st.subheader(i18n.m("Edge"))
 min_edge = _cfg_get("min_edge_pct", None)
 st.write("min_edge_pct (config):", min_edge if min_edge is not None else "—")
 st.write("Maliyet eşiği geçti mi: " + ("—" if min_edge is None else "kaynak yok (sinyal akışı gerekli)"))
 st.caption("beklenen kazanç < min_edge_pct → geçmedi")
 
-st.subheader("Risk")
+st.subheader(i18n.m("Risk"))
 st.write("Açık pozisyon sayısı:", len(positions) if isinstance(positions, dict) else "—")
 st.write("Kapanan işlem:", closed if closed is not None else "—")
 st.write("Kümülatif net (%):", round(float(net_cum), 2) if net_cum is not None else "—")
@@ -58,7 +60,8 @@ if paper:
 else:
     st.write("Paper engine: —")
 
-st.subheader("Koruma")
+st.subheader(i18n.m("Koruma"))
 st.write("Veri tazeliği: kaynak yoksa —")
 st.write("Kill-switch: —")
 st.write("Borsadaki stop: —")
+

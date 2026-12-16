@@ -317,6 +317,39 @@ def _ozel_sozluk(dil: str) -> dict[str, str]:
 
 # Yeni panel sayfalarının İngilizce karşılıkları (F1 kapsam testi).
 _SOZLUK["en"].update({
+    # P0-73 — ana_panel ve karar_ekrani İngilizce kapsamı.
+    "Karar Ekranı": "Decision Screen",
+    "Edge": "Edge",
+    "Koruma": "Protection",
+    "Başlangıç kaydı yok — net hesaplanamıyor.":
+        "No initial capital record — net cannot be computed.",
+    "Grafik için kapanmış işlem kaydı yok.":
+        "No closed trades for the chart.",
+    "Kapalı işlem neti (kümülatif): {net} · {n} kapalı işlem":
+        "Closed trade net (cumulative): {net} · {n} closed trades",
+    "Koruma sürücüsü durumu yok — OCO yoklaması çalışmıyor olabilir.":
+        "No protection driver status — OCO polling may not be running.",
+    "Maliyet eşiği: {e:.2f}% (config)": "Cost threshold: {e:.2f}% (config)",
+    "OCO koruma durumu okunamadı — yeni pozisyonlar için kapı kapalı sayılır.":
+        "OCO protection status unreadable — the gate is treated as closed "
+        "for new positions.",
+    "OCO yoklaması HATA — yeni pozisyon açılamaz: {neden}":
+        "OCO polling ERROR — new positions cannot be opened: {neden}",
+    "Portföy getirisi: {net}": "Portfolio return: {net}",
+    "Veri bayat: {yas:.0f} sn önce güncellendi (eşik aşıldı).":
+        "Stale data: last updated {yas:.0f} s ago (threshold exceeded).",
+    "Yedek alındı ({dosya} dosya) ancak SIRLAR YEDEĞE KONMADI: "
+    "sifreleme_parolasi_yok. Parola verilmeden şifreli sır yedeği yazılmaz; "
+    "sırlar için parolalı yedek alın.":
+        "Backup taken ({dosya} files) but SECRETS WERE NOT INCLUDED: "
+        "sifreleme_parolasi_yok. Encrypted secret backup is not written "
+        "without a password; take a password-protected backup for secrets.",
+    "Yerel OCO koruma: {n} bracket borsada değil — süreç çökerse "
+    "stop-hedef KAYBOLUR.":
+        "Local OCO protection: {n} brackets not on the exchange — if the "
+        "process crashes, stop/target are LOST.",
+    "İlk: {a:.2f}% · Son: {b:.2f}% ({n} kapanış)":
+        "First: {a:.2f}% · Last: {b:.2f}% ({n} closes)",
     "Araçlar": "Tools",
     "Bar Replay": "Bar Replay",
     "Bar replay": "Bar replay",
