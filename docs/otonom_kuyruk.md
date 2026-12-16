@@ -271,5 +271,7 @@ Final doğrulama (2026-12-17 01:36):
 | 4.2 zaten var (932640e) | — | atlandı |
 | 4.3 Ölü kod raporu | bitti | `scripts/olu_kod.py`, `docs/OLU_KOD_RAPORU.md` (aday listesi, doğrulama gerekli notu, kod silinmedi); `tests/test_olu_kod.py` 3 passed |
 | 4.4 API dokümanı | bitti | `scripts/api_dokumani.py` (AST ile 143 gerçek uç), `docs/API_DOKUMANI.md`; `tests/test_api_dokumani.py` 2 passed |
-| 4.5–5.2 | bekliyor | süre yetmedi |
+| 4.5 En yavaş 3 test | bekliyor | final pytest `--durations=10` çıktısı tur sonu raporunda |
+| 5.1 Hacim filtresi | bitti | `scripts/p0_77_hacim_filtresi.py` (**veri yok**; uydurma veri yok, DSR/PBO eşiği uygulanır), `docs/P0_77_HACIM_FILTRESI.md`; `tests/test_p0_77_hacim.py` 3 passed |
+| 5.2–C | bekliyor | sırayla işleniyor |
 | 5.3 İleri test kaydı | bitti | `scripts/ileri_test_kaydi.py` (`users/ileri_test_kaydi.jsonl`, "kayıt yok" desteği, 30 gün özeti), `docs/ILERI_TEST_PLANI.md`; `tests/test_ileri_test_kaydi.py` 3 passed; zamanlayıcı/emir yok |
