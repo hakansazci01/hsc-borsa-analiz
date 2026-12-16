@@ -60,6 +60,24 @@ for _kol, (_ad, _fn, _bf) in zip(_s_kolonlar, _saglik.TANIMLAR):
             _ph.caption(f"{_ad}: {_k['detay']}")
         else:
             _ph.metric(_ad, _k["deger"])
+
+# Kuyruk 2/4 — limit giriş ve kısmi dolum görünürlüğü (miktar, kalan, yaş, durum).
+from ui import entry_orders as _eo_limit  # noqa: E402
+
+st.subheader(i18n.m("Limit giriş takibi"))
+_limit_rows = _eo_limit.takip_ozeti()
+if not _limit_rows:
+    st.caption(i18n.m("Bekleyen limit giriş yok."))
+else:
+    st.dataframe([{
+        i18n.m("Sembol"): r.get("sembol"),
+        i18n.m("İstenen"): r.get("istenen"),
+        i18n.m("Dolan"): r.get("dolan"),
+        i18n.m("Kalan"): r.get("kalan"),
+        i18n.m("Yaş (sn)"): r.get("yas_sn"),
+        i18n.m("Durum"): r.get("durum"),
+        i18n.m("Emir ID"): r.get("order_id"),
+    } for r in _limit_rows], use_container_width=True, hide_index=True)
 # P0-51 — OCO/yerel koruma görünürlüğü (salt okunur; süreç çökerse koruma yok).
 try:
     from ui import oco as _oco

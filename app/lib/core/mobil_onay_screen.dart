@@ -18,6 +18,7 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
   List<Map<String, dynamic>> _items = [];
   Map<String, dynamic> _gate = const {};
   bool _kill = false;
+  int _limit = 0;
   bool _mesgul = false;
   bool _yukleniyor = true;
   String? _hata;
@@ -60,6 +61,8 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
         final g = r.data['gate'];
         _gate = g is Map ? Map<String, dynamic>.from(g) : const {};
         _kill = r.data['kill_switch'] == true;
+        final lim = r.data['limit_takip'];
+        _limit = lim is List ? lim.length : 0;
       } else {
         _hata = r.mesaj;
         _items = [];
@@ -119,6 +122,7 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
             Text('Mod: ${kagit ? 'Kağıt (gerçek emir kapalı)' : 'Gerçek emir açık'}'),
             Text('Kill switch: ${_kill ? 'AÇIK' : 'Kapalı'}',
                 style: TextStyle(color: _kill ? Colors.red : null)),
+            Text('Limit takip: $_limit'),
           ],
         ),
       ),

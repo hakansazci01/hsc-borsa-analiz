@@ -237,6 +237,7 @@ def test_11_liste_kapi_ve_kill_durumu_doner(ortam):
     assert b["gate"]["paper_only"] is True
     assert b["gate"]["live_allowed"] is False
     assert b["kill_switch"] is False
+    assert isinstance(b["limit_takip"], list)
     assert b["verdict"] == "NO-GO" and b["live_allowed"] is False
 
 

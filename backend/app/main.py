@@ -2270,8 +2270,14 @@ async def mobile_onay_list(request: Request):
         _gate = {"paper_only": True, "live_allowed": False,
                  "verdict": "NO-GO", "kaynak": "okunamadi"}
         _kill = True  # fail-closed
+    try:
+        from ui import entry_orders as _eo
+        _limit = _eo.takip_ozeti()
+    except Exception:
+        _limit = []
     return {"ok": True, "user": user, "proposals": mobil_onay.list_proposals(),
             "flags": ma.flags(), "gate": _gate, "kill_switch": _kill,
+            "limit_takip": _limit,
             "verdict": "NO-GO", "live_allowed": False}
 
 

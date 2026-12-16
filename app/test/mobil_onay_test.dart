@@ -71,6 +71,10 @@ MobilOnaySonuc _bekleyenListe() => const MobilOnaySonuc(
       'ok': true,
       'gate': {'paper_only': true, 'live_allowed': false, 'verdict': 'NO-GO'},
       'kill_switch': false,
+      'limit_takip': [
+        {'sembol': 'BTC_TRY'},
+        {'sembol': 'ETH_TRY'}
+      ],
       'proposals': [
         {
           'id': 'p1',
@@ -215,6 +219,7 @@ void main() {
     expect(find.textContaining('Bekleyen: 1'), findsOneWidget);
     expect(find.textContaining('Kağıt'), findsOneWidget);
     expect(find.textContaining('Kill switch: Kapalı'), findsOneWidget);
+    expect(find.text('Limit takip: 2'), findsOneWidget);
   });
 
   testWidgets('işlem sürerken ikinci onay çağrısı gitmez', (t) async {

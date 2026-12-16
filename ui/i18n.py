@@ -331,6 +331,16 @@ _SOZLUK["en"].update({
     "Başlangıç kasa:": "Initial capital:",
     "Veri tazeliği: kaynak yoksa —": "Data freshness: — if no source",
     "Açık pozisyon yok → BEKLE": "No open position → WAIT",
+    # Kuyruk 2/4 — limit giriş görünürlüğü.
+    "Limit giriş takibi": "Limit entry tracking",
+    "Bekleyen limit giriş yok.": "No pending limit entry.",
+    "Sembol": "Symbol",
+    "İstenen": "Requested",
+    "Dolan": "Filled",
+    "Kalan": "Remaining",
+    "Yaş (sn)": "Age (s)",
+    "Durum": "Status",
+    "Emir ID": "Order ID",
     "{ad}: yükleniyor…": "{ad}: loading…",
     # 8d — ortak yükleme/hata/boş durum metinleri
     "Yükleniyor…": "Loading…",

@@ -497,6 +497,19 @@ def takip_listesi() -> list[dict[str, Any]]:
     return sorted(canli.values(), key=lambda x: float(x.get("baslangic") or 0))
 
 
+def takip_ozeti(simdi: float | None = None) -> list[dict[str, Any]]:
+    """Panel/mobil için sade görünüm: miktar, kalan, yaş (sn), durum."""
+    an = time.time() if simdi is None else float(simdi)
+    out: list[dict[str, Any]] = []
+    for s in takip_listesi():
+        bas = float(s.get("baslangic") or an)
+        out.append({"sembol": s.get("sembol"), "istenen": s.get("qty"),
+                    "dolan": s.get("filled"), "kalan": s.get("kalan"),
+                    "yas_sn": round(max(0.0, an - bas), 1),
+                    "durum": s.get("durum"), "order_id": s.get("order_id")})
+    return out
+
+
 def takipler_yokla() -> list[dict[str, Any]]:
     """Tüm canlı takipleri bir kez yokla; bitenleri kayıttan düşür."""
     out: list[dict[str, Any]] = []
