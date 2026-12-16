@@ -61,6 +61,16 @@ for _kol, (_ad, _fn, _bf) in zip(_s_kolonlar, _saglik.TANIMLAR):
         else:
             _ph.metric(_ad, _k["deger"])
 
+# 4 — TAKILMA UYARISI: koruma turu ilerlemiyorsa açık uyarı + kalp atışı logu.
+from ui import takilma_uyarisi as _tak  # noqa: E402
+
+_tak_d = _tak.durum(kalp_yaz=True)
+if _tak_d["uyari"]:
+    st.warning(_tak_d["mesaj"], icon=":material/monitor_heart:")
+else:
+    st.caption(i18n.m("Koruma sürücüsü taze: tur {p0} · {p1} sn",
+                      p0=_tak_d["tur"], p1=_tak_d["yas_sn"]))
+
 # Kuyruk 2/4 — limit giriş ve kısmi dolum görünürlüğü (miktar, kalan, yaş, durum).
 from ui import entry_orders as _eo_limit  # noqa: E402
 

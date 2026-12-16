@@ -341,6 +341,8 @@ _SOZLUK["en"].update({
     "Yaş (sn)": "Age (s)",
     "Durum": "Status",
     "Emir ID": "Order ID",
+    "Koruma sürücüsü taze: tur {p0} · {p1} sn":
+        "Protection driver fresh: round {p0} · {p1} s",
     "{ad}: yükleniyor…": "{ad}: loading…",
     # 8d — ortak yükleme/hata/boş durum metinleri
     "Yükleniyor…": "Loading…",
