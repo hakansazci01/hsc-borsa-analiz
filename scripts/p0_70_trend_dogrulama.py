@@ -133,6 +133,10 @@ def kosum(df: pd.DataFrame, *, cost_pct: float,
     egitim_all: list[float] = []
     oos_all: list[float] = []
     per_konfig: dict[str, list[float]] = {}
+    #: Fold düzeyi matris: her konfig için tam olarak len(folds) değer
+    #: (işlem yoksa 0.0). PBO eşit uzunluk ister; bu yüzden ETH gibi az
+    #: işlemli veride işlem-düzeyi liste boş kalıp PBO'yu None yapıyordu.
+    per_konfig_fold: dict[str, list[float]] = {}
     tablo: list[dict[str, Any]] = []
     secilenler: list[str] = []
     for fi, (tr_s, tr_e, te_s, te_e) in enumerate(folds):
@@ -151,8 +155,10 @@ def kosum(df: pd.DataFrame, *, cost_pct: float,
         for k in KOMBOLAR:
             ok = p69.simule_trend(close, atr, sinyaller[(k[0], k[1])], k[2],
                                   cost_pct=cost_pct, start=te_s, end=te_e)
-            per_konfig.setdefault(f"kisa={k[0]},uzun={k[1]},atr={k[2]}",
-                                  []).extend(ok)
+            ad_k = f"kisa={k[0]},uzun={k[1]},atr={k[2]}"
+            per_konfig.setdefault(ad_k, []).extend(ok)
+            per_konfig_fold.setdefault(ad_k, []).append(
+                float(np.mean(ok)) if ok else 0.0)
         oe = p69.ozet_detay(e, cost_pct)
         oo = p69.ozet_detay(o, cost_pct)
         secilenler.append(f"kisa={sec[0]},uzun={sec[1]},atr={sec[2]}")
@@ -168,14 +174,16 @@ def kosum(df: pd.DataFrame, *, cost_pct: float,
             "oos_pf": oo.get("profit_factor"),
         })
     dsr = p69.dsr_hesapla(oos_all, len(KOMBOLAR))
-    pbo = p69.pbo_hesapla(per_konfig)
+    # PBO fold düzeyinde: her konfig 12 değer taşır → hizalama garantili.
+    pbo = p69.pbo_hesapla(per_konfig_fold)
+    pbo_islem = p69.pbo_hesapla(per_konfig)
     sonuc = p69._metrik_ozet(egitim_all, oos_all, cost_pct)
     k = karar(dsr.get("dsr"), pbo.get("pbo"))
     return {"cost_pct": cost_pct, "fold_sayisi": len(folds),
             "tablo": tablo, "secilenler": secilenler,
             "secim_sabitligi": (len(set(secilenler)) == 1 if secilenler else None),
-            "dsr": dsr, "pbo": pbo, "karar": k, "ozet": sonuc,
-            "kombinasyon": len(KOMBOLAR)}
+            "dsr": dsr, "pbo": pbo, "pbo_islem_duzeyi": pbo_islem,
+            "karar": k, "ozet": sonuc, "kombinasyon": len(KOMBOLAR)}
 
 
 def kosum_hepsi(df: pd.DataFrame, aralik: str = "4h") -> dict[str, Any]:
