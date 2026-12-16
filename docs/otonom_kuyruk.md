@@ -259,4 +259,7 @@ Final doğrulama (2026-12-17 01:36):
 | 1.3 Mobil sürüm | bitti | `ui/mobil_surum.py` min_supported + sırsız `/app/version`; Flutter `minSurumUyarisi` + açılış uyarısı; kural `docs/MOBIL_SURUM_KURALI.md`; Python 9 passed (2 yeni), Dart 4 passed (2 yeni) |
 | 1.4 Türkçe metinler | bitti | `backend/app/main.py` + `services/experiment.py` 4 metin; `docs/TURKCE_METIN_DUZELTMELERI.md`; `tests/test_turkce_metinler.py` 3 passed |
 | 1.5 Aylık özet | bitti | `ui/aylik_ozet.py` (salt okunur defter, 30 gün, günlük kırılım, ücret payı, veri yok), panel kartı + Markdown indir; `tests/test_aylik_ozet.py` 3 passed + AppTest; 1.1 eksik EN anahtarları tamamlandı |
-| 2.1–6.1 | bekliyor | sırayla işleniyor |
+| 2.1 Yol güvenliği | bitti | `ui/yol_guvenligi.py`, `docs/YOL_GUVENLIGI_DENETIMI.md`; `tests/test_yol_guvenligi.py` 5 passed |
+| 2.3 Oturum çerezi | bitti | `ui/oturum_guvenligi.py` (HttpOnly, SameSite=Strict, HTTPS Secure, yeni kimlik, sunucu iptali); `tests/test_oturum_guvenligi.py` 5 passed |
+| 2.4 API doğrulama | bitti | `ui/api_dogrulama.py` (NaN/sonsuz/negatif/aralık/uzun metin/fazladan alan, Türkçe kod+mesaj); `tests/test_api_dogrulama.py` 5 passed |
+| 2.2, 3.1–6.1 | bekliyor | sırayla işleniyor |
