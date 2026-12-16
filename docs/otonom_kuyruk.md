@@ -134,6 +134,18 @@ Kuyruk 6 notu: ilk tam taramada `test_p0_35_tutarli_net` canlı defter büyürke
 | 5 | Boş kalırsan | açık | — | — |
 | 6 | Final doğrulama | bitti | 2735 passed + 7 skipped | 0 kırık; Flutter 121 passed 1 skipped |
 
+## Kuyruk 9 (2026-12-16 dokuzuncu oturum, başlangıç ~22:10)
+
+| # | Görev | Durum | Test | Kısa sonuç |
+|---|---|---|---|---|
+| 1 | Mobil onay/acil durdurma kalanı | atlandı | — | `mobil_onay_screen.dart`/`main.dart` Kuyruk 6'da değişti (çakışma kuralı) |
+| 2 | Felaket kurtarma | atlandı | — | Yedek otomasyonu (Kuyruk 6) ve `KULLANIM_KILAVUZU.md` (Kuyruk 7) yasak listede |
+| 3 | Günlük bakım ve dayanıklılık | bitti | 7 | `ui/log_bakim.py`: 10 MB log döndürme, 5 gz arşiv, disk uyarısı, sağlık dry-run |
+| 4 | Arayüz kalanı | atlandı | — | `mobil_onay_screen.dart` Kuyruk 6 dosyası |
+| 5 | Strateji doğrulama | atlandı | — | Strateji betikleri çakışma kuralında yasak |
+| 6 | Boş kalırsan | açık | — | Bütçe kalmadı |
+| 7 | Final doğrulama | bitti | 2742 passed + 7 skipped; Flutter 121 passed 1 skipped | 0 kırık |
+
 ## Doğrulama özeti (ikinci oturum sonu)
 
 - Python tam tarama: **2624 passed, 6 skipped, 0 failed** (`pytest tests -q --ignore=test_exe_embedding --ignore=test_final_integrity`, 19 dk 13 sn).
