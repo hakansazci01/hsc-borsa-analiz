@@ -266,4 +266,5 @@ Final doğrulama (2026-12-17 01:36):
 | 3.1 Güvenli yeniden başlatma | bitti | `risk.resume_observe_minutes: 15` (0 kapalı), `ui/izleme_modu.py` ilk N dk giriş yok/çıkış serbest, panel göstergesi; `tests/test_izleme_modu.py` 6 passed + AppTest |
 | 3.2 İşlem günü simülasyonu | bitti | `ui/gun_simulasyonu.py` (sabit tohum, sentetik veri, gerçek `giris_kapisi` + `izleme_modu`, geçici klasör, `AdimHatasi(adim)`); `tests/test_gun_simulasyonu.py` 5 passed (<2 sn, ağ yok) |
 | 3.3 Günlük rapor | bitti | `scripts/gunluk_rapor.py` (son 24 sa, `users/gunluk_raporlar/YYYY-MM-DD.md`, aynı gün günceller, 90 gün yalnız kendi klasörü, zamanlayıcı yok); `tests/test_gunluk_rapor.py` 4 passed |
-| 3.4–6.1 | bekliyor | sırayla işleniyor |
+| 3.4 Geri yükleme doğrulama | bitti | `scripts/geri_yukleme_dogrula.py` (config, kasa/parola yok ifadesi, defter+satır, klasör/izin, çıkış 0/1, onarım yok); `tests/test_geri_yukleme_dogrula.py` 5 passed |
+| 4.1–6.1 | bekliyor | sırayla işleniyor |
