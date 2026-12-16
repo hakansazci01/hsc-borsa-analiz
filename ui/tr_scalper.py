@@ -646,6 +646,19 @@ def buy(symbol: str, qty_override: float | None = None,
     comm_ok, comm_reason = commission_gate(symbol, TAKE_PROFIT_EXPECTED, qty, px)
     if not comm_ok:
         return {"ok": False, "reason": comm_reason}
+    # P0-58 — tek işlem boyut kapısı: stop geometrisi + kasa oranı. Bilinmiyorsa RED.
+    atr_info = market_regime.atr_stop(px, symbol)
+    try:
+        from ui import islem_boyut_kapisi as _ibk
+
+        _boyut = _ibk.kontrol(qty=qty, fiyat=px, stop=atr_info.get("stop"),
+                             kasa=current_balance)
+    except Exception as _exc:  # noqa: BLE001 - kapı yüklenemezse alım YOK
+        return {"ok": False, "reason": "ALIŞ ENGELLENDİ (boyut kapısı yüklenemedi): "
+                f"{type(_exc).__name__}"}
+    if not _boyut.get("ok"):
+        return {"ok": False, "reason": "ALIŞ ENGELLENDİ (boyut kapısı): "
+                + str(_boyut.get("reason")), "boyut": _boyut}
     # SLIPPAGE KONTROLÜ: emir öncesi güncel fiyatı tekrar oku, %1'den fazla kayma varsa iptal
     try:
         from ui import order_guard
@@ -678,7 +691,7 @@ def buy(symbol: str, qty_override: float | None = None,
         from ui import entry_orders as _eo
         res = _eo.giris_emri(
             symbol, 0, qty, ref_price=px, bekle=False,
-            on_sonuc=lambda r: _giris_sonrasi(symbol, px, float(qty), r))
+            on_sonuc=lambda r: _giris_sonrasi(symbol, px, float(qty), r, atr_info))
     except BaseException:
         state_store.release_position(symbol)
         raise
@@ -688,11 +701,12 @@ def buy(symbol: str, qty_override: float | None = None,
     if not res.get("ok"):
         state_store.release_position(symbol)
         return res
-    return _giris_sonrasi(symbol, px, float(qty), res)
+    return _giris_sonrasi(symbol, px, float(qty), res, atr_info)
 
 
 def _giris_sonrasi(symbol: str, px: float, istenen_qty: float,
-                   res: dict[str, Any]) -> dict[str, Any]:
+                   res: dict[str, Any],
+                   atr_info: dict[str, Any] | None = None) -> dict[str, Any]:
     """Dolum sonrasi pozisyon + bracket + defter. 0 dolumda pozisyon YOK."""
     from ui import entry_orders as _eo
 
@@ -714,7 +728,8 @@ def _giris_sonrasi(symbol: str, px: float, istenen_qty: float,
     except Exception:
         pass
     st = _load()
-    atr_info = market_regime.atr_stop(px, symbol)
+    if atr_info is None:
+        atr_info = market_regime.atr_stop(px, symbol)
     st["position"] = {
         "symbol": symbol, "qty": qty,
         "filled_qty": qty, "requested_qty": istenen_qty, "entry": px,

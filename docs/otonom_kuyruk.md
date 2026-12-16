@@ -66,6 +66,18 @@ ama sayaç sıfırlanmasının nedeni kanıtlanamadı → risk listesinde.
 **AWS:** sunucu `a9918b9` (yalnız doküman). `a2fc195..ce92dc4` **4 kod commit'i sunucuda YOK**;
 "kod farkı varsa dur ve raporla" kuralı gereği senkron yapılmadı.
 
+## Kuyruk 3 (2026-12-16 dördüncü oturum)
+
+Prompt'taki 1-4 ve 8 numaralar Kuyruk 2'de zaten kapatıldı (tekrar edilmedi):
+1 `a2fc195` · 2 `99ac921` · 3 `f2f10a5` · 4 `ce92dc4` · 8 `23f33da`. Madde 5 P0-61 daha önce
+`e7aa689` ile kapandı (7 test). Madde 9 yalnız doküman: `f62e207` (sunucu `a9918b9`; kod farkında duruldu).
+
+| # | Görev | Durum | Test | Kısa sonuç |
+|---|---|---|---|---|
+| 6 | P0-58 ALGOUSDT kökü + boyut kapısı | bitti | 8 + 98 regresyon | Ledger'da qty/net_tl yok → kasa oranı ölçülemedi; nominal+risk+stop kapısı eklendi |
+| 7 | Trend: 12+ fold ve ikinci veri | yapılıyor | — | — |
+| 10 | Tam doğrulama + canlı + rapor | bekliyor | — | — |
+
 ## Doğrulama özeti (ikinci oturum sonu)
 
 - Python tam tarama: **2624 passed, 6 skipped, 0 failed** (`pytest tests -q --ignore=test_exe_embedding --ignore=test_final_integrity`, 19 dk 13 sn).

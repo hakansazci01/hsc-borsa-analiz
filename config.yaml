@@ -76,6 +76,10 @@ risk:
   entry_order_type: market       # P0-71: market (bugunku davranis) | limit (post-only maker)
   entry_limit_timeout_sec: 30    # P0-71: limit emir dolmazsa bekleme suresi (sn)
   entry_limit_fallback: cancel   # P0-71: limit dolmazsa cancel (islem yok) | market (cevir)
+  # P0-58 — tek islem boyut kapisi (fail-closed; stop geometrisi yoksa emir YOK)
+  max_trade_loss_pct: 0.02       # Tek islemde kasa kaybi ust siniri (%2)
+  max_trade_notional_pct: 0.25   # Tek pozisyon nominal ust siniri (kasanin %25'i)
+  min_stop_pct: 0.001           # Stop mesafesi bundan darsa emir reddedilir (%0,1)
 
 # Geriye donuk test (backtest)
 backtest:

@@ -1204,6 +1204,25 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                     _log(f"PİYASA KORUMASI HATASI (alım): "
                          f"{type(_kexc).__name__}: {str(_kexc)[:80]}")
                     continue  # fail-closed: ölçülemeyen risk açılmaz
+                # P0-58 — tek işlem boyut kapısı: nominal + stop mesafesindeki
+                # zarar kasa yüzdesini aşamaz; stop geometrisi yoksa emir YOK.
+                try:
+                    from ui import islem_boyut_kapisi as _ibk
+                    _kasa_boyut = float(_nakit) + sum(
+                        float(v.get("entry", 0)) * float(v.get("qty", 0))
+                        for v in ke.real_positions().values())
+                    _boyut = _ibk.kontrol(qty=_miktar, fiyat=_fiyat,
+                                         stop=_stop_fiyat, kasa=_kasa_boyut)
+                    if not _boyut.get("ok"):
+                        _log(f"ALIM ATLANDI (islem boyutu): {_try} - "
+                             f"{_boyut.get('reason')} "
+                             f"(nominal %{float(_boyut.get('nominal_pct') or 0)*100:.2f}, "
+                             f"risk %{float(_boyut.get('risk_pct') or 0)*100:.3f})")
+                        continue
+                except Exception as _bexc:
+                    _log(f"ALIM ATLANDI (islem boyutu olculemedi): {_try} - "
+                         f"{type(_bexc).__name__}")
+                    continue
                 _r = ke.place_auto(_kul, symbol=_try, side="BUY",
                                    qty=_miktar, price=_fiyat)
                 if _r.get("ok"):
