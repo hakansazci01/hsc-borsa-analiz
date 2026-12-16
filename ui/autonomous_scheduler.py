@@ -166,6 +166,14 @@ def run_forever(check_every: int = 30) -> None:
 
                 try:
                     disaster_recovery.backup("günlük 00:00")
+                    # Kasa dahil şifreli yedek + 7'lik döndürme (parola env'de).
+                    try:
+                        from ui import yedek_otomasyonu as _yo
+
+                        _yo.gunluk_al()
+                    except Exception as _yexc:
+                        ops._log("otomatik şifreli yedek hatası: "
+                                 f"{type(_yexc).__name__}")
                     _done("backup", p)
                 except Exception as exc:
                     ops._log(f"yedek başarısız, tekrar denenecek: {type(exc).__name__}")
