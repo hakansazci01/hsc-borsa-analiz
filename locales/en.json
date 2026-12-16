@@ -1468,5 +1468,13 @@
   "Dolan": "Filled",
   "Toplam": "Total",
   "Açık kağıt emir yok.": "No open paper order.",
-  "Kağıt emirler okunamadı: {p0}": "Paper orders could not be read: {p0}"
+  "Kağıt emirler okunamadı: {p0}": "Paper orders could not be read: {p0}",
+  "Sürüm bilgisi": "Version info",
+  "Uygulama sürümü": "App version",
+  "Git commit": "Git commit",
+  "EXE tarihi": "EXE date",
+  "Python": "Python",
+  "Çalışma süresi (sn)": "Uptime (s)",
+  "Çalışma klasörü": "Working folder",
+  "Sürüm bilgisi okunamadı: {p0}": "Version info could not be read: {p0}"
 }

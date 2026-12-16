@@ -363,3 +363,21 @@ try:
         st.caption(i18n.m("Açık kağıt emir yok."))
 except Exception as _ke_exc:
     st.warning(i18n.m("Kağıt emirler okunamadı: {p0}", p0=type(_ke_exc).__name__))
+
+
+# 1.2 — Sürüm bilgisi kartı (sır/ortam dökümü yok).
+from ui import surum_bilgisi as _svb  # noqa: E402
+
+st.subheader(i18n.m("Sürüm bilgisi"))
+try:
+    _sv = _svb.bilgi()
+    _vc1, _vc2, _vc3 = st.columns(3)
+    _vc1.metric(i18n.m("Uygulama sürümü"), _sv["uygulama_surumu"])
+    _vc2.metric(i18n.m("Git commit"), _sv["git_commit"])
+    _vc3.metric(i18n.m("EXE tarihi"), _sv["exe_build_tarihi"])
+    _vc4, _vc5, _vc6 = st.columns(3)
+    _vc4.metric(i18n.m("Python"), _sv["python_surumu"])
+    _vc5.metric(i18n.m("Çalışma süresi (sn)"), _sv["calisma_suresi_sn"])
+    _vc6.metric(i18n.m("Çalışma klasörü"), _sv["calisma_klasoru"])
+except Exception as _sv_exc:
+    st.warning(i18n.m("Sürüm bilgisi okunamadı: {p0}", p0=type(_sv_exc).__name__))

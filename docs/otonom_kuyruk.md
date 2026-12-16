@@ -255,4 +255,5 @@ Final doğrulama (2026-12-17 01:36):
 |---|---|---|
 | A.2b | bitti | `ae88f18`; `scripts/yedek_yeniden_paketle.py`, 5 test |
 | 1.1 Yardım merkezi | bitti | `app_pages/yardim.py` + `ui/yardim_merkezi.py` (7 başlık, arama); `tests/test_yardim_merkezi.py` 4 passed + AppTest |
-| 1.2–6.1 | bekliyor | sırayla işleniyor |
+| 1.2 Sürüm bilgisi | bitti | , panel kartı;  3 passed + AppTest |
+| 1.3–6.1 | bekliyor | sırayla işleniyor |
