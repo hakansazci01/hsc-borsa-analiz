@@ -50,6 +50,11 @@ def test_gercek_dosya_toplam_esit():
     toplam = sum(float(r.get("net_pct") or 0) for r in sat)
     seri_son = eq.seri(sat, 0)[-1][1]
     assert abs(toplam - seri_son) < 1e-6
-    # state ile de yakin (214 vs 218 fark toleransi)
+    # state bir SNAPSHOT: defter büyürken state geride kalabilir. Karşılaştırma
+    # state'in kendi "closed" sayısına kadar olan defter toplamıyla yapılır
+    # (sabit 5.0 toleransı canlı defter büyüyünce yanlış kırılıyordu).
     st = json.loads(STATE.read_text(encoding="utf-8"))
-    assert abs(toplam - float(st.get("net_pct_cum"))) < 5.0
+    n = int(st.get("closed") or 0)
+    if n > 0 and n <= len(sat):
+        toplam_state = sum(float(r.get("net_pct") or 0) for r in sat[:n])
+        assert abs(toplam_state - float(st.get("net_pct_cum"))) < 5.0
