@@ -273,5 +273,6 @@ Final doğrulama (2026-12-17 01:36):
 | 4.4 API dokümanı | bitti | `scripts/api_dokumani.py` (AST ile 143 gerçek uç), `docs/API_DOKUMANI.md`; `tests/test_api_dokumani.py` 2 passed |
 | 4.5 En yavaş 3 test | bekliyor | final pytest `--durations=10` çıktısı tur sonu raporunda |
 | 5.1 Hacim filtresi | bitti | `scripts/p0_77_hacim_filtresi.py` (**veri yok**; uydurma veri yok, DSR/PBO eşiği uygulanır), `docs/P0_77_HACIM_FILTRESI.md`; `tests/test_p0_77_hacim.py` 3 passed |
-| 5.2–C | bekliyor | sırayla işleniyor |
+| 5.2 Zaman dilimi | bitti | `scripts/p0_78_zaman_dilimi.py` (**veri yok**; dilim ayrımı, 12 fold/purge 30/embargo 3, maker/taker, ort. tutma), `docs/P0_78_ZAMAN_DILIMI.md`; `tests/test_p0_78_zaman.py` 3 passed |
+| C Madde 13 | kısmen | güvenlik raporu dikkat sıralaması önceki turda yapıldı; Windows izin testleri bu turda ele alınmadı → bekliyor |
 | 5.3 İleri test kaydı | bitti | `scripts/ileri_test_kaydi.py` (`users/ileri_test_kaydi.jsonl`, "kayıt yok" desteği, 30 gün özeti), `docs/ILERI_TEST_PLANI.md`; `tests/test_ileri_test_kaydi.py` 3 passed; zamanlayıcı/emir yok |
