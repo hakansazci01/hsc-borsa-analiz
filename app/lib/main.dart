@@ -31,6 +31,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'core/hsc_http.dart';
+import 'core/hsc_token.dart';
 import 'core/host_config.dart';
 import 'core/onboarding.dart';
 import 'core/setup_code.dart';
@@ -57,6 +58,7 @@ import 'core/activity_badge.dart';
 import 'core/global_markets.dart';
 import 'core/data_reliability.dart';
 import 'core/mobile_auth.dart';
+import 'core/mobil_onay_screen.dart';
 import 'full_ui_screen.dart';
 import 'core/performance_panel.dart';
 import 'core/offline_queue.dart';
@@ -1608,7 +1610,12 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     }
     final saved = await HostConfig.load()
         .timeout(const Duration(seconds: 2), onTimeout: () => null);
-    if (saved != null) _host = saved.authority;
+    // USB erişilemezse yedek adrese (genel tünel) kendiliğinden geç.
+    final yedek = await HostConfig.loadYedek()
+        .timeout(const Duration(seconds: 2), onTimeout: () => null);
+    final secilen = await HostConfig.secEnIyi(saved, yedek)
+        .timeout(const Duration(seconds: 8), onTimeout: () => saved);
+    if (secilen != null) _host = secilen.authority;
     // Oturum token'ı WS/HTTP istemcileri OLUŞTURULMADAN önce yüklenmeli:
     // aksi halde ilk bağlantılar token'sız gider (uzak sunucu 403 verir).
     // Dosya okuması yavaş/askıda olsa bile uygulama açılışta takılı kalmaz.
@@ -1707,6 +1714,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
     final wsSema = cfg.secure ? 'wss' : 'ws';
     client = WsClient('$wsSema://${cfg.host}:${cfg.port}/ws/seq',
         device: wsDevice, queue: OfflineQueue(FileQueueStorage()),
+        tokenProvider: () => HscToken.value ?? '',
         factory: widget.wsFactory);
     _decisions = DecisionClient(_host);
     _health = HealthClient(_host);
@@ -1945,6 +1953,18 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                           : Text('${_globalMarkets!.exchangeCount} borsa · '
                               '${_globalMarkets!.symbolCount} sembol · '
                               '${_globalMarkets!.regionCount} bölge · NO-GO'),
+                    ),
+                  ),
+                  Card(
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    child: ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.approval, color: Colors.deepOrange),
+                      title: const Text('Mobil onay ve acil durdurma'),
+                      subtitle: const Text(
+                          'Varsayılan kapalı · oturum + rol gerekir · gerçek emir YOK'),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => MobilOnayScreen(host: _host))),
                     ),
                   ),
                   Card(

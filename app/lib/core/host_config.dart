@@ -72,6 +72,12 @@ class HostConfig {
   static File get _uiFile =>
       File('${_dir.path}${Platform.pathSeparator}hsc_ui_host.json');
 
+  static File get _yedekFile =>
+      File('${_dir.path}${Platform.pathSeparator}hsc_host_yedek.json');
+
+  static File get _yedekUiFile =>
+      File('${_dir.path}${Platform.pathSeparator}hsc_ui_host_yedek.json');
+
   /// API adresi (hücresel için tünel olabilir).
   static Future<HostConfig?> load() async {
     try {
@@ -117,5 +123,77 @@ class HostConfig {
     final cfg = parse(s);
     if (!cfg.valid) throw ArgumentError('gecersiz_ui_host');
     await _uiFile.writeAsString(cfg.authority);
+  }
+
+  // ---- Yedek adres: USB yoksa genel tünel gibi ikinci bir yol ----
+
+  static Future<HostConfig?> _oku(File f) async {
+    try {
+      if (!f.existsSync()) return null;
+      final host = (await f.readAsString()).trim();
+      if (host.isEmpty) return null;
+      final cfg = parse(host);
+      return cfg.valid ? cfg : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<HostConfig?> loadYedek() => _oku(_yedekFile);
+
+  static Future<HostConfig?> loadYedekUi() => _oku(_yedekUiFile);
+
+  static Future<void> saveYedek(String input) async {
+    final cfg = parse(input);
+    if (!cfg.valid) throw ArgumentError('gecersiz_host');
+    await _yedekFile.writeAsString(cfg.authority);
+  }
+
+  static Future<void> saveYedekUi(String input) async {
+    final cfg = parse(input);
+    if (!cfg.valid) throw ArgumentError('gecersiz_ui_host');
+    await _yedekUiFile.writeAsString(cfg.authority);
+  }
+
+  /// /health ucu 2 sn içinde yanıt veriyor mu (küçük, zararsız kontrol).
+  static Future<bool> erisilebilir(HostConfig cfg) async {
+    HttpClient? c;
+    try {
+      c = HttpClient()..connectionTimeout = const Duration(seconds: 2);
+      final uri = Uri.parse('${cfg.scheme}://${cfg.host}:${cfg.port}/health');
+      final istek = await c.getUrl(uri).timeout(const Duration(seconds: 2));
+      final yanit = await istek.close().timeout(const Duration(seconds: 2));
+      await yanit.drain<void>();
+      return yanit.statusCode == 200;
+    } catch (_) {
+      return false;
+    } finally {
+      c?.close(force: true);
+    }
+  }
+
+  /// Birincil erişilemezse yedeği dener; ikisi de erişilemezse birincil
+  /// döner (fail-closed: kullanıcı yine kayıtlı adresi görür).
+  static Future<HostConfig?> secEnIyi(
+    HostConfig? birinci,
+    HostConfig? yedek, {
+    Future<bool> Function(HostConfig)? kontrol,
+  }) async {
+    final dene = kontrol ?? erisilebilir;
+    if (birinci != null) {
+      try {
+        if (await dene(birinci).timeout(const Duration(seconds: 3))) {
+          return birinci;
+        }
+      } catch (_) {}
+    }
+    if (yedek != null) {
+      try {
+        if (await dene(yedek).timeout(const Duration(seconds: 3))) {
+          return yedek;
+        }
+      } catch (_) {}
+    }
+    return birinci ?? yedek;
   }
 }

@@ -42,7 +42,10 @@ class _FullUiScreenState extends State<FullUiScreen> {
     HostConfig uiCfg;
     try {
       final kayitli = await HostConfig.loadUi();
-      uiCfg = kayitli ?? HostConfig(host: _hostOnly, port: 8501);
+      final yedekUi = await HostConfig.loadYedekUi();
+      final secilen = await HostConfig.secEnIyi(kayitli, yedekUi)
+          .timeout(const Duration(seconds: 8), onTimeout: () => kayitli);
+      uiCfg = secilen ?? HostConfig(host: _hostOnly, port: 8501);
     } catch (_) {
       uiCfg = HostConfig(host: _hostOnly, port: 8501);
     }

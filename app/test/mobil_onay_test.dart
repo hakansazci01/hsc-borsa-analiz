@@ -1,0 +1,154 @@
+// P0-66 — mobil onay/durdurma ekranı widget testleri (ağa çıkmaz).
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:hsc_borsa_analiz/core/mobil_onay.dart';
+import 'package:hsc_borsa_analiz/core/mobil_onay_screen.dart';
+
+class _SahteClient extends MobilOnayClient {
+  MobilOnaySonuc listSonuc;
+  MobilOnaySonuc approveSonuc;
+  MobilOnaySonuc rejectSonuc;
+  MobilOnaySonuc killSonuc;
+  int listCagri = 0;
+  final List<String> approveCagri = [];
+  final List<String> rejectCagri = [];
+  int killCagri = 0;
+
+  _SahteClient({
+    required this.listSonuc,
+    this.approveSonuc = const MobilOnaySonuc(
+        ok: true, status: 200, mesaj: 'Tamam', data: {'ok': true}),
+    this.rejectSonuc = const MobilOnaySonuc(
+        ok: true, status: 200, mesaj: 'Tamam', data: {'ok': true}),
+    this.killSonuc = const MobilOnaySonuc(
+        ok: true,
+        status: 200,
+        mesaj: 'Tamam',
+        data: {
+          'ok': true,
+          'kill_switch': true,
+          'emirler': {
+            'iptal_edilen': [
+              {'order_id': 1}
+            ],
+            'iptal_edilemeyen': []
+          }
+        }),
+  }) : super('127.0.0.1:8010');
+
+  @override
+  Future<MobilOnaySonuc> list() async {
+    listCagri++;
+    return listSonuc;
+  }
+
+  @override
+  Future<MobilOnaySonuc> approve(String id) async {
+    approveCagri.add(id);
+    return approveSonuc;
+  }
+
+  @override
+  Future<MobilOnaySonuc> reject(String id) async {
+    rejectCagri.add(id);
+    return rejectSonuc;
+  }
+
+  @override
+  Future<MobilOnaySonuc> killSwitch() async {
+    killCagri++;
+    return killSonuc;
+  }
+}
+
+MobilOnaySonuc _bekleyenListe() => const MobilOnaySonuc(
+    ok: true,
+    status: 200,
+    mesaj: 'Tamam',
+    data: {
+      'ok': true,
+      'proposals': [
+        {
+          'id': 'p1',
+          'symbol': 'BTC_TRY',
+          'side': 'BUY',
+          'qty': 0.01,
+          'price': 100.0,
+          'reason': 'test önerisi',
+          'status': 'bekliyor'
+        }
+      ]
+    });
+
+MobilOnaySonuc _onaylanmisListe() => const MobilOnaySonuc(
+    ok: true,
+    status: 200,
+    mesaj: 'Tamam',
+    data: {
+      'ok': true,
+      'proposals': [
+        {
+          'id': 'p1',
+          'symbol': 'BTC_TRY',
+          'side': 'BUY',
+          'qty': 0.01,
+          'price': 100.0,
+          'reason': 'test önerisi',
+          'status': 'onaylandi'
+        }
+      ]
+    });
+
+void main() {
+  testWidgets('bekleyen öneri onaylanınca ekran yeni durumu gösterir',
+      (t) async {
+    final c = _SahteClient(
+        listSonuc: _bekleyenListe(),
+        approveSonuc: const MobilOnaySonuc(
+            ok: true,
+            status: 200,
+            mesaj: 'Tamam',
+            data: {'ok': true, 'paper': true, 'real_sent': false}));
+    await t.pumpWidget(MaterialApp(home: MobilOnayScreen(host: 'x', client: c)));
+    await t.pumpAndSettle();
+    expect(find.textContaining('BTC_TRY'), findsOneWidget);
+    expect(find.text('Durum: Bekliyor'), findsOneWidget);
+    expect(find.text('Onayla'), findsOneWidget);
+    // Onay sonrası listeyi yeni durumla döndür
+    c.listSonuc = _onaylanmisListe();
+    await t.tap(find.text('Onayla'));
+    await t.pumpAndSettle();
+    expect(c.approveCagri, ['p1']);
+    expect(find.text('Durum: Onaylandı'), findsOneWidget);
+    expect(find.textContaining('kağıt akışı tetiklendi'), findsOneWidget);
+  });
+
+  testWidgets('özellik kapalı / başarısız istekte ekranda açık hata var',
+      (t) async {
+    final c = _SahteClient(
+        listSonuc: const MobilOnaySonuc(
+            ok: false,
+            status: 403,
+            mesaj: 'Özellik kapalı (config.yaml mobile_actions.enabled=false).',
+            data: {'ok': false, 'reason': 'ozellik_kapali'}));
+    await t.pumpWidget(MaterialApp(home: MobilOnayScreen(host: 'x', client: c)));
+    await t.pumpAndSettle();
+    expect(find.textContaining('HATA: Özellik kapalı'), findsOneWidget);
+    expect(find.text('Bekleyen emir yok.'), findsNothing);
+  });
+
+  testWidgets('acil durdurma onay ister ve sonucu gösterir', (t) async {
+    final c = _SahteClient(listSonuc: _bekleyenListe());
+    await t.pumpWidget(MaterialApp(home: MobilOnayScreen(host: 'x', client: c)));
+    await t.pumpAndSettle();
+    await t.tap(find.text('ACİL DURDUR'));
+    await t.pumpAndSettle();
+    expect(find.text('Vazgeç'), findsOneWidget);
+    await t.tap(find.text('Durdur'));
+    await t.pumpAndSettle();
+    expect(c.killCagri, 1);
+    expect(find.textContaining('KILL_SWITCH yazıldı'), findsOneWidget);
+    expect(find.textContaining('İptal edilen emir: 1'), findsOneWidget);
+  });
+}

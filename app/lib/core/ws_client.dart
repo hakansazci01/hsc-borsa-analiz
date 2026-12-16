@@ -15,6 +15,8 @@ class WsClient {
   final ChannelFactory channelFactory;
   final OfflineQueue queue;
   final Random _random;
+  /// Bağlantı anında oturum token'ını verir (giriş öncesi boş olabilir).
+  final String Function()? tokenProvider;
   static const int maxAttempts = 8;
   int? nextRetryMs;
   Timer? _retryTimer;
@@ -53,7 +55,8 @@ class WsClient {
       {this.device = 'mobil',
       ChannelFactory? factory,
       OfflineQueue? queue,
-      Random? random})
+      Random? random,
+      this.tokenProvider})
       : channelFactory = factory ?? ((uri) => WebSocketChannel.connect(uri)),
         queue = queue ?? OfflineQueue(MemoryQueueStorage()),
         _random = random ?? Random();
@@ -69,7 +72,9 @@ class WsClient {
     try {
       _channel?.sink.close();
     } catch (_) {}
-    final ch = channelFactory(Uri.parse('$url?device=$device'));
+    final token = tokenProvider?.call() ?? '';
+    final sorgu = 'device=$device${token.isNotEmpty ? '&token=$token' : ''}';
+    final ch = channelFactory(Uri.parse('$url?$sorgu'));
     _channel = ch;
     // Yeniden bağlanınca bekleyen komutları sırayla gönder (Meta ::DEV4).
     unawaited(queue.drain((item) async {
