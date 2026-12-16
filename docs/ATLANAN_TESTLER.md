@@ -12,4 +12,4 @@ Kaynak: `pytest ... -q -rs` çıktısı (2026-12-16). Hepsi ortam/ platform koş
 | 6 | `tests/test_p0_18_sifreli_yedek.py:156` | Windows'ta POSIX izin biti yok | Linux/POSIX ortamda otomatik |
 | 7 | `tests/test_p0_68b_sir_izinleri.py:105` | Windows'ta chmod atlanır | Linux/POSIX ortamda otomatik |
 
-Gerçek servis testleri bilinçli olarak opt-in: canlı süreçlere bağlanırlar ve normal pakette koşmamaları gürültüyü önler. Windows'ta POSIX izin testleri atlanır; `test_p0_68b_sir_izinleri.py:115` Windows davranışını ayrıca doğrular. Atlanan test sayısı artırılmadı (yeni testlerde ek skip yok).
+Gerçek servis testleri bilinçli olarak opt-in: canlı süreçlere bağlanırlar ve normal pakette koşmamaları gürültüyü önler. Windows'ta POSIX izin testleri atlanır; `test_p0_68b_sir_izinleri.py:115` Windows davranışını ayrıca doğrular. Atlanan test sayısı 6'dan 7'ye `a2fc195` (14:56) ile eklenen `tests/test_p0_68b_sir_izinleri.py` içindeki Windows chmod testiyle çıktı; gerekçesi `2294115` belgesinde yazılı. Sonraki testlerde ek skip yok (güncel toplam 7).

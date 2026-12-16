@@ -1,6 +1,6 @@
 # Otonom kuyruk durumu
 
-Başlangıç: 2026-12-16 · Repo: al sat boto · Dal: p0-edge-gate · Sunucu: AWS 13.60.38.51 (p0-edge-gate)
+Başlangıç: 2026-12-16 · Uygulama turu başlangıcı: 2026-12-17 00:25 · Repo: al sat boto · Dal: p0-edge-gate · Sunucu: AWS 13.60.38.51 (p0-edge-gate)
 
 | # | Görev | Durum | Son commit | Test | Kısa sonuç |
 |---|---|---|---|---|---|
@@ -74,7 +74,7 @@ Prompt'taki 1-4 ve 8 numaralar Kuyruk 2'de zaten kapatıldı (tekrar edilmedi):
 
 | # | Görev | Durum | Test | Kısa sonuç |
 |---|---|---|---|---|
-| 6 | P0-58 ALGOUSDT kökü + boyut kapısı | bitti | 8 + 98 regresyon | Ledger'da qty/net_tl yok → kasa oranı ölçülemedi; nominal+risk+stop kapısı eklendi |
+| 6 | P0-58 ALGOUSDT kökü + boyut kapısı | bitti | 8 + 98 regresyon | Ledger'da qty/net_tl yok → kasa oranı ölçülemedi; nominal+risk+stop kapısı eklendi. Not: `0ca578d` "13 test" der; P0-58 testleri 3 dosyada toplam 19 (defter_alanlari tek dosyada 5) |
 | 7 | Trend: 12+ fold ve ikinci veri | bitti | 3 passed + 12 ilgili | BTC PF 0,404 · ETH PF 1,010 · DSR ≤0,173 · PBO 0,377/yok → doğrulanmadı, yayın yok |
 | 10 | Tam doğrulama + canlı + rapor | bekliyor | — | — |
 
@@ -82,10 +82,10 @@ Prompt'taki 1-4 ve 8 numaralar Kuyruk 2'de zaten kapatıldı (tekrar edilmedi):
 
 | # | Görev | Durum | Commit | Test | Kısa sonuç |
 |---|---|---|---|---|---|
-| 1 | EXE tazeleme | bitti | 9724edb | healthz 200 (13,3 sn) | 155,7 MB, 2026-12-16 17:52; EXE `.gitignore`da olduğu için ikili commit edilmedi |
+| 1 | EXE tazeleme | bitti | 9724edb | healthz 200 (13,3 sn) | 155,7 MB, 2026-12-16 17:52; NOT: `.gitignore`da `dist_windows/` var ama dosya `.gitattributes` LFS kuralıyla DAHA ÖNCE takibe alınmış; commit ikili içerik değil 134 baytlık LFS pointer değiştiriyor |
 | 2 | Mobil bağlantı sağlamlaştırma | bitti | 9bcfa0e + 8d804f5 | 6 yeni Dart | Şifresiz HTTP uyarısı (onboarding), ulaşılamaz sunucuda çökme yok |
-| 3 | Yedek otomasyonu + tatbikat | bitti | c3ff06f | 6 | Günlük şifreli yedek, 7'lik döndürme, kasa geri yükleme doğrulandı |
-| 4 | İzleme / takılma uyarısı | bitti | 9d94c8f | 6 | Eski/yok tur → panelde uyarı + kalp atışı logu |
+| 3 | Yedek otomasyonu + tatbikat | bitti | c3ff06f | 11 (güncel; commit 6 diyordu) | Günlük şifreli yedek, 7'lik döndürme, kasa geri yükleme doğrulandı |
+| 4 | İzleme / takılma uyarısı | bitti | 9d94c8f | 9 (güncel; commit 6 diyordu) | Eski/yok tur → panelde uyarı + kalp atışı logu |
 | 5 | İşlem geçmişi + CSV | bitti | bee44c2 | 6 | Türkçe başlıklı UTF-8 CSV indirme, boş defter mesajı |
 | 6 | Karar bekleyenler + README | bitti | 0ed357b | — | `docs/KARAR_BEKLEYENLER.md`; README bölümleri tam |
 | 7 | Atlanan testler | bitti | 2294115 | 7 skip | 5 opt-in gerçek servis + 2 Windows/POSIX izin; hepsi gerekçeli |
@@ -177,3 +177,40 @@ Kuyruk 6 notu: ilk tam taramada `test_p0_35_tutarli_net` canlı defter büyürke
 - **2FA**: varsayılan kapalı. Hakan kendi hesabında açmak istiyor mu? Açılınca giriş
   kodu zorunlu olur (`app_pages/kimlik_ve_erisim.py`).
 - **KILL_SWITCH**: şu an yok (`users/KILL_SWITCH=False`); bu oturumda oluşturulmadı/silinmedi.
+
+
+## Denetim düzeltmesi — Kuyruk 17 ve Kuyruk 18 envanteri (2026-12-17)
+
+Bu bölüm `docs/DENETIM_2026_12_17.md` bulgularına göre **yalnız gerçek durumu** yazar; uydurma madde yoktur.
+
+### Kuyruk 17 (6 faz, 23 madde)
+
+- **Plan/rapor belgesi repoda YOK** (`docs/` içinde "Kuyruk 17" geçen dosya yok). 6 faz / 23 madde listesi
+  doğrulanamadı; madde-madde "bitti" iddiası **yapılmadı / bekliyor**.
+- `932640e` commit mesajında "Kuyruk 17/4.2" geçer: tüm kaynak `.py` derlenir, test dosyaları toplanabilir
+  (2 test, `tests/test_sozdizimi_ve_toplanabilirlik.py`). Bu tek kanıtlı Kuyruk 17 maddesidir.
+- Kuyruk 9 sonrası (22:10'dan sonra) yapılan ve dosyalarda doğrulanan işler (Kuyruk 17/18 kapsamı karışık):
+  `f5a496e` bildirim merkezi (7 test) · `2ce3e9a` config şeması + ayar izi (7) · `cc1a2bd` uzun çalışma
+  testi (3) · `ac60733` portföy risk sınırı (7) · `6fa9be3` sır tarayıcı (6) · `9e7fda1` bildirim
+  tercihleri (6) · `c1dcd3d` ret günlüğü (5) · `932640e` sözdizimi/toplanabilirlik (2) · `a729951`
+  ortam kontrolü modülü (5) · `223ef8e` yedek ikinci kopya (5) · `3a7c578`+`0f2d1e0` kasa parola
+  değiştirme (6).
+- Kalan Kuyruk 17 maddelerinin listesi olmadığı için envanter dışı maddeler **bekliyor** (ayrı turda plan gerekir).
+
+### Kuyruk 18 (ortam modülü + yedek kopya + A.1–B.6)
+
+| # | Görev | Durum | Kanıt / not |
+|---|---|---|---|
+| A.1 | Ortam kontrolü panel kartı | bekliyor (bu turda yapılır) | Modül `ui/ortam_kontrolu.py` var (`a729951`, 5 test); panel kartı yok |
+| A.2 | Kasa parolasi değiştirme / yeniden şifreleme | bitti | `3a7c578` + test düzeltmesi `0f2d1e0`; `scripts/parola_degistir.py`, 6 test |
+| A.2b | Yedek arşivlerini yeniden paketleme | yapılmadı / bekliyor | `scripts/` içinde arşiv yeniden paketleme kodu yok |
+| A.2c | Yedek ikinci kopya betiği | bitti | `223ef8e`, `scripts/yedek_kopyala.py`, 5 test |
+| A.4–A.7, B.1–B.6 | Kaos, fiyat çapraz, i18n, sağlık metrikleri, güvenlik, ağ, otomatik başlatma, sembol kuralları, kağıt emir, hız sınırı | bekliyor | Bu turda sırayla işlenir; sonuçlar aşağıya yazılır |
+
+### 9724edb EXE / LFS üzerine inceleme ve öneri
+
+- `.gitignore:90` `dist_windows/` içerir; ancak dosya `.gitattributes` (`*.exe filter=lfs`) ile daha önce
+  takibe alınmış. Git ignore, **izlenen** dosyaları etkilemez. Bu yüzden `9724edb` ikiliyi değil 134 baytlık
+  LFS pointer'ı commit'ledi; yerel ikili 163.270.152 bayt, repoda yok.
+- Geçmiş değiştirilmedi. Öneri: ikili EXE repoda tutulmasın → `git rm --cached dist_windows/HSC_Borsa_Analiz.exe`
+  ayrı onaylı commit ile yapılmalı; LFS geçmişi ayrıca değerlendirilmeli. Bu turda uygulanmadı.

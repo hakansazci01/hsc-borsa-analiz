@@ -21,7 +21,7 @@ Uygulama YAPILMADI. Kanıtlar dosya:satır.
 - **Seçenek:** anahtarı ayrı disk/OS kasasına taşı → OneDrive senkronu anahtarı kopyalayamaz; taşınırsa mevcut şifreli kasayı açan yol güncellenmeli.
 
 ## 5. Gerçek para stratejisi + `allow_real_orders`
-- **Durum:** `allow_real_orders: false` (`config.yaml:190`; satır no 186'dan kaydı çünkü risk bölümüne P0-58 eşikleri eklendi, DEĞER değişmedi). Merkezi kapı `ui/order_gate.py:413-484`.
+- **Durum:** `allow_real_orders: false` (`config.yaml:191`; satır no 186'dan kaydı çünkü risk bölümüne P0-58 eşikleri eklendi, DEĞER değişmedi). Merkezi kapı `ui/order_gate.py:413-484`.
 - **Seçenek:** Binance TR OCO mu, Bybit bekçi mi? Açılırsa iki kilit (config + `HSC_ALLOW_REAL_ORDERS=YES`) veya otonom yetki kanıtı gerekir; kill/HALT her zaman üstün.
 
 ## 6. Taker komisyon: %0,15 mi %0,20 mi
