@@ -677,6 +677,17 @@ def buy(symbol: str, qty_override: float | None = None,
     if not res.get("ok"):
         state_store.release_position(symbol)
     if res.get("ok"):
+        body = (res.get("data") or {}).get("data") or {}
+        # P0-72: pozisyona İSTENEN değil GERÇEKTEN DOLAN miktar yazılır.
+        # filled_qty → borsa executedQty → (alan yoksa) istenen.
+        istenen_qty = float(qty)
+        dolan = _eo.dolan_miktar(res, istenen_qty)
+        if dolan <= 0:
+            state_store.release_position(symbol)
+            return {"ok": False, "reason": "dolum yok (0) — pozisyon açılmadı",
+                    "filled_qty": 0.0, "requested_qty": istenen_qty,
+                    "entry_order_type": res.get("entry_order_type")}
+        qty = dolan
         try:
             from ui.autonomous_ops import _send
 
@@ -685,11 +696,11 @@ def buy(symbol: str, qty_override: float | None = None,
                   f"Bakiye: {available_try():,.2f} TL")
         except Exception:
             pass
-        body = (res.get("data") or {}).get("data") or {}
         st = _load()
         atr_info = market_regime.atr_stop(px, symbol)
         st["position"] = {
-            "symbol": symbol, "qty": qty, "entry": px,
+            "symbol": symbol, "qty": qty,
+            "filled_qty": qty, "requested_qty": istenen_qty, "entry": px,
             "entry_ts": time.time(), "time": time.strftime("%Y-%m-%d %H:%M:%S"),
             "order_id": body.get("orderId") or body.get("id"),
             "execution": res.get("execution") or "taker",

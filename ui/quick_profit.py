@@ -655,11 +655,16 @@ def _scan_new() -> list[str]:
 
     if _ss.central_position_count() >= MAX_POSITIONS:
         return logs + [f"PORTFÖY DOLU (merkezi sayaç) — {sym} için emir atılmadı"]
+    _istenen = float(qty)
     res = _eng.place_buy(sym, _chosen or _motor, cap, price_limit=None)
-    qty = float(res.get("qty") or qty)
     if not res.get("ok"):
         return logs + [f"ALIM HATA ({sym}): {str(res.get('reason'))[:120]}"]
     body = ((res.get("data") or {}).get("data") or {})
+    # P0-72: portföye yalnız GERÇEKTEN dolan miktar yazılır.
+    from ui import entry_orders as _eo
+    qty = _eo.dolan_miktar(res, _istenen)
+    if qty <= 0:
+        return logs + [f"ALIM DOLMADI ({sym}): 0 adet — pozisyon açılmadı"]
     _cur = t._load()
     _poss = _cur.get("positions", [])
     _poss.append({
@@ -669,7 +674,7 @@ def _scan_new() -> list[str]:
         "order_id": body.get("orderId") or body.get("id"),
         "execution": res.get("execution") or "taker",
         "entry_order_type": res.get("entry_order_type") or "market",
-        "filled_qty": float(res.get("filled_qty") or qty),
+        "filled_qty": qty, "requested_qty": _istenen,
         "cost": round(best["price"] * qty, 4), "strategy": MOD_ADI,
         "rescues": 0, "ladders": 0, "last_buy": best["price"],
         "grid_anchor": anchor, "grid_layers": 1, "micro_layers": 0,

@@ -112,23 +112,31 @@ def place_buy(symbol: str, motor: str, cap_try: float,
     res = _eo.giris_emri(symbol, 0, qty, ref_price=px, price_limit=price_limit)
     body = ((res.get("data") or {}).get("data") or {}) if isinstance(res.get("data"), dict) else {}
     oid = body.get("orderId") or body.get("id")
+    # P0-72: kayda İSTENEN değil GERÇEKTEN DOLAN miktar yazılır.
+    dolan = _eo.dolan_miktar(res, qty)
+    if res.get("ok") and dolan <= 0:
+        _log(f"{motor} emri dolmadı (0) · {symbol} · ID {oid} — pozisyon açılmadı")
+        return {**res, "ok": False, "reason": "dolum yok (0) — pozisyon açılmadı",
+                "order_id": oid, "qty": 0.0, "filled_qty": 0.0,
+                "requested_qty": qty}
     if res.get("ok"):
         st = _load()
         active = st.get("active") if isinstance(st.get("active"), dict) else {}
         active[f"{symbol}:{motor}"] = {
             "order_id": oid, "symbol": symbol, "motor": motor,
-            "qty": qty, "price_limit": price_limit, "placed_at": time.time(),
+            "qty": dolan, "filled_qty": dolan, "requested_qty": qty,
+            "price_limit": price_limit, "placed_at": time.time(),
             "execution": res.get("execution") or ("maker" if price_limit is not None else "taker"),
             "entry_order_type": res.get("entry_order_type") or ("limit" if price_limit is not None else "market"),
             "at": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
         st["active"] = active
         _save(st)
-        _log(f"{motor} emri atıldı, ID {oid} · {symbol} {qty} adet "
+        _log(f"{motor} emri atıldı, ID {oid} · {symbol} {dolan} adet "
              f"@ {px:.4f} · ₺{cap_try:.2f}")
     else:
         _log(f"{motor} emri atılamadı: {str(res.get('reason'))[:150]}")
-    return {**res, "order_id": oid, "qty": qty,
+    return {**res, "order_id": oid, "qty": dolan if res.get("ok") else qty,
             "execution": res.get("execution") or ("maker" if price_limit is not None else "taker")}
 
 

@@ -87,6 +87,43 @@ def _filled_qty(res: Any) -> tuple[float, float | None]:
     return q, (px if px > 0 else None)
 
 
+def _fill_known(res: Any) -> bool:
+    """Borsa yanıtında dolum miktarı alanı VAR mı (0 dahil)? """
+    b = _body(res)
+    return b.get("executedQty") is not None or b.get("filled_qty") is not None
+
+
+def dolan_miktar(res: Any, istenen: float) -> float:
+    """P0-72 — gerçekten dolan miktar.
+
+    Sıra: ``filled_qty`` → borsa yanıtı ``executedQty`` → ``istenen``.
+    Alan VAR ve 0 ise 0 döner (pozisyon açılmaz); alan hiç yoksa eski
+    davranış korunur (istenen). Negatif/bozuk değer fail-closed: 0.
+    """
+    if not isinstance(res, dict):
+        return float(istenen)
+    ham = res.get("filled_qty")
+    if ham is None:
+        ham = _body(res).get("executedQty")
+    if ham is None or ham == "":
+        return float(istenen)
+    try:
+        return max(0.0, float(ham))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _with_fill(res: Any, **extra: Any) -> dict[str, Any]:
+    """Yanıta execution alanlarını ekle; dolum alanı varsa filled_qty'yi taşı."""
+    out: dict[str, Any] = {**(res or {}), **extra}
+    if _fill_known(res):
+        fq, fpx = _filled_qty(res)
+        out["filled_qty"] = fq
+        if fpx is not None:
+            out["executed_price"] = fpx
+    return out
+
+
 def _order_id(res: Any) -> Any:
     b = _body(res)
     return b.get("orderId") or b.get("id")
@@ -138,11 +175,12 @@ def giris_emri(symbol: str, side: int, qty: float, *,
     if price_limit is not None:
         res = order_fn(symbol, side, qty, price_limit=price_limit, post_only=bool(post_only))
         ex = "maker" if post_only else "taker"
-        return {**(res or {}), "execution": ex, "entry_order_type": "limit"}
+        return _with_fill(res, execution=ex, entry_order_type="limit")
 
     if cfg["entry_order_type"] != "limit":
         res = order_fn(symbol, side, qty, price_limit=None, post_only=False)
-        return {**(res or {}), "execution": "taker", "entry_order_type": "market"}
+        # P0-72: market yanıtındaki executedQty (gerçek dolum) kaybolmasın.
+        return _with_fill(res, execution="taker", entry_order_type="market")
 
     # LIMIT (post-only = maker)
     ref = float(ref_price or 0) or float(price_fn(symbol) or 0)
@@ -179,9 +217,23 @@ def giris_emri(symbol: str, side: int, qty: float, *,
         if st in ("CANCELED", "CANCELLED", "3", "REJECTED", "EXPIRED", "6"):
             break
     if filled > 0:
-        return {"ok": True, "data": last_res.get("data", last_res), "order_id": oid,
-                "filled_qty": filled, "executed_price": fill_px or lim,
-                "execution": "maker", "entry_order_type": "limit", "price_limit": lim}
+        # P0-72: kısmi dolumda kalan emir açık kalmasın; iptal edilemezse yaz.
+        kalan = round(float(qty) - float(filled), 8)
+        iptal: dict[str, Any] = {"ok": False}
+        if kalan > 0 and oid:
+            try:
+                iptal = cancel_fn(oid) or {}
+            except Exception:
+                iptal = {"ok": False}
+        out = {"ok": True, "data": last_res.get("data", last_res), "order_id": oid,
+               "filled_qty": filled, "executed_price": fill_px or lim,
+               "execution": "maker", "entry_order_type": "limit", "price_limit": lim}
+        if kalan > 0:
+            out["remaining_qty"] = kalan
+            out["remainder_cancelled"] = bool(iptal.get("ok"))
+            if not iptal.get("ok"):
+                out["uyari"] = "kalan miktar iptal edilemedi"
+        return out
 
     # Süre aşımı (veya pasif iptal): fallback
     fb = cfg["entry_limit_fallback"]
