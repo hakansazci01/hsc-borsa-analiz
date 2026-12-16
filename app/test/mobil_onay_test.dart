@@ -14,9 +14,11 @@ class _SahteClient extends MobilOnayClient {
   final List<String> approveCagri = [];
   final List<String> rejectCagri = [];
   int killCagri = 0;
+  Duration gecikme = Duration.zero;
 
   _SahteClient({
     required this.listSonuc,
+    this.gecikme = Duration.zero,
     this.approveSonuc = const MobilOnaySonuc(
         ok: true, status: 200, mesaj: 'Tamam', data: {'ok': true}),
     this.rejectSonuc = const MobilOnaySonuc(
@@ -46,6 +48,7 @@ class _SahteClient extends MobilOnayClient {
   @override
   Future<MobilOnaySonuc> approve(String id) async {
     approveCagri.add(id);
+    if (gecikme > Duration.zero) await Future<void>.delayed(gecikme);
     return approveSonuc;
   }
 
@@ -68,6 +71,8 @@ MobilOnaySonuc _bekleyenListe() => const MobilOnaySonuc(
     mesaj: 'Tamam',
     data: {
       'ok': true,
+      'gate': {'paper_only': true, 'live_allowed': false, 'verdict': 'NO-GO'},
+      'kill_switch': false,
       'proposals': [
         {
           'id': 'p1',
@@ -150,5 +155,27 @@ void main() {
     expect(c.killCagri, 1);
     expect(find.textContaining('KILL_SWITCH yazıldı'), findsOneWidget);
     expect(find.textContaining('İptal edilen emir: 1'), findsOneWidget);
+  });
+
+  testWidgets('durum kartı bekleyen sayısını ve modu gösterir', (t) async {
+    final c = _SahteClient(listSonuc: _bekleyenListe());
+    await t.pumpWidget(MaterialApp(home: MobilOnayScreen(host: 'x', client: c)));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Bekleyen: 1'), findsOneWidget);
+    expect(find.textContaining('Kağıt'), findsOneWidget);
+    expect(find.textContaining('Kill switch: Kapalı'), findsOneWidget);
+  });
+
+  testWidgets('işlem sürerken ikinci onay çağrısı gitmez', (t) async {
+    final c = _SahteClient(
+        listSonuc: _bekleyenListe(),
+        gecikme: const Duration(milliseconds: 200));
+    await t.pumpWidget(MaterialApp(home: MobilOnayScreen(host: 'x', client: c)));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Onayla'));
+    await t.pump(); // buton meşgul → disabled
+    await t.tap(find.text('Onayla'), warnIfMissed: false);
+    await t.pumpAndSettle();
+    expect(c.approveCagri, ['p1']);
   });
 }

@@ -15,6 +15,9 @@ class MobilOnayScreen extends StatefulWidget {
 class _MobilOnayScreenState extends State<MobilOnayScreen> {
   late final MobilOnayClient _client;
   List<Map<String, dynamic>> _items = [];
+  Map<String, dynamic> _gate = const {};
+  bool _kill = false;
+  bool _mesgul = false;
   bool _yukleniyor = true;
   String? _hata;
   String? _bilgi;
@@ -53,6 +56,9 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
         _items = raw is List
             ? raw.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
             : [];
+        final g = r.data['gate'];
+        _gate = g is Map ? Map<String, dynamic>.from(g) : const {};
+        _kill = r.data['kill_switch'] == true;
       } else {
         _hata = r.mesaj;
         _items = [];
@@ -61,27 +67,39 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
   }
 
   Future<void> _onayla(String id) async {
-    final r = await _client.approve(id);
-    if (!mounted) return;
-    setState(() {
-      _hata = r.ok ? null : r.mesaj;
-      _bilgi = r.ok
-          ? (r.data['real_sent'] == true
-              ? 'Onaylandı: gerçek emir gönderildi.'
-              : 'Onaylandı: gerçek emir kapalı — kağıt akışı tetiklendi.')
-          : null;
-    });
-    await _yukle();
+    if (_mesgul) return;
+    setState(() => _mesgul = true);
+    try {
+      final r = await _client.approve(id);
+      if (!mounted) return;
+      setState(() {
+        _hata = r.ok ? null : r.mesaj;
+        _bilgi = r.ok
+            ? (r.data['real_sent'] == true
+                ? 'Onaylandı: gerçek emir gönderildi.'
+                : 'Onaylandı: gerçek emir kapalı — kağıt akışı tetiklendi.')
+            : null;
+      });
+      await _yukle();
+    } finally {
+      if (mounted) setState(() => _mesgul = false);
+    }
   }
 
   Future<void> _reddet(String id) async {
-    final r = await _client.reject(id);
-    if (!mounted) return;
-    setState(() {
-      _hata = r.ok ? null : r.mesaj;
-      _bilgi = r.ok ? 'Öneri reddedildi.' : null;
-    });
-    await _yukle();
+    if (_mesgul) return;
+    setState(() => _mesgul = true);
+    try {
+      final r = await _client.reject(id);
+      if (!mounted) return;
+      setState(() {
+        _hata = r.ok ? null : r.mesaj;
+        _bilgi = r.ok ? 'Öneri reddedildi.' : null;
+      });
+      await _yukle();
+    } finally {
+      if (mounted) setState(() => _mesgul = false);
+    }
   }
 
   Future<void> _acilDurdur() async {
@@ -126,6 +144,28 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
     });
   }
 
+  Widget _durumKarti() {
+    final bekleyen = _items.where((p) => '${p['status']}' == 'bekliyor').length;
+    // Bilinmeyen/eksik yanıt fail-closed: kağıt kabul edilir.
+    final kagit = _gate['paper_only'] != false;
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Bekleyen: $bekleyen · Toplam: ${_items.length}',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text('Mod: ${kagit ? 'Kağıt (gerçek emir kapalı)' : 'Gerçek emir açık'}'),
+            Text('Kill switch: ${_kill ? 'AÇIK' : 'Kapalı'}',
+                style: TextStyle(color: _kill ? Colors.red : null)),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _kart(Map<String, dynamic> p) {
     final id = '${p['id'] ?? ''}';
     final durum = '${p['status'] ?? ''}';
@@ -145,11 +185,11 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
             if (bekliyor)
               Row(children: [
                 FilledButton(
-                    onPressed: () => _onayla(id),
+                    onPressed: _mesgul ? null : () => _onayla(id),
                     child: const Text('Onayla')),
                 const SizedBox(width: 8),
                 OutlinedButton(
-                    onPressed: () => _reddet(id),
+                    onPressed: _mesgul ? null : () => _reddet(id),
                     child: const Text('Reddet')),
               ]),
           ],
@@ -192,6 +232,7 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
                 child: Text(_bilgi!),
               ),
             ),
+          if (!_yukleniyor && _hata == null) _durumKarti(),
           if (_yukleniyor)
             const Padding(
               padding: EdgeInsets.all(16),

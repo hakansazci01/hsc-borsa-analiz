@@ -2259,8 +2259,20 @@ async def mobile_onay_list(request: Request):
         return err
     from ui import mobil_onay
     from backend.app.core import mobil_onay_api as ma
+    try:
+        from ui import kill_switch as _ks, order_gate as _og
+        _st = _og.status()
+        _gate = {"paper_only": bool(_st.get("paper_only", True)),
+                 "live_allowed": bool(_st.get("live_allowed", False)),
+                 "verdict": _st.get("verdict"), "kaynak": _st.get("kaynak")}
+        _kill = bool(_ks.is_active())
+    except Exception:
+        _gate = {"paper_only": True, "live_allowed": False,
+                 "verdict": "NO-GO", "kaynak": "okunamadi"}
+        _kill = True  # fail-closed
     return {"ok": True, "user": user, "proposals": mobil_onay.list_proposals(),
-            "flags": ma.flags(), "verdict": "NO-GO", "live_allowed": False}
+            "flags": ma.flags(), "gate": _gate, "kill_switch": _kill,
+            "verdict": "NO-GO", "live_allowed": False}
 
 
 @app.post("/mobile/onaylar/{pid}/onayla")

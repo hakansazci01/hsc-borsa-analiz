@@ -229,6 +229,17 @@ def test_9_onay_yolunda_kapi_tek_kez_cagrilir(ortam, monkeypatch):
     assert cagri.get("gate_checked") is True
 
 
+def test_11_liste_kapi_ve_kill_durumu_doner(ortam):
+    with _client() as c:
+        r = c.get("/mobile/onaylar", headers={"X-HSC-Token": "tok-admin"})
+    assert r.status_code == 200
+    b = r.json()
+    assert b["gate"]["paper_only"] is True
+    assert b["gate"]["live_allowed"] is False
+    assert b["kill_switch"] is False
+    assert b["verdict"] == "NO-GO" and b["live_allowed"] is False
+
+
 def test_10_gate_checked_ikinci_kapiyi_atlar(monkeypatch):
     from ui import order_guard
 
