@@ -282,3 +282,20 @@ try:
         st.caption(i18n.m("Son koruma turu: {p0}", p0=_smr["son_tur_no"]))
 except Exception as _sm_exc:
     st.warning(i18n.m("Sağlık metrikleri ölçülemedi: {p0}", p0=type(_sm_exc).__name__))
+
+
+# B.1 — Güvenlik öz denetimi kartı (salt okunur, sır değeri yazılmaz).
+from ui import guvenlik_denetimi as _gden  # noqa: E402
+
+st.subheader(i18n.m("Güvenlik durumu"))
+try:
+    _g = _gden.denetle()
+    _gc1, _gc2, _gc3 = st.columns(3)
+    _gc1.metric(i18n.m("Genel durum"), i18n.m("GEÇTİ") if _g["ok"] else i18n.m("KRİTİK BULGU"))
+    _gc2.metric(i18n.m("Kritik bulgu"), int(_g["kritik_sayisi"]))
+    _gc3.metric(i18n.m("Sır taraması"), f"{len(_g['sir_bulgulari'])} " + i18n.m("bulgu"))
+    for _b in _g["bulgular"]:
+        if _b["durum"] != "ok":
+            st.caption(f"{_b['ad']}: {_b['durum']} — {_b['mesaj']}")
+except Exception as _g_exc:
+    st.warning(i18n.m("Güvenlik denetimi ölçülemedi: {p0}", p0=type(_g_exc).__name__))
