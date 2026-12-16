@@ -51,3 +51,12 @@ def test_kontrol_ozeti():
     r = ok.kontrol(lambda: 1000.0, surum=(3, 12, 0))
     assert set(r) == {"ok", "kartlar", "kritik"}
     assert [k["ad"] for k in r["kartlar"]] == ["python", "disk", "saat"]
+
+
+def test_panel_apptest_ortam_karti():
+    from streamlit.testing.v1 import AppTest
+
+    a = AppTest.from_file(
+        str(ROOT / "app_pages" / "sistem_durumu.py"), default_timeout=180).run()
+    assert len(a.exception) == 0, [str(x) for x in a.exception]
+    assert any("Ortam ön kontrolü" in str(x.value) for x in a.subheader)

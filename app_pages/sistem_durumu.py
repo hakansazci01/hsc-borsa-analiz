@@ -232,3 +232,28 @@ try:
                        mime="text/markdown", key="tanilama_indir")
 except Exception as _tan_exc:
     st.error(i18n.m("Tanılama paketi üretilemedi: {p0}", p0=type(_tan_exc).__name__))
+
+# A.1 — Ortam ön kontrolü kartı (Python sürümü, disk oranı, saat sapması).
+from ui import ortam_kontrolu as _okart  # noqa: E402
+
+st.subheader(i18n.m("Ortam ön kontrolü"))
+try:
+    _ok = _okart.kontrol()
+    _om = {k["ad"]: k for k in _ok["kartlar"]}
+    _oc1, _oc2, _oc3 = st.columns(3)
+    _py = _om.get("python", {})
+    _dk = _om.get("disk", {})
+    _st = _om.get("saat", {})
+    _oc1.metric(i18n.m("Python sürümü"), _py.get("deger") or "ölçülemedi",
+                delta=None if _py.get("ok") else i18n.m("desteklenmiyor"),
+                delta_color="off" if _py.get("ok") else "inverse")
+    _oc2.metric(i18n.m("Boş disk oranı"),
+                "ölçülemedi" if _dk.get("deger") is None else f"%{float(_dk['deger']) * 100:.1f}")
+    _oc3.metric(i18n.m("Saat sapması"),
+                "ölçülemedi" if _st.get("deger") is None else f"{float(_st['deger']):.1f} sn")
+    for _k in _ok["kartlar"]:
+        if not _k.get("ok"):
+            st.warning(_k.get("mesaj") or i18n.m("ölçülemedi"),
+                       icon=":material/warning:")
+except Exception as _ok_exc:
+    st.warning(i18n.m("Ortam kontrolü ölçülemedi: {p0}", p0=type(_ok_exc).__name__))
