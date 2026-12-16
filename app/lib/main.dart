@@ -1081,11 +1081,19 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                       const SizedBox(height: 10),
                       TextField(
                           controller: controller,
+                          onChanged: (_) => setS(() {}),
                           decoration: const InputDecoration(
                               labelText: 'PC IP:port veya https://tünel',
                               hintText: '192.168.1.42:8010',
                               border: OutlineInputBorder()),
                           keyboardType: TextInputType.url),
+                      if (HostConfig.parse(controller.text).guvenlikUyarisi !=
+                          null)
+                        Text(
+                            HostConfig.parse(controller.text)
+                                .guvenlikUyarisi!,
+                            style: const TextStyle(
+                                fontSize: 12, color: Colors.orange)),
                       const SizedBox(height: 8),
                       TextButton.icon(
                         icon: const Icon(Icons.content_paste),

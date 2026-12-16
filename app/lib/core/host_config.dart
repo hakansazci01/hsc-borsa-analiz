@@ -27,6 +27,15 @@ class HostConfig {
 
   bool get secure => scheme == 'https';
 
+  /// Şifresiz HTTP mi (https değil)? LAN'da olağan, hücresel/tünelde riskli.
+  bool get guvensizHttp => !secure;
+
+  /// Kullanıcıya gösterilecek Türkçe güvenlik uyarısı; https ise null.
+  String? get guvenlikUyarisi => guvensizHttp
+      ? 'Şifresiz HTTP bağlantısı: aynı Wi-Fi dışında kullanmayın. '
+          'Hücresel/tünel erişimi için https:// adresi girin.'
+      : null;
+
   /// Kullanıcı girdisini temizler: http://, ws://, / sonu, port, şema.
   static HostConfig parse(String input) {
     var s = input.trim();
