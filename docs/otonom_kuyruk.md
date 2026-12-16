@@ -271,4 +271,5 @@ Final doğrulama (2026-12-17 01:36):
 | 4.2 zaten var (932640e) | — | atlandı |
 | 4.3 Ölü kod raporu | bitti | `scripts/olu_kod.py`, `docs/OLU_KOD_RAPORU.md` (aday listesi, doğrulama gerekli notu, kod silinmedi); `tests/test_olu_kod.py` 3 passed |
 | 4.4 API dokümanı | bitti | `scripts/api_dokumani.py` (AST ile 143 gerçek uç), `docs/API_DOKUMANI.md`; `tests/test_api_dokumani.py` 2 passed |
-| 4.5–6.1 | bekliyor | sırayla işleniyor |
+| 4.5–5.2 | bekliyor | süre yetmedi |
+| 5.3 İleri test kaydı | bitti | `scripts/ileri_test_kaydi.py` (`users/ileri_test_kaydi.jsonl`, "kayıt yok" desteği, 30 gün özeti), `docs/ILERI_TEST_PLANI.md`; `tests/test_ileri_test_kaydi.py` 3 passed; zamanlayıcı/emir yok |
