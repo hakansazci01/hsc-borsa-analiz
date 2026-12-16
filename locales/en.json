@@ -1476,5 +1476,18 @@
   "Python": "Python",
   "Çalışma süresi (sn)": "Uptime (s)",
   "Çalışma klasörü": "Working folder",
-  "Sürüm bilgisi okunamadı: {p0}": "Version info could not be read: {p0}"
+  "Sürüm bilgisi okunamadı: {p0}": "Version info could not be read: {p0}",
+  "Aylık özet": "Monthly summary",
+  "Son 30 günde kapanan işlem yok — veri yok.": "No closed trade in last 30 days — no data.",
+  "Kapanan işlem": "Closed trades",
+  "Net puan": "Net points",
+  "Ortalama puan": "Avg points",
+  "Aylık özeti Markdown indir": "Download monthly summary as Markdown",
+  "Aylık özet okunamadı: {p0}": "Monthly summary could not be read: {p0}",
+  "Ara": "Search",
+  "Eşleşen başlık yok.": "No matching topic.",
+  "Sorun giderme adımları. Soru sormaz, sır istemez; yalnız yerel belgelere işaret eder.": "Troubleshooting steps. Asks no questions, asks no secrets; points only to local docs.",
+  "Yardım": "Help",
+  "ör. bağlantı, yedek, 2FA": "e.g. connection, backup, 2FA",
+  "İlgili belge: {p0}": "Related document: {p0}"
 }

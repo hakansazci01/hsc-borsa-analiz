@@ -381,3 +381,23 @@ try:
     _vc6.metric(i18n.m("Çalışma klasörü"), _sv["calisma_klasoru"])
 except Exception as _sv_exc:
     st.warning(i18n.m("Sürüm bilgisi okunamadı: {p0}", p0=type(_sv_exc).__name__))
+
+
+# 1.5 — Aylık performans özeti + Markdown indir.
+from ui import aylik_ozet as _ao  # noqa: E402
+
+st.subheader(i18n.m("Aylık özet"))
+try:
+    _aoz = _ao.ozet()
+    if _aoz["veri_yok"]:
+        st.info(i18n.m("Son 30 günde kapanan işlem yok — veri yok."))
+    else:
+        _ac1, _ac2, _ac3, _ac4 = st.columns(4)
+        _ac1.metric(i18n.m("Kapanan işlem"), _aoz["islem"])
+        _ac2.metric(i18n.m("Net puan"), _aoz["net_puan"])
+        _ac3.metric(i18n.m("Kazanma oranı"), f"%{_aoz['kazanma_orani'] * 100:.1f}")
+        _ac4.metric(i18n.m("Ortalama puan"), _aoz["ortalama_puan"])
+    st.download_button(i18n.m("Aylık özeti Markdown indir"), _ao.markdown(_aoz),
+                       file_name="hsc_aylik_ozet.md", mime="text/markdown", key="aylik_ozet_md")
+except Exception as _ao_exc:
+    st.warning(i18n.m("Aylık özet okunamadı: {p0}", p0=type(_ao_exc).__name__))
