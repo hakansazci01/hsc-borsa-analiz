@@ -94,6 +94,21 @@ Prompt'taki 1-4 ve 8 numaralar Kuyruk 2'de zaten kapatıldı (tekrar edilmedi):
 
 Canlı kanıt (18:05:41 yeniden başlatma): `/health` 200 `version=bee44c2` `paper_only=true` `live_allowed=false` · panel 200 (PID 30836, 18:06:29) · koruma turu 171 → 172 · `allow_real_orders: false` · `users/aktif_parametreler.json` yok · `users/KILL_SWITCH` yok · `autostart.log` son satırı BAŞARILI.
 
+## Kuyruk 6 (2026-12-16 altıncı oturum)
+
+| # | Görev | Durum | Commit | Test | Kısa sonuç |
+|---|---|---|---|---|---|
+| 1 | 2FA TOTP tekrar kullanımı | bitti | fd035eb | 16 | `son_adim` kalıcı; aynı/eski adım ret, sonraki adım kabul |
+| 2 | Panel/mobil kullanılabilirlik | kısmen | 83d0317 | 13 Dart | Dokunma hedefleri 48dp; diğer başlıklar (donma, ilerleme, terim tutarlılığı) açık |
+| 3 | Maker iptal izi | bitti | 06c1180 | 5 | TTL/borsa/hata nedenleri denetim defterine; iptal başarısızsa yuva korunur |
+| 4 | Arayüz tutarlılığı / erişilebilirlik | bitti (mobil) | 83d0317 | 13 Dart | Dokunma hedefi düzeltildi; "Kar/Zarar" ↔ "Kâr/Zarar" tutarsızlığı not edildi (düzeltilmedi) |
+| 5 | Yedek/takılma ince ayarı | bitti | 4942fe2 | 9 | Eşik config'ten; kasa yedek dışıysa panel uyarısı; zarf bütünlük kontrolü |
+| 6 | Karar bekleyenler belgesi | bitti | 7d027c5 | — | 2FA tekrar kullanımı kapandı olarak işlendi |
+| 7 | Boş kalırsan | açık | — | — | Log döndürme/oturum/sessiz exception taramaları yapılmadı |
+| 8 | Final doğrulama | bitti | bu commit | 2712 passed + 7 skipped; Flutter 121 passed 1 skipped | Canlı: `/health` 200 `version=acbf3a7`=HEAD, panel 200, koruma 395→396, allow false, aktif yok, KILL yok |
+
+Kuyruk 6 notu: ilk tam taramada `test_p0_35_tutarli_net` canlı defter büyürken kırıldı; test state snapshot'ına göre karşılaştıracak şekilde düzeltildi (`f97aaf2`). Sonraki tam tarama **2712 passed, 7 skipped**.
+
 ## Doğrulama özeti (ikinci oturum sonu)
 
 - Python tam tarama: **2624 passed, 6 skipped, 0 failed** (`pytest tests -q --ignore=test_exe_embedding --ignore=test_final_integrity`, 19 dk 13 sn).
