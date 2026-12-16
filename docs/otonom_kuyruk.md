@@ -262,4 +262,5 @@ Final doğrulama (2026-12-17 01:36):
 | 2.1 Yol güvenliği | bitti | `ui/yol_guvenligi.py`, `docs/YOL_GUVENLIGI_DENETIMI.md`; `tests/test_yol_guvenligi.py` 5 passed |
 | 2.3 Oturum çerezi | bitti | `ui/oturum_guvenligi.py` (HttpOnly, SameSite=Strict, HTTPS Secure, yeni kimlik, sunucu iptali); `tests/test_oturum_guvenligi.py` 5 passed |
 | 2.4 API doğrulama | bitti | `ui/api_dogrulama.py` (NaN/sonsuz/negatif/aralık/uzun metin/fazladan alan, Türkçe kod+mesaj); `tests/test_api_dogrulama.py` 5 passed |
-| 2.2, 3.1–6.1 | bekliyor | sırayla işleniyor |
+| 2.2 Bağımlılık envanteri | bitti | `scripts/bagimlilik_envanteri.py`, `docs/BAGIMLILIK_ENVANTERI.md`; tarama yapılamadı (çevrimdışı, paket kurulmadı); `tests/test_bagimlilik_envanteri.py` 2 passed |
+| 3.1–6.1 | bekliyor | sırayla işleniyor |
