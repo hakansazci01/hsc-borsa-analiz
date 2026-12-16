@@ -1,0 +1,29 @@
+{
+  "guncelleme": "2026-12-15",
+  "gunluk": {
+    "sembol_istenen": 100,
+    "sembol_okunan": 99,
+    "varyant_pozitif": "88/99 dolum duyarliligi boyunca pozitif",
+    "pbo": 0.071,
+    "dsr": 0.966
+  },
+  "oos": {
+    "sembol": 10,
+    "pozitif": "10/10",
+    "hodl_gecen": "7/10",
+    "not": "son %30 görülmemiş veri, 5 yıl günlük BIST"
+  },
+  "dolum": {
+    "1.0": "88/99",
+    "0.7": "88/99",
+    "0.5": "88/99",
+    "0.3": "88/99",
+    "not": "kuyruk dolum olasılığı düşürüldükçe hâlâ pozitif (bps ortalamaları: 11489, 8043, 5745, 3447)"
+  },
+  "zaman_dilimi_dsr": {
+    "günlük (5y)": 0.966,
+    "1 saat (3ay)": 0.033,
+    "15 dk (1ay)": 0.0
+  },
+  "yorum": "GRID kenarı yalnız günlük ufukta kanıtlanmıştır (XU100: DSR 0,966 · PBO 0,071 · dolum duyarlılığı boyunca 88/99 pozitif); 15 dakikalıkta ortalama negatiftir (43/100, DSR 0,0). Emir kapısı NO-GO kalır: PBO/DSR tek başına GO değildir; arm anahtarı gerekir."
+}
