@@ -253,11 +253,36 @@ void main() {
     expect(find.textContaining('KILL_SWITCH AKTİF'), findsOneWidget);
   });
 
+  test('ulaşılamaz sunucuda çökmez, Türkçe hata döner', () async {
+    // Flutter test bağlaması gerçek HttpClient isteğini 400'e çevirir; burada
+    // ölçülen: istemci istisna fırlatmadan Türkçe hata sonucu döndürür.
+    final c = MobilOnayClient('127.0.0.1:1');
+    final r = await c.list();
+    expect(r.ok, isFalse);
+    expect(r.status, isNot(200));
+    expect(r.mesaj, anyOf(contains('İstek başarısız'),
+        contains('Bağlantı hatası')));
+  });
+
   testWidgets('dar ekranda taşma yok — açık tema', (t) async {
     await _darEkran(t, Brightness.light);
   });
 
   testWidgets('dar ekranda taşma yok — koyu tema', (t) async {
     await _darEkran(t, Brightness.dark);
+  });
+
+  testWidgets('dar ekran + 1.3x yazı taşmaz', (t) async {
+    t.view.physicalSize = const Size(320, 640);
+    t.view.devicePixelRatio = 1.0;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final c = _SahteClient(listSonuc: _uzunListe());
+    await t.pumpWidget(MaterialApp(
+        home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(1.3)),
+            child: MobilOnayScreen(host: 'x', client: c))));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
   });
 }
