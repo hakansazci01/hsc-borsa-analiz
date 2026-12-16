@@ -29,12 +29,16 @@ def _response(payload: Any):
 
 
 @pytest.fixture()
-def net(monkeypatch):
+def net(monkeypatch, tmp_path):
     """Ag sahte; sirlar dosyadan OKUNMAZ; gateway guard serbest."""
     from ui import binance_tr_bot as tr
+    from ui import emir_defteri as ed
     from ui import order_gateway as og
     from ui import order_integrity as oi
 
+    # P0-49 — niyet defteri testin tmp dizininde; niyet kovası sabit.
+    monkeypatch.setattr(ed, "PENDING_ORDERS", tmp_path / "pending_orders.jsonl")
+    monkeypatch.setattr(ed, "zaman_bucket", lambda *a, **k: "p0_6_sabit")
     monkeypatch.setattr(og, "guard_order", lambda *a, **k: (True, "gateway_ok", {}))
     monkeypatch.setattr(og, "_audit", lambda *a, **k: None)
     monkeypatch.setattr(oi, "record", lambda *a, **k: None)
@@ -99,6 +103,12 @@ def test_bybit_order_goes_to_bybit_not_binance_tr(net) -> None:
     assert net[0]["method"] == "POST"
     assert "binance" not in net[0]["url"]
     body = json.loads(net[0]["body"])
+    # P0-49 — istemci kimliği defterin deterministik orderLinkId'si olarak gider.
+    from ui import emir_defteri as ped
+
+    beklenen_cid = ped.client_order_id(ped.niyet_anahtari(
+        "BTCUSDT", "BUY", 0.001, 50000.0, "bybit_adapter", "p0_6_sabit"))
+    assert body.pop("orderLinkId") == beklenen_cid
     assert body == {
         "category": "spot", "symbol": "BTCUSDT", "side": "Buy",
         "orderType": "Limit", "qty": "0.001", "price": "50000",

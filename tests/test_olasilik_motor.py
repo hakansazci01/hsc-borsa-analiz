@@ -73,9 +73,14 @@ def test_kademeli_stop_ve_alti_saat_ufku():
     entry = 100.0
     ilk = m.pozisyon_stopu(entry, 100.0, 100.0, 2.0)   # 1R=3.0
     assert ilk == 97.0
-    assert m.pozisyon_stopu(entry, 102.0, 103.0, 2.0) == 100.1  # +1R başabaş
+    # P0-57: +1R başabaş tabanı artık maliyet dahil (%0,6) => 100.6.
+    assert m.pozisyon_stopu(entry, 102.0, 103.0, 2.0) == pytest.approx(100.6)
     trail = m.pozisyon_stopu(entry, 110.0, 105.0, 2.0)
-    assert trail > 100.1 and trail < 107.8            # tepe - 2 ATR
+    # P0-39: izleyen stop carpani config'ten gelir (varsayilan 1.0 ATR).
+    # Eski sabit 2.0 ATR kurali atr_mult=2.0 ile hala secilebilir.
+    assert abs(trail - 107.8) < 1e-9                  # tepe - 1 ATR
+    assert abs(m.pozisyon_stopu(entry, 110.0, 105.0, 2.0, atr_mult=2.0)
+               - 105.6) < 1e-9                        # eski kural: tepe - 2 ATR
     assert m.pozisyon_stopu(0, 100, 100, 2.0) == 0.0  # fail-closed
     assert m.load_config().get("max_hold_sec", 21600) == 21600
 
@@ -685,3 +690,89 @@ def test_karne_dur_girisi_engeller(monkeypatch):
 
     monkeypatch.setattr(sk, "ozet", patla)
     assert om._karne_izinli("x") is True
+
+
+def test_p0_48_baslangic_kasa_ana_configten_okunur(monkeypatch, tmp_path):
+    """Başlangıç kasası ana config.yaml'dan gelir; `cfg["risk"]` metin olması
+    motoru çökertmez. Config bozuksa uydurma değer YAZILMAZ (fail-closed)."""
+    kasa = m._baslangic_kasa_configten()
+    assert isinstance(kasa, float) and kasa > 0
+
+    # Eksik/bozuk config -> None (varsayılan uydurulmaz)
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    assert m._baslangic_kasa_configten() is None
+    (tmp_path / "config.yaml").write_text("risk: bozuk\n", encoding="utf-8")
+    assert m._baslangic_kasa_configten() is None
+    (tmp_path / "config.yaml").write_text("risk:\n  initial_capital: -5\n",
+                                            encoding="utf-8")
+    assert m._baslangic_kasa_configten() is None
+    (tmp_path / "config.yaml").write_text(
+        "risk:\n  initial_capital: 2500\n", encoding="utf-8")
+    assert m._baslangic_kasa_configten() == 2500.0
+
+
+
+def test_stop_tabani_maliyet_dahil_basabas_inemez():
+    """P0-57 — stop tabanı entry*(1+maliyet) altına inemez; başabaş net sıfır olmalı."""
+    from ui import fee_model
+
+    maliyet = float(fee_model.from_config().get("round_trip_taker_pct", 0.0))
+    assert maliyet > 0
+    entry = 100.0
+    stop = m.pozisyon_stopu(entry, 102.0, 103.0, 2.0)
+    assert stop == pytest.approx(entry * (1.0 + maliyet))
+    assert stop >= entry * (1.0 + maliyet) - 1e-9
+    # Açıkça verilen maliyet de aynı kuralı uygular (sabit sayı yok).
+    assert m.pozisyon_stopu(entry, 102.0, 103.0, 2.0,
+                            cost_pct=0.012) == pytest.approx(101.2)
+
+
+def _stop_tick_kur(monkeypatch, tmp_path, son_fiyat):
+    _isolate(monkeypatch, tmp_path)
+    monkeypatch.setattr(order_gate, "status",
+                        lambda: {"paper_only": True, "live_allowed": False,
+                                 "verdict": "NO-GO"})
+    m.save_config(True, "Yükselişte tut", "Atak")
+    st = m._load_state()
+    st["positions"] = {"TESTUSDT": {"entry": 100.0, "last": 110.0, "peak": 110.0,
+                                    "acc": 0.10, "ts": time.time()}}
+    m._atomic(m.STATE, json.dumps(st, ensure_ascii=False, indent=2))
+    seri = {s: _prices() for s in ("BTCUSDT", "ETHUSDT", "SOLUSDT")}
+    seri["TESTUSDT"] = [100.0] * 149 + [son_fiyat]
+    monkeypatch.setattr(m.ts, "atr_pct", lambda s: [2.0] * len(s))
+    probs = {s: np.full(150, 0.8) for s in seri}
+    monkeypatch.setattr(m.op, "probabilities", lambda *_a, **_k: probs)
+    from ui import statistiksel_edge as se
+
+    monkeypatch.setattr(se, "analiz", lambda s: {
+        "izin": False, "tur": "yok", "neden": "test", "atr_pct": 2.0})
+    return m.tick(fetch=lambda: seri)
+
+
+def _sat_satirlari():
+    return [json.loads(x) for x in
+            m.LEDGER.read_text(encoding="utf-8").splitlines()
+            if x.strip()]
+
+
+def test_stop_tetiklendi_fiyat_giris_ustunde_sat_kapanir(monkeypatch, tmp_path):
+    """P0-57 — stop tetiklendi ve fiyat girişin üstünde (105 > 100) => SAT kapanır."""
+    sonuc = _stop_tick_kur(monkeypatch, tmp_path, 105.0)
+    sat = [r for r in _sat_satirlari()
+           if r.get("side") == "SAT" and r.get("symbol") == "TESTUSDT"]
+    assert sat, sonuc
+    assert sat[-1]["reason"] == "izleyen_stop"
+    assert sat[-1]["gross_pct"] > 0          # kârdayken stop çalıştı
+    assert "TESTUSDT" not in m._load_state()["positions"]
+    assert any(a.startswith("SAT TESTUSDT") for a in sonuc["actions"])
+
+
+def test_stop_tetiklendi_fiyat_giris_altinda_eskisi_gibi_kapanir(monkeypatch, tmp_path):
+    """P0-57 — stop tetiklendi ve fiyat girişin altında (95 < 100) => eskisi gibi SAT."""
+    sonuc = _stop_tick_kur(monkeypatch, tmp_path, 95.0)
+    sat = [r for r in _sat_satirlari()
+           if r.get("side") == "SAT" and r.get("symbol") == "TESTUSDT"]
+    assert sat, sonuc
+    assert sat[-1]["reason"] == "izleyen_stop"
+    assert sat[-1]["gross_pct"] < 0
+    assert "TESTUSDT" not in m._load_state()["positions"]

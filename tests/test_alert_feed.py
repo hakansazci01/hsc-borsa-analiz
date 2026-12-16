@@ -104,6 +104,34 @@ def test_stock_symbol_uses_daily_close(monkeypatch, store):
     assert calls == ["THYAO.IS", "GARAN", "GARAN.IS"]  # önce kayıtlı, sonra .IS yedeği
 
 
+def test_stock_symbol_borsapy_yedegi(monkeypatch, store):
+    """yfinance BIST sembolünü bulamazsa borsapy gerçek verisi denenir."""
+    import sys
+    import types
+
+    import pandas as pd
+
+    from borsa_bot import data as stock_data
+    from ui import alert_feed as af
+
+    store.add_alert("ahmet", "THYAO", "above", 100)
+    monkeypatch.setattr(stock_data, "fetch", lambda *a, **k: None)
+
+    mod = types.ModuleType("borsapy")
+
+    class Ticker:
+        def __init__(self, symbol):
+            assert symbol == "THYAO"
+
+        def history(self, period="5d", interval="1d"):
+            return pd.DataFrame({"Close": [331.5]})
+
+    mod.Ticker = Ticker
+    monkeypatch.setitem(sys.modules, "borsapy", mod)
+    af._price_cache.clear()
+    assert af.price_map("ahmet") == {"THYAO": 331.5}
+
+
 def test_failure_cooldown(monkeypatch, store):
     from ui import alert_feed as af
     from ui import binance_tr_bot

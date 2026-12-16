@@ -1,0 +1,55 @@
+"""P0-35 — iki sayi tutarli: birim ve hesap."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from ui import equity_egrisi as eq
+from ui import net_hesabi as nh
+from ui import panel_gerceklik as pg
+
+ROOT = Path(__file__).resolve().parent.parent
+LEDGER = ROOT / "users" / "olasilik_motor_ledger.jsonl"
+STATE = ROOT / "users" / "olasilik_motor_state.json"
+
+
+def _sat():
+    rows = [json.loads(x) for x in LEDGER.read_text(encoding="utf-8").splitlines() if x.strip()]
+    return [r for r in rows if r.get("side") == "SAT"]
+
+
+def test_ledger_ornek_ilk_son():
+    sat = _sat()
+    assert len(sat) >= 5
+    # ilk 5 ve son 5 net_pct degerleri yuzde puani (kucuk sayilar)
+    for r in sat[:5] + sat[-5:]:
+        v = float(r.get("net_pct"))
+        assert -200 < v < 200
+
+
+def test_iki_hesap_ayni_sonuc():
+    sat = _sat()
+    # hesap 1: net_hesabi kumulatif_net
+    nets = [r.get("net_pct") for r in sat]
+    h1 = nh.kumulatif_net(nets)[-1]
+    # hesap 2: equity_egrisi seri
+    h2 = eq.seri(sat, 0)[-1][1]
+    assert abs(h1 - h2) < 1e-6
+
+
+def test_birim_karisirsa_yakalar():
+    sat = _sat()
+    # para biriminde (baslangic 100000) sonuc farkli olmali -> birim karisikligi
+    yanlis = eq.seri(sat, 100000)[-1][1]
+    dogru = eq.seri(sat, 0)[-1][1]
+    assert yanlis != dogru
+
+
+def test_gercek_dosya_toplam_esit():
+    sat = _sat()
+    toplam = sum(float(r.get("net_pct") or 0) for r in sat)
+    seri_son = eq.seri(sat, 0)[-1][1]
+    assert abs(toplam - seri_son) < 1e-6
+    # state ile de yakin (214 vs 218 fark toleransi)
+    st = json.loads(STATE.read_text(encoding="utf-8"))
+    assert abs(toplam - float(st.get("net_pct_cum"))) < 5.0

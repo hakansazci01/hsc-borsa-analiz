@@ -148,10 +148,15 @@ def test_kademe_c_alim_whitelist_muafiyeti(armed, monkeypatch) -> None:
     monkeypatch.setattr(fa, "izinli", lambda s: False)
     import time as _t
 
+    from ui import yetki_sign
+
     sha = "test_sha"
-    state = {"armed": True, "verdict": "GO", "kademe": "C",
-             "sembol": "VANA_TRY", "expires": _t.time() + 1800,
-             "code_version": "", "edge_sha256": sha}
+    # P0-46: izin artık imzalı yetki ister; imzasız durum geçersizdir.
+    state = yetki_sign.imzala({
+        "armed": True, "verdict": "GO", "kademe": "C",
+        "sembol": "VANA_TRY", "expires": _t.time() + 1800,
+        "code_version": "", "edge_sha256": sha,
+        "arm_yolu": "insan_kilidi", "arm_proof": "test"})
     monkeypatch.setattr(oy, "_durum_oku", lambda: state)
     monkeypatch.setattr(oy, "edge_sha256", lambda: sha)
     ok, code, _ = _guard({"symbol": "VANA_TRY", "side": "BUY",

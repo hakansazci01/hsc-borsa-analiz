@@ -361,12 +361,12 @@ def isolate_live_state(tmp_path, monkeypatch):
         "ui.trade_repo": ["DB_PATH", "PENDING"],
         # P0-16 — kalıcı emir niyeti defteri sandbox'ta tutulur.
         "ui.emir_defteri": ["PENDING_ORDERS"],
-        # P0-17 — OCO/bracket defteri de sandbox'ta tutulur.
-        "ui.oco": ["BRACKETS"],
+        # P0-17/P0-51 — OCO/bracket defteri ve sürücü OCO kapısı sandbox'ta.
+        "ui.oco": ["BRACKETS", "KORUMA_STATE"],
         # P0-18 — yedek kökü de sandbox'ta: sırlar canlı users/backups'a gitmez.
         "ui.backup_recovery": ["BACKUP_ROOT"],
-        # P0-21 — giriş kilidi sayacı canlı users/ dosyasına yazmaz.
-        "ui.giris_kilidi": ["STATE_FILE"],
+        # P0-21/P0-54 — giriş + yedek parola sayacı canlı users/ dosyasına yazmaz; eski dosya da sandbox'ta.
+        "ui.giris_kilidi": ["STATE_FILE", "LEGACY_STATE_FILE"],
         # P0-22 — gecikme kayıtları da sandbox'ta tutulur.
         "ui.gecikme": ["DOSYA"],
         # P0-23 — paper motoru durumu canlı users/ altına yazmaz.

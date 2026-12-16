@@ -13,20 +13,33 @@ def test_defaults_match_legacy_behavior():
     assert m["spread_pct"] == 0.0010
     assert m["slippage_pct"] == 0.0010
     assert m["round_trip_taker_pct"] == 0.006
+    assert m["maker_commission_pct"] == 0.0010
+    assert m["round_trip_maker_pct"] == 0.004
     assert m["valid"] == 1.0
 
 
-def test_config_override_and_maker_same_fee_no_spread():
-    # Meta 12/13: resmi Binance spot maker=taker (eskisi gibi daha ucuz DEGIL).
-    cfg = {"risk": {"commission_pct": 0.002, "spread_pct": 0.001,
-                    "slippage_pct": 0.001}}
+def test_config_override_and_maker_lower_than_taker():
+    # P0-69: maker oranı config'ten okunur; maker tur < taker tur.
+    cfg = {"risk": {"commission_pct": 0.002, "maker_commission_pct": 0.001,
+                    "spread_pct": 0.001, "slippage_pct": 0.001}}
     m = fm.from_config(cfg)
     assert m["round_trip_taker_pct"] == 0.007
+    assert m["round_trip_maker_pct"] == 0.004
     taker = fm.cost_for("taker", cfg)
     maker = fm.cost_for("maker", cfg)
-    assert maker["commission_pct"] == taker["commission_pct"]
+    assert maker["commission_pct"] == 0.001
+    assert maker["commission_pct"] < taker["commission_pct"]
     assert maker["spread_pct"] == 0.0
-    assert maker["round_trip_pct"] < taker["round_trip_pct"]  # sadece yay yok
+    assert maker["round_trip_pct"] < taker["round_trip_pct"]
+
+
+def test_maker_zero_keeps_old_behavior():
+    # maker=0 → eski davranış: maker komisyonu = taker.
+    cfg = {"risk": {"commission_pct": 0.002, "maker_commission_pct": 0,
+                    "spread_pct": 0.001, "slippage_pct": 0.001}}
+    m = fm.from_config(cfg)
+    assert m["maker_commission_pct"] == 0.002
+    assert m["round_trip_maker_pct"] == 0.006  # 2*0.002 + 2*0.001, spread yok
 
 
 @pytest.mark.parametrize("bad", [-0.1, "abc", float("nan"), float("inf"), True])
@@ -47,7 +60,8 @@ def test_tax_and_financing_are_counted_once_per_side():
 
 def test_gap_floor_and_net_try():
     assert fm.gap_floor_pct("taker", None) == 0.006
-    assert fm.gap_floor_pct("maker", None) == fm.gap_floor_pct("taker", None)  # maker=taker
+    assert fm.gap_floor_pct("maker", None) == 0.004  # 4 x maker komisyon 0.0010
+    assert fm.gap_floor_pct("maker", None) < fm.gap_floor_pct("taker", None)
     net = fm.net_try(100.0, 1.0, "taker", None)
     assert net == pytest.approx(100.0 * (1.0 - 0.6) / 100.0)
     assert fm.net_try("bad", 1.0) == 0.0
