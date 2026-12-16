@@ -113,10 +113,10 @@ class ExperimentService:
         # Validate experiment exists
         exp = await self.get_experiment(experiment_id)
         if not exp:
-            return False, "Experiment not found"
+            return False, "Deney bulunamadı"
 
         if exp.status != ExperimentStatus.PLANNED.value:
-            return False, "Experiment not in planned state"
+            return False, "Deney planlanmış durumda değil"
 
         # Verify criterion matches
         if evidence.get("criterion") != exp.criterion:

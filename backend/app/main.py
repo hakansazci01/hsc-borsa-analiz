@@ -662,7 +662,7 @@ async def rollback_param_version(target_version: int = Body(..., embed=True)):
 
         if result.rowcount > 0:
             return {"ok": True}
-    return {"ok": False, "reason": "Version not found"}
+    return {"ok": False, "reason": "Sürüm bulunamadı"}
 
 
 @app.post("/params/rollback/{version}")
@@ -2256,7 +2256,7 @@ async def mobile_login(req: LoginRequest):
     token = await mobile_auth_service.login(req.username, req.password)
     if token:
         return {"token": token}
-    raise HTTPException(status_code=401, detail="Invalid credentials")
+    raise HTTPException(status_code=401, detail="Kimlik bilgileri geçersiz")
 
 
 @app.post("/mobile_auth/verify")

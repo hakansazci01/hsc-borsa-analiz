@@ -257,4 +257,5 @@ Final doğrulama (2026-12-17 01:36):
 | 1.1 Yardım merkezi | bitti | `app_pages/yardim.py` + `ui/yardim_merkezi.py` (7 başlık, arama); `tests/test_yardim_merkezi.py` 4 passed + AppTest |
 | 1.2 Sürüm bilgisi | bitti | , panel kartı;  3 passed + AppTest |
 | 1.3 Mobil sürüm | bitti | `ui/mobil_surum.py` min_supported + sırsız `/app/version`; Flutter `minSurumUyarisi` + açılış uyarısı; kural `docs/MOBIL_SURUM_KURALI.md`; Python 9 passed (2 yeni), Dart 4 passed (2 yeni) |
-| 1.4–6.1 | bekliyor | sırayla işleniyor |
+| 1.4 Türkçe metinler | bitti | `backend/app/main.py` + `services/experiment.py` 4 metin; `docs/TURKCE_METIN_DUZELTMELERI.md`; `tests/test_turkce_metinler.py` 3 passed |
+| 1.5–6.1 | bekliyor | sırayla işleniyor |
