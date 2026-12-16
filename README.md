@@ -327,3 +327,17 @@ Windows EXE sürümleri, açık kaynak projelere ücretsiz kod imzalama sağlaya
 [GitHub Releases](https://github.com/hakansazci01/hsc-borsa-analiz/releases) sayfasında yayınlanır.
 
 Gizlilik politikası: https://hakansazci01.github.io/hsc-borsa-analiz/privacy_tr.html
+
+## Son belgeler (2026-12-17, kalanlar turu)
+
+- Yardım merkezi: panel "Yardım" sayfası (`ui/yardim_merkezi.py`, `app_pages/yardim.py`)
+- Sürüm bilgisi kartı: `ui/surum_bilgisi.py` · Mobil sürüm kuralı: `docs/MOBIL_SURUM_KURALI.md`
+- Aylık performans özeti: `ui/aylik_ozet.py` (salt okunur defter)
+- Türkçe hata metinleri: `docs/TURKCE_METIN_DUZELTMELERI.md`
+- Yol güvenliği denetimi: `docs/YOL_GUVENLIGI_DENETIMI.md` (`ui/yol_guvenligi.py`)
+- Bağımlılık envanteri: `docs/BAGIMLILIK_ENVANTERI.md` (`scripts/bagimlilik_envanteri.py`)
+- Oturum çerezi güvenliği: `ui/oturum_guvenligi.py` · API doğrulama: `ui/api_dogrulama.py`
+- Güvenli yeniden başlatma izleme modu: `ui/izleme_modu.py` · Tam gün simülasyonu: `ui/gun_simulasyonu.py`
+- Günlük rapor: `scripts/gunluk_rapor.py` · Geri yükleme doğrulama: `scripts/geri_yukleme_dogrula.py`
+- Test kapsamı: `docs/TEST_KAPSAMI.md` · Ölü kod: `docs/OLU_KOD_RAPORU.md` · API: `docs/API_DOKUMANI.md`
+- Durum ve kalanlar: `docs/otonom_kuyruk.md`
