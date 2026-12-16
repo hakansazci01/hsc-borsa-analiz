@@ -264,4 +264,5 @@ Final doğrulama (2026-12-17 01:36):
 | 2.4 API doğrulama | bitti | `ui/api_dogrulama.py` (NaN/sonsuz/negatif/aralık/uzun metin/fazladan alan, Türkçe kod+mesaj); `tests/test_api_dogrulama.py` 5 passed |
 | 2.2 Bağımlılık envanteri | bitti | `scripts/bagimlilik_envanteri.py`, `docs/BAGIMLILIK_ENVANTERI.md`; tarama yapılamadı (çevrimdışı, paket kurulmadı); `tests/test_bagimlilik_envanteri.py` 2 passed |
 | 3.1 Güvenli yeniden başlatma | bitti | `risk.resume_observe_minutes: 15` (0 kapalı), `ui/izleme_modu.py` ilk N dk giriş yok/çıkış serbest, panel göstergesi; `tests/test_izleme_modu.py` 6 passed + AppTest |
-| 3.2–6.1 | bekliyor | sırayla işleniyor |
+| 3.2 İşlem günü simülasyonu | bitti | `ui/gun_simulasyonu.py` (sabit tohum, sentetik veri, gerçek `giris_kapisi` + `izleme_modu`, geçici klasör, `AdimHatasi(adim)`); `tests/test_gun_simulasyonu.py` 5 passed (<2 sn, ağ yok) |
+| 3.3–6.1 | bekliyor | sırayla işleniyor |
