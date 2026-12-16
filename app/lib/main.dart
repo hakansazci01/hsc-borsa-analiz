@@ -58,6 +58,8 @@ import 'core/activity_badge.dart';
 import 'core/global_markets.dart';
 import 'core/data_reliability.dart';
 import 'core/mobile_auth.dart';
+import 'core/acil_durdurma.dart';
+import 'core/mobil_onay.dart';
 import 'core/mobil_onay_screen.dart';
 import 'full_ui_screen.dart';
 import 'core/performance_panel.dart';
@@ -1980,6 +1982,22 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                               '/${_budgetPanel!.budgetSeconds} sn · test '
                               '${_budgetPanel!.pytestCount ?? 'N/A'} · aşım '
                               '${_budgetPanel!.breaches} · NO-GO'),
+                    ),
+                  ),
+                  Card(
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Acil durdurma · KILL_SWITCH',
+                              style: TextStyle(fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 6),
+                          AcilDurdurmaButonu(
+                              client: MobilOnayClient(_host)),
+                        ],
+                      ),
                     ),
                   ),
                   _summaryBadgeCard(),

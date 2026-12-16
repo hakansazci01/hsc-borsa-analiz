@@ -1,6 +1,7 @@
 // P0-66 — Mobil emir onayı ve acil durdurma ekranı (Türkçe, fail-closed).
 import 'package:flutter/material.dart';
 
+import 'acil_durdurma.dart';
 import 'mobil_onay.dart';
 
 class MobilOnayScreen extends StatefulWidget {
@@ -102,48 +103,6 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
     }
   }
 
-  Future<void> _acilDurdur() async {
-    final onay = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Acil durdurma'),
-        content: const Text(
-            'KILL_SWITCH yazılacak ve açık emirler iptal edilmeye çalışılacak. '
-            'Emin misiniz?'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Vazgeç')),
-          FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Durdur')),
-        ],
-      ),
-    );
-    if (onay != true) return;
-    final r = await _client.killSwitch();
-    if (!mounted) return;
-    if (!r.ok) {
-      setState(() {
-        _hata = r.mesaj;
-        _bilgi = null;
-      });
-      return;
-    }
-    final emirler = r.data['emirler'];
-    final iptal = (emirler is Map && emirler['iptal_edilen'] is List)
-        ? (emirler['iptal_edilen'] as List).length
-        : 0;
-    final basarisiz = (emirler is Map && emirler['iptal_edilemeyen'] is List)
-        ? (emirler['iptal_edilemeyen'] as List).length
-        : 0;
-    setState(() {
-      _hata = null;
-      _bilgi = 'KILL_SWITCH yazıldı. İptal edilen emir: $iptal · '
-          'İptal edilemeyen: $basarisiz. Yeni emir açılmaz.';
-    });
-  }
-
   Widget _durumKarti() {
     final bekleyen = _items.where((p) => '${p['status']}' == 'bekliyor').length;
     // Bilinmeyen/eksik yanıt fail-closed: kağıt kabul edilir.
@@ -206,12 +165,8 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
-              onPressed: _acilDurdur,
-              icon: const Icon(Icons.stop_circle),
-              label: const Text('ACİL DURDUR'),
-            ),
+            child: AcilDurdurmaButonu(
+                client: _client, onTamam: () => _yukle()),
           ),
           if (_hata != null)
             Card(

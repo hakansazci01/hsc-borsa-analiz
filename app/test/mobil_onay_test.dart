@@ -8,8 +8,22 @@ import 'package:hsc_borsa_analiz/core/mobil_onay_screen.dart';
 class _SahteClient extends MobilOnayClient {
   MobilOnaySonuc listSonuc;
   MobilOnaySonuc approveSonuc;
-  MobilOnaySonuc rejectSonuc;
-  MobilOnaySonuc killSonuc;
+  MobilOnaySonuc rejectSonuc = const MobilOnaySonuc(
+      ok: true, status: 200, mesaj: 'Tamam', data: {'ok': true});
+  MobilOnaySonuc killSonuc = const MobilOnaySonuc(
+      ok: true,
+      status: 200,
+      mesaj: 'Tamam',
+      data: {
+        'ok': true,
+        'kill_switch': true,
+        'emirler': {
+          'iptal_edilen': [
+            {'order_id': 1}
+          ],
+          'iptal_edilemeyen': []
+        }
+      });
   int listCagri = 0;
   final List<String> approveCagri = [];
   final List<String> rejectCagri = [];
@@ -21,22 +35,6 @@ class _SahteClient extends MobilOnayClient {
     this.gecikme = Duration.zero,
     this.approveSonuc = const MobilOnaySonuc(
         ok: true, status: 200, mesaj: 'Tamam', data: {'ok': true}),
-    this.rejectSonuc = const MobilOnaySonuc(
-        ok: true, status: 200, mesaj: 'Tamam', data: {'ok': true}),
-    this.killSonuc = const MobilOnaySonuc(
-        ok: true,
-        status: 200,
-        mesaj: 'Tamam',
-        data: {
-          'ok': true,
-          'kill_switch': true,
-          'emirler': {
-            'iptal_edilen': [
-              {'order_id': 1}
-            ],
-            'iptal_edilemeyen': []
-          }
-        }),
   }) : super('127.0.0.1:8010');
 
   @override
@@ -143,18 +141,37 @@ void main() {
     expect(find.text('Bekleyen emir yok.'), findsNothing);
   });
 
-  testWidgets('acil durdurma onay ister ve sonucu gösterir', (t) async {
+  testWidgets('acil durdurma iki adım ister ve Türkçe sonucu gösterir',
+      (t) async {
     final c = _SahteClient(listSonuc: _bekleyenListe());
     await t.pumpWidget(MaterialApp(home: MobilOnayScreen(host: 'x', client: c)));
     await t.pumpAndSettle();
     await t.tap(find.text('ACİL DURDUR'));
     await t.pumpAndSettle();
-    expect(find.text('Vazgeç'), findsOneWidget);
+    expect(find.text('Devam'), findsOneWidget);
+    await t.tap(find.text('Devam'));
+    await t.pumpAndSettle();
+    // DURDUR yazılmadan son onay düğmesi kapalı.
+    final son = find.widgetWithText(FilledButton, 'Durdur');
+    expect(t.widget<FilledButton>(son).onPressed, isNull);
+    await t.enterText(find.byType(TextField).last, 'DURDUR');
+    await t.pump();
     await t.tap(find.text('Durdur'));
     await t.pumpAndSettle();
     expect(c.killCagri, 1);
     expect(find.textContaining('KILL_SWITCH yazıldı'), findsOneWidget);
     expect(find.textContaining('İptal edilen emir: 1'), findsOneWidget);
+  });
+
+  testWidgets('acil durdurma vazgeçilince çağrı gitmez', (t) async {
+    final c = _SahteClient(listSonuc: _bekleyenListe());
+    await t.pumpWidget(MaterialApp(home: MobilOnayScreen(host: 'x', client: c)));
+    await t.pumpAndSettle();
+    await t.tap(find.text('ACİL DURDUR'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Vazgeç'));
+    await t.pumpAndSettle();
+    expect(c.killCagri, 0);
   });
 
   testWidgets('durum kartı bekleyen sayısını ve modu gösterir', (t) async {
