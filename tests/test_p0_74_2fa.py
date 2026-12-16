@@ -100,6 +100,62 @@ def test_2fa_kapatma_kod_ister(ortam):
     assert t2.durum("hakan")["aktif"] is False
 
 
+AN = 1_000_000
+
+
+def _kur_sir(ortam, an=AN):
+    r = t2.baslat("hakan")
+    kod = t2.totp(t2.sir_bayt(r["sir"]), at=an)
+    assert t2.etkinlestir("hakan", kod, at=an)["ok"] is True
+    return r["sir"]
+
+
+def test_ayni_kod_ikinci_kez_reddedilir(ortam):
+    sir = _kur_sir(ortam)
+    kod = t2.totp(t2.sir_bayt(sir), at=AN)
+    assert t2.dogrula("hakan", kod, at=AN)["ok"] is True
+    r2 = t2.dogrula("hakan", kod, at=AN)
+    assert r2["ok"] is False and r2["reason"] == "kod_tekrar"
+
+
+def test_sonraki_adim_kabul_edilir(ortam):
+    sir = _kur_sir(ortam)
+    s = t2.sir_bayt(sir)
+    assert t2.dogrula("hakan", t2.totp(s, at=AN), at=AN)["ok"] is True
+    assert t2.dogrula("hakan", t2.totp(s, at=AN + 30), at=AN + 30)["ok"] is True
+
+
+def test_eski_adim_kodu_reddedilir(ortam):
+    sir = _kur_sir(ortam)
+    s = t2.sir_bayt(sir)
+    assert t2.dogrula("hakan", t2.totp(s, at=AN + 30), at=AN + 30)["ok"] is True
+    eski = t2.dogrula("hakan", t2.totp(s, at=AN), at=AN)
+    assert eski["ok"] is False and eski["reason"] == "kod_tekrar"
+
+
+def test_2fa_kapaliyken_tekrar_kurali_yok(ortam):
+    assert t2.dogrula("kimse", "123456")["ok"] is True
+    assert t2.dogrula("kimse", "123456")["ok"] is True
+
+
+def test_bozuk_son_adim_cokme_yaratmaz(ortam):
+    sir = _kur_sir(ortam)
+    kayit = t2._kayit()
+    kayit["hakan"]["son_adim"] = "bozuk"
+    t2._yaz(kayit)
+    assert t2.dogrula("hakan", t2.totp(t2.sir_bayt(sir), at=AN), at=AN)["ok"] is True
+
+
+def test_kurtarma_kodu_son_adimi_etkilemez(ortam):
+    sir = _kur_sir(ortam)
+    kayit = t2._kayit()
+    kurtarma = "ABCD-EFGH"
+    kayit["hakan"]["kurtarma"] = [t2._kurtarma_ozet("hakan", kurtarma)]
+    t2._yaz(kayit)
+    assert t2.dogrula("hakan", kurtarma)["kurtarma"] is True
+    assert t2.dogrula("hakan", t2.totp(t2.sir_bayt(sir), at=AN), at=AN)["ok"] is True
+
+
 def test_2fa_yanlis_kod_ayri_sayac_parola_sayacina_dokunmaz(ortam, monkeypatch):
     from ui import giris_kilidi
 

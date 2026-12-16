@@ -59,20 +59,27 @@ def totp(sir: bytes, at: float | None = None, periyot: int = PERIYOT,
     return hotp(sir, int(an) // int(periyot), hane)
 
 
-def dogrula_kod(sir: bytes, kod: str, at: float | None = None,
-                pencere: int = PENCERE, periyot: int = PERIYOT,
-                hane: int = HANE) -> bool:
-    """±pencere adım toleransı, sabit zamanlı karşılaştırma."""
+def eslesen_adim(sir: bytes, kod: str, at: float | None = None,
+                 pencere: int = PENCERE, periyot: int = PERIYOT,
+                 hane: int = HANE) -> int | None:
+    """Kodun eşleştiği 30 sn'lik zaman adımı; yoksa None."""
     temiz = re.sub(r"\s+", "", str(kod or ""))
     if not temiz.isdigit() or len(temiz) != int(hane):
-        return False
+        return None
     an = time.time() if at is None else float(at)
     adim = int(an) // int(periyot)
     for i in range(-int(pencere), int(pencere) + 1):
         if hmac.compare_digest(totp(sir, (adim + i) * periyot, periyot, hane),
                                temiz):
-            return True
-    return False
+            return adim + i
+    return None
+
+
+def dogrula_kod(sir: bytes, kod: str, at: float | None = None,
+                pencere: int = PENCERE, periyot: int = PERIYOT,
+                hane: int = HANE) -> bool:
+    """±pencere adım toleransı, sabit zamanlı karşılaştırma."""
+    return eslesen_adim(sir, kod, at, pencere, periyot, hane) is not None
 
 
 def yeni_sir() -> str:
@@ -272,12 +279,28 @@ def dogrula(user: str, kod: str, at: float | None = None) -> dict[str, Any]:
     temiz = re.sub(r"\s+", "", str(kod or ""))
     if temiz.isdigit():
         try:
-            if dogrula_kod(sir_bayt(_coz(str(rec.get("sir")))), temiz, at=at):
-                _deneme_sifirla(ad)
-                return {"ok": True, "iki_adim": True, "kurtarma": False,
-                        "reason": "totp"}
+            adim = eslesen_adim(sir_bayt(_coz(str(rec.get("sir")))), temiz, at=at)
         except Exception:
-            pass
+            adim = None
+        if adim is not None:
+            try:
+                son = int(rec.get("son_adim") or -1)
+            except (TypeError, ValueError):
+                son = -1
+            if adim <= son:
+                # P0-74 açığı: aynı (veya eski) 30 sn'lik adım ikinci kez kabul
+                # edilmez. Kayıt: son_adim (sır değil).
+                return {"ok": False, "iki_adim": True, "kurtarma": False,
+                        "reason": "kod_tekrar", "adim": adim, "son_adim": son}
+            rec["son_adim"] = adim
+            kayit[ad] = rec
+            try:
+                _yaz(kayit)
+            except OSError:
+                pass  # kalıcı değilse bir sonraki girişte tekrar korunmaya çalışılır
+            _deneme_sifirla(ad)
+            return {"ok": True, "iki_adim": True, "kurtarma": False,
+                    "reason": "totp", "adim": adim}
     ozet = _kurtarma_ozet(ad, kod)
     ozetler = [str(x) for x in (rec.get("kurtarma") or [])]
     for i, x in enumerate(ozetler):
