@@ -70,6 +70,7 @@ class BybitExchange(ExchangeBase):
     CANCEL_PATH = "/v5/order/cancel"
     CANCEL_ALL_PATH = "/v5/order/cancel-all"
     REALTIME_PATH = "/v5/order/realtime"
+    ORDER_HISTORY_PATH = "/v5/order/history"   # P0-49 mutabakat: kapanmış/dolmuş emir
     WALLET_PATH = "/v5/account/wallet-balance"
     TIME_PATH = "/v5/market/time"
     CATEGORY = "spot"
