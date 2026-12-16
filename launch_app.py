@@ -30,11 +30,54 @@ def _log(msg: str) -> None:
     print(line, flush=True)
 
 
+def _python_veya_streamlit(argv: list[str]) -> bool:
+    ad = Path(argv[0]).name.lower() if argv else ""
+    return ad.startswith("python") or ad.startswith("streamlit")
+
+
+def _streamlit_cagrisi(argv: list[str]) -> bool:
+    """Gerçek çağrı mı: ``python -m streamlit ...`` veya ``streamlit.exe ...``."""
+    if not argv:
+        return False
+    for i, a in enumerate(argv[:-1]):
+        if a == "-m" and argv[i + 1].lower() == "streamlit":
+            return True
+    return Path(argv[0]).stem.lower() == "streamlit"
+
+
+def _streamlit_app_argumani(argv: list[str]) -> bool:
+    """streamlit_app.py bir ARGÜMAN mı (argv[0] değil), doğru dosya mı."""
+    hedef = (ROOT / "streamlit_app.py").resolve()
+    for a in argv[1:]:
+        try:
+            yol = Path(a)
+            if yol.name.lower() != "streamlit_app.py":
+                continue
+            if not yol.is_absolute():
+                return True  # göreli ad: cwd bilinmiyor, ad yeterli
+            if yol.resolve() == hedef:
+                return True
+        except OSError:
+            continue
+    return False
+
+
 def app_alive() -> bool:
+    """Gerçek panel süreci mi?
+
+    P0-61: eski kontrol ham komut satırında "streamlit" + "streamlit_app.py"
+    arıyordu; ``pwsh -Command "... streamlit run streamlit_app.py ..."`` gibi
+    filtre metni taşıyan KABUK süreçlerini de "çalışıyor" sanıyordu. Artık
+    yorumlayıcı, streamlit çağrısı ve betik argümanı ayrı ayrı doğrulanır.
+    """
     me = os.getpid()
     for p in psutil.process_iter(["pid", "cmdline"]):
-        cmd = " ".join(p.info.get("cmdline") or [])
-        if ("streamlit" in cmd and "streamlit_app.py" in cmd) and p.info["pid"] != me:
+        if p.info.get("pid") == me:
+            continue
+        argv = [str(x) for x in (p.info.get("cmdline") or [])]
+        if not _python_veya_streamlit(argv):
+            continue
+        if _streamlit_cagrisi(argv) and _streamlit_app_argumani(argv):
             return True
     return False
 
