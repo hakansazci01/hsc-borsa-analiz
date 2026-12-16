@@ -669,3 +669,34 @@ def kapsam() -> dict[str, Any]:
             continue
         sonuc["eksik"][d] = sorted(tr - set(sozluk(d)))
     return sonuc
+
+
+# ---- A.6: i18n bütünlük denetimi + kalıcı dil seçici ----------------------
+def dogrula() -> dict[str, Any]:
+    """Tüm dillerde eksik veya boş çeviri var mı? (tr referans)."""
+    tr = sozluk(VARSAYILAN)
+    eksik: dict[str, list[str]] = {}
+    bos: dict[str, list[str]] = {}
+    for d in DILLER:
+        s = sozluk(d)
+        if d != VARSAYILAN:
+            eksik[d] = sorted(k for k in tr if k not in s)
+        bos[d] = sorted(k for k, v in s.items() if not str(v).strip())
+    temiz = not any(eksik.values()) and not any(bos.values())
+    return {"ok": temiz, "eksik": eksik, "bos": bos, "diller": list(DILLER)}
+
+
+def dil_secici(anahtar: str = "dil_secici") -> str:
+    """Panelde kalıcı dil seçici (Streamlit). Seçim users/dil.json'a yazılır."""
+    import streamlit as st
+
+    secenekler = list(DILLER)
+    mevcut = dil()
+    secili = st.selectbox(
+        m("dil.secim"), secenekler, index=secenekler.index(mevcut),
+        format_func=lambda x: {"tr": "Türkçe", "en": "English",
+                               "de": "Deutsch", "ar": "العربية"}.get(x, x),
+        key=anahtar)
+    if secili != mevcut:
+        dil_ayarla(secili)
+    return secili
