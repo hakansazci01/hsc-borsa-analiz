@@ -50,6 +50,22 @@ için sunucuya ayrıca çekilmedi).
 | 5 | AWS doküman senkronu | bitti | Sunucu a9918b9 | /health 200 (64401cc, doküman kodu değiştirmez) | Yalnız doküman commit'i alındı; 4 kod commit'i sunucuda YOK (kural: dur ve raporla) |
 | 6 | Strateji: maker trend + uzun ufuk ölçümü | bitti | 4 passed | 3 ölçüm de geçmedi: PF 0,173/0,145/0,952 · DSR ≤0,066 · PBO ≥0,5 · yayın yok |
 
+### Kuyruk 2 sonu (6/6 bitti)
+
+Commit'ler: 1 `a2fc195` · 2 `99ac921` · 3 `f2f10a5` · 4 `ce92dc4` · 5 `f62e207` · 6 `23f33da`.
+
+Canlı kanıt (2026-12-16 16:42, HEAD `23f33da`): `/health` 200 · `version=23f33da` = HEAD ·
+`paper_only=true` · `live_allowed=false` · panel 8501 = 200 · koruma turu **5 → 6 → 7** (artıyor) ·
+`allow_real_orders: false` · `users/aktif_parametreler.json` yok · `users/KILL_SWITCH` yok ·
+`autostart.log` son satırı `Sonuç: BAŞARILI`.
+
+**ANOMALİ (gizlenmedi):** koruma turu 14:40'ta **13824** idi; 16:42'de **5** bulundu. Oturum/ortam
+yeniden başladı; `users/` çalışma-zamanı durumu eski bir kopyadan dönmüş olabilir. Şu an artıyor
+ama sayaç sıfırlanmasının nedeni kanıtlanamadı → risk listesinde.
+
+**AWS:** sunucu `a9918b9` (yalnız doküman). `a2fc195..ce92dc4` **4 kod commit'i sunucuda YOK**;
+"kod farkı varsa dur ve raporla" kuralı gereği senkron yapılmadı.
+
 ## Doğrulama özeti (ikinci oturum sonu)
 
 - Python tam tarama: **2624 passed, 6 skipped, 0 failed** (`pytest tests -q --ignore=test_exe_embedding --ignore=test_final_integrity`, 19 dk 13 sn).
