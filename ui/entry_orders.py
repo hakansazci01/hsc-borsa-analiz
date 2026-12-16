@@ -166,6 +166,8 @@ def giris_emri(symbol: str, side: int, qty: float, *,
                status_fn: Callable[[Any], dict[str, Any]] | None = None,
                cancel_fn: Callable[[Any], dict[str, Any]] | None = None,
                price_fn: Callable[[str], float] | None = None,
+               capraz_fiyat_fn: Callable[[str], float | None] | None = None,
+               esik_pct: float | None = None,
                bekle: bool = True,
                on_sonuc: Callable[[dict[str, Any]], None] | None = None,
                arka_plan: bool = True) -> dict[str, Any]:
@@ -185,6 +187,22 @@ def giris_emri(symbol: str, side: int, qty: float, *,
     if price_fn is None:
         price_fn = t.price
     cfg = ayarlar(settings, config_path)
+
+    # A.5 — fiyat kaynağı çapraz doğrulama: eşik üstünde GİRİŞ YOK + uyarı.
+    if capraz_fiyat_fn is not None:
+        from ui import price_crosscheck as _pc
+        _ref0 = float(ref_price or 0) or float(price_fn(symbol) or 0)
+        try:
+            _ikinci = capraz_fiyat_fn(symbol)
+        except Exception:
+            _ikinci = None
+        _cap = _pc.giris_kapisi(symbol, primary=_ref0 or None,
+                                secondary=_ikinci, esik_pct=esik_pct,
+                                config_path=config_path)
+        if not _cap["giris_ok"]:
+            return {"ok": False, "reason": _cap["uyari"], "uyari": _cap["uyari"],
+                    "capraz": _cap, "order_sent": False,
+                    "execution": "none", "entry_order_type": "none"}
 
     # Çağıran açıkça limit fiyatı verdiyse (CRASH_BID vb.) davranış korunur.
     if price_limit is not None:

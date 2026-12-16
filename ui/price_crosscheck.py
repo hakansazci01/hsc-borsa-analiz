@@ -14,6 +14,7 @@ import json
 import math
 import urllib.request
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from ui import tr_candles
@@ -147,3 +148,87 @@ def audit() -> dict[str, Any]:
             "live_allowed": False, "sources": 4,
             "feeds": ["binance_tr_candles", "bybit_ticker", "okx_ticker",
                       "binance_tr_ticker"]}
+
+
+# ---- A.5: config eşiği + giriş kapısı (iki mevcut kaynak) ----------------
+CONFIG = Path(__file__).resolve().parent.parent / "config.yaml"
+GIRIS_ESIK_PCT = 2.0
+
+
+def esik_oku(config_path: Path | str | None = None) -> float:
+    """config.yaml ``guards.fiyat_fark_esigi_pct`` (varsayılan %2)."""
+    try:
+        import yaml
+
+        p = Path(config_path) if config_path is not None else CONFIG
+        veri = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        ham = ((veri.get("guards") or {}).get("fiyat_fark_esigi_pct")
+               if isinstance(veri, dict) else None)
+        x = float(ham)
+        if not math.isfinite(x) or x <= 0:
+            return GIRIS_ESIK_PCT
+        return x
+    except Exception:
+        return GIRIS_ESIK_PCT
+
+
+def giris_kapisi(symbol: str, *, primary: float | None,
+                 secondary: float | None, esik_pct: float | None = None,
+                 config_path: Path | str | None = None) -> dict[str, Any]:
+    """İki fiyat kaynağını karşılaştır; eşik üstünde GİRİŞ YOK + uyarı.
+
+    Kaynaklardan biri yok/geçersizse ``durum='karsilastirilamadi'`` döner;
+    bu durum yalnız uyarıdır, girişi eşik aşımı gibi engellemez.
+    """
+    esik = esik_oku(config_path) if esik_pct is None else float(esik_pct)
+    p, s = primary, secondary
+    try:
+        p_f = float(p) if p is not None else 0.0
+        s_f = float(s) if s is not None else 0.0
+    except (TypeError, ValueError):
+        p_f = s_f = 0.0
+    if not (math.isfinite(p_f) and p_f > 0 and math.isfinite(s_f) and s_f > 0):
+        return {"symbol": str(symbol).upper(), "giris_ok": True,
+                "durum": "karsilastirilamadi", "fark_pct": None,
+                "esik_pct": esik,
+                "uyari": "Fiyat kaynağı yok — karşılaştırılamadı."}
+    fark = round(abs(p_f - s_f) / ((p_f + s_f) / 2.0) * 100.0, 4)
+    if fark > esik:
+        return {"symbol": str(symbol).upper(), "giris_ok": False,
+                "durum": "fark_asimi", "fark_pct": fark, "esik_pct": esik,
+                "uyari": (f"Fiyat kaynakları arasında %{fark:.2f} fark "
+                          f"(%{esik:.2f} eşiği) — giriş yok.")}
+    return {"symbol": str(symbol).upper(), "giris_ok": True,
+            "durum": "uyumlu", "fark_pct": fark, "esik_pct": esik, "uyari": ""}
+
+
+def giris_denetimi(symbol: str, *, primary_fn: Callable[[str], float | None] | None = None,
+                   secondary_fn: Callable[[str], float | None] | None = None,
+                   esik_pct: float | None = None,
+                   config_path: Path | str | None = None) -> dict[str, Any]:
+    """İki MEVCUT kaynağı çağır: tr_scalper.price + sembol_katalogu.guncel_fiyat."""
+    if primary_fn is None:
+        try:
+            from ui import tr_scalper
+            primary_fn = lambda s: tr_scalper.price(s)  # noqa: E731
+        except Exception:
+            primary_fn = None
+    if secondary_fn is None:
+        try:
+            from ui import sembol_katalogu
+            secondary_fn = lambda s: (sembol_katalogu.guncel_fiyat(s) or {}).get("fiyat")  # noqa: E731
+        except Exception:
+            secondary_fn = None
+    p = s = None
+    try:
+        if primary_fn is not None:
+            p = primary_fn(symbol)
+    except Exception:
+        p = None
+    try:
+        if secondary_fn is not None:
+            s = secondary_fn(symbol)
+    except Exception:
+        s = None
+    return giris_kapisi(symbol, primary=p, secondary=s, esik_pct=esik_pct,
+                        config_path=config_path)

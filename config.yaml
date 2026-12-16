@@ -98,6 +98,7 @@ guards:
   drawdown_halt_pct: 8.0         # Bu seviyede islemi durdur
   min_spacing_bars: 2            # Ardarda islem icin minimum bar araligi
   koruma_takilma_esik_sn: 120    # P0: koruma turu bu kadar sn ilerlemezse uyari
+  fiyat_fark_esigi_pct: 2.0      # A.5: iki fiyat kaynagi arasi azami fark (%)
 
 # Bildirimler
 alerts:
