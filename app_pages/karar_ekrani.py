@@ -1,0 +1,64 @@
+"""Karar Ekranı — tek ekranda karar, edge, risk, koruma."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _read_json(p: Path):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def _cfg_get(key, default=None):
+    try:
+        from borsa_bot.config import Config
+        return Config().get("trading", key, default=default)
+    except Exception:
+        return default
+
+
+st.title("Karar Ekranı")
+
+state = _read_json(ROOT / "users" / "olasilik_motor_state.json") or {}
+paper = _read_json(ROOT / "users" / "bot_feature_test" / "paper_engine.json")
+positions = state.get("positions") or {}
+closed = state.get("closed")
+net_cum = state.get("net_pct_cum")
+baslangic = state.get("baslangic_kasa")
+
+st.subheader("Karar")
+st.write("Pozisyon sayısı:", len(positions) if isinstance(positions, dict) else "—")
+if isinstance(positions, dict) and positions:
+    for sym, pos in positions.items():
+        st.write(f"- {sym}: giriş {pos.get('entry', '—')}, strateji {pos.get('strategy', '—')}")
+else:
+    st.write("Açık pozisyon yok → BEKLE")
+
+st.subheader("Edge")
+min_edge = _cfg_get("min_edge_pct", None)
+st.write("min_edge_pct (config):", min_edge if min_edge is not None else "—")
+st.write("Maliyet eşiği geçti mi: " + ("—" if min_edge is None else "kaynak yok (sinyal akışı gerekli)"))
+st.caption("beklenen kazanç < min_edge_pct → geçmedi")
+
+st.subheader("Risk")
+st.write("Açık pozisyon sayısı:", len(positions) if isinstance(positions, dict) else "—")
+st.write("Kapanan işlem:", closed if closed is not None else "—")
+st.write("Kümülatif net (%):", round(float(net_cum), 2) if net_cum is not None else "—")
+st.write("Başlangıç kasa:", baslangic if baslangic is not None else "—")
+if paper:
+    nakit = paper.get("nakit")
+    st.write("Paper nakit:", nakit if nakit is not None else "—")
+else:
+    st.write("Paper engine: —")
+
+st.subheader("Koruma")
+st.write("Veri tazeliği: kaynak yoksa —")
+st.write("Kill-switch: —")
+st.write("Borsadaki stop: —")

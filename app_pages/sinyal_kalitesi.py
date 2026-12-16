@@ -70,6 +70,53 @@ if st.button(i18n.m('ANALİZ ET'), icon=":material/analytics:", type="primary"):
 else:
     st.info(i18n.m('Analiz için sembol girip **ANALİZ ET** düğmesine basın. Sayfa açılırken ağ çağrısı yapılmaz.'))
 
+# --- GRID kanıt özeti (reports/grid_kanit_ozet.json varsa) ---
+try:
+    import json as _json
+    from pathlib import Path as _P
+
+    import altair as _alt
+    import pandas as _pd
+
+    _kok = _P(__file__).resolve().parent.parent
+    _ozet_yolu = _kok / "reports" / "grid_kanit_ozet.json"
+    if _ozet_yolu.exists():
+        _oz = _json.loads(_ozet_yolu.read_text(encoding="utf-8"))
+        st.subheader(i18n.m('GRID kanıt özeti'), divider="gray")
+        _k1, _k2, _k3, _k4 = st.columns(4)
+        _k1.metric(i18n.m('OOS pozitif'), _oz["oos"]["pozitif"])
+        _k2.metric("PBO", str(_oz["gunluk"]["pbo"]))
+        _k3.metric("DSR (günlük)", str(_oz["gunluk"]["dsr"]))
+        _k4.metric(i18n.m('p=0,3 dolumda pozitif'), _oz["dolum"]["0.3"])
+        _tf = _pd.DataFrame(
+            [{"aralik": k, "dsr": v}
+             for k, v in _oz["zaman_dilimi_dsr"].items()])
+        st.altair_chart(
+            _alt.Chart(_tf).mark_bar(color="#60A5FA").encode(
+                x=_alt.X("aralik:N", title=None),
+                y=_alt.Y("dsr:Q", title="DSR"),
+                tooltip=["aralik", "dsr"],
+            ).properties(height=180),
+            use_container_width=True,
+        )
+        st.caption(str(_oz.get("yorum", "")))
+except Exception:
+    pass
+
+# --- Kanıt raporları: reports/ klasöründeki markdown dosyaları (varsa) ---
+try:
+    from pathlib import Path as _P
+
+    _kok = _P(__file__).resolve().parent.parent
+    _raporlar = sorted((_kok / "reports").glob("*.md"))
+    if _raporlar:
+        with st.expander(i18n.m('Kanıt raporları'), expanded=False):
+            _sec = st.selectbox(i18n.m('Rapor'),
+                                [p.name for p in _raporlar], key="sk_rapor")
+            st.markdown((_kok / "reports" / _sec).read_text(encoding="utf-8"))
+except Exception:
+    pass
+
 st.caption(_ul.clean("Kod: ui/signal_quality.py · Testler: tests/test_signal_quality.py · "
                      "Maliyet: ui/fee_model.py (tek kaynak)"))
 

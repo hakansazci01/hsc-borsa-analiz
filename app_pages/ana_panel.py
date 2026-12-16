@@ -21,7 +21,86 @@ MONITOR = ROOT / "users" / "monitor_state.json"
 
 st.set_page_config(page_title=i18n.m("Ana Panel"), page_icon=":material/dashboard:", layout="wide")
 
-st.error(i18n.m("### DURAKLAT · Net: -0,216% · CANLI KAPALI"), icon=":material/lock:")
+from ui import panel_gerceklik as _pg
+
+_net_deger = _pg.net_pct()
+_net_metin = "—" if _net_deger is None else f"{_net_deger:.3f}%"
+st.caption(i18n.m(_pg.hesap_turu()))
+if _net_deger is None:
+    st.caption(i18n.m("Başlangıç kaydı yok — net hesaplanamıyor."))
+_yas, _bayat = _pg.bayat_mi()
+if _bayat and _yas is not None:
+    st.warning(i18n.m("Veri bayat: {yas:.0f} sn önce güncellendi (eşik aşıldı).", yas=_yas),
+               icon=":material/warning:")
+st.error(i18n.m("### DURAKLAT · Net: {net} · CANLI KAPALI", net=_net_metin), icon=":material/lock:")
+# P0-51 — OCO/yerel koruma görünürlüğü (salt okunur; süreç çökerse koruma yok).
+try:
+    from ui import oco as _oco
+    _oco_d = _oco.status()
+    if _oco_d.get("yerel", 0):
+        st.warning(i18n.m("Yerel OCO koruma: {n} bracket borsada değil — süreç çökerse stop-hedef KAYBOLUR.",
+                          n=_oco_d.get("yerel")), icon=":material/warning:")
+    _ks_yolu = ROOT / "users" / "koruma_surucusu.json"
+    if _ks_yolu.is_file():
+        _ks_d = json.loads(_ks_yolu.read_text(encoding="utf-8"))
+        _oco_r = _ks_d.get("oco") if isinstance(_ks_d, dict) else None
+        if isinstance(_oco_r, dict) and _oco_r.get("ok") is False:
+            st.error(i18n.m("OCO yoklaması HATA — yeni pozisyon açılamaz: {neden}",
+                            neden=str(_oco_r.get("reason_code") or "hata")),
+                     icon=":material/lock:")
+    else:
+        st.caption(i18n.m("Koruma sürücüsü durumu yok — OCO yoklaması çalışmıyor olabilir."))
+except Exception:
+    st.warning(i18n.m("OCO koruma durumu okunamadı — yeni pozisyonlar için kapı kapalı sayılır."),
+               icon=":material/warning:")
+_kum_deger = _pg.net_pct_cum()
+_kum_metin = "—" if _kum_deger is None else f"{_kum_deger:.2f}%"
+_portfoy_deger = _pg.portfoy_getirisi()
+_portfoy_metin = "—" if _portfoy_deger is None else f"{_portfoy_deger:.2f}%"
+st.caption(i18n.m("Portföy getirisi: {net}", net=_portfoy_metin))
+st.caption(i18n.m("Kapalı işlem neti (kümülatif): {net} · {n} kapalı işlem",
+                  net=_kum_metin, n=_pg.kapali_islem_sayisi()))
+# ::P0-34 equity (kumulatif islem neti %)
+from ui import equity_egrisi as _eq
+_bas = 0.0
+_grafik = _eq.grafik_olustur(_bas)
+if _grafik is None:
+    st.caption(i18n.m("Grafik için kapanmış işlem kaydı yok."))
+else:
+    st.altair_chart(_grafik, use_container_width=True)
+    _seri = _eq.seri(_eq.sat_islemleri(), _bas)
+    if _seri:
+        st.caption(i18n.m("İlk: {a:.2f}% · Son: {b:.2f}% ({n} kapanış)",
+                          a=_bas, b=_seri[-1][1], n=len(_seri)))
+    # ::P0-36 TL bakiye (varsa)
+    _tl_s = _eq.tl_seri(_eq.sat_islemleri(), 0.0)
+    if _tl_s is not None:
+        _tl_df = None
+        try:
+            import pandas as _pd
+            import altair as _alt
+            _tl_df = _pd.DataFrame(_tl_s, columns=["zaman", "bakiye"])
+            _tl_chart = _alt.Chart(_tl_df).mark_line(point=True).encode(
+                x=_alt.X("zaman:T", title="Zaman"),
+                y=_alt.Y("bakiye:Q", title="Bakiye (TL)"),
+            ).properties(title="Bakiye (TL)")
+            st.altair_chart(_tl_chart, use_container_width=True)
+        except Exception:
+            pass
+from ui import maliyet_esigi as _me
+st.caption(i18n.m("Maliyet eşiği: {e:.2f}% (config)", e=float(_me.esik_oku() or 0.0)))
+# ::P0-38 strateji/reason gruplari
+_gruplar = _eq.reason_gruplari()
+if _gruplar:
+    import pandas as _gpd
+    _gdf = _gpd.DataFrame(_gruplar)
+    st.dataframe(_gdf, use_container_width=True, hide_index=True)
+from ui import cikis_fiyati as _cf
+# eski kayıt notu
+import json as _j
+_ledger_rows = [ _j.loads(x) for x in open("users/olasilik_motor_ledger.jsonl", encoding="utf-8") if x.strip() ]
+_eski_sayi = sum(1 for r in _ledger_rows if r.get("side") == "SAT" and _cf.eski_kayit_mi(r))
+st.caption(i18n.m(f"Eski kayıt (mae/mfe eksik): {_eski_sayi} SAT satırı."))
 st.caption(i18n.m("Tüm görsel eklentiler tek ekranda. Sadece masraf sonrası NET geçerli."))
 
 # ::BTC — Akıllı Asistan özet kartı (arka plan thread'i yazar; salt okunur)
@@ -259,7 +338,7 @@ except Exception:
 
 # G2 — HODL karşılaştırma (görsel)
 st.subheader(i18n.m("1. Net vs HODL"), divider="gray")
-rel = mb10.relative_performance(-0.216, -18.162, bear=True)
+rel = mb10.relative_performance(_net_deger if _net_deger is not None else 0.0, -18.162, bear=True)
 c1, c2, c3 = st.columns(3)
 c1.metric(i18n.m("Grid NET"), f"{rel['grid_net_pct']:.3f}%")
 c2.metric(i18n.m("BTC Tut"), f"{rel['hodl_pct']:.3f}%")
@@ -295,7 +374,7 @@ st.caption(i18n.m("Tek maliyet kaynağı: komisyon %{komisyon:.2f}, yay %{yay:.2
 st.subheader(i18n.m("3. Günlük rapor kartı"), divider="gray")
 try:
     from ui import meta_tasks_batch18 as mb18
-    card = mb18.daily_report_card(-0.216, -18.162, "net<=0 ve DSR<0.5")
+    card = mb18.daily_report_card(_net_deger if _net_deger is not None else 0.0, -18.162, "net<=0 ve DSR<0.5")
     a, b, c = st.columns(3)
     a.metric("Net", f"{card['net_pct']:.3f}%")
     b.metric("HODL", f"{card['hodl_pct']:.3f}%")
@@ -307,7 +386,7 @@ except Exception:
 st.subheader(i18n.m("4. Haftalık özet + sağlık"), divider="gray")
 try:
     from ui import meta_tasks_batch19 as mb19
-    wk = mb19.weekly_card(-0.216, -18.162, "DURAKLAT")
+    wk = mb19.weekly_card(_net_deger if _net_deger is not None else 0.0, -18.162, "DURAKLAT")
     hlt = mb19.health_badge(4, True, True)
     a, b = st.columns(2)
     a.metric(i18n.m("Haftalık NET"), f"{wk['net_pct']:.3f}%")
@@ -331,7 +410,7 @@ try:
     from ui import meta_tasks_batch21 as mb21
     a, b = st.columns(2)
     with a:
-        exp = mb21.export_report([{"net": -0.216, "hodl": -18.162}])
+        exp = mb21.export_report([{"net": (_net_deger if _net_deger is not None else 0.0), "hodl": -18.162}])
         st.button(i18n.m("Raporu CSV indir"), icon=":material/download:",
                   disabled=not exp["exported"], key="export_report")
     with b:
@@ -340,8 +419,13 @@ try:
             # ::ONAY25 — gerçek yedek yazımı (niyet kaydı yerine)
             from ui import backup_recovery as _br
             _res = _br.create_backup()
-            st.caption(i18n.m("Yedek alındı: **{dosya}** kritik dosya · {verdict}",
-                              dosya=_res['files'], verdict=_br.audit()['verdict']))
+            if _res.get("secrets_reason") == _br.REASON_NO_PASSWORD:
+                # P0-54 — parolasız çağrıda sırlar yedeğe konmaz; sessiz kalma.
+                st.warning(i18n.m("Yedek alındı ({dosya} dosya) ancak SIRLAR YEDEĞE KONMADI: sifreleme_parolasi_yok. Parola verilmeden şifreli sır yedeği yazılmaz; sırlar için parolalı yedek alın.",
+                                  dosya=_res.get('files', 0)), icon=":material/warning:")
+            else:
+                st.caption(i18n.m("Yedek alındı: **{dosya}** kritik dosya · {verdict}",
+                                  dosya=_res['files'], verdict=_br.audit()['verdict']))
     st.caption(i18n.m("Yedekleme: users/backups/ altında manifest + SHA256 doğrulamalı."))
 except Exception:
     st.caption(i18n.m("Dışa aktarma/yedek yüklenemedi."))

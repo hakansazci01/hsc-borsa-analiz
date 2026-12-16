@@ -70,6 +70,30 @@ st.html(
 """
 )
 
+# Hızlı erişim: mobilde 2 sütun (dokunma hedefi büyük), dar ekranda dikey yığılır.
+st.subheader(i18n.m('Hızlı erişim'), divider="gray")
+_hizli_sayfalar = [
+    ("app_pages/ana_panel.py", i18n.m('Ana Panel'), ":material/space_dashboard:"),
+    ("app_pages/bar_replay.py", i18n.m('Bar Replay'), ":material/replay:"),
+    ("app_pages/grafik_studio.py", i18n.m('Grafik Stüdyo'), ":material/draw:"),
+    ("app_pages/viop.py", i18n.m('VİOP'), ":material/candlestick_chart:"),
+    ("app_pages/kapsamli_tarama.py", i18n.m('Kapsamlı Tarama'),
+     ":material/travel_explore:"),
+    ("app_pages/varliklarim.py", i18n.m('Varlıklarım'),
+     ":material/account_balance_wallet:"),
+    ("app_pages/bot_durumu.py", i18n.m('Bot Durumu'), ":material/traffic:"),
+    ("app_pages/kar_merkezi.py", i18n.m('Kâr Merkezi'), ":material/savings:"),
+]
+for _i in range(0, len(_hizli_sayfalar), 2):
+    _sol, _sag = st.columns(2)
+    for _kolon, (_yol, _etiket, _ikon) in zip(
+            (_sol, _sag), _hizli_sayfalar[_i:_i + 2]):
+        with _kolon, st.container(border=True):
+            try:
+                st.page_link(_yol, label=_etiket, icon=_ikon)
+            except Exception:
+                st.caption(_etiket)
+
 
 @st.fragment(run_every="5s")
 def _anlik_ekolayzer() -> None:

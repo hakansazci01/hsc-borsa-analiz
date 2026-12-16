@@ -17,6 +17,100 @@ c1.metric("Katalogdaki coin", len(sk.semboller()))
 c2.metric("Tur maliyeti", "%0,5")
 st.caption(i18n.m('Tarama 1 dakikalık/günlük mumlardan gerçek veri okur; her aday için maliyeti aşacak hareket ve likidite kontrol edilir.'))
 
+piyasa = st.radio(i18n.m('Piyasa'), ["Kripto", "BIST hisse"],
+                  horizontal=True, key="kt_piyasa")
+
+if piyasa == "BIST hisse":
+    from ui import bist_tarama as bst
+
+    st.caption(i18n.m(
+        'BIST hisseleri borsapy üzerinden günlük mumlarla taranır: trend '
+        '(SMA20/50), 20 günlük getiri, RSI ve hacim canlılığı skorlanır. '
+        'Salt okunur analizdir; **NO-GO**.'))
+    varsayilan = ("THYAO, GARAN, AKBNK, ASELS, SISE, EREGL, TUPRS, "
+                  "KCHOL, SAHOL, BIMAS")
+
+    def _xu100_doldur() -> None:
+        from ui import bist_tarama as _bst
+
+        _liste = _bst.endeks_sembolleri()
+        st.session_state["kt_bist_semboller"] = (
+            ", ".join(_liste) if _liste else "")
+        st.session_state["kt_xu100_hata"] = not bool(_liste)
+
+    st.button(i18n.m('XU100 listesini doldur'), icon=":material/list:",
+              key="kt_xu100", on_click=_xu100_doldur)
+    if st.session_state.get("kt_xu100_hata"):
+        st.warning(i18n.m('XU100 listesi alınamadı.'))
+    metin = st.text_area(i18n.m('Semboller (virgülle)'), varsayilan,
+                         key="kt_bist_semboller")
+    semboller = [s.strip().upper() for s in
+                 metin.replace(";", ",").split(",") if s.strip()]
+    if len(semboller) > 120:
+        st.warning(i18n.m('En fazla 120 sembol taranır; liste kırpıldı.'))
+        semboller = semboller[:120]
+    if st.button(i18n.m('BIST HİSSELERİNİ TARA'), type="primary",
+                 icon=":material/play_arrow:", key="kt_bist_tara"):
+        with st.spinner(i18n.m('Gerçek veriler okunuyor...')):
+            st.session_state["kt_bist_sonuc"] = bst.tara(semboller)
+    bsonuc = st.session_state.get("kt_bist_sonuc")
+    if bsonuc:
+        x, y, z = st.columns(3)
+        x.metric(i18n.m('İstenen'), bsonuc["istenen"])
+        y.metric(i18n.m('Okunan'), bsonuc["okunan"])
+        z.metric(i18n.m('Hata'), len(bsonuc["hatalar"]))
+        if bsonuc["adaylar"]:
+            st.dataframe(bsonuc["adaylar"], use_container_width=True,
+                         hide_index=True)
+            from ui import watch_alerts as _wa
+
+            _kullanici = st.session_state.get("user", "")
+            _secenekler = [a["sembol"] for a in bsonuc["adaylar"]]
+            _ilk_fiyat = float(bsonuc["adaylar"][0]["fiyat"])
+            with st.expander(i18n.m('Taramadan alarm kur'),
+                             expanded=False):
+                _sec = st.multiselect(i18n.m('Semboller'), _secenekler,
+                                      default=_secenekler[:3],
+                                      key="kt_alarm_sec")
+                _yon = st.selectbox(
+                    i18n.m('Koşul'), ["above", "below"],
+                    format_func=lambda x: i18n.m(
+                        'üstünde' if x == 'above' else 'altında'),
+                    key="kt_alarm_yon")
+                _esik = st.number_input(i18n.m('Eşik fiyat (TL)'),
+                                        min_value=0.0, value=_ilk_fiyat,
+                                        key="kt_alarm_esik")
+                if st.button(i18n.m('Alarm kur'), key="kt_alarm_ekle"):
+                    _eklenen = 0
+                    for _s in _sec:
+                        _ok, _neden = _wa.validate(_s, _yon, _esik)
+                        if _ok:
+                            _wa.add_alert(_kullanici, _s, _yon, _esik)
+                            _wa.add_symbol(_kullanici, _s)
+                            _eklenen += 1
+                        else:
+                            st.warning(f"{_s}: {_neden}")
+                    if _eklenen:
+                        st.success(i18n.m(
+                            '{p0} alarm kuruldu. Eşik aşılınca panelde uyarı '
+                            'görünür; gerçek emir YOK (NO-GO).', p0=_eklenen))
+                _watch = _wa.snapshot(_kullanici)
+                if _watch.get("alerts"):
+                    from ui import alert_text
+
+                    st.caption(i18n.m('Bekleyen/son alarmlar:'))
+                    st.dataframe(alert_text.table(_watch["alerts"][-10:]),
+                                 use_container_width=True, hide_index=True)
+        if bsonuc["hatalar"]:
+            st.caption(i18n.m('Okunamayanlar: {p0}',
+                              p0=", ".join(f"{k} ({v})" for k, v in
+                                           bsonuc["hatalar"].items())))
+    else:
+        st.info(i18n.m('Tarama için düğmeye basın; her sembol tek tek gerçek veriyle okunur.'))
+    st.caption(i18n.m('Skor bir karşılaştırma bulgusudur, kâr garantisi değildir. **NO-GO** · CANLI İŞLEM KAPALI.'))
+    st.stop()
+
+
 if st.button(i18n.m('TÜM COINLERİ TARA'), type="primary",
              icon=":material/play_arrow:", key="kt_tara"):
     with st.spinner(i18n.m('Gerçek veriler okunuyor...')):
