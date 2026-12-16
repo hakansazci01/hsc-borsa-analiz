@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import math
 import time
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,23 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 KORUMA = ROOT / "users" / "koruma_surucusu.json"
 KALP = ROOT / "users" / "takilma_kalp.jsonl"
+CONFIG = ROOT / "config.yaml"
 ESIK_SN = 120.0
+
+
+def esik_oku(config_path: Path | str | None = None) -> float:
+    """config.yaml ``guards.koruma_takilma_esik_sn``; yok/bozuksa 120 sn."""
+    try:
+        import yaml
+
+        p = Path(config_path) if config_path is not None else CONFIG
+        veri = yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+        ham = ((veri.get("guards") or {}).get("koruma_takilma_esik_sn")
+               if isinstance(veri, dict) else None)
+        x = float(ham)
+        return x if math.isfinite(x) and x > 0 else ESIK_SN
+    except Exception:
+        return ESIK_SN
 
 
 def _kalp(sonuc: dict[str, Any], yol: Path, an: float) -> None:
@@ -33,11 +50,15 @@ def _kalp(sonuc: dict[str, Any], yol: Path, an: float) -> None:
         pass
 
 
-def durum(koruma: Path | str | None = None, esik_sn: float = ESIK_SN,
+def durum(koruma: Path | str | None = None, esik_sn: float | None = None,
           simdi: float | None = None, kalp_yaz: bool = False,
           kalp: Path | str | None = None) -> dict[str, Any]:
-    """{'uyari','mesaj','tur','yas_sn','esik_sn'} döndür."""
+    """{'uyari','mesaj','tur','yas_sn','esik_sn'} döndür.
+
+    ``esik_sn`` verilmezse config'ten okunur (varsayılan 120 sn).
+    """
     yol = Path(koruma) if koruma is not None else KORUMA
+    esik = esik_oku() if esik_sn is None else float(esik_sn)
     an = time.time() if simdi is None else float(simdi)
     veri: dict[str, Any] = {}
     try:
@@ -60,14 +81,15 @@ def durum(koruma: Path | str | None = None, esik_sn: float = ESIK_SN,
                               "OCO yoklaması çalışmıyor olabilir.")
     elif yas is None:
         uyari, mesaj = True, "Koruma turu zamanı okunamadı — takılma olabilir."
-    elif yas > float(esik_sn):
+    elif yas > esik:
         uyari, mesaj = True, (f"Koruma sürücüsü {yas:.0f} sn ilerlemedi "
-                              f"(eşik {float(esik_sn):.0f} sn) — takılma olabilir.")
+                              f"(eşik {esik:.0f} sn) — takılma olabilir.")
     else:
         uyari, mesaj = False, ""
     sonuc = {"uyari": uyari, "mesaj": mesaj, "tur": tur,
              "yas_sn": None if yas is None else round(yas, 1),
-             "esik_sn": float(esik_sn)}
+             "esik_sn": esik}
     if kalp_yaz:
         _kalp(sonuc, Path(kalp) if kalp is not None else KALP, an)
     return sonuc
+

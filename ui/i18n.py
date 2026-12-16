@@ -353,6 +353,10 @@ _SOZLUK["en"].update({
     "Maker iptal izi": "Maker cancel trail",
     "Maker iptal kaydı yok.": "No maker cancel record.",
     "Son iptal sayısı": "Recent cancel count",
+    "Son otomatik yedek doğrulandı: {p0} dosya":
+        "Latest automatic backup verified: {p0} files",
+    "Otomatik yedek doğrulanamadı: {p0}":
+        "Automatic backup could not be verified: {p0}",
     "{ad}: yükleniyor…": "{ad}: loading…",
     # 8d — ortak yükleme/hata/boş durum metinleri
     "Yükleniyor…": "Loading…",

@@ -78,6 +78,52 @@ def gunluk_al(*, kok: Path | str | None = None, tut: int = TUT,
             "konum": str(hedef)}
 
 
+def kasa_uyarisi(kok: Path | str | None = None) -> str:
+    """Son oto yedek kasayı içermiyorsa kısa Türkçe uyarı; sorun yoksa ''."""
+    son = son_yedek(kok)
+    if son is None:
+        return "Henüz otomatik yedek yok."
+    try:
+        m = json.loads((son / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "Yedek manifesti okunamadı."
+    if not (isinstance(m, dict) and m.get("secrets_encrypted")):
+        return ("Kasa yedeğe girmiyor: HSC_BACKUP_PAROLA verilmedi "
+                "(sırlar yedek dışı).")
+    return ""
+
+
+def dogrula_yedek(kok: Path | str | None = None) -> dict[str, Any]:
+    """Son yedeğin hafif bütünlük kontrolü: manifest + zarf başlığı + hash."""
+    from ui import backup_recovery as br
+
+    son = son_yedek(kok)
+    if son is None:
+        return {"ok": False, "reason": "yedek:yok", "path": None}
+    try:
+        m = json.loads((son / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"ok": False, "reason": "manifest_bozuk", "path": str(son)}
+    if not isinstance(m, dict):
+        return {"ok": False, "reason": "manifest_bozuk", "path": str(son)}
+    if m.get("secrets_encrypted"):
+        zarf = son / br.SECRETS_ENVELOPE
+        if not zarf.is_file():
+            return {"ok": False, "reason": "zarf_yok", "path": str(son)}
+        try:
+            ham = zarf.read_bytes()
+            bas = br.bc.baslik_oku(ham)
+        except Exception:  # noqa: BLE001
+            return {"ok": False, "reason": "zarf_basligi_bozuk", "path": str(son)}
+        if bas.get("magic") != br.bc.MAGIC:
+            return {"ok": False, "reason": "zarf_magic_yanlis", "path": str(son)}
+    v = br.verify_backup(son)
+    ok = bool(v.get("ok") and v.get("valid"))
+    return {"ok": ok, "reason": "ok" if ok else "hash_uyusmuyor",
+            "valid": v.get("valid"), "files": v.get("files"),
+            "path": str(son)}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Günlük şifreli yedek")
     ap.add_argument("--zorla", action="store_true")

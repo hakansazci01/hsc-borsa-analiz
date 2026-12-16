@@ -194,6 +194,20 @@ else:
                       for k, v in sorted(_me_ozet["dagilim"].items())],
                      use_container_width=True, hide_index=True)
 
+# 5 — OTOMATİK YEDEK + KASA DURUMU (parola yoksa kasa yedek dışı uyarısı).
+from ui import yedek_otomasyonu as _yo_panel  # noqa: E402
+
+_yo_uyari = _yo_panel.kasa_uyarisi()
+if _yo_uyari:
+    st.warning(_yo_uyari, icon=":material/key:")
+_yo_d = _yo_panel.dogrula_yedek()
+if _yo_d["ok"]:
+    st.caption(i18n.m("Son otomatik yedek doğrulandı: {p0} dosya",
+                      p0=_yo_d.get("files")))
+else:
+    st.caption(i18n.m("Otomatik yedek doğrulanamadı: {p0}",
+                      p0=_yo_d.get("reason")))
+
 # ::BTC — Akıllı Asistan özet kartı (arka plan thread'i yazar; salt okunur)
 try:
     from ui import btc_asistan as _ba_card

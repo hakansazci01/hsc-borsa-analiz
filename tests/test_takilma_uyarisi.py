@@ -55,6 +55,30 @@ def test_esik_siniri(tmp_path):
     assert tu.durum(p2, simdi=an2, esik_sn=120)["uyari"] is True
 
 
+def test_esik_configten_okunur(tmp_path):
+    p = tmp_path / "c.yaml"
+    p.write_text("guards:\n  koruma_takilma_esik_sn: 300\n", encoding="utf-8")
+    assert tu.esik_oku(p) == 300.0
+
+
+def test_esik_bozuk_veya_yoksa_varsayilan(tmp_path):
+    p = tmp_path / "c.yaml"
+    p.write_text("guards:\n  koruma_takilma_esik_sn: abc\n", encoding="utf-8")
+    assert tu.esik_oku(p) == tu.ESIK_SN
+    assert tu.esik_oku(tmp_path / "yok.yaml") == tu.ESIK_SN
+
+
+def test_durum_config_esigini_kullanir(tmp_path, monkeypatch):
+    p = tmp_path / "c.yaml"
+    p.write_text("guards:\n  koruma_takilma_esik_sn: 50\n", encoding="utf-8")
+    monkeypatch.setattr(tu, "CONFIG", p)
+    k = tmp_path / "k.json"
+    k.write_text(json.dumps({"tur": 1, "at": 1_000_000.0 - 60}),
+                 encoding="utf-8")
+    d = tu.durum(k, simdi=1_000_000.0)  # esik_sn verilmedi → config 50
+    assert d["esik_sn"] == 50.0 and d["uyari"] is True
+
+
 def test_kalp_atisi_satiri_yazilir(tmp_path):
     p, an = _yaz(tmp_path, yas_sn=5)
     kalp = tmp_path / "kalp.jsonl"

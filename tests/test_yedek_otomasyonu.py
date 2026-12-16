@@ -88,6 +88,39 @@ def test_gunluk_al_parolasiz_kasa_sizmaz(ortam):
     assert not (pathlib.Path(r["path"]) / "accounts_vault.json.enc").exists()
 
 
+def test_kasa_uyarisi_yedek_yok(tmp_path):
+    assert "Henüz" in yo.kasa_uyarisi(tmp_path / "yok")
+
+
+def test_kasa_uyarisi_parolasiz(ortam):
+    tmp, src = ortam
+    yo.gunluk_al(user_dir=src, kok=tmp / "oto", password=None, zorla=True)
+    assert "Kasa yedeğe girmiyor" in yo.kasa_uyarisi(tmp / "oto")
+
+
+def test_kasa_uyarisi_parolali_temiz_ve_dogrulanir(ortam):
+    tmp, src = ortam
+    yo.gunluk_al(user_dir=src, kok=tmp / "oto", password="p", zorla=True)
+    assert yo.kasa_uyarisi(tmp / "oto") == ""
+    d = yo.dogrula_yedek(tmp / "oto")
+    assert d["ok"] is True and d["reason"] == "ok" and d["files"] >= 1
+
+
+def test_dogrula_zarf_yoksa_red(ortam):
+    tmp, src = ortam
+    r = yo.gunluk_al(user_dir=src, kok=tmp / "oto", password="p", zorla=True)
+    (pathlib.Path(r["path"]) / br.SECRETS_ENVELOPE).unlink()
+    d = yo.dogrula_yedek(tmp / "oto")
+    assert d["ok"] is False and d["reason"] == "zarf_yok"
+
+
+def test_dogrula_bozuk_manifest(ortam):
+    tmp, src = ortam
+    r = yo.gunluk_al(user_dir=src, kok=tmp / "oto", password="p", zorla=True)
+    (pathlib.Path(r["path"]) / "manifest.json").write_text("{bozuk", encoding="utf-8")
+    assert yo.dogrula_yedek(tmp / "oto")["reason"] == "manifest_bozuk"
+
+
 def test_gunluk_al_taze_yedekte_atlar(ortam):
     tmp, src = ortam
     yo.gunluk_al(user_dir=src, kok=tmp / "oto", password="p", zorla=True)

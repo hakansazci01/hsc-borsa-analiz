@@ -97,6 +97,7 @@ guards:
   drawdown_tier2_pct: 5.0        # 2. kademe: pozisyonu %25'e indir
   drawdown_halt_pct: 8.0         # Bu seviyede islemi durdur
   min_spacing_bars: 2            # Ardarda islem icin minimum bar araligi
+  koruma_takilma_esik_sn: 120    # P0: koruma turu bu kadar sn ilerlemezse uyari
 
 # Bildirimler
 alerts:
