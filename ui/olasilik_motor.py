@@ -1213,6 +1213,10 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                         for v in ke.real_positions().values())
                     _boyut = _ibk.kontrol(qty=_miktar, fiyat=_fiyat,
                                          stop=_stop_fiyat, kasa=_kasa_boyut)
+                    # Geçiş de ret de denetim izine yazılır (sessiz ret yok).
+                    _ibk.denetim_yaz(_boyut, sembol=_try, qty=_miktar,
+                                     fiyat=_fiyat, stop=_stop_fiyat,
+                                     kasa=_kasa_boyut, kaynak="olasilik_motor")
                     if not _boyut.get("ok"):
                         _log(f"ALIM ATLANDI (islem boyutu): {_try} - "
                              f"{_boyut.get('reason')} "
@@ -1853,10 +1857,16 @@ def tick(fetch: Any = None) -> dict[str, Any]:
             )
         except Exception:
             pass
+        try:
+            from ui import islem_boyut_kapisi as _ibk_p
+            _boyut_paper = {"olculemedi": "paper_qty_yok",
+                            "esikler": _ibk_p.ayarlar()}
+        except Exception:
+            _boyut_paper = {"olculemedi": "paper_qty_yok"}
         _append_ledger({"side": "AL", "symbol": sym,
                         "probability": round(p, 6), "price": round(price, 4),
                         "cost_pct": round(cost * 100, 4), "paper": True,
-                        "strategy": _str_ad,
+                        "strategy": _str_ad, "boyut_kapisi": _boyut_paper,
                         "atr_pct": _sayi_alan(_stt.get("atr_pct"), 6),
                         "rsi": _sayi_alan(_stt.get("rsi"), 4),
                         "edge_turu": (str(_stt.get("tur"))

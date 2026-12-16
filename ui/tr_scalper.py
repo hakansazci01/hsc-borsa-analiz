@@ -656,6 +656,12 @@ def buy(symbol: str, qty_override: float | None = None,
     except Exception as _exc:  # noqa: BLE001 - kapı yüklenemezse alım YOK
         return {"ok": False, "reason": "ALIŞ ENGELLENDİ (boyut kapısı yüklenemedi): "
                 f"{type(_exc).__name__}"}
+    try:
+        _ibk.denetim_yaz(_boyut, sembol=symbol, qty=qty, fiyat=px,
+                         stop=atr_info.get("stop"), kasa=current_balance,
+                         kaynak="tr_scalper")
+    except Exception:
+        pass  # denetim yazılamasa da kapı kararı değişmez
     if not _boyut.get("ok"):
         return {"ok": False, "reason": "ALIŞ ENGELLENDİ (boyut kapısı): "
                 + str(_boyut.get("reason")), "boyut": _boyut}
@@ -691,7 +697,8 @@ def buy(symbol: str, qty_override: float | None = None,
         from ui import entry_orders as _eo
         res = _eo.giris_emri(
             symbol, 0, qty, ref_price=px, bekle=False,
-            on_sonuc=lambda r: _giris_sonrasi(symbol, px, float(qty), r, atr_info))
+            on_sonuc=lambda r: _giris_sonrasi(symbol, px, float(qty), r,
+                                              atr_info, _boyut))
     except BaseException:
         state_store.release_position(symbol)
         raise
@@ -701,12 +708,13 @@ def buy(symbol: str, qty_override: float | None = None,
     if not res.get("ok"):
         state_store.release_position(symbol)
         return res
-    return _giris_sonrasi(symbol, px, float(qty), res, atr_info)
+    return _giris_sonrasi(symbol, px, float(qty), res, atr_info, _boyut)
 
 
 def _giris_sonrasi(symbol: str, px: float, istenen_qty: float,
                    res: dict[str, Any],
-                   atr_info: dict[str, Any] | None = None) -> dict[str, Any]:
+                   atr_info: dict[str, Any] | None = None,
+                   boyut: dict[str, Any] | None = None) -> dict[str, Any]:
     """Dolum sonrasi pozisyon + bracket + defter. 0 dolumda pozisyon YOK."""
     from ui import entry_orders as _eo
 
@@ -732,7 +740,8 @@ def _giris_sonrasi(symbol: str, px: float, istenen_qty: float,
         atr_info = market_regime.atr_stop(px, symbol)
     st["position"] = {
         "symbol": symbol, "qty": qty,
-        "filled_qty": qty, "requested_qty": istenen_qty, "entry": px,
+        "filled_qty": qty, "requested_qty": istenen_qty,
+        "boyut_kapisi": boyut or {}, "entry": px,
         "entry_ts": time.time(), "time": time.strftime("%Y-%m-%d %H:%M:%S"),
         "order_id": body.get("orderId") or body.get("id"),
         "execution": res.get("execution") or "taker",

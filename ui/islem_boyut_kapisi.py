@@ -15,12 +15,17 @@ Kurallar:
 """
 from __future__ import annotations
 
+import json
 import math
+import os
+import time
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config.yaml"
+#: Kapı geçiş/ret denetim izi (sır yok; 0600).
+DENETIM = ROOT / "users" / "islem_boyut_denetim.jsonl"
 
 VARSAYILAN = {"max_trade_loss_pct": 0.02,
               "max_trade_notional_pct": 0.25,
@@ -99,3 +104,50 @@ def kontrol(*, qty: Any, fiyat: Any, stop: Any, kasa: Any,
             "max_trade_loss_pct": maks_zarar,
             "max_trade_notional_pct": maks_nominal,
             "min_stop_pct": min_mesafe}
+
+
+def _yuvarla(x: Any) -> float | None:
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return round(v, 8) if math.isfinite(v) else None
+
+
+def defter_alani(sonuc: Any, *, qty: Any = None, fiyat: Any = None,
+                 stop: Any = None, kasa: Any = None) -> dict[str, Any]:
+    """Defter/pozisyon kaydına eklenecek boyut ölçüm alanları (sır yok)."""
+    s = sonuc if isinstance(sonuc, dict) else {}
+    return {
+        "boyut_qty": _yuvarla(qty),
+        "boyut_fiyat": _yuvarla(fiyat),
+        "boyut_stop": _yuvarla(stop),
+        "boyut_kasa_tl": _yuvarla(kasa),
+        "boyut_nominal_tl": s.get("nominal_tl"),
+        "boyut_stop_risk_tl": s.get("risk_tl"),
+        "boyut_stop_risk_pct": s.get("risk_pct"),
+        "boyut_nominal_pct": s.get("nominal_pct"),
+        "boyut_stop_mesafe_pct": s.get("stop_mesafe_pct"),
+        "boyut_esik_max_nominal_pct": s.get("max_trade_notional_pct"),
+        "boyut_esik_max_risk_pct": s.get("max_trade_loss_pct"),
+        "boyut_esik_min_stop_pct": s.get("min_stop_pct"),
+        "boyut_kapidan_gecti": bool(s.get("ok")),
+        "boyut_karar": "gecis" if s.get("ok") else "ret",
+        "boyut_neden": str(s.get("reason") or ""),
+    }
+
+
+def denetim_yaz(sonuc: Any, *, sembol: Any, qty: Any, fiyat: Any, stop: Any,
+                kasa: Any, kaynak: str = "") -> dict[str, Any]:
+    """Geçiş/ret kaydını JSONL'e yaz (0600). Yazma hatası akışı durdurmaz."""
+    row = {"ts": time.time(), "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+           "sembol": str(sembol), "kaynak": str(kaynak),
+           **defter_alani(sonuc, qty=qty, fiyat=fiyat, stop=stop, kasa=kasa)}
+    try:
+        DENETIM.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(str(DENETIM), os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+    except OSError:
+        pass
+    return row
