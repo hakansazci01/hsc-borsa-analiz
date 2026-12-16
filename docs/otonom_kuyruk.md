@@ -213,7 +213,8 @@ Bu bölüm `docs/DENETIM_2026_12_17.md` bulgularına göre **yalnız gerçek dur
 | B.2 | Ağ durumu kartı | bitti (2026-12-17) | `ui/ag_durumu.py`: dinlenen soketler, 0.0.0.0/:: uyarısı, ölçülemedi; panel kartı; `tests/test_ag_durumu.py` 5 passed + AppTest |
 | B.3 | Otomatik başlatma denetimi kartı | bitti (2026-12-17) | `ui/otomatik_baslatma.py`: Startup bat/HKCU Run/görev var-yok-ölçülemedi, sistem değiştirilmez; panel kartı; `tests/test_otomatik_baslatma.py` 5 passed + AppTest |
 | B.4 | Sembol kuralları | bitti (2026-12-17) | `ui/emir_kurallari.py`: min adet, adet/fiyat adımı, `yuvarla()` aşağı yuvarlama/ret, meta yok fail-closed (mevcut davranış); panel tablosu; `tests/test_sembol_kurallari.py` 6 passed + AppTest |
-| B.5–B.6 | Kağıt emir, hız sınırı | bekliyor | Bu turda sırayla işlenir; sonuçlar aşağıya yazılır |
+| B.5 | Kağıt emir yönetimi | bitti (2026-12-17) | `ui/kagit_emir.py`: açık emir listesi, kısmi dolum, onaylı iptal, tekrar iptal reddi; panel kartı; `tests/test_kagit_emir.py` 6 passed + AppTest |
+| B.6 | Dış istek hız sınırı ve 429/Retry-After | bekliyor | Bu turda yapılır |
 
 ### 9724edb EXE / LFS üzerine inceleme ve öneri
 

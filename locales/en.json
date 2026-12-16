@@ -224,7 +224,7 @@
   "Canlı verileri yeniden çekip tüm hisseleri tekrar değerlendirir.": "It re-pulls live data and re-evaluates all stocks.",
   "Paneli kapat": "close panel",
   "Onayla ve analiz et": "Confirm and analyze",
-  "İptal": "Cancel",
+  "İptal": "Cancelled",
   "Geçerli BIST sembolü bulunamadı.": "No valid BIST symbol found.",
   "Gerekçe ve projeksiyon hesaplanamadı: {p0}": "Reason and projection could not be calculated: {p0}",
   ":material/warning: {p0} Kurgusal işlem yalnızca seans içinde açılabilir.": ":material/warning: {p0} Fictional action can only be opened within the session.",
@@ -1462,5 +1462,11 @@
   "Otomatik başlatma denetimi": "Autostart audit",
   "Açık kayıt: {p0} · ölçülemeyen: {p1} · sistem değiştirilmedi": "Active entries: {p0} · not measured: {p1} · system unchanged",
   "Otomatik başlatma ölçülemedi: {p0}": "Autostart could not be measured: {p0}",
-  "Sembol kuralları": "Symbol rules"
+  "Sembol kuralları": "Symbol rules",
+  "Kağıt emirler": "Paper orders",
+  "Açık emir": "Open orders",
+  "Dolan": "Filled",
+  "Toplam": "Total",
+  "Açık kağıt emir yok.": "No open paper order.",
+  "Kağıt emirler okunamadı: {p0}": "Paper orders could not be read: {p0}"
 }

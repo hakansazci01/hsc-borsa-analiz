@@ -343,3 +343,23 @@ from ui import emir_kurallari as _ekr  # noqa: E402
 
 st.subheader(i18n.m("Sembol kuralları"))
 st.dataframe(_ekr.kural_tablosu(), use_container_width=True, hide_index=True)
+
+
+# B.5 — Kağıt emir yönetimi kartı (açık emirler, kısmi dolum, onaylı iptal).
+from ui import kagit_emir as _ke_card  # noqa: E402
+
+st.subheader(i18n.m("Kağıt emirler"))
+try:
+    _ke_o = _ke_card.ozet()
+    _kc1, _kc2, _kc3, _kc4 = st.columns(4)
+    _kc1.metric(i18n.m("Açık emir"), _ke_o["acik"])
+    _kc2.metric(i18n.m("Dolan"), _ke_o["doldu"])
+    _kc3.metric(i18n.m("İptal"), _ke_o["iptal"])
+    _kc4.metric(i18n.m("Toplam"), _ke_o["toplam"])
+    _ke_acik = _ke_card.acik_emirler()
+    if _ke_acik:
+        st.dataframe(_ke_acik, use_container_width=True, hide_index=True)
+    else:
+        st.caption(i18n.m("Açık kağıt emir yok."))
+except Exception as _ke_exc:
+    st.warning(i18n.m("Kağıt emirler okunamadı: {p0}", p0=type(_ke_exc).__name__))
