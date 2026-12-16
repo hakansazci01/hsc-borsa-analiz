@@ -31,6 +31,7 @@ st.set_page_config(
 )
 
 from ui import auth  # noqa: E402
+from ui import totp_2fa as _t2fa  # noqa: E402 ::P0-74 iki adımlı doğrulama
 from ui import admin_panel as _admin  # noqa: E402 ::DEV88 yönetici paneli
 from ui import legal_consent as _legal  # noqa: E402 ::F3 yasal onay kaydi
 from ui import mobile_layout as _mlayout  # noqa: E402 ::DEV95 mobil düzen
@@ -206,11 +207,22 @@ def _render_auth() -> None:
             with st.form("login_form", border=False):
                 username = st.text_input("Kullanıcı adı", key="login_user")
                 password = st.text_input("Şifre", type="password", key="login_pass")
+                # P0-74: 2FA kapalıysa bu alan yok sayılır (eski giriş aynen).
+                iki_kod = st.text_input(
+                    "2FA kodu (2FA açıksa)", key="login_2fa",
+                    help="Authenticator uygulamasındaki 6 haneli kod veya kurtarma kodu.")
                 if st.form_submit_button("Giriş yap", type="primary", width="stretch"):
                     try:
-                        st.session_state.user = auth.login(username, password)
-                        _session.persist(st.session_state.user)
-                        st.rerun()
+                        ad = auth.login(username, password)
+                        iki = _t2fa.dogrula(ad, iki_kod)
+                        if not iki["ok"]:
+                            st.error(
+                                "2FA kodu geçersiz veya süresi dolmuş — giriş yapılmadı.",
+                                icon=":material/error:")
+                        else:
+                            st.session_state.user = ad
+                            _session.persist(ad)
+                            st.rerun()
                     except ValueError as exc:
                         st.error(str(exc), icon=":material/error:")
 

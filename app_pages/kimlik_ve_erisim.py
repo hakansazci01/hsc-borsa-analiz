@@ -55,3 +55,54 @@ for i, adim in enumerate(d["adimlar"], 1):
     st.markdown(i18n.m('{p0}. {p1}', p0=i, p1=adim))
 st.warning(d["uyari"])
 st.caption(i18n.m('Bu ayarlar kullanıcı tarafından router/DDNS üzerinde yapılır; uygulama tarafında host alanına hostname yazmak yeterlidir. Gerçek emir yetkisi otomatik açılmaz · NO-GO.'))
+
+# P0-74 — 2FA/TOTP yönetimi (varsayılan KAPALI; sır dosyada şifreli).
+from ui import totp_2fa as _t2  # noqa: E402
+
+st.header(i18n.m('İki adımlı doğrulama (2FA)'), divider="gray")
+_oturum_kullanici = st.session_state.get("user")
+if not _oturum_kullanici:
+    st.caption(i18n.m('2FA yönetimi için giriş yapın.'))
+else:
+    _d = _t2.durum(_oturum_kullanici)
+    if _d["aktif"]:
+        st.success(i18n.m('2FA AÇIK · kalan kurtarma kodu: {p0}',
+                          p0=_d["kurtarma_kalan"]))
+        _kapat_kod = st.text_input(i18n.m('Mevcut 2FA veya kurtarma kodu'),
+                                  key="t2_kapat_kod", type="password")
+        if st.button(i18n.m('2FA kapat'), key="t2_kapat"):
+            _r = _t2.kapat(_oturum_kullanici, _kapat_kod)
+            if _r.get("ok"):
+                st.success(i18n.m('2FA kapatıldı.'))
+                st.rerun()
+            else:
+                st.error(i18n.m('Kod geçersiz.'))
+    else:
+        st.caption(i18n.m('2FA kapalı. Authenticator ile açabilirsiniz.'))
+        if st.button(i18n.m('2FA kur'), key="t2_baslat"):
+            st.session_state["t2_kurulum"] = _t2.baslat(_oturum_kullanici)
+        _kur = st.session_state.get("t2_kurulum")
+        if isinstance(_kur, dict) and _kur.get("ok"):
+            st.markdown(i18n.m(
+                'Authenticator uygulamasına bu anahtarı girin (veya URI):'))
+            st.code(str(_kur.get("sir")), language=None)
+            st.text_input("URI", value=str(_kur.get("uri")), disabled=True,
+                          key="t2_uri")
+            _etkin_kod = st.text_input(i18n.m('Authenticator kodu (6 hane)'),
+                                       key="t2_etkin_kod")
+            if st.button(i18n.m('Doğrula ve etkinleştir'), key="t2_etkinlestir"):
+                _r = _t2.etkinlestir(_oturum_kullanici, _etkin_kod)
+                if _r.get("ok"):
+                    st.session_state["t2_kurtarma"] = _r.get("kurtarma") or []
+                    st.session_state.pop("t2_kurulum", None)
+                    st.success(i18n.m('2FA etkinleştirildi.'))
+                else:
+                    st.error(i18n.m('Kod geçersiz.'))
+    _kurtarma = st.session_state.get("t2_kurtarma")
+    if _kurtarma:
+        st.warning(i18n.m(
+            'Kurtarma kodları BİR KEZ gösterilir; güvenli yere yazın:'))
+        st.code("\n".join(str(x) for x in _kurtarma), language=None)
+        if st.button(i18n.m('Kodları gördüm, gizle'), key="t2_kurtarma_gizle"):
+            st.session_state.pop("t2_kurtarma", None)
+            st.rerun()

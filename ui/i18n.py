@@ -321,6 +321,25 @@ _SOZLUK["en"].update({
     "Karar Ekranı": "Decision Screen",
     "Edge": "Edge",
     "Koruma": "Protection",
+    # P0-74 — 2FA yönetimi
+    "İki adımlı doğrulama (2FA)": "Two-step verification (2FA)",
+    "2FA yönetimi için giriş yapın.": "Sign in to manage 2FA.",
+    "2FA AÇIK · kalan kurtarma kodu: {p0}": "2FA ON · recovery codes left: {p0}",
+    "Mevcut 2FA veya kurtarma kodu": "Current 2FA or recovery code",
+    "2FA kapat": "Turn off 2FA",
+    "2FA kapatıldı.": "2FA turned off.",
+    "Kod geçersiz.": "Invalid code.",
+    "2FA kapalı. Authenticator ile açabilirsiniz.":
+        "2FA is off. You can enable it with an authenticator.",
+    "2FA kur": "Set up 2FA",
+    "Authenticator uygulamasına bu anahtarı girin (veya URI):":
+        "Enter this key (or URI) in your authenticator app:",
+    "Authenticator kodu (6 hane)": "Authenticator code (6 digits)",
+    "Doğrula ve etkinleştir": "Verify and enable",
+    "2FA etkinleştirildi.": "2FA enabled.",
+    "Kurtarma kodları BİR KEZ gösterilir; güvenli yere yazın:":
+        "Recovery codes are shown ONCE; store them safely:",
+    "Kodları gördüm, gizle": "I have seen the codes, hide them",
     "Başlangıç kaydı yok — net hesaplanamıyor.":
         "No initial capital record — net cannot be computed.",
     "Grafik için kapanmış işlem kaydı yok.":
