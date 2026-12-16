@@ -401,3 +401,10 @@ try:
                        file_name="hsc_aylik_ozet.md", mime="text/markdown", key="aylik_ozet_md")
 except Exception as _ao_exc:
     st.warning(i18n.m("Aylık özet okunamadı: {p0}", p0=type(_ao_exc).__name__))
+
+
+# 3.1 — Güvenli yeniden başlatma izleme modu göstergesi.
+from ui import izleme_modu as _im  # noqa: E402
+
+st.subheader(i18n.m("İzleme modu"))
+st.caption(_im.panel_metni(_im.durum()))

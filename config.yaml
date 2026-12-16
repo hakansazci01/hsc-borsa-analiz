@@ -62,6 +62,8 @@ signal_max_age_sec: 120
 latency_slow_ms: 1500
 
 risk:
+  # 3.1 — yeniden başlatma sonrası ilk N dakika yalnız izleme (0 = kapalı)
+  resume_observe_minutes: 15
   initial_capital: 100000.0      # Baslangic sermayesi (TL/USD)
   position_size_pct: 0.10        # Her isleme sermaye %%10'u
   max_positions: 5               # Ayni anda acik en fazla pozisyon

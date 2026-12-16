@@ -1489,5 +1489,8 @@
   "Sorun giderme adımları. Soru sormaz, sır istemez; yalnız yerel belgelere işaret eder.": "Troubleshooting steps. Asks no questions, asks no secrets; points only to local docs.",
   "Yardım": "Help",
   "ör. bağlantı, yedek, 2FA": "e.g. connection, backup, 2FA",
-  "İlgili belge: {p0}": "Related document: {p0}"
+  "İlgili belge: {p0}": "Related document: {p0}",
+  "İzleme modu": "Observe mode",
+  "İzleme modu: kapalı (normal)": "Observe mode: off (normal)",
+  "İzleme modu: {p0} dk kaldı": "Observe mode: {p0} min left"
 }
