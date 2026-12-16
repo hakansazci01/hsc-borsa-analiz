@@ -223,3 +223,28 @@ Bu bölüm `docs/DENETIM_2026_12_17.md` bulgularına göre **yalnız gerçek dur
   LFS pointer'ı commit'ledi; yerel ikili 163.270.152 bayt, repoda yok.
 - Geçmiş değiştirilmedi. Öneri: ikili EXE repoda tutulmasın → `git rm --cached dist_windows/HSC_Borsa_Analiz.exe`
   ayrı onaylı commit ile yapılmalı; LFS geçmişi ayrıca değerlendirilmeli. Bu turda uygulanmadı.
+
+## Uygulama turu sonu (2026-12-17, başlangıç 00:25)
+
+| Madde | Durum | Son commit |
+|---|---|---|
+| 1 Denetim düzeltmeleri (belge/git) | bitti | `a085075` |
+| A.1 Ortam panel kartı | bitti | `1a10a5b` |
+| A.4 Kaos testleri (9 senaryo) | bitti | `d64989c` |
+| A.5 Fiyat çapraz doğrulama | bitti | `ee2e30d` |
+| A.6 i18n bütünlüğü + dil seçici | bitti | `4e3e2d0` + eksik dosya `855cd8b` |
+| A.7 Sağlık metrikleri kartı | bitti | `8e9952a` |
+| B.1 Güvenlik öz denetimi | bitti | `7ea40ad` |
+| B.2 Ağ durumu kartı | bitti | `a74d85f` |
+| B.3 Otomatik başlatma denetimi | bitti | `5d84ee7` |
+| B.4 Sembol kuralları | bitti | `2f15e49` |
+| B.5 Kağıt emir yönetimi | bitti | `e5e400e` |
+| B.6 Dış istek hız sınırı | bitti | `36e02ff` |
+| 13 Boş kalırsan | bekliyor | Sır izin testleri Windows'ta atlanıyor; dikkat maddeleri `docs/GUVENLIK_DENETIMI.md` sonunda sıralandı |
+| A.2b Yedek arşivi yeniden paketleme | bekliyor | Kod yok; bu turda kapsam dışı |
+| Kuyruk 17 kalan maddeleri | bekliyor | Plan belgesi yok; envanter yukarıda |
+
+Final doğrulama (2026-12-17 01:36):
+- Tam Python: `pytest tests --ignore=tests/test_exe_embedding.py --ignore=tests/test_final_integrity.py -q` → **2861 passed, 7 skipped, 0 failed** (1416,62 sn).
+- Flutter (`app/`): **121 passed, 1 skipped** (`+121 ~1 All tests passed!`).
+- Canlı: `launch_all.py` BAŞARILI; `/health` 200 `version=426ba6b` = HEAD; panel 8501 = 200; koruma turu **1081 → 1082**; `config.yaml:192 allow_real_orders: false`; `users/aktif_parametreler.json` yok; `users/KILL_SWITCH` yok. Push/AWS/Azure yok.
