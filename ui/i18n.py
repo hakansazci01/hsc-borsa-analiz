@@ -322,6 +322,11 @@ _SOZLUK["en"].update({
     "Edge": "Edge",
     "Koruma": "Protection",
     "{ad}: yükleniyor…": "{ad}: loading…",
+    # 8d — ortak yükleme/hata/boş durum metinleri
+    "Yükleniyor…": "Loading…",
+    "Veri yok": "No data",
+    "Hata: {p0}": "Error: {p0}",
+    "Yeniden dene": "Retry",
     # P0-74 — 2FA yönetimi
     "İki adımlı doğrulama (2FA)": "Two-step verification (2FA)",
     "2FA yönetimi için giriş yapın.": "Sign in to manage 2FA.",
