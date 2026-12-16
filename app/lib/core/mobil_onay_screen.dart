@@ -142,11 +142,11 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
             if ('${p['reason'] ?? ''}'.isNotEmpty)
               Text('Gerekçe: ${p['reason']}'),
             if (bekliyor)
-              Row(children: [
+              // 8e: dar ekranda taşmasın (Row yerine Wrap).
+              Wrap(spacing: 8, runSpacing: 4, children: [
                 FilledButton(
                     onPressed: _mesgul ? null : () => _onayla(id),
                     child: const Text('Onayla')),
-                const SizedBox(width: 8),
                 OutlinedButton(
                     onPressed: _mesgul ? null : () => _reddet(id),
                     child: const Text('Reddet')),

@@ -103,6 +103,40 @@ MobilOnaySonuc _onaylanmisListe() => const MobilOnaySonuc(
       ]
     });
 
+MobilOnaySonuc _uzunListe() => const MobilOnaySonuc(
+    ok: true,
+    status: 200,
+    mesaj: 'Tamam',
+    data: {
+      'ok': true,
+      'gate': {'paper_only': true},
+      'kill_switch': false,
+      'proposals': [
+        {
+          'id': 'p1',
+          'symbol': 'COK_UZUN_SEMBOL_ADI_1234567890_TRY',
+          'side': 'BUY',
+          'qty': 0.01,
+          'price': 100.0,
+          'reason': 'çok uzun gerekçe metni: dar ekranda satır kaydırmalı',
+          'status': 'bekliyor'
+        }
+      ]
+    });
+
+Future<void> _darEkran(WidgetTester t, Brightness parlaklik) async {
+  t.view.physicalSize = const Size(320, 640);
+  t.view.devicePixelRatio = 1.0;
+  addTearDown(t.view.resetPhysicalSize);
+  addTearDown(t.view.resetDevicePixelRatio);
+  final c = _SahteClient(listSonuc: _uzunListe());
+  await t.pumpWidget(MaterialApp(
+      theme: ThemeData(brightness: parlaklik),
+      home: MobilOnayScreen(host: 'x', client: c)));
+  await t.pumpAndSettle();
+  expect(t.takeException(), isNull);
+}
+
 void main() {
   testWidgets('bekleyen öneri onaylanınca ekran yeni durumu gösterir',
       (t) async {
@@ -194,5 +228,13 @@ void main() {
     await t.tap(find.text('Onayla'), warnIfMissed: false);
     await t.pumpAndSettle();
     expect(c.approveCagri, ['p1']);
+  });
+
+  testWidgets('dar ekranda taşma yok — açık tema', (t) async {
+    await _darEkran(t, Brightness.light);
+  });
+
+  testWidgets('dar ekranda taşma yok — koyu tema', (t) async {
+    await _darEkran(t, Brightness.dark);
   });
 }
