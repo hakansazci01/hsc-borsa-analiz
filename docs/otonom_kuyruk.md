@@ -48,7 +48,7 @@ için sunucuya ayrıca çekilmedi).
 | 3 | 8d kalanı: çevrilmemiş serbest Türkçe metin | bitti | 4 passed + 71 ilgili | 123 dosya tarandı; 8 anahtar eklendi; 10 metin gerekçeli kapsam dışı |
 | 4 | Günlük şerit: limit/kısmi dolum görünürlüğü | bitti | 2 + 68 ilgili; 9 Dart | Panel tablosu + mobil durum kartı `Limit takip: N` |
 | 5 | AWS doküman senkronu | bitti | Sunucu a9918b9 | /health 200 (64401cc, doküman kodu değiştirmez) | Yalnız doküman commit'i alındı; 4 kod commit'i sunucuda YOK (kural: dur ve raporla) |
-| 6 | Strateji: maker trend + uzun ufuk ölçümü | bekliyor | — | — |
+| 6 | Strateji: maker trend + uzun ufuk ölçümü | bitti | 4 passed | 3 ölçüm de geçmedi: PF 0,173/0,145/0,952 · DSR ≤0,066 · PBO ≥0,5 · yayın yok |
 
 ## Doğrulama özeti (ikinci oturum sonu)
 
