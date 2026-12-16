@@ -33,6 +33,23 @@ if _bayat and _yas is not None:
     st.warning(i18n.m("Veri bayat: {yas:.0f} sn önce güncellendi (eşik aşıldı).", yas=_yas),
                icon=":material/warning:")
 st.error(i18n.m("### DURAKLAT · Net: {net} · CANLI KAPALI", net=_net_metin), icon=":material/lock:")
+
+# 8c — SAĞLIK ŞERİDİ: /health, panel, koruma turu, açık pozisyon, son hata.
+# Her kart önce yükleniyor durumunu basar, sonra gerçek sonucu (ok/hata/boş).
+from ui import saglik_seridi as _saglik  # noqa: E402
+
+_s_kolonlar = st.columns(len(_saglik.TANIMLAR))
+for _kol, (_ad, _fn, _bf) in zip(_s_kolonlar, _saglik.TANIMLAR):
+    with _kol:
+        _ph = st.empty()
+        _ph.info(i18n.m("{ad}: yükleniyor…", ad=_ad))
+        _k = _saglik.kart(_ad, _fn, _bf)
+        if _k["durum"] == "hata":
+            _ph.error(f"{_ad}: {_k['deger']} · {_k['detay']}")
+        elif _k["durum"] == "bos":
+            _ph.caption(f"{_ad}: {_k['detay']}")
+        else:
+            _ph.metric(_ad, _k["deger"])
 # P0-51 — OCO/yerel koruma görünürlüğü (salt okunur; süreç çökerse koruma yok).
 try:
     from ui import oco as _oco

@@ -321,6 +321,7 @@ _SOZLUK["en"].update({
     "Karar Ekranı": "Decision Screen",
     "Edge": "Edge",
     "Koruma": "Protection",
+    "{ad}: yükleniyor…": "{ad}: loading…",
     # P0-74 — 2FA yönetimi
     "İki adımlı doğrulama (2FA)": "Two-step verification (2FA)",
     "2FA yönetimi için giriş yapın.": "Sign in to manage 2FA.",
