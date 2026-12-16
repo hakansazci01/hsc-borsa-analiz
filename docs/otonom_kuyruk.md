@@ -123,6 +123,17 @@ Kuyruk 6 notu: ilk tam taramada `test_p0_35_tutarli_net` canlı defter büyürke
 | 8 | Boş kalırsan | açık | — | — | — |
 | 9 | Final doğrulama | bitti | bu commit | 2727 passed + 7 skipped | 0 kırık; Flutter son: 121 passed 1 skipped |
 
+## Kuyruk 8 (2026-12-16 sekizinci oturum)
+
+| # | Görev | Durum | Test | Kısa sonuç |
+|---|---|---|---|---|
+| 1 | Tanılama paketi | bitti | 8 + AppTest | `ui/tanilama.py`; maskeli Markdown indirme, diske yazmaz |
+| 2 | Günlük özet raporu | atlandı | — | Kuyruk 6 işlem geçmişi CSV dosyasıyla çakışıyor (çakışma kuralı) |
+| 3 | Uçtan uca senaryo testleri | atlandı | — | Takılma/CSV/yedek maddeleri yasak dosyalara değiyor |
+| 4 | Rakip karşılaştırması | bitti | — | `docs/RAKIP_KARSILASTIRMA_2026-12.md`; kod değişmedi |
+| 5 | Boş kalırsan | açık | — | — |
+| 6 | Final doğrulama | bitti | 2735 passed + 7 skipped | 0 kırık; Flutter 121 passed 1 skipped |
+
 ## Doğrulama özeti (ikinci oturum sonu)
 
 - Python tam tarama: **2624 passed, 6 skipped, 0 failed** (`pytest tests -q --ignore=test_exe_embedding --ignore=test_final_integrity`, 19 dk 13 sn).
