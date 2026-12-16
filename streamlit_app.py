@@ -550,6 +550,42 @@ nav_pages = [
             help="Tüm coinlerin gerçek verisiyle taranması; düşük hacimli adaylar dahil.",
         ),
         st.Page(
+            "app_pages/bar_replay.py",
+            title="Bar Replay",
+            icon=":material/replay:",
+            help="Geçmiş mumları adım adım oynat; RSI/SMA her adımda yeniden hesaplanır (salt okunur, NO-GO).",
+        ),
+        st.Page(
+            "app_pages/grafik_studio.py",
+            title="Grafik Stüdyo",
+            icon=":material/draw:",
+            help="Mum grafiği üzerine yatay seviye, Fibonacci ve trend çizimi (salt okunur, NO-GO).",
+        ),
+        st.Page(
+            "app_pages/viop.py",
+            title="VİOP",
+            icon=":material/candlestick_chart:",
+            help="Vadeli ve opsiyon sözleşmeleri (İş Yatırım, ~15 dk gecikmeli; salt okunur, NO-GO).",
+        ),
+        st.Page(
+            "app_pages/araclar.py",
+            title="Araçlar",
+            icon=":material/apps:",
+            help="Mobilde tek dokunuşla tüm analiz sayfalarına erişim merkezi.",
+        ),
+        st.Page(
+            "app_pages/al_sat.py",
+            title="Al-Sat",
+            icon=":material/swap_vert:",
+            help="Kâğıt al-sat + gerçek emir fişi (sorumluluk onaylı; gerçek emir NO-GO).",
+        ),
+        st.Page(
+            "app_pages/bist_isi_haritasi.py",
+            title="BIST Isı Haritası",
+            icon=":material/grid_view:",
+            help="Hisseleri günlük değişime göre renkli ızgarada göster (gerçek veri, NO-GO).",
+        ),
+        st.Page(
             "app_pages/sermaye_rotasyonu.py",
             title="Sermaye Rotasyonu",
             icon=":material/account_balance_wallet:",
@@ -616,6 +652,12 @@ nav_pages = [
             title="ANA PANEL",
             icon=":material/dashboard:",
             help="Tüm görsel eklentiler ve izleme verisi tek ekranda (salt okunur).",
+        ),
+        st.Page(
+            "app_pages/karar_ekrani.py",
+            title="Karar Ekranı",
+            icon=":material/target:",
+            help="Tek ekranda karar, edge, risk ve koruma durumu.",
         ),
         st.Page(
             "app_pages/kar_merkezi.py",
@@ -808,7 +850,7 @@ if _MOBILE:
     # ::DEV97 — yalnızca st.navigation'a verilmiş Page nesneleri link olabilir.
     _nav_items = (
         ("Ana Panel", "ana_panel.py"), ("Varlıklarım", "varliklarim.py"),
-        ("Kâr", "kar_merkezi.py"),
+        ("Kâr", "kar_merkezi.py"), ("Araçlar", "araclar.py"),
         ("Borsa", "dunya_borsalari.py"), ("Cihaz", "cihaz_aynasi.py"),
     )
 
@@ -820,7 +862,7 @@ if _MOBILE:
         return None
 
     with st.container(key="hscBottomNav"):
-        for _col, (_label, _path) in zip(st.columns(5), _nav_items):
+        for _col, (_label, _path) in zip(st.columns(6), _nav_items):
             with _col:
                 _pobj = _registered_page(_path)
                 if _pobj is not None:

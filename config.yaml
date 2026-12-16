@@ -65,13 +65,17 @@ risk:
   initial_capital: 100000.0      # Baslangic sermayesi (TL/USD)
   position_size_pct: 0.10        # Her isleme sermaye %%10'u
   max_positions: 5               # Ayni anda acik en fazla pozisyon
-  commission_pct: 0.0015         # Islem ucreti %%0.15
+  commission_pct: 0.0015         # Islem ucreti (taker) %%0.15
+  maker_commission_pct: 0.0010   # P0-69: maker ucreti %%0.10 (gercek Binance TR; 0 = eski maker=taker)
   slippage_pct: 0.0010           # Gercekci kayma (yurume) payi %%0.1 - backtestte giris/cikisa uygulanir
   spread_pct: 0.0010             # Alis-satis makasi %%0.1 - performans defterinde varsayim olarak
   journal_costs: true            # Performans defterinde maliyetleri dus (komisyon + spread + kayma)
   stop_loss_pct: 0.05            # %%5 zarar kesme
   take_profit_pct: 0.10          # %%10 kar al
   trailing_stop_pct: 0.03        # %%3 kayan stop (istegsiz bagli)
+  entry_order_type: market       # P0-71: market (bugunku davranis) | limit (post-only maker)
+  entry_limit_timeout_sec: 30    # P0-71: limit emir dolmazsa bekleme suresi (sn)
+  entry_limit_fallback: cancel   # P0-71: limit dolmazsa cancel (islem yok) | market (cevir)
 
 # Geriye donuk test (backtest)
 backtest:
@@ -154,6 +158,8 @@ trading:
   halt_on_429: true            # 429 sonrası spam / IP ban engeli
   initial_capital_try: 506.33  # grid türetimi için referans (küçük sermaye)
   min_order_try: 5.0           # Binance TR minimum emir
+  min_edge_pct: 0.6            # P0-37 maliyet esigi: beklenen kazanc en az maliyet kadar olmali
+  trailing_stop_atr_mult: 1.0  # P0-39 izleyen stop ATR carpani (eski 2.0 -> 1.0, daha dar)
   approval_phrase: "CANLI-EMIR-ONAYLIYORUM"
 
 # Kademeli canlı geçiş — KESİN KAPALI, yazılı karar + onay olmadan açılmaz
@@ -239,3 +245,10 @@ visualize:
   save_charts: true
   chart_dir: "charts"
   show_plot: false
+
+# P0-66 — mobil emir onayi ve acil durdurma (VARSAYILAN KAPALI)
+mobile_actions:
+  enabled: false                # ana anahtar; false iken tum mobil yazma uclari 403
+  order_approval: false         # emir onayi/reddi uclari
+  kill_switch: false            # acil durdurma ucu
+  allowed_roles: [admin]        # hesap kaydindaki role alani; yoksa user (yetkisiz)
