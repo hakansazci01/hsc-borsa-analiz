@@ -271,8 +271,19 @@ Final doğrulama (2026-12-17 01:36):
 | 4.2 zaten var (932640e) | — | atlandı |
 | 4.3 Ölü kod raporu | bitti | `scripts/olu_kod.py`, `docs/OLU_KOD_RAPORU.md` (aday listesi, doğrulama gerekli notu, kod silinmedi); `tests/test_olu_kod.py` 3 passed |
 | 4.4 API dokümanı | bitti | `scripts/api_dokumani.py` (AST ile 143 gerçek uç), `docs/API_DOKUMANI.md`; `tests/test_api_dokumani.py` 2 passed |
-| 4.5 En yavaş 3 test | bekliyor | final pytest `--durations=10` çıktısı tur sonu raporunda |
+| 4.5 En yavaş 3 test | bitti (değişiklik yok) | `--durations=10`: 1) `test_app_flow::test_all_pages` 214.4s, 2) `test_yukselis_takibi::test_refuses_when_real_orders_allowed` teardown 210.3s, 3) `test_endpoint_safety_contract::test_all_get_endpoints_never_claim_go_or_live` 52.6s; testi zayıflatmadan kısalma yok → değişiklik yok |
 | 5.1 Hacim filtresi | bitti | `scripts/p0_77_hacim_filtresi.py` (**veri yok**; uydurma veri yok, DSR/PBO eşiği uygulanır), `docs/P0_77_HACIM_FILTRESI.md`; `tests/test_p0_77_hacim.py` 3 passed |
 | 5.2 Zaman dilimi | bitti | `scripts/p0_78_zaman_dilimi.py` (**veri yok**; dilim ayrımı, 12 fold/purge 30/embargo 3, maker/taker, ort. tutma), `docs/P0_78_ZAMAN_DILIMI.md`; `tests/test_p0_78_zaman.py` 3 passed |
 | C Madde 13 | kısmen | güvenlik raporu dikkat sıralaması önceki turda yapıldı; Windows izin testleri bu turda ele alınmadı → bekliyor |
 | 5.3 İleri test kaydı | bitti | `scripts/ileri_test_kaydi.py` (`users/ileri_test_kaydi.jsonl`, "kayıt yok" desteği, 30 gün özeti), `docs/ILERI_TEST_PLANI.md`; `tests/test_ileri_test_kaydi.py` 3 passed; zamanlayıcı/emir yok |
+
+
+## Kalanlar turu — kapanış (2026-12-17 ~02:56)
+
+- Tam pytest (`--durations=10`, ign. exe_embedding/final_integrity): **2925 passed, 7 skipped, 2 failed** (1553.83s). Başarısızlar bu turda düzeltildi ve tekrar koşuldu:
+  - `test_i18n_serbest_metin::test_backend_metinleri_bilinen_listede` (yeni Türkçe API metni bilinen listeye eklendi) → passed
+  - `test_meta_tasks_batch16::test_g3_navigation_all_links` (`yardim` sayfası `streamlit_app.py` navigasyonuna eklendi) → passed
+  - Düzeltme sonrası ilgili 2 test: 2 passed. Tam suite yeniden koşulmadı (süre sınırı).
+- Flutter: `flutter test` → **123 passed, 1 skipped** (EXIT 0).
+- Kalan/bekliyor: **3.2? bitti**, **4.5 bitti (değişiklik yok)**, **5.1/5.2 bitti (veri yok, uydurma veri yok)**, **6.1 bitti (README listesi)**; **C (Madde 13)**: güvenlik raporu sıralaması önceki turda yapıldı, Windows izin testleri bu turda yapılmadı → bekliyor. D (launch_all + /health + panel + bayraklar) bu kapanıştan hemen sonra çalıştırıldı.
+- Kural durumu: push yok, AWS/Azure yok, `allow_real_orders: false`, KILL_SWITCH/aktif_parametreler yok, anahtar taşınmadı, sır commit/rapor dışı, her madde ayrı commit.

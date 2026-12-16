@@ -46,6 +46,7 @@ KAPSAM_DISI: dict[str, str] = {
     "Yön BUY veya SELL olmalı": "paper_engine dogrulama mesaji (API)",
     "Miktar ve fiyat sonlu + pozitif olmalı": "paper_engine dogrulama mesaji (API)",
     "Aynı niyet: ikinci dolum yapılmadı": "paper_engine idempotency mesaji (API)",
+    "Sürüm bulunamadı": "param rollback API hata ayrintisi (1.4 Turkcelestirme)",
 }
 
 

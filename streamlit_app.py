@@ -546,6 +546,12 @@ nav_pages = [
                 help="Canlı durum: büyük AÇIK/KAPALI ışığı, kilitler, watchdog, bakiye, frenler — her saniye.",
             ),
         st.Page(
+            "app_pages/yardim.py",
+            title="Yardım",
+            icon=":material/help:",
+            url_path="yardim",
+        ),
+        st.Page(
             "app_pages/sistem_durumu.py",
             title="SİSTEM DURUMU",
             icon=":material/fact_check:",
