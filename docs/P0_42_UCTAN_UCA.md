@@ -18,10 +18,10 @@ Tarih: 2026-12-15
 - `app_pages/bot_durumu.py`, `app_pages/emir_provasi.py`: aynı cwd artefaktı (No module named 'ui'); gerçek uygulama (streamlit run) ile açılıyor.
 
 ## EXE
-- Build: `build_windows_exe.ps1` exit 0, süre ~101 sn.
-- Çıktı: `dist_windows/HSC_Borsa_Analiz.exe`, 155.6 MB, tarih 2026-12-15 20:26.
-- `test_exe_embedding` + `test_final_integrity`: 8 passed.
-- EXE başlatıldı → healthz 200; konsol çıktısında error/exception yok. Süreç durduruldu.
+- Build: `build_windows_exe.ps1` exit 0, süre ~108 sn (2026-12-16 17:52).
+- Çıktı: `dist_windows/HSC_Borsa_Analiz.exe`, 155.7 MB (163.270.152 bayt), tarih 2026-12-16 17:52:13.
+- Açılış kanıtı: `HSC_PORT=8599 HSC_NO_BROWSER=1` ile başlatıldı → `http://127.0.0.1:8599/_stcore/health` **200 "ok"**, 13,3 sn. Süreç ağacı durduruldu; 8599'da kalan dinleyici **0**.
+- Not: `test_exe_embedding` ve `test_final_integrity` bu turda ayrıca koşulmadı (final taramada `test_exe_embedding` kapsam dışı bırakılıyor).
 
 ## Not
 - ana_panel/bot_durumu/emir_provasi AppTest hataları ortam (cwd) kaynaklıdır, kod hatası değildir; streamlit run ile uygulama açılıyor.
