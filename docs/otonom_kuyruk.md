@@ -248,3 +248,11 @@ Final doğrulama (2026-12-17 01:36):
 - Tam Python: `pytest tests --ignore=tests/test_exe_embedding.py --ignore=tests/test_final_integrity.py -q` → **2861 passed, 7 skipped, 0 failed** (1416,62 sn).
 - Flutter (`app/`): **121 passed, 1 skipped** (`+121 ~1 All tests passed!`).
 - Canlı: `launch_all.py` BAŞARILI; `/health` 200 `version=426ba6b` = HEAD; panel 8501 = 200; koruma turu **1081 → 1082**; `config.yaml:192 allow_real_orders: false`; `users/aktif_parametreler.json` yok; `users/KILL_SWITCH` yok. Push/AWS/Azure yok.
+
+## Kalanlar turu (2026-12-17, başlangıç 01:39)
+
+| Madde | Durum | Kanıt |
+|---|---|---|
+| A.2b | bitti | `ae88f18`; `scripts/yedek_yeniden_paketle.py`, 5 test |
+| 1.1 Yardım merkezi | bitti | `app_pages/yardim.py` + `ui/yardim_merkezi.py` (7 başlık, arama); `tests/test_yardim_merkezi.py` 4 passed + AppTest |
+| 1.2–6.1 | bekliyor | sırayla işleniyor |
