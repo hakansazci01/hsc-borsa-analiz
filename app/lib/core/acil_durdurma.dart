@@ -114,7 +114,9 @@ class _AcilDurdurmaButonuState extends State<AcilDurdurmaButonu> {
   Widget build(BuildContext context) => SizedBox(
         width: widget.genis ? double.infinity : null,
         child: FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: Colors.red),
+          style: FilledButton.styleFrom(
+              backgroundColor: Colors.red,
+              minimumSize: const Size(64, 48)),
           onPressed: _mesgul ? null : _baslat,
           icon: const Icon(Icons.stop_circle),
           label: Text(_mesgul ? 'Durduruluyor…' : 'ACİL DURDUR'),

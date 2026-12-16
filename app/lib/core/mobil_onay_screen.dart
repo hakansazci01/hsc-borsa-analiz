@@ -149,9 +149,13 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
               // 8e: dar ekranda taşmasın (Row yerine Wrap).
               Wrap(spacing: 8, runSpacing: 4, children: [
                 FilledButton(
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size(64, 48)),
                     onPressed: _mesgul ? null : () => _onayla(id),
                     child: const Text('Onayla')),
                 OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(64, 48)),
                     onPressed: _mesgul ? null : () => _reddet(id),
                     child: const Text('Reddet')),
               ]),

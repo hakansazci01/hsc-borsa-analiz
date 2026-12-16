@@ -272,6 +272,24 @@ void main() {
     await _darEkran(t, Brightness.dark);
   });
 
+  testWidgets('onay/reddet dokunma hedefi en az 44 px', (t) async {
+    final c = _SahteClient(listSonuc: _bekleyenListe());
+    await t.pumpWidget(MaterialApp(home: MobilOnayScreen(host: 'x', client: c)));
+    await t.pumpAndSettle();
+    expect(t.getSize(find.widgetWithText(FilledButton, 'Onayla')).height,
+        greaterThanOrEqualTo(44));
+    expect(t.getSize(find.widgetWithText(OutlinedButton, 'Reddet')).height,
+        greaterThanOrEqualTo(44));
+  });
+
+  testWidgets('acil durdurma dokunma hedefi en az 44 px', (t) async {
+    final c = _SahteClient(listSonuc: _bekleyenListe());
+    await t.pumpWidget(MaterialApp(home: MobilOnayScreen(host: 'x', client: c)));
+    await t.pumpAndSettle();
+    expect(t.getSize(find.widgetWithText(FilledButton, 'ACİL DURDUR')).height,
+        greaterThanOrEqualTo(44));
+  });
+
   testWidgets('dar ekran + 1.3x yazı taşmaz', (t) async {
     t.view.physicalSize = const Size(320, 640);
     t.view.devicePixelRatio = 1.0;
