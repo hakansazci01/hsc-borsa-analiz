@@ -24,7 +24,13 @@ from sqlalchemy import text
 # hatasının kök nedeni, 2026-12-08).
 import pathlib as _pathlib
 
-_backend_dir = str(_pathlib.Path(__file__).resolve().parent.parent)
+_here = _pathlib.Path(__file__).resolve().parent
+# İki yerleşim: kök/main.py (backend = kök/backend) ve backend/app/main.py
+# (backend = parent.parent). Eskiden yalnız ikincisi doğruydu; kök kopya
+# Desktop'ı sys.path'e ekleyip `No module named 'app.core'` veriyordu.
+_backend_dir = str(_here / "backend" if (_here / "backend" / "app").is_dir()
+                   else _here.parent)
+_backend_app = str(_pathlib.Path(_backend_dir) / "app")
 if _backend_dir not in sys.path:
     sys.path.insert(0, _backend_dir)
 # Kökteki Flutter `app/` daha önce import edilmişse (namespace paket) top-level
@@ -32,7 +38,6 @@ if _backend_dir not in sys.path:
 # fark etmez (tek başına koşan testlerde de çalışır).
 _app_mod = sys.modules.get("app")
 if _app_mod is not None and hasattr(_app_mod, "__path__"):
-    _backend_app = str(_pathlib.Path(__file__).resolve().parent)
     if _backend_app not in list(getattr(_app_mod, "__path__", []) or []):
         _app_mod.__path__.append(_backend_app)  # type: ignore[attr-defined]
 

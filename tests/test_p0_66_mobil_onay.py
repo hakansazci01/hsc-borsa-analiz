@@ -166,3 +166,43 @@ def test_5_ozellik_kapaliyken_403(ortam, monkeypatch):
     with _client() as c:
         r = c.get("/mobile/onaylar", headers={"X-HSC-Token": "tok-admin"})
         assert r.status_code == 403 and r.json()["reason"] == "ozellik_kapali"
+
+
+def test_6_ayni_oneri_iki_kez_onaylanamaz(ortam, monkeypatch):
+    kagit = []
+    monkeypatch.setattr(
+        mobil_onay, "_paper_calistir",
+        lambda user, **kw: kagit.append(kw) or {"ok": True, "reason_code": "doldu"})
+    p = mobil_onay.create_proposal("BTC_TRY", "BUY", 0.001, 100000.0)
+    with _client() as c:
+        h = {"X-HSC-Token": "tok-admin"}
+        r1 = c.post(f"/mobile/onaylar/{p['id']}/onayla", headers=h)
+        r2 = c.post(f"/mobile/onaylar/{p['id']}/onayla", headers=h)
+    assert r1.json()["ok"] is True
+    assert r2.status_code == 200 and r2.json()["ok"] is False
+    assert r2.json()["reason"] == "sonuclanmis"
+    assert len(kagit) == 1  # ikinci onay ikinci kağıt/gerçek emir üretmedi
+
+
+def test_7_kill_switch_aktifken_onay_reddedilir(ortam, monkeypatch):
+    kagit = []
+    monkeypatch.setattr(
+        mobil_onay, "_paper_calistir",
+        lambda *a, **kw: kagit.append(1) or {"ok": True})
+    kill_switch.FILE.write_text("test kill", encoding="utf-8")
+    p = mobil_onay.create_proposal("BTC_TRY", "BUY", 0.001, 100000.0)
+    with _client() as c:
+        r = c.post(f"/mobile/onaylar/{p['id']}/onayla",
+                   headers={"X-HSC-Token": "tok-admin"})
+    assert r.status_code == 200
+    assert r.json()["ok"] is False and r.json()["kill_switch"] is True
+    assert kagit == []
+
+
+def test_8_gecersiz_oneri_reddedilir(ortam):
+    for kw in ({"qty": 0}, {"qty": -1}, {"price": 0}, {"side": "X"}):
+        args = {"symbol": "BTC_TRY", "side": "BUY", "qty": 1.0,
+                "price": 10.0, **kw}
+        with pytest.raises(ValueError):
+            mobil_onay.create_proposal(**args)
+    assert mobil_onay.list_proposals() == []

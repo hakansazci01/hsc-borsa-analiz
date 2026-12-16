@@ -10,7 +10,9 @@
 """
 from __future__ import annotations
 
+import contextlib
 import json
+import math
 import os
 import tempfile
 import time
@@ -25,6 +27,9 @@ PROPOSALS = ROOT / "users" / "mobil_onaylar.json"
 AUDIT = ROOT / "users" / "mobil_onay_denetim.jsonl"
 ENGINE_STATE = ROOT / "users" / "engine_state.json"
 BEKLEYEN_EMIRLER = ROOT / "users" / "bekleyen_emirler.json"
+#: Aynı öneriye eşzamanlı iki onay → iki emir olmasın diye süreçler arası kilit.
+KILIT_BEKLE_SN = 10.0
+KILIT_BAYAT_SN = 60.0
 
 
 def _now_iso() -> str:
@@ -74,18 +79,70 @@ def _save(rows: list[dict[str, Any]]) -> None:
         raise
 
 
+@contextlib.contextmanager
+def _kilit():
+    """Süreçler arası kısa kilit (O_CREAT|O_EXCL + bayat kilit temizleme)."""
+    yol = PROPOSALS.with_suffix(PROPOSALS.suffix + ".lock")
+    fd: int | None = None
+    try:
+        yol.parent.mkdir(parents=True, exist_ok=True)
+        bitis = time.monotonic() + KILIT_BEKLE_SN
+        while True:
+            try:
+                fd = os.open(str(yol), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                break
+            except FileExistsError:
+                try:
+                    if time.time() - yol.stat().st_mtime > KILIT_BAYAT_SN:
+                        yol.unlink()
+                        continue
+                except OSError:
+                    pass
+                if time.monotonic() >= bitis:
+                    yield False
+                    return
+                time.sleep(0.01)
+            except OSError:
+                yield False
+                return
+        yield True
+    finally:
+        if fd is not None:
+            with contextlib.suppress(OSError):
+                os.close(fd)
+            with contextlib.suppress(OSError):
+                yol.unlink()
+
+
 def create_proposal(symbol: str, side: str, qty: float, price: float,
                     reason: str = "", user: str = "panel") -> dict[str, Any]:
     """Bekleyen emir/öneri kaydı oluştur (emir gönderilmez)."""
+    sym = str(symbol).upper().strip()
+    yon = str(side).upper().strip()
+    if not sym:
+        raise ValueError("sembol gerekli")
+    if yon not in ("BUY", "SELL", "AL", "SAT", "0", "1"):
+        raise ValueError(f"gecersiz yon: {side!r}")
+    try:
+        q = float(qty)
+        p = float(price)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("qty/price sayisal olmali") from exc
+    if not math.isfinite(q) or q <= 0:
+        raise ValueError("qty sonlu ve pozitif olmali")
+    if not math.isfinite(p) or p <= 0:
+        raise ValueError("price sonlu ve pozitif olmali")
     row = {
-        "id": uuid.uuid4().hex[:12], "symbol": str(symbol).upper().strip(),
-        "side": str(side).upper().strip(), "qty": float(qty),
-        "price": float(price), "reason": str(reason)[:200],
+        "id": uuid.uuid4().hex[:12], "symbol": sym, "side": yon,
+        "qty": q, "price": p, "reason": str(reason)[:200],
         "status": "bekliyor", "created_by": str(user), "created_at": _now_iso(),
     }
-    rows = _load()
-    rows.append(row)
-    _save(rows)
+    with _kilit() as k:
+        if not k:
+            raise TimeoutError("oneri kilidi alinamadi")
+        rows = _load()
+        rows.append(row)
+        _save(rows)
     return row
 
 
@@ -114,7 +171,17 @@ def _finish(rows: list[dict[str, Any]], pid: str, **updates: Any) -> None:
 
 def approve(pid: str, user: str, *, paper_fn: Callable[..., dict[str, Any]] | None = None
             ) -> dict[str, Any]:
-    """Onayla: önce emir kapısı; kapı kapalıysa yalnız kağıt akışı."""
+    """Onayla: kilidi al, önce emir kapısı; kapı kapalıysa yalnız kağıt akışı."""
+    with _kilit() as k:
+        if not k:
+            audit(user, "onayla", "hata", proposal_id=pid,
+                  gate_reason="kilit_zaman_asimi")
+            return {"ok": False, "reason": "kilit_zaman_asimi"}
+        return _approve(pid, user, paper_fn=paper_fn)
+
+
+def _approve(pid: str, user: str, *, paper_fn: Callable[..., dict[str, Any]] | None = None
+             ) -> dict[str, Any]:
     rows = _load()
     row = next((r for r in rows if r.get("id") == pid), None)
     if row is None:
@@ -176,6 +243,14 @@ def approve(pid: str, user: str, *, paper_fn: Callable[..., dict[str, Any]] | No
 
 
 def reject(pid: str, user: str, reason: str = "") -> dict[str, Any]:
+    with _kilit() as k:
+        if not k:
+            audit(user, "reddet", "hata", proposal_id=pid, gate_reason="kilit_zaman_asimi")
+            return {"ok": False, "reason": "kilit_zaman_asimi"}
+        return _reject(pid, user, reason)
+
+
+def _reject(pid: str, user: str, reason: str = "") -> dict[str, Any]:
     rows = _load()
     row = next((r for r in rows if r.get("id") == pid), None)
     if row is None:
@@ -244,13 +319,17 @@ def emergency_stop(user: str, *, cancel_fn: Callable[[Any], dict[str, Any]] | No
                    "autonomous", "olasilik_motor", "koruma_surucusu")
     ]
     sonuc = {
-        "ok": True, "kill_switch": bool(kill_switch.is_active()),
+        # ok = KILL_SWITCH gerçekten etkin mi (engage hatası başarı sayılmaz).
+        "ok": bool(kill_switch.is_active()),
+        "kill_switch": bool(kill_switch.is_active()),
         "engage": res, "file": str(kill_switch.FILE),
         "surecler": surecler, "emirler": {"iptal_edilen": cancelled,
                                           "iptal_edilemeyen": failed},
         "at": _now_iso(),
     }
-    audit(user, "kill_switch", "ok", cancelled=len(cancelled),
+    _sonuc = "ok" if sonuc["ok"] else "hata"
+    audit(user, "kill_switch", _sonuc, cancelled=len(cancelled),
           failed=len(failed))
-    audit(user, "kill_switch", "ok", order_id=[x.get("order_id") for x in cancelled] or None)
+    audit(user, "kill_switch", _sonuc,
+          order_id=[x.get("order_id") for x in cancelled] or None)
     return sonuc
