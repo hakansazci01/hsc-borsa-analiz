@@ -5,6 +5,8 @@ import html as _html
 import json
 import logging
 import sys
+import threading
+import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -206,6 +208,25 @@ async def _uzak_erisim_kimligi(request: Request, call_next):
                 status_code=401,
                 content={"ok": False, "error": "kimlik gerekli",
                          "verdict": "NO-GO", "live_allowed": False})
+    return await call_next(request)
+
+
+#: İstek gövdesi üst sınırı (JSON uçları; dosya yükleme yok).
+MAX_GOVDE_BAYT = 2_000_000
+
+
+@app.middleware("http")
+async def _govde_siniri(request: Request, call_next):
+    """Çok büyük gövdeyi işleme almadan 413 + tutarlı Türkçe JSON döndür."""
+    try:
+        uzunluk = int(request.headers.get("content-length") or 0)
+    except (TypeError, ValueError):
+        uzunluk = 0
+    if uzunluk > MAX_GOVDE_BAYT:
+        return JSONResponse(status_code=413, content={
+            "ok": False, "reason": "govde_cok_buyuk",
+            "mesaj": f"İstek gövdesi çok büyük (>{MAX_GOVDE_BAYT} bayt).",
+            "verdict": "NO-GO", "live_allowed": False})
     return await call_next(request)
 
 
@@ -1230,12 +1251,36 @@ async def push_register(govde: dict):
                             kullanici=g.get("kullanici") or "")
 
 
+#: Aynı /push/send gövdesi bu süre içinde ikinci kez GÖNDERİLMEZ (çift tık).
+PUSH_TEKRAR_SN = 5.0
+_PUSH_SON: dict[str, float] = {}
+_PUSH_KILIT = threading.Lock()
+
+
 @app.post("/push/send")
 async def push_send(govde: dict):
-    """Kayıtlı tüm cihazlara bildirim gönder (gerçek gönderim; emir değil)."""
+    """Kayıtlı tüm cihazlara bildirim gönder (gerçek gönderim; emir değil).
+
+    Aynı gövde 5 sn içinde tekrar gelirse gönderim YAPILMAZ (idempotent yanıt).
+    """
+    import hashlib
+
     from backend.app.services import fcm_push as _fp
 
     g = govde if isinstance(govde, dict) else {}
+    anahtar = hashlib.sha256(
+        json.dumps(g, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    an = time.time()
+    with _PUSH_KILIT:
+        once = _PUSH_SON.get(anahtar)
+        if once is not None and an - once < PUSH_TEKRAR_SN:
+            return {"ok": True, "tekrar": True, "gonderilmedi": True,
+                    "reason": "ayni_istek_5sn_icinde"}
+        _PUSH_SON[anahtar] = an
+        for k, v in list(_PUSH_SON.items()):
+            if an - v > 60:
+                _PUSH_SON.pop(k, None)
     return _fp.gonder_hepsine(g.get("baslik") or "HSC Borsa Analiz",
                               g.get("govde") or "", g.get("veri") or None)
 
