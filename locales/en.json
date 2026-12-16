@@ -1431,5 +1431,12 @@
   "Toplam varsayımsal işlem maliyeti: **{p0:,.2f} ₺** · Maliyet sonrası kazanma oranı **%{p1}** · Maliyet sonrası kâr faktörü **{p2}**": "Total hypothetical trading cost: **{p0:,.2f} ₺** · After-cost win rate **%{p1}** · After-cost profit factor **{p2}**",
   "### {p0}": "### {p0}",
   "**{p0}** · Güven skoru **%{p1}**": "**{p0}** · Confidence score **%{p1}**",
-  "app_pages/bot.py": "app_pages/bot.py"
+  "app_pages/bot.py": "app_pages/bot.py",
+  "Ortam ön kontrolü": "Environment pre-check",
+  "Python sürümü": "Python version",
+  "desteklenmiyor": "not supported",
+  "Boş disk oranı": "Free disk ratio",
+  "Saat sapması": "Clock offset",
+  "ölçülemedi": "could not be measured",
+  "Ortam kontrolü ölçülemedi: {p0}": "Environment check could not be measured: {p0}"
 }
