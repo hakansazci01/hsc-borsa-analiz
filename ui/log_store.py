@@ -55,15 +55,22 @@ def sanitize(value: Any, depth: int = 0) -> Any:
 
 def append(path: Path, record: dict[str, Any], *, max_bytes: int = DEFAULT_MAX_BYTES,
            keep: int = DEFAULT_KEEP) -> bool:
-    """Tek bir JSON satırı ekler; gerekirse dosyayı döndürür."""
-    path.parent.mkdir(parents=True, exist_ok=True)
+    """Tek bir JSON satırı ekler; gerekirse dosyayı döndürür.
+
+    Disk dolu / kilitli dosya gibi OSError durumunda ÇÖKMEZ, ``False`` döner
+    (çağıran karar verir; yarım satır kalırsa okuyucu onu atlar).
+    """
     line = json.dumps(sanitize(record), ensure_ascii=False, default=str) + "\n"
-    with _lock_for(path):
-        if path.exists() and path.stat().st_size + len(line.encode("utf-8")) > max_bytes:
-            _rotate(path, keep)
-        with path.open("a", encoding="utf-8") as handle:
-            handle.write(line)
-    return True
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with _lock_for(path):
+            if path.exists() and path.stat().st_size + len(line.encode("utf-8")) > max_bytes:
+                _rotate(path, keep)
+            with path.open("a", encoding="utf-8") as handle:
+                handle.write(line)
+        return True
+    except OSError:
+        return False
 
 
 def _rotate(path: Path, keep: int) -> None:
@@ -89,30 +96,59 @@ def _backup_files(path: Path, keep: int = DEFAULT_KEEP) -> list[Path]:
     return [path.with_suffix(path.suffix + f".{i}") for i in range(keep, 0, -1)]
 
 
+def _oku_dosya(path: Path) -> tuple[list[str], int, bool]:
+    """(geçerli satırlar, atlanan, kilitli). Bozuk satır yalnız kendini kaybettirir."""
+    try:
+        ham = path.read_bytes()
+    except FileNotFoundError:
+        return [], 0, False
+    except OSError:
+        return [], 0, True          # Windows paylaşım ihlali / kilit
+    iyi: list[str] = []
+    atlanan = 0
+    for x in ham.splitlines():
+        if not x.strip():
+            continue
+        try:
+            metin = x.decode("utf-8")
+        except UnicodeDecodeError:
+            atlanan += 1           # bozuk bayt: yalnız bu satır
+            continue
+        try:
+            json.loads(metin)
+        except ValueError:
+            atlanan += 1           # yarım/bozuk JSON
+            continue
+        iyi.append(metin)
+    return iyi, atlanan, False
+
+
+def read_with_stats(path: Path, limit: int = 200) -> dict[str, Any]:
+    """`read` + sayaç: kaç satır atlandı, dosya kilitli miydi."""
+    files = _backup_files(path) + [path]
+    rows: list[str] = []
+    atlanan = 0
+    kilitli = False
+    dosya = 0
+    for file in files:
+        iyi, a, k = _oku_dosya(file)
+        if iyi or a or k:
+            dosya += 1
+        rows.extend(iyi)
+        atlanan += a
+        kilitli = kilitli or k
+    return {"rows": [json.loads(x) for x in rows[-limit:]],
+            "atlanan": atlanan, "kilitli": kilitli,
+            "dosya_sayisi": dosya, "toplam_satir": len(rows)}
+
+
 def read(path: Path, limit: int = 200) -> list[dict[str, Any]]:
     """Son `limit` kaydı en eskiden en yeniye doğru döndürür.
 
     Dosyalar kronolojik sırayla (en eski yedek → ... → en yeni yedek → aktif)
     birleştirilir; böylece `rows[-limit:]` gerçekten en yeni kayıtları verir.
     """
-    files = _backup_files(path) + [path]
-    rows: list[str] = []
-    for file in files:
-        if not file.exists():
-            continue
-        try:
-            rows.extend(
-                line for line in file.read_text(encoding="utf-8").splitlines() if line.strip()
-            )
-        except (OSError, ValueError):
-            continue
-    result: list[dict[str, Any]] = []
-    for line in rows[-limit:]:
-        try:
-            result.append(json.loads(line))
-        except ValueError:
-            continue
-    return result
+    return read_with_stats(path, limit)["rows"]
 
 
 def stats(path: Path) -> dict[str, Any]:
