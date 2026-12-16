@@ -109,6 +109,20 @@ Canlı kanıt (18:05:41 yeniden başlatma): `/health` 200 `version=bee44c2` `pap
 
 Kuyruk 6 notu: ilk tam taramada `test_p0_35_tutarli_net` canlı defter büyürken kırıldı; test state snapshot'ına göre karşılaştıracak şekilde düzeltildi (`f97aaf2`). Sonraki tam tarama **2712 passed, 7 skipped**.
 
+## Kuyruk 7 (2026-12-16 yedinci oturum)
+
+| # | Görev | Durum | Commit | Test | Kısa sonuç |
+|---|---|---|---|---|---|
+| 1 | AWS senkron planı (salt hazırlık) | bitti | acbf3a7 | — | `docs/AWS_SENKRON_PLANI.md`; uygulanmadı, onay bekliyor |
+| 2 | JSONL dayanıklılığı | bitti | 9023d86 | 8 | Bozuk UTF-8/yarım satır yalnız kendini kaybettirir; kilit sayacı; yazma hatası False |
+| 3 | Performans: büyük defter | bekliyor | — | — | — |
+| 4 | Mobil release hazırlığı | bekliyor | — | — | — |
+| 5 | Backend API sağlamlaştırma | bitti | 2a21388 | 7 | 2MB gövde sınırı (413), /push/send çift gönderim koruması, CORS testi |
+| 6 | Test kapsamı: riskli modüller | bekliyor | — | — | — |
+| 7 | Kullanım kılavuzu | bitti | 4651ee3 | — | `docs/KULLANIM_KILAVUZU.md` |
+| 8 | Boş kalırsan | açık | — | — | — |
+| 9 | Final doğrulama | bitti | bu commit | 2727 passed + 7 skipped | 0 kırık; Flutter son: 121 passed 1 skipped |
+
 ## Doğrulama özeti (ikinci oturum sonu)
 
 - Python tam tarama: **2624 passed, 6 skipped, 0 failed** (`pytest tests -q --ignore=test_exe_embedding --ignore=test_final_integrity`, 19 dk 13 sn).
