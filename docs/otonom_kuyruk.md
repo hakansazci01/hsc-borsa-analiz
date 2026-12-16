@@ -75,7 +75,7 @@ Prompt'taki 1-4 ve 8 numaralar Kuyruk 2'de zaten kapatıldı (tekrar edilmedi):
 | # | Görev | Durum | Test | Kısa sonuç |
 |---|---|---|---|---|
 | 6 | P0-58 ALGOUSDT kökü + boyut kapısı | bitti | 8 + 98 regresyon | Ledger'da qty/net_tl yok → kasa oranı ölçülemedi; nominal+risk+stop kapısı eklendi |
-| 7 | Trend: 12+ fold ve ikinci veri | yapılıyor | — | — |
+| 7 | Trend: 12+ fold ve ikinci veri | bitti | 3 passed + 12 ilgili | BTC PF 0,404 · ETH PF 1,010 · DSR ≤0,173 · PBO 0,377/yok → doğrulanmadı, yayın yok |
 | 10 | Tam doğrulama + canlı + rapor | bekliyor | — | — |
 
 ## Doğrulama özeti (ikinci oturum sonu)

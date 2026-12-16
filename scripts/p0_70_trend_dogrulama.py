@@ -45,7 +45,7 @@ MAKER_COST = 0.40          # puan (görev talimatı)
 DSR_MIN = 0.95
 PBO_MAX = 0.10
 KAYNAK = "Binance TR halka acik klines (api.binance.me, BTCTRY)"
-URL = ("https://api.binance.me/api/v3/klines?symbol=BTCTRY"
+URL = ("https://api.binance.me/api/v3/klines?symbol={sembol}"
        "&interval={interval}&limit={limit}")
 
 
@@ -63,12 +63,14 @@ def _json(url: str, timeout: int = 25) -> Any:
 
 
 def veri_cek(parca: int = 6, limit: int = 1000,
-             aralik: str = "4h") -> pd.DataFrame:
+             aralik: str = "4h", sembol: str = "BTCTRY") -> pd.DataFrame:
     """Binance TR'den sayfalayarak gerçek mumlar (en fazla parca×limit)."""
     satirlar: list[list[Any]] = []
     bitis: int | None = None
+    # İç sembol ETH_TRY → borsa sembolü ETHTRY (Binance alt çizgi kabul etmez).
+    borsa_sembol = str(sembol).replace("_", "").upper()
     for _ in range(int(parca)):
-        url = (URL.format(interval=aralik, limit=limit)
+        url = (URL.format(sembol=borsa_sembol, interval=aralik, limit=limit)
                + (f"&endTime={bitis}" if bitis else ""))
         veri = _json(url)
         if not isinstance(veri, list) or not veri:
@@ -88,8 +90,8 @@ def veri_cek(parca: int = 6, limit: int = 1000,
     return df[["Open", "High", "Low", "Close", "Volume"]]
 
 
-def foldlari(n: int) -> list[tuple[int, int, int, int]]:
-    return walk_forward_folds(n, windows=WINDOWS, purge_bars=PURGE_BARS,
+def foldlari(n: int, windows: int = WINDOWS) -> list[tuple[int, int, int, int]]:
+    return walk_forward_folds(n, windows=int(windows), purge_bars=PURGE_BARS,
                               embargo_bars=EMBARGO_BARS)
 
 
@@ -120,13 +122,14 @@ def maliyetler() -> dict[str, Any]:
             "kullanilan_maker": MAKER_COST}
 
 
-def kosum(df: pd.DataFrame, *, cost_pct: float) -> dict[str, Any]:
-    """8 fold walk-forward; her foldda eğitimde seç, OOS'ta ölç."""
+def kosum(df: pd.DataFrame, *, cost_pct: float,
+          windows: int = WINDOWS) -> dict[str, Any]:
+    """Walk-forward; her foldda eğitimde seç, OOS'ta ölç."""
     close = df["Close"].astype(float).to_numpy()
     atr = p69.p026._atr(df)
     sinyaller = {ma: p69.trend_sinyalleri(close, ma[0], ma[1])
                  for ma in p69.B_MA}
-    folds = foldlari(len(df))
+    folds = foldlari(len(df), windows)
     egitim_all: list[float] = []
     oos_all: list[float] = []
     per_konfig: dict[str, list[float]] = {}
