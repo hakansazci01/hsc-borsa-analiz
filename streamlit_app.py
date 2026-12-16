@@ -216,9 +216,17 @@ def _render_auth() -> None:
                         ad = auth.login(username, password)
                         iki = _t2fa.dogrula(ad, iki_kod)
                         if not iki["ok"]:
-                            st.error(
-                                "2FA kodu geçersiz veya süresi dolmuş — giriş yapılmadı.",
-                                icon=":material/error:")
+                            if iki.get("reason") == "cok_fazla_deneme":
+                                st.error(
+                                    "2FA çok fazla yanlış deneme — "
+                                    f"{int(iki.get('kalan_sn') or 0)} sn sonra "
+                                    "tekrar deneyin. Giriş yapılmadı.",
+                                    icon=":material/error:")
+                            else:
+                                st.error(
+                                    "2FA kodu geçersiz veya süresi dolmuş — "
+                                    "giriş yapılmadı.",
+                                    icon=":material/error:")
                         else:
                             st.session_state.user = ad
                             _session.persist(ad)

@@ -19,6 +19,7 @@ RFC_SIR = b"12345678901234567890"
 def ortam(tmp_path, monkeypatch):
     monkeypatch.setattr(t2, "STATE", tmp_path / "totp_2fa.json")
     monkeypatch.setattr(t2, "KEY_FILE", tmp_path / "totp_master.key")
+    monkeypatch.setattr(t2, "SAYAC", tmp_path / "totp_sayaci.json")
     return tmp_path
 
 
@@ -97,3 +98,36 @@ def test_2fa_kapatma_kod_ister(ortam):
     assert t2.durum("hakan")["aktif"] is True
     assert t2.kapat("hakan", kod)["ok"] is True
     assert t2.durum("hakan")["aktif"] is False
+
+
+def test_2fa_yanlis_kod_ayri_sayac_parola_sayacina_dokunmaz(ortam, monkeypatch):
+    from ui import giris_kilidi
+
+    monkeypatch.setattr(giris_kilidi, "STATE_FILE", ortam / "parola_sayaci.json")
+    monkeypatch.setattr(giris_kilidi, "LEGACY_STATE_FILE", ortam / "eski_giris.json")
+    _r, kod, _e = _kur(ortam)
+    yanlis = "000000" if kod != "000000" else "111111"
+    for _ in range(t2.MAX_DENEME):
+        assert t2.dogrula("hakan", yanlis)["ok"] is False
+    assert t2._sayac_oku()["hakan"].get("locked_until")
+    # Parola sayacı dosyası 2FA yüzünden HİÇ yazılmadı.
+    assert giris_kilidi.STATE_FILE.exists() is False
+
+
+def test_2fa_kilitliyken_dogru_kod_da_reddedilir(ortam):
+    _r, kod, _e = _kur(ortam)
+    yanlis = "000000" if kod != "000000" else "111111"
+    for _ in range(t2.MAX_DENEME):
+        t2.dogrula("hakan", yanlis)
+    r = t2.dogrula("hakan", kod)
+    assert r["ok"] is False and r["reason"] == "cok_fazla_deneme"
+    assert r["kalan_sn"] > 0
+
+
+def test_2fa_basarili_kod_sayaci_sifirlar(ortam):
+    _r, kod, _e = _kur(ortam)
+    yanlis = "000000" if kod != "000000" else "111111"
+    t2.dogrula("hakan", yanlis)
+    assert t2._sayac_oku()["hakan"]["fails"] == 1
+    assert t2.dogrula("hakan", kod)["ok"] is True
+    assert "hakan" not in t2._sayac_oku()
