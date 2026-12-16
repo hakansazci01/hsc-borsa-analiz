@@ -47,7 +47,7 @@ için sunucuya ayrıca çekilmedi).
 | 2 | Limit maker beklemesiz akış + kısmi dolum | bitti | 8 passed + 189 regresyon | `LimitGiris` durum makinesi; kısmi dolumda kalan iptal, fallback korunur, `buy` callback ile pozisyon yazar |
 | 3 | 8d kalanı: çevrilmemiş serbest Türkçe metin | bitti | 4 passed + 71 ilgili | 123 dosya tarandı; 8 anahtar eklendi; 10 metin gerekçeli kapsam dışı |
 | 4 | Günlük şerit: limit/kısmi dolum görünürlüğü | bitti | 2 + 68 ilgili; 9 Dart | Panel tablosu + mobil durum kartı `Limit takip: N` |
-| 5 | AWS doküman senkronu | bekliyor | — | — |
+| 5 | AWS doküman senkronu | bitti | Sunucu a9918b9 | /health 200 (64401cc, doküman kodu değiştirmez) | Yalnız doküman commit'i alındı; 4 kod commit'i sunucuda YOK (kural: dur ve raporla) |
 | 6 | Strateji: maker trend + uzun ufuk ölçümü | bekliyor | — | — |
 
 ## Doğrulama özeti (ikinci oturum sonu)
