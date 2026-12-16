@@ -25,18 +25,20 @@ def test_health_version_ve_baslangic_saati():
     datetime.fromisoformat(STARTED_AT.replace("Z", "+00:00"))
 
 
-def test_health_version_git_sha_ile_ayni():
-    try:
-        gercek = subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
-            capture_output=True, text=True, timeout=5,
-        ).stdout.strip()
-    except Exception:
-        gercek = ""
-    if not gercek:
-        assert APP_VERSION == "unknown"
-    else:
-        assert APP_VERSION == gercek
+def test_health_version_gercek_bir_commit_sha():
+    """APP_VERSION import anındaki HEAD'dir; test sürerken HEAD ilerleyebilir.
+
+    Bu yüzden "şu anki HEAD'e eşit" değil, "gerçek ve HEAD'in atası bir commit"
+    doğrulanır (yanlış/eski bir SHA kabul edilmez).
+    """
+    if APP_VERSION == "unknown":
+        return  # git olmayan ortam: bilinçli fallback
+    var = subprocess.run(["git", "cat-file", "-e", f"{APP_VERSION}^{{commit}}"],
+                         cwd=ROOT, capture_output=True, text=True)
+    assert var.returncode == 0, APP_VERSION
+    ata = subprocess.run(["git", "merge-base", "--is-ancestor", APP_VERSION, "HEAD"],
+                         cwd=ROOT, capture_output=True, text=True)
+    assert ata.returncode == 0, f"{APP_VERSION} HEAD'in atası değil"
 
 
 def test_health_koruma_alanlari_bozulmadi():

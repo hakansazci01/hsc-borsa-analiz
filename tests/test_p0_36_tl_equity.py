@@ -35,7 +35,9 @@ def test_tl_var_mi():
 def test_kapanis_sayisi_ledger_ile_tutarli():
     sat = [json.loads(x) for x in LEDGER.read_text(encoding="utf-8").splitlines() if x.strip()]
     sat = [r for r in sat if r.get("side") == "SAT"]
-    assert pg.kapali_islem_sayisi() == len(sat) == 218
+    # Sabit 218 bayatlıyordu: panel sayısı defterle AYNI olmalı, geçmiş küçülmez.
+    assert pg.kapali_islem_sayisi() == len(sat)
+    assert len(sat) >= 218
 
 
 def test_dort_eksik_satir_yakalanir():

@@ -229,7 +229,7 @@ def _render_auth() -> None:
                                     icon=":material/error:")
                         else:
                             st.session_state.user = ad
-                            _session.persist(ad)
+                            _session.persist(st.session_state.user)
                             st.rerun()
                     except ValueError as exc:
                         st.error(str(exc), icon=":material/error:")

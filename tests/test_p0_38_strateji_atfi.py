@@ -26,21 +26,31 @@ def test_bos_ise_bilinmiyor():
 
 
 def test_gecmis_satirlar_degismiyor():
-    # ledger dosyasi degismemeli; hash kontrolu basit: satir sayisi
+    """Geçmiş kurcalanmaz: hash zinciri bütün + SAT sayısı asla küçülmez.
+
+    Sabit 218 sayısı canlı defter büyüdükçe bayatlıyordu; zincir doğrulaması
+    içeriği gerçekten korur (silinen/değişen satır yakalanır).
+    """
+    from ui import olasilik_motor as om
+
     rows = [json.loads(x) for x in LEDGER.read_text(encoding="utf-8").splitlines() if x.strip()]
     sat = [r for r in rows if r.get("side") == "SAT"]
-    assert len(sat) == 218
+    assert len(sat) >= 218
+    z = om.zincir_dogrula()
+    assert z["ok"] is True and z["n"] == len(rows)
 
 
 def test_reason_gruplari_dogru_sayiyor():
+    rows = [json.loads(x) for x in LEDGER.read_text(encoding="utf-8").splitlines() if x.strip()]
+    sat = [r for r in rows if r.get("side") == "SAT"]
     gruplar = eq.reason_gruplari()
     toplam = sum(g["sayi"] for g in gruplar)
-    assert toplam == 218
+    assert toplam == len(sat)  # atıf defterle birebir tutarlı
     # None grubu olmamali
     assert all(g["grup"] != "None" for g in gruplar)
     # izleyen_stop en buyuk
     assert gruplar[0]["grup"] == "izleyen_stop"
-    assert gruplar[0]["sayi"] == 87
+    assert gruplar[0]["sayi"] == max(g["sayi"] for g in gruplar)
 
 
 def test_panel_render_olur():
