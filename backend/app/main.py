@@ -191,6 +191,10 @@ async def _uzak_erisim_kimligi(request: Request, call_next):
     if uzak and request.url.path not in _UZAK_SERBEST:
         token = (request.headers.get("X-HSC-Token")
                  or request.cookies.get("hsc_token") or "")
+        # WebSocket istemcileri (mobil) başlık gönderemez: WS yolunda token
+        # sorgu parametresinden de kabul edilir; yine doğrulanır.
+        if not token and request.url.path.startswith("/ws"):
+            token = request.query_params.get("token", "")
         ok = False
         if token:
             try:
@@ -240,6 +244,9 @@ async def _ws_kimlik(websocket: WebSocket) -> bool:
         for parca in str(basliklar.get("cookie") or "").split(";"):
             if parca.strip().startswith("hsc_token="):
                 token = parca.split("=", 1)[1].strip()
+    if not token:
+        # Mobil WS istemcileri başlık gönderemez: sorgu parametresi de kabul.
+        token = str(websocket.query_params.get("token") or "")
     if not token:
         return False
     try:
@@ -404,6 +411,26 @@ async def handle_fcm_token(device: str, payload: Dict) -> bool:
 # Health & System Endpoints
 # ============================================================
 
+def _git_short_sha() -> str:
+    """Çalışan kodun git kısa SHA'sı; git yoksa/başarısızsa 'unknown'."""
+    try:
+        import subprocess as _subprocess
+
+        out = _subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=str(_pathlib.Path(__file__).resolve().parents[2]),
+            capture_output=True, text=True, timeout=3, check=False,
+        ).stdout.strip()
+        return out or "unknown"
+    except Exception:
+        return "unknown"
+
+
+#: Süreç başladığında bir kez hesaplanır (istek başına git çağrısı YOK).
+APP_VERSION = _git_short_sha()
+STARTED_AT = datetime.utcnow().isoformat() + "Z"
+
+
 @app.get("/health")
 async def health():
     try:
@@ -414,6 +441,7 @@ async def health():
         _paper = True  # fail-closed: okunamazsa paper-only varsay
     return {"ok": True, "status": "ok", "paper_only": _paper,
             "live_allowed": False,
+            "version": APP_VERSION, "started_at": STARTED_AT,
             "timestamp": datetime.utcnow().isoformat()}
 
 
@@ -1414,6 +1442,54 @@ async def get_global_markets():
     return {"ok": True, "verdict": "NO-GO", "live_allowed": False, **snap}
 
 
+_bist_cache: dict[str, tuple[float, dict]] = {}
+_BIST_TTL_SEC = 20.0
+
+
+def _bist_quote(symbol: str) -> dict:
+    """borsapy'den BIST hisse kotasyonu (gerçek veri, 20 sn önbellek)."""
+    import time as _time
+
+    sym = str(symbol or "").strip().upper()
+    if not sym.isalnum():
+        raise ValueError("gecersiz_sembol")
+    hit = _bist_cache.get(sym)
+    if hit and (_time.time() - hit[0]) < _BIST_TTL_SEC:
+        return hit[1]
+    import borsapy as bp
+
+    h = bp.Ticker(sym).history(period="5d", interval="1d")
+    if h is None or getattr(h, "empty", True):
+        raise ValueError("veri_yok")
+    son = h.iloc[-1]
+    kapanis = float(son["Close"])
+    onceki = float(h["Close"].iloc[-2]) if len(h) > 1 else kapanis
+    veri = {
+        "symbol": sym,
+        "last": kapanis,
+        "open": float(son["Open"]),
+        "high": float(son["High"]),
+        "low": float(son["Low"]),
+        "volume": float(son["Volume"]),
+        "changePct": round((kapanis / onceki - 1) * 100, 2) if onceki else 0.0,
+        "source": "borsapy",
+        "asOf": str(h.index[-1]),
+    }
+    _bist_cache[sym] = (_time.time(), veri)
+    return veri
+
+
+@app.get("/bist/quote/{symbol}")
+async def bist_quote(symbol: str):
+    """BIST hisse anlık fiyatı (gerçek veri, salt okunur; emir göndermez)."""
+    try:
+        veri = await asyncio.to_thread(_bist_quote, symbol)
+    except ValueError as exc:
+        return {"ok": False, "error": str(exc),
+                "verdict": "NO-GO", "live_allowed": False}
+    return {"ok": True, "verdict": "NO-GO", "live_allowed": False, **veri}
+
+
 @app.get("/data_reliability")
 async def get_data_reliability():
     async with get_session() as session:
@@ -2146,6 +2222,77 @@ async def mobile_verify(token: str = Body(..., embed=True)):
 async def mobile_logout(token: str = Body(..., embed=True)):
     await mobile_auth_service.revoke_token(token)
     return {"ok": True}
+
+
+# ============================================================
+# P0-66 — Mobil emir onayı + acil durdurma (varsayılan KAPALI)
+# ============================================================
+
+
+def _mobil_hata(st: int, reason: str) -> JSONResponse:
+    return JSONResponse(status_code=st, content={
+        "ok": False, "reason": reason, "verdict": "NO-GO",
+        "live_allowed": False})
+
+
+async def _mobil_yetki(request: Request, feature: str, write: bool = False):
+    """Bayrak (403) → oturum başlığı/CSRF (401/403) → rol (403)."""
+    from backend.app.core import mobil_onay_api as ma
+
+    _, token, err = ma.guard_request(request, feature, write=write)
+    if err:
+        return None, _mobil_hata(err[0], err[1])
+    user = await ma._token_user(token)
+    if not user:
+        return None, _mobil_hata(401, "oturum_gecersiz")
+    role = ma._role_of(user)
+    izin = list(ma.flags().get("allowed_roles") or ["admin"])
+    if str(role).lower() not in [str(x).lower() for x in izin]:
+        return None, _mobil_hata(403, "yetki_yok")
+    return user, None
+
+
+@app.get("/mobile/onaylar")
+async def mobile_onay_list(request: Request):
+    user, err = await _mobil_yetki(request, "order_approval")
+    if err is not None:
+        return err
+    from ui import mobil_onay
+    from backend.app.core import mobil_onay_api as ma
+    return {"ok": True, "user": user, "proposals": mobil_onay.list_proposals(),
+            "flags": ma.flags(), "verdict": "NO-GO", "live_allowed": False}
+
+
+@app.post("/mobile/onaylar/{pid}/onayla")
+async def mobile_onay_approve(pid: str, request: Request):
+    user, err = await _mobil_yetki(request, "order_approval", write=True)
+    if err is not None:
+        return err
+    from ui import mobil_onay
+    sonuc = mobil_onay.approve(pid, user)
+    return {**sonuc, "proposal": next((r for r in mobil_onay.list_proposals()
+                                        if r.get("id") == pid), None),
+            "verdict": "NO-GO", "live_allowed": False}
+
+
+@app.post("/mobile/onaylar/{pid}/reddet")
+async def mobile_onay_reject(pid: str, request: Request):
+    user, err = await _mobil_yetki(request, "order_approval", write=True)
+    if err is not None:
+        return err
+    from ui import mobil_onay
+    sonuc = mobil_onay.reject(pid, user)
+    return {**sonuc, "verdict": "NO-GO", "live_allowed": False}
+
+
+@app.post("/mobile/actions/kill-switch")
+async def mobile_kill_switch(request: Request):
+    user, err = await _mobil_yetki(request, "kill_switch", write=True)
+    if err is not None:
+        return err
+    from ui import mobil_onay
+    sonuc = mobil_onay.emergency_stop(user)
+    return {**sonuc, "verdict": "NO-GO", "live_allowed": False}
 
 
 # ============================================================

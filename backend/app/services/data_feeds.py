@@ -185,7 +185,38 @@ class TEFASFeed(BaseDataFeed):
             )
         return self._session
 
+    async def _borsapy_fiyat(self, symbol: str) -> Optional[MarketTick]:
+        """BIST hissesi için gerçek günlük kapanış (borsapy)."""
+        import asyncio as _asyncio
+
+        def _oku():
+            import borsapy as bp
+
+            h = bp.Ticker(symbol).history(period="5d", interval="1d")
+            if h is None or getattr(h, "empty", True):
+                return None
+            son = h.iloc[-1]
+            return MarketTick(
+                symbol=symbol,
+                source="borsapy",
+                timestamp=datetime.now(),
+                open=float(son["Open"]),
+                high=float(son["High"]),
+                low=float(son["Low"]),
+                close=float(son["Close"]),
+                volume=float(son.get("Volume", 0) or 0),
+            )
+
+        try:
+            return await _asyncio.to_thread(_oku)
+        except Exception:
+            return None
+
     async def fetch_symbol(self, symbol: str) -> Optional[MarketTick]:
+        # BIST hisseleri için gerçek kaynak (TEFAS fon eşlemesi uydurma kodlardı).
+        hisse = await self._borsapy_fiyat(symbol)
+        if hisse is not None:
+            return hisse
         fund_code = self.FUND_MAPPING.get(symbol)
         if not fund_code:
             logger.warning(f"No TEFAS fund mapping for {symbol}")
