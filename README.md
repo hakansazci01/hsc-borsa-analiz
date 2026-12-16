@@ -104,14 +104,15 @@ HSC Borsa Analiz; bir komut satırı sinyal botundan evrilen, tarayıcıdan kull
 
 ## Kurulum
 
-```bash
+```powershell
 git clone https://github.com/hakansazci01/hsc-borsa-analiz.git
 cd hsc-borsa-analiz
 python -m venv .venv
-.venv\Scripts\activate        # Windows
-pip install -r requirements.txt
-streamlit run streamlit_app.py
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt   # testler icin
 ```
+Tek seferlik arayüz: `.venv\Scripts\python.exe -m streamlit run streamlit_app.py`
+Tüm süreçler (canlı): `.venv\Scripts\python.exe launch_all.py`
 
 ### Windows - tek tıkla başlatma
 
@@ -125,6 +126,36 @@ streamlit run streamlit_app.py
 İlk açılışta **Kayıt ol** sekmesinden bir kullanıcı oluşturun. Şifreler PBKDF2-HMAC-SHA256 ile tuzlanarak saklanır; düz metin tutulmaz. Harici API anahtarı **gerekmez**; canlı veri için internet bağlantısı gerekir. İlk girişte sistemin sınırlarını anlatan bilgilendirme penceresi açılır; "Anladım" ile kabul edilen durum denetim kaydına işlenir.
 
 **Geliştirme / test kurulumu:** `pip install -r requirements-dev.txt` (pytest dahil). Testleri `python tests/run_all.py` (hızlı birim/kontrat testleri) ve `python -m pytest tests/test_app_flow.py -q` (giriş + 48 sayfa AppTest) ile çalıştırabilirsiniz. `.github/workflows/ci.yml` her push'ta derleme, içe aktarma (import) çözümlemesi, testleri, **48 sayfanın tamamı için AppTest** ve genişletilmiş gizli anahtar taramasını çalıştırır. Test sayısı sabit değildir; güncel sayıyı `python tests/run_all.py` çıktısından okuyun.
+
+### Test, canlıya alma ve geri dönüş (gerçek komutlar)
+
+**Test (repo kökünden; kökten toplama hatası için `tests` yolu verilir):**
+```powershell
+.venv\Scripts\python.exe -m pytest tests -q --ignore=tests/test_exe_embedding.py --ignore=tests/test_final_integrity.py
+.venv\Scripts\python.exe -m pytest tests/test_p0_74_2fa.py -q
+cd app; flutter test
+```
+
+**Canlıya alma (yerel Windows):**
+```powershell
+.venv\Scripts\python.exe launch_all.py
+# kanit:
+curl.exe -s http://127.0.0.1:8010/health
+curl.exe -s -o NUL -w "%{http_code}" http://127.0.0.1:8501/
+```
+
+**Sunucu (AWS) — push YOK, bundle ile:**
+```powershell
+git bundle create p0.bundle <sunucudaki-sha>..p0-edge-gate
+scp -i ~/.ssh/hsc_aws p0.bundle ubuntu@13.60.38.51:/tmp/
+ssh -i ~/.ssh/hsc_aws ubuntu@13.60.38.51 "cd /home/ubuntu/hsc-borsa-analiz && git stash push -u -m yedek && git fetch /tmp/p0.bundle p0-edge-gate && git merge --ff-only FETCH_HEAD && nohup .venv/bin/python launch_all.py >/tmp/launch.out 2>&1 &"
+```
+
+**Geri dönüş:**
+- Yerel kod: `git log --oneline -5` → `git revert <sha>` (geçmişi bozmadan) veya kaydedilmemiş iş yoksa `git reset --hard <önceki-sha>`.
+- Süreçler: `launch_all.py` her açılışta eski kopyaları kapatıp yeniden başlatır; aynı komutu tekrar çalıştırmak geri döner.
+- Sunucu: `/home/ubuntu/hsc-borsa-yedek/<tarih>/` altındaki `kod.tar.gz`, `calisma.patch`, `backend-config.yaml` → `git checkout <eski-sha>`, dosyaları geri koy, `launch_all.py`.
+- `KILL_SWITCH` kodu tarafından SİLİNMEZ; yalnız insan `CANLI-EMIR-ONAYLIYORUM` ifadesi + ortam onayıyla kaldırır (`ui/kill_switch.py`).
 
 ### API anahtarları (opsiyonel)
 
