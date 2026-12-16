@@ -256,4 +256,5 @@ Final doğrulama (2026-12-17 01:36):
 | A.2b | bitti | `ae88f18`; `scripts/yedek_yeniden_paketle.py`, 5 test |
 | 1.1 Yardım merkezi | bitti | `app_pages/yardim.py` + `ui/yardim_merkezi.py` (7 başlık, arama); `tests/test_yardim_merkezi.py` 4 passed + AppTest |
 | 1.2 Sürüm bilgisi | bitti | , panel kartı;  3 passed + AppTest |
-| 1.3–6.1 | bekliyor | sırayla işleniyor |
+| 1.3 Mobil sürüm | bitti | `ui/mobil_surum.py` min_supported + sırsız `/app/version`; Flutter `minSurumUyarisi` + açılış uyarısı; kural `docs/MOBIL_SURUM_KURALI.md`; Python 9 passed (2 yeni), Dart 4 passed (2 yeni) |
+| 1.4–6.1 | bekliyor | sırayla işleniyor |

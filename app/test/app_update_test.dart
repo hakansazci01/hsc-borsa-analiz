@@ -26,4 +26,19 @@ void main() {
     expect(
         parse('{"ok":true}', current: '1.0.0', host: 'x'), isNull); // sürüm yok
   });
+
+  test('min_supported altında Türkçe uyarı, yeterli sürümde yok', () {
+    const govde = '{"ok":true,"version":"1.0.1+2","min_supported":"1.0.1"}';
+    expect(minSurumUyarisi(govde, current: '1.0.0+2'),
+        contains('Uygulamanın yeni sürümü gerekli'));
+    expect(minSurumUyarisi(govde, current: '1.0.1+2'), isNull);
+    expect(minSurumUyarisi(govde, current: '1.0.2+1'), isNull);
+  });
+
+  test('bozuk/eksik sürüm yanıtında uyarı yok (ulaşılamaz gibi)', () {
+    expect(minSurumUyarisi('bozuk json', current: '1.0.0'), isNull);
+    expect(minSurumUyarisi('{"ok":true}', current: '1.0.0'), isNull);
+    expect(minSurumUyarisi('{"ok":true,"min_supported":"2.0.0"}', current: ''),
+        isNull);
+  });
 }

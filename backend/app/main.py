@@ -1125,7 +1125,9 @@ async def app_version():
     except OSError:
         surum = ""
     mf = _ib.manifest()
+    from ui import mobil_surum as _ms
     return {"ok": bool(surum) and bool(mf.get("ok")), "version": surum,
+            "min_supported": _ms.MIN_DESTEKLENEN,
             "apk_sha256": mf.get("sha256"), "apk_size": mf.get("size"),
             "apk_url": "/apk", "verdict": "NO-GO", "live_allowed": False,
             "not": "sürüm bilgisidir; emir yetkisi değildir"}

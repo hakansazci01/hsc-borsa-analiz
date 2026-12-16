@@ -71,3 +71,38 @@ Future<AppUpdate?> apkGuncellemeKontrol(String host,
     client.close(force: true);
   }
 }
+
+
+/// 1.3 — Sunucudaki min_supported, cihaz sürümünden yüksekse Türkçe uyarı.
+/// Ulaşılamayan/bozuk yanıtta null döner (uyarı gösterilmez).
+String? minSurumUyarisi(String govde, {required String current}) {
+  try {
+    final d = jsonDecode(govde);
+    if (d is! Map) return null;
+    final minD = str(d['min_supported']);
+    if (minD.isEmpty || current.isEmpty) return null;
+    if (isNewer(minD, current)) {
+      return 'Uygulamanın yeni sürümü gerekli (en az $minD).';
+    }
+    return null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Sunucudan en düşük sürüm bilgisini oku; ağ yoksa null (uyarı yok).
+Future<String?> minSurumKontrol(String host, {required String current}) async {
+  final client = HttpClient();
+  try {
+    final req = await client
+        .getUrl(Uri.parse('${apiBase(host)}/app/version'))
+        .timeout(const Duration(seconds: 5));
+    final resp = await req.close().timeout(const Duration(seconds: 5));
+    final govde = await utf8.decoder.bind(resp).join();
+    return minSurumUyarisi(govde, current: current);
+  } catch (_) {
+    return null;
+  } finally {
+    client.close(force: true);
+  }
+}

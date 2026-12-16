@@ -215,6 +215,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   Timer? _statusTimer;
   int _tick = 0;
   AppUpdate? _update;
+  String? _minSurumUyari;
   List<Decision> _decisionRows = [];
   final List<String> log = [];
 
@@ -1367,6 +1368,12 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                     Text(message,
                         style:
                             const TextStyle(fontSize: 12, color: Colors.grey)),
+                    if (_minSurumUyari != null) ...[
+                      const SizedBox(height: 8),
+                      Text(_minSurumUyari!,
+                          style: const TextStyle(
+                              fontSize: 12, color: Colors.orange)),
+                    ],
                     if (_update != null) ...[
                       const SizedBox(height: 8),
                       Text('Yeni APK sürümü hazır: ${_update!.version}',
@@ -1671,7 +1678,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
       final pi = await PackageInfo.fromPlatform();
       final mevcut = '${pi.version}+${pi.buildNumber}';
       final u = await apkGuncellemeKontrol(_host, current: mevcut);
-      if (mounted && u != null) setState(() => _update = u);
+      final minU = await minSurumKontrol(_host, current: mevcut);
+      if (mounted) setState(() { if (u != null) _update = u; _minSurumUyari = minU; });
     } catch (_) {
       // sürüm okunamazsa sessiz geç: güncelleme kontrolü kritik değil
     }
