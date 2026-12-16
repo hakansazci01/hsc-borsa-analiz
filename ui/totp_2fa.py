@@ -129,12 +129,22 @@ def _kayit() -> dict[str, Any]:
         return {}
 
 
+def _dar_izin(p: Path) -> None:
+    try:
+        from ui import dosya_izni
+
+        dosya_izni.sikilastir(p)
+    except Exception:
+        pass
+
+
 def _yaz(veri: dict[str, Any]) -> None:
     STATE.parent.mkdir(parents=True, exist_ok=True)
     gecici = STATE.with_suffix(".tmp")
     gecici.write_text(json.dumps(veri, ensure_ascii=False, indent=2),
                       encoding="utf-8")
     os.replace(gecici, STATE)
+    _dar_izin(STATE)
 
 
 def _kullanici(user: str) -> str:
@@ -171,6 +181,7 @@ def _sayac_yaz(veri: dict[str, Any]) -> None:
     gecici.write_text(json.dumps(veri, ensure_ascii=False, indent=2),
                       encoding="utf-8")
     os.replace(gecici, SAYAC)
+    _dar_izin(SAYAC)
 
 
 def _kilit_durumu(user: str, simdi: float | None = None) -> tuple[bool, float]:

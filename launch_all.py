@@ -214,8 +214,10 @@ def main() -> None:
         _autolog(f"Eski süreçlerin kapanması beklendi: kalan={kalan}")
 
         from ui import autonomous_ops as ops
-        from ui import disaster_recovery, order_gate
+        from ui import disaster_recovery, dosya_izni, order_gate
 
+        # Sır dosyalarının izinlerini daralt (içerik okunmaz; Windows'ta no-op).
+        dosya_izni.mevcut_sirlari_sikilastir()
         disaster_recovery.recover()
 
         gate = order_gate.status()

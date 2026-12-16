@@ -15,6 +15,12 @@ st.set_page_config(page_title=i18n.m('Kimlik ve Erişim'),
                    page_icon=":material/key:", layout="wide")
 st.error(i18n.m('### CANLI İŞLEM KAPALI — kimlik görünümü salt okunur / NO-GO'),
          icon=":material/lock:")
+# Ana anahtar OneDrive içindeyse uyar (taşıma YAPILMAZ — Hakan'ın kararı).
+from ui import dosya_izni as _izni  # noqa: E402
+
+_od_uyari = _izni.onedrive_uyarisi()
+if _od_uyari:
+    st.warning(_od_uyari, icon=":material/key:")
 
 st.header(i18n.m('Kullanıcı adları ve şifre durumu'), divider="gray")
 hes = ky.hesaplar()

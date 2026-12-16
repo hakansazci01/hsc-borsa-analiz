@@ -54,6 +54,8 @@ SECRET_FILES = (
     "admin_master.key",
     "consent_secret",
     "accounts.json",
+    # P0-68: API anahtarlarının şifreli kasası da sır sayılır (düz kopyalanmaz).
+    "accounts_vault.json.enc",
 )
 SECRETS_ENVELOPE = "secrets.enc"
 #: Parola verilmediğinde dönen gerekçe kodu (fail-closed).

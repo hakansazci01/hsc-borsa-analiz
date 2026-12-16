@@ -49,7 +49,9 @@ def audit(user: str, action: str, result: str, **extra: Any) -> dict[str, Any]:
             row[k] = v
     try:
         AUDIT.parent.mkdir(parents=True, exist_ok=True)
-        with AUDIT.open("a", encoding="utf-8") as fh:
+        # Denetim defteri sır değil ama emir/onay izi taşır: dar izinle aç.
+        fd = os.open(str(AUDIT), os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
     except OSError:
         pass

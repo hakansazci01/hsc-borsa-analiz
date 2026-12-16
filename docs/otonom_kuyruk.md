@@ -39,6 +39,17 @@ için sunucuya ayrıca çekilmedi).
 | 9.7 | API uç listesi | bitti | c424e44 | 4 | 147 uç; 4 herkese açık, 4 mobil |
 | 9.1 | Tam test taraması | bitti | 64401cc | 2624 passed + 6 skipped | 0 kırık; ilk taramadaki 5 hata kapatıldı |
 
+## Kuyruk 2 (2026-12-16 üçüncü oturum)
+
+| # | Görev | Durum | Test | Kısa sonuç |
+|---|---|---|---|---|
+| 1 | Kasa yedeği + sır izinleri + ana anahtar uyarısı | bitti | 8 passed + 1 skipped; 30 regresyon | Kasa `SECRET_FILES`ta; parolasız sızmaz; POSIX 0600, Windows atlanır |
+| 2 | Limit maker beklemesiz akış + kısmi dolum | bekliyor | — | — |
+| 3 | 8d kalanı: çevrilmemiş serbest Türkçe metin | bekliyor | — | — |
+| 4 | Günlük şerit: limit/kısmi dolum görünürlüğü | bekliyor | — | — |
+| 5 | AWS doküman senkronu | bekliyor | — | — |
+| 6 | Strateji: maker trend + uzun ufuk ölçümü | bekliyor | — | — |
+
 ## Doğrulama özeti (ikinci oturum sonu)
 
 - Python tam tarama: **2624 passed, 6 skipped, 0 failed** (`pytest tests -q --ignore=test_exe_embedding --ignore=test_final_integrity`, 19 dk 13 sn).

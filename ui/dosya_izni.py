@@ -1,0 +1,60 @@
+"""Sır dosyası izinlerini sıkılaştırma + ana anahtar konumu uyarısı.
+
+POSIX'te sır dosyaları 0600 olur; Windows'ta chmod anlamlı olmadığı için adım
+SESSİZCE atlanır (test platforma göre koşullu). Dosya İÇERİĞİ okunmaz/yazılmaz.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent.parent
+MOD = 0o600
+
+#: Dar izinle tutulması gereken sır dosyaları (repo köküne göre).
+SIR_DOSYALAR = (
+    "users/accounts_vault.json.enc",
+    "users/totp_2fa.json",
+    "users/totp_master.key",
+    "users/totp_sayaci.json",
+    "users/mobil_onay_denetim.jsonl",
+)
+
+ONEDRIVE_UYARI = ("Ana anahtar kasa ile aynı yedek klasöründe. "
+                  "Ayrı bir yere taşımayı düşünün.")
+
+
+def sikilastir(path: Path | str, mode: int = MOD) -> dict[str, Any]:
+    """Tek dosyayı ``mode`` iznine çek. Windows'ta sessizce atlanır."""
+    p = Path(path)
+    if os.name == "nt":
+        return {"ok": True, "atlandi": "windows", "path": str(p)}
+    try:
+        if not p.exists():
+            return {"ok": True, "yok": True, "path": str(p)}
+        os.chmod(p, mode)
+        return {"ok": True, "mode": oct(p.stat().st_mode & 0o777),
+                "path": str(p)}
+    except OSError as exc:
+        return {"ok": False, "path": str(p),
+                "reason": f"{type(exc).__name__}: {exc}"}
+
+
+def mevcut_sirlari_sikilastir(kok: Path | str | None = None) -> list[dict[str, Any]]:
+    """Bir kerelik: mevcut sır dosyalarının izinlerini daralt (içerik okunmaz)."""
+    base = Path(kok) if kok is not None else ROOT
+    return [sikilastir(base / ad) for ad in SIR_DOSYALAR]
+
+
+def onedrive_uyarisi(yol: Path | str | None = None) -> str:
+    """Ana anahtar OneDrive içindeyse uyarı metni; değilse boş.
+
+    Taşıma YAPMAZ — yalnız uyarır (Hakan'ın kararı).
+    """
+    p = Path(yol) if yol is not None else (ROOT / "keys" / "admin_master.key")
+    try:
+        var = p.exists()
+    except OSError:
+        var = False
+    return ONEDRIVE_UYARI if var and "onedrive" in str(p).lower() else ""
