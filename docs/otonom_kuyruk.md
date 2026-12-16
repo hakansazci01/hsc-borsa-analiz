@@ -203,7 +203,7 @@ Bu bölüm `docs/DENETIM_2026_12_17.md` bulgularına göre **yalnız gerçek dur
 |---|---|---|---|
 | A.1 | Ortam kontrolü panel kartı | bitti (bu tur, 2026-12-17) | Modül `ui/ortam_kontrolu.py` (`a729951`, 5 test); panel kartı `app_pages/sistem_durumu.py` içinde; `tests/test_ortam_kontrolu.py` 6 passed (AppTest dahil) |
 | A.2 | Kasa parolasi değiştirme / yeniden şifreleme | bitti | `3a7c578` + test düzeltmesi `0f2d1e0`; `scripts/parola_degistir.py`, 6 test |
-| A.2b | Yedek arşivlerini yeniden paketleme | yapılmadı / bekliyor | `scripts/` içinde arşiv yeniden paketleme kodu yok |
+| A.2b | Yedek arşivlerini yeniden paketleme | bitti (2026-12-17 kalanlar turu) | `scripts/yedek_yeniden_paketle.py`: kaynak korunur, secrets.enc eski parolayla açılıp yeni parolayla yeniden şifrelenir + geri okuma doğrulaması, .eski yok (yeni klasör), parola sızmaz; `tests/test_yedek_yeniden_paketle.py` 5 passed |
 | A.2c | Yedek ikinci kopya betiği | bitti | `223ef8e`, `scripts/yedek_kopyala.py`, 5 test |
 | A.4 | Kaos testleri (8+ senaryo) | bitti (2026-12-17) | `tests/test_kaos.py` 9 test; `ui/log_store.py` 1 MB üstü dev satır atlanır (gerçek açık düzeltmesi) |
 | A.5 | Fiyat kaynağı çapraz doğrulama | bitti (2026-12-17) | `ui/price_crosscheck.py`: config `guards.fiyat_fark_esigi_pct: 2.0`, `giris_kapisi`/`giris_denetimi`, `entry_orders.giris_emri` eşik üstünde emir göndermez; `tests/test_fiyat_capraz.py` 6 passed |
