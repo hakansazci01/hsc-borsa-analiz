@@ -37,7 +37,7 @@ halde emri reddeder, format hatası sessizce ağa çıkmasın).
 
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_DOWN, Decimal, InvalidOperation
 from typing import Any, Mapping
 
 #: Kanonik ret kodları (tek liste).
@@ -216,3 +216,57 @@ def validate(order: Mapping[str, Any], symbol_meta: Mapping[str, Any] | None,
 def legacy_code(kod: str) -> str:
     """Emir yolunun mevcut ret koduna çevir (denetim ``kural`` alanı korunur)."""
     return KOD_ESLEME.get(str(kod), str(kod))
+
+
+def _kucult(value: float, step: Decimal) -> Decimal:
+    v = Decimal(str(value))
+    return (v / step).to_integral_value(rounding=ROUND_DOWN) * step
+
+
+def yuvarla(qty: Any, price: Any, symbol_meta: Mapping[str, Any] | None) -> dict[str, Any]:
+    """B.4 — Miktarı adet adımına, fiyatı fiyat adımına AŞAĞI yuvarla.
+
+    Metadata yoksa ``metadata_yok`` (mevcut davranış). Yuvarlanmış miktar
+    ``min_qty`` altındaysa ``lot_adedi_gecersiz``; fiyat adımı yok/geçersizse
+    ``fiyat_adimi_gecersiz``. Ret kararında emir gönderilmez.
+    """
+    if not isinstance(symbol_meta, Mapping) or not symbol_meta:
+        return _karar("metadata_yok", eksik=["symbol_meta"])
+    step = _num(symbol_meta.get("step"))
+    min_qty = _num(symbol_meta.get("min_qty"))
+    tick = _num(symbol_meta.get("tick"))
+    if step is None or step <= 0 or min_qty is None or min_qty < 0:
+        return _karar("metadata_yok", eksik=["step/min_qty"])
+    q = _num(qty)
+    if q is None or q <= 0:
+        return _karar("lot_adedi_gecersiz", notes={"qty": qty, "step": step})
+    yq = _kucult(q, Decimal(str(step)))
+    if yq <= 0 or float(yq) < float(min_qty):
+        return _karar("lot_adedi_gecersiz",
+                      notes={"qty": qty, "yuvarlanmis": float(yq),
+                             "min_qty": min_qty, "step": step})
+    sonuc: dict[str, Any] = {"qty": float(yq)}
+    if price is not None:
+        if tick is None or tick <= 0:
+            return _karar("fiyat_adimi_gecersiz", notes={"tick": tick})
+        p = _num(price)
+        if p is None or p <= 0:
+            return _karar("fiyat_adimi_gecersiz", notes={"price": price, "tick": tick})
+        yp = _kucult(p, Decimal(str(tick)))
+        if yp <= 0:
+            return _karar("fiyat_adimi_gecersiz", notes={"price": price, "tick": tick})
+        sonuc["price"] = float(yp)
+    out = _karar("gecerli", notes=sonuc)
+    out.update(sonuc)
+    return out
+
+
+def kural_tablosu() -> list[dict[str, str]]:
+    """Panel için sembol kuralı özeti (tanım; borsa değeri değil)."""
+    return [
+        {"Kural": "Min adet", "Davranış": "qty < min_qty → lot_adedi_gecersiz (ret)"},
+        {"Kural": "Adet adımı", "Davranış": "qty, step'in tam katı değilse ret; yuvarla() aşağı yuvarlar"},
+        {"Kural": "Fiyat adımı", "Davranış": "price, tick'in tam katı değilse fiyat_adimi_gecersiz"},
+        {"Kural": "Yuvarlama", "Davranış": "yuvarla(): miktar/fiyat aşağı yuvarlanır; min altı kalırsa ret"},
+        {"Kural": "Meta yok", "Davranış": "symbol_meta yok/eksik → metadata_yok (fail-closed, mevcut davranış)"},
+    ]

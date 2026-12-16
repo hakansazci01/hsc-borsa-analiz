@@ -336,3 +336,10 @@ try:
         st.warning(_ob["uyari"], icon=":material/warning:")
 except Exception as _ob_exc:
     st.warning(i18n.m("Otomatik başlatma ölçülemedi: {p0}", p0=type(_ob_exc).__name__))
+
+
+# B.4 — Sembol kuralları tablosu (min adet, adet/fiyat adımı, yuvarlama/ret).
+from ui import emir_kurallari as _ekr  # noqa: E402
+
+st.subheader(i18n.m("Sembol kuralları"))
+st.dataframe(_ekr.kural_tablosu(), use_container_width=True, hide_index=True)

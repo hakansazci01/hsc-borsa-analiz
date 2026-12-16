@@ -212,7 +212,8 @@ Bu bölüm `docs/DENETIM_2026_12_17.md` bulgularına göre **yalnız gerçek dur
 | B.1 | Güvenlik öz denetimi | bitti (2026-12-17) | `ui/guvenlik_denetimi.py`, `scripts/guvenlik_denetimi.py --rapor` → `docs/GUVENLIK_DENETIMI.md`, panel kartı; `tests/test_guvenlik_denetimi.py` 8 passed + AppTest |
 | B.2 | Ağ durumu kartı | bitti (2026-12-17) | `ui/ag_durumu.py`: dinlenen soketler, 0.0.0.0/:: uyarısı, ölçülemedi; panel kartı; `tests/test_ag_durumu.py` 5 passed + AppTest |
 | B.3 | Otomatik başlatma denetimi kartı | bitti (2026-12-17) | `ui/otomatik_baslatma.py`: Startup bat/HKCU Run/görev var-yok-ölçülemedi, sistem değiştirilmez; panel kartı; `tests/test_otomatik_baslatma.py` 5 passed + AppTest |
-| B.4–B.6 | Sembol kuralları, kağıt emir, hız sınırı | bekliyor | Bu turda sırayla işlenir; sonuçlar aşağıya yazılır |
+| B.4 | Sembol kuralları | bitti (2026-12-17) | `ui/emir_kurallari.py`: min adet, adet/fiyat adımı, `yuvarla()` aşağı yuvarlama/ret, meta yok fail-closed (mevcut davranış); panel tablosu; `tests/test_sembol_kurallari.py` 6 passed + AppTest |
+| B.5–B.6 | Kağıt emir, hız sınırı | bekliyor | Bu turda sırayla işlenir; sonuçlar aşağıya yazılır |
 
 ### 9724edb EXE / LFS üzerine inceleme ve öneri
 
