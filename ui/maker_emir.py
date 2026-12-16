@@ -46,6 +46,57 @@ def _kaydet(d: dict[str, Any]) -> None:
         pass
 
 
+IZ_TIP = "MAKER_IPTAL"
+
+
+def _iz(olay: str, *, sembol: Any = "", order_id: Any = None, neden: str = "",
+        gecen_sn: float | None = None, ek: dict[str, Any] | None = None) -> None:
+    """Maker iptal/expire izi mevcut denetim defterine (users/system) yazılır.
+
+    Sır yok: sembol, emir kimliği, neden, geçen süre. Hata akışı durdurmaz.
+    """
+    try:
+        from ui import audit_log
+
+        payload: dict[str, Any] = {
+            "olay": str(olay), "sembol": str(sembol),
+            "order_id": str(order_id or ""), "neden": str(neden)[:80],
+            "gecen_sn": None if gecen_sn is None else round(float(gecen_sn), 1),
+        }
+        if ek:
+            payload.update(ek)
+        payload["idempotency_key"] = (
+            f"maker:{olay}:{sembol}:{order_id}:{int(time.time())}")
+        audit_log.append("system", IZ_TIP, payload)
+    except Exception:
+        pass
+
+
+def iptal_ozeti(limit: int = 500) -> dict[str, Any]:
+    """Son maker iptallerinin sayısı ve neden dağılımı (panel için)."""
+    try:
+        from ui import audit_log
+
+        rows = audit_log.recent("system", int(limit))
+    except Exception:
+        rows = []
+    kayitlar: list[dict[str, Any]] = []
+    for r in rows:
+        if not isinstance(r, dict) or r.get("type") != IZ_TIP:
+            continue
+        kayitlar.append({"time": r.get("time"), "olay": r.get("olay"),
+                         "sembol": r.get("sembol"),
+                         "order_id": r.get("order_id"),
+                         "neden": r.get("neden"),
+                         "gecen_sn": r.get("gecen_sn")})
+    dagilim: dict[str, int] = {}
+    for k in kayitlar:
+        ad = str(k.get("neden") or "bilinmiyor")
+        dagilim[ad] = dagilim.get(ad, 0) + 1
+    return {"sayi": len(kayitlar), "dagilim": dagilim,
+            "son": kayitlar[-10:][::-1]}
+
+
 def izin(sembol: str) -> bool:
     """Aynı sembolde bekleyen maker emir varsa yeni emir açılmaz."""
     row = _yukle().get(str(sembol))
@@ -81,13 +132,17 @@ def sync_fills() -> list[str]:
                      else {})
             filled_qty = float(body.get("executedQty") or 0)
             status = str(body.get("status") or "")
+            gecen = time.time() - float(row.get("ts", 0) or 0)
             if filled_qty > 0:
                 px = float(body.get("executedPrice") or row.get("price") or 0)
                 _ke.confirm_fill(str(row.get("user") or "hakancabuk"),
                                  sembol, filled_qty, px)
                 dolan.append(f"{sembol} ({filled_qty:.6f} @ {px:.2f})")
+                _iz("doldu", sembol=sembol, order_id=row.get("order_id"),
+                    neden="dolum", gecen_sn=gecen, ek={"filled_qty": filled_qty})
             elif status in ("3", "CANCELED", "5", "REJECTED", "6", "EXPIRED"):
-                pass  # TTL temizliği halle eder; yine de kaldır
+                _iz("borsa_iptal", sembol=sembol, order_id=row.get("order_id"),
+                    neden=f"durum:{status}", gecen_sn=gecen)
             else:
                 continue
             temizle(sembol)
@@ -111,14 +166,23 @@ def suresi_gecenleri_iptal_et() -> list[str]:
             continue
         if time.time() - float(row.get("ts", 0)) < TTL_SEC:
             continue
+        gecen = time.time() - float(row.get("ts", 0) or 0)
         try:
             from ui import tr_scalper as _ts
 
             r = _ts.cancel_order(order_id=row.get("order_id"))
-            if r.get("ok"):
-                iptal.append(sembol)
-        except Exception:
+        except Exception as exc:  # noqa: BLE001
+            _iz("iptal_hata", sembol=sembol, order_id=row.get("order_id"),
+                neden=f"istisna:{type(exc).__name__}", gecen_sn=gecen)
             continue
+        if not r.get("ok"):
+            # İptal doğrulanamadı: emir borsada açık olabilir → yuvayı KORU.
+            _iz("iptal_basarisiz", sembol=sembol, order_id=row.get("order_id"),
+                neden=str(r.get("reason") or "bilinmiyor")[:60], gecen_sn=gecen)
+            continue
+        _iz("iptal", sembol=sembol, order_id=row.get("order_id"),
+            neden="ttl_timeout", gecen_sn=gecen)
+        iptal.append(sembol)
         temizle(sembol)
     # Kayıt dışı kalmış (eski sürümden) borsa emirleri de temizlenir.
     try:
@@ -147,6 +211,8 @@ def suresi_gecenleri_iptal_et() -> list[str]:
 
                 r = _ts2.cancel_order(order_id=o.get("orderId"))
                 if r.get("ok"):
+                    _iz("sahipsiz_iptal", sembol=sym, order_id=o.get("orderId"),
+                        neden="kayit_disi", gecen_sn=yas)
                     iptal.append(f"borsa:{sym}")
             except Exception:
                 continue

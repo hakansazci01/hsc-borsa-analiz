@@ -179,6 +179,21 @@ else:
                        file_name="hsc_islem_gecmisi.csv", mime="text/csv",
                        key="islem_gecmisi_csv")
 
+# 3 — MAKER İPTAL İZİ: son iptallerin sayısı ve neden dağılımı (salt okunur).
+from ui import maker_emir as _me_iz  # noqa: E402
+
+st.subheader(i18n.m("Maker iptal izi"))
+_me_ozet = _me_iz.iptal_ozeti()
+if not _me_ozet["sayi"]:
+    st.caption(i18n.m("Maker iptal kaydı yok."))
+else:
+    _mc1, _mc2 = st.columns([1, 2])
+    _mc1.metric(i18n.m("Son iptal sayısı"), _me_ozet["sayi"])
+    with _mc2:
+        st.dataframe([{"Neden": k, "Sayı": v}
+                      for k, v in sorted(_me_ozet["dagilim"].items())],
+                     use_container_width=True, hide_index=True)
+
 # ::BTC — Akıllı Asistan özet kartı (arka plan thread'i yazar; salt okunur)
 try:
     from ui import btc_asistan as _ba_card

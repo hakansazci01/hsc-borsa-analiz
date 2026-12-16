@@ -350,6 +350,9 @@ _SOZLUK["en"].update({
     "Kazanma": "Win rate",
     "En kötü": "Worst",
     "İşlem geçmişini CSV indir": "Download trade history CSV",
+    "Maker iptal izi": "Maker cancel trail",
+    "Maker iptal kaydı yok.": "No maker cancel record.",
+    "Son iptal sayısı": "Recent cancel count",
     "{ad}: yükleniyor…": "{ad}: loading…",
     # 8d — ortak yükleme/hata/boş durum metinleri
     "Yükleniyor…": "Loading…",
