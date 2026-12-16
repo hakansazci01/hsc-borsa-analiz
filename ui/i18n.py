@@ -321,6 +321,16 @@ _SOZLUK["en"].update({
     "Karar Ekranı": "Decision Screen",
     "Edge": "Edge",
     "Koruma": "Protection",
+    # Kuyruk 2/3 — karar ekranı serbest metinleri.
+    "Pozisyon sayısı:": "Position count:",
+    "beklenen kazanç < min_edge_pct → geçmedi":
+        "expected gain < min_edge_pct → not passed",
+    "Açık pozisyon sayısı:": "Open position count:",
+    "Kapanan işlem:": "Closed trades:",
+    "Kümülatif net (%):": "Cumulative net (%):",
+    "Başlangıç kasa:": "Initial capital:",
+    "Veri tazeliği: kaynak yoksa —": "Data freshness: — if no source",
+    "Açık pozisyon yok → BEKLE": "No open position → WAIT",
     "{ad}: yükleniyor…": "{ad}: loading…",
     # 8d — ortak yükleme/hata/boş durum metinleri
     "Yükleniyor…": "Loading…",
