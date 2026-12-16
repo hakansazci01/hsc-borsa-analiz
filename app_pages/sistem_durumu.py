@@ -321,3 +321,18 @@ try:
             st.caption(i18n.m("Dinlenen soket yok."))
 except Exception as _ag_exc:
     st.warning(i18n.m("Ağ durumu ölçülemedi: {p0}", p0=type(_ag_exc).__name__))
+
+
+# B.3 — Otomatik başlatma denetimi kartı (salt okunur; sistem değiştirilmez).
+from ui import otomatik_baslatma as _obd  # noqa: E402
+
+st.subheader(i18n.m("Otomatik başlatma denetimi"))
+try:
+    _ob = _obd.denetle()
+    st.dataframe(_ob["kayitlar"], use_container_width=True, hide_index=True)
+    st.caption(i18n.m("Açık kayıt: {p0} · ölçülemeyen: {p1} · sistem değiştirilmedi",
+                      p0=_ob["acik_sayisi"], p1=_ob["olculemeyen_sayisi"]))
+    if _ob.get("uyari"):
+        st.warning(_ob["uyari"], icon=":material/warning:")
+except Exception as _ob_exc:
+    st.warning(i18n.m("Otomatik başlatma ölçülemedi: {p0}", p0=type(_ob_exc).__name__))

@@ -1458,5 +1458,8 @@
   "Dinlenen soket": "Listening sockets",
   "Tüm arayüzlere açık": "Open to all interfaces",
   "Dinlenen soket yok.": "No listening socket.",
-  "Ağ durumu ölçülemedi: {p0}": "Network status could not be measured: {p0}"
+  "Ağ durumu ölçülemedi: {p0}": "Network status could not be measured: {p0}",
+  "Otomatik başlatma denetimi": "Autostart audit",
+  "Açık kayıt: {p0} · ölçülemeyen: {p1} · sistem değiştirilmedi": "Active entries: {p0} · not measured: {p1} · system unchanged",
+  "Otomatik başlatma ölçülemedi: {p0}": "Autostart could not be measured: {p0}"
 }
