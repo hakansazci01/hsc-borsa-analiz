@@ -205,7 +205,8 @@ Bu bölüm `docs/DENETIM_2026_12_17.md` bulgularına göre **yalnız gerçek dur
 | A.2 | Kasa parolasi değiştirme / yeniden şifreleme | bitti | `3a7c578` + test düzeltmesi `0f2d1e0`; `scripts/parola_degistir.py`, 6 test |
 | A.2b | Yedek arşivlerini yeniden paketleme | yapılmadı / bekliyor | `scripts/` içinde arşiv yeniden paketleme kodu yok |
 | A.2c | Yedek ikinci kopya betiği | bitti | `223ef8e`, `scripts/yedek_kopyala.py`, 5 test |
-| A.4–A.7, B.1–B.6 | Kaos, fiyat çapraz, i18n, sağlık metrikleri, güvenlik, ağ, otomatik başlatma, sembol kuralları, kağıt emir, hız sınırı | bekliyor | Bu turda sırayla işlenir; sonuçlar aşağıya yazılır |
+| A.4 | Kaos testleri (8+ senaryo) | bitti (2026-12-17) | `tests/test_kaos.py` 9 test; `ui/log_store.py` 1 MB üstü dev satır atlanır (gerçek açık düzeltmesi) |
+| A.5–A.7, B.1–B.6 | Fiyat çapraz, i18n, sağlık metrikleri, güvenlik, ağ, otomatik başlatma, sembol kuralları, kağıt emir, hız sınırı | bekliyor | Bu turda sırayla işlenir; sonuçlar aşağıya yazılır |
 
 ### 9724edb EXE / LFS üzerine inceleme ve öneri
 

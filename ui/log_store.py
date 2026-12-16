@@ -96,8 +96,11 @@ def _backup_files(path: Path, keep: int = DEFAULT_KEEP) -> list[Path]:
     return [path.with_suffix(path.suffix + f".{i}") for i in range(keep, 0, -1)]
 
 
+MAX_SATIR_BAYT = 1_000_000  # A.4: 1 MB üstü dev satır belleğe alınmadan atlanır
+
+
 def _oku_dosya(path: Path) -> tuple[list[str], int, bool]:
-    """(geçerli satırlar, atlanan, kilitli). Bozuk satır yalnız kendini kaybettirir."""
+    """(geçerli satırlar, atlanan, kilitli). Bozuk/dev satır yalnız kendini kaybettirir."""
     try:
         ham = path.read_bytes()
     except FileNotFoundError:
@@ -108,6 +111,9 @@ def _oku_dosya(path: Path) -> tuple[list[str], int, bool]:
     atlanan = 0
     for x in ham.splitlines():
         if not x.strip():
+            continue
+        if len(x) > MAX_SATIR_BAYT:
+            atlanan += 1           # A.4: 10 MB dev satır bellek/bellek şişirmez
             continue
         try:
             metin = x.decode("utf-8")
