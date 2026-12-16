@@ -130,6 +130,7 @@ def _snippet(service: dict[str, Any]) -> str:
 
 def render_guide() -> None:
     """Servis servis kayıt adresi, amaç ve yapılandırma durumu gösterir."""
+    render_kasa_durumu()
     for service in SERVICES:
         configured, status_text = _configured(service)
         with st.container(border=True):
@@ -152,43 +153,93 @@ def render_guide() -> None:
                     icon=":material/menu_book:", key=f"doc_{service['name'].split()[0]}",
                 )
             if service.get("section"):
-                st.markdown("**`.streamlit/secrets.toml` içine eklenecek bölüm:**")
+                st.markdown("**Şifreli kasaya kaydedilecek bölüm:**")
                 st.code(_snippet(service), language="toml")
             st.caption(service["note"])
 
 
 def _read_secrets() -> dict[str, Any]:
-    if not SECRETS_PATH.exists():
-        return {}
-    try:
-        return tomllib.loads(SECRETS_PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError, tomllib.TOMLDecodeError):
-        return {}
+    """P0-68: anahtarlar şifreli kasadan okunur (çözülemezse boş = fail-closed)."""
+    from ui import anahtar_kasasi as ak
+
+    veri, _hata = ak.kasa_oku()
+    return veri
 
 
 def _write_secrets(data: dict[str, Any]) -> None:
-    lines: list[str] = [
-        "# YEREL GİZLİ ANAHTARLAR - COMMIT ETMEYİN",
-        "# Bu dosya .gitignore ile dışlanır.",
-        "",
-    ]
-    for section, values in data.items():
-        if not isinstance(values, dict):
-            continue
-        lines.append(f"[{section}]")
-        for key, value in values.items():
-            lines.append(f"{key} = {json.dumps(str(value), ensure_ascii=False)}")
-        lines.append("")
-    SECRETS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SECRETS_PATH.write_text("\n".join(lines), encoding="utf-8")
+    """P0-68: anahtarlar şifreli kasaya yazılır; düz metin dosyaya YAZILMAZ."""
+    from ui import anahtar_kasasi as ak
+
+    sonuc = ak.kasa_yaz(data)
+    if not sonuc.get("ok"):
+        raise RuntimeError(str(sonuc.get("reason") or "kasa_yazilamadi"))
+
+
+def kasa_durumu() -> dict[str, Any]:
+    """Panel için anahtar saklama durumu (değer göstermez, Türkçe metin)."""
+    from ui import anahtar_kasasi as ak
+
+    kasa_var = ak.kasa_var()
+    duz = ak.duz_metin_var()
+    hata = ""
+    if kasa_var:
+        _veri, hata = ak.kasa_oku()
+    if duz:
+        return {"durum": "duz_metin", "seviye": "error", "kasa_var": kasa_var,
+                "hata": hata,
+                "mesaj": ("DÜZ METİN ANAHTAR BULUNDU: .streamlit/secrets.toml "
+                          "içinde anahtar var. Şifreli kasaya taşıyın.")}
+    if kasa_var and hata:
+        return {"durum": "kasa_cozulemedi", "seviye": "error",
+                "kasa_var": kasa_var, "hata": hata,
+                "mesaj": (f"Şifreli kasa çözülemedi ({hata}); anahtarlar yok "
+                          "sayılır, düz metne dönülmez.")}
+    if kasa_var:
+        return {"durum": "kasa", "seviye": "success", "kasa_var": True,
+                "hata": "",
+                "mesaj": ("Şifreli kasa kullanılıyor: "
+                          "users/accounts_vault.json.enc (AES-256-GCM + scrypt). "
+                          "Düz metin anahtar bulunmadı.")}
+    return {"durum": "bos", "seviye": "warning", "kasa_var": False,
+            "hata": "",
+            "mesaj": "Şifreli kasa yok; düz metin anahtar da bulunmadı."}
+
+
+def render_kasa_durumu() -> dict[str, Any]:
+    """Anahtar durumu uyarısı + düz metin varsa taşıma düğmesi."""
+    durum = kasa_durumu()
+    if durum["seviye"] == "success":
+        st.success(durum["mesaj"], icon=":material/lock:")
+    elif durum["seviye"] == "error":
+        st.error(durum["mesaj"], icon=":material/warning:")
+    else:
+        st.warning(durum["mesaj"], icon=":material/info:")
+    if durum["durum"] == "duz_metin":
+        if st.button("Şifreli kasaya taşı", key="anahtar_kasa_tasi",
+                     type="primary"):
+            from ui import anahtar_kasasi as ak
+
+            sonuc = ak.goc_et()
+            if sonuc.get("ok"):
+                st.success(
+                    f"Taşıma tamam: {sonuc['tasinan_bolum']} bölüm, "
+                    f"{sonuc['tasinan_alan']} alan şifreli kasaya taşındı.",
+                    icon=":material/check:")
+                st.cache_data.clear()
+                st.rerun()
+            else:
+                st.error(
+                    f"Taşıma yapılamadı: {sonuc.get('reason')}",
+                    icon=":material/warning:")
+    return durum
 
 
 def render_editor() -> None:
     """Tarayıcıdan anahtar güncelleme (değerler maskelenir, boş bırakılan değişmez)."""
     with st.expander("Anahtarları tarayıcıdan düzenle", icon=":material/key:"):
         st.caption(
-            "Boş bırakılan alanlar değiştirilmez. Kayıt dosyası `.streamlit/secrets.toml` "
-            "üzerine yazılır ve `.gitignore` ile dışlanır. Yorum satırları korunmaz."
+            "Boş bırakılan alanlar değiştirilmez. Kayıtlar `users/accounts_vault.json.enc` "
+            "şifreli kasasına yazılır (AES-256-GCM + scrypt); düz metin dosyaya yazılmaz."
         )
         with st.form("api_key_editor", border=False):
             updates: dict[str, dict[str, str]] = {}
@@ -241,7 +292,7 @@ def render_gateio_editor() -> None:
                     data = _read_secrets()
                     data.setdefault("gateio", {}).update({"key": key, "secret": secret})
                     _write_secrets(data)
-                    st.success("Gate.io anahtarı yerel secrets.toml dosyasına kaydedildi.", icon=":material/check:")
+                    st.success("Gate.io anahtarı şifreli kasaya kaydedildi.", icon=":material/check:")
                     st.cache_data.clear()
                     st.rerun()
 
@@ -253,7 +304,7 @@ def render_binance_tr_editor() -> None:
             "Binance TR, global Binance'den **ayrı bir borsadır**. Yalnızca "
             "www.binance.tr → API Management ekranındaki **API Key / Secret Key** "
             "değerlerini girin; giriş şifrenizi asla yazmayın. Withdrawal (para çekme) "
-            "izni vermeyin. Değerler yerel secrets.toml dosyasına kaydedilir, depoya gitmez."
+            "izni vermeyin. Değerler yerel şifreli kasaya kaydedilir, düz metin dosyaya yazılmaz."
         )
         with st.form("binance_tr_key_editor", border=False):
             api_key = st.text_input(
@@ -274,8 +325,8 @@ def render_binance_tr_editor() -> None:
                     })
                     _write_secrets(data)
                     st.success(
-                        "Binance TR anahtarı yerel secrets.toml dosyasına kaydedildi "
-                        "(depoya gitmez). Önbellek temizleniyor.", icon=":material/check:",
+                        "Binance TR anahtarı yerel şifreli kasaya kaydedildi. "
+                        "Önbellek temizleniyor.", icon=":material/check:",
                     )
                     st.cache_data.clear()
                     st.rerun()
@@ -286,7 +337,7 @@ def render_binance_editor() -> None:
 
     Binance **giriş şifresi buraya yazılmaz**; yalnızca API Management ekranında
     üretilen `api_key` ve `secret_key` yazılır. Değerler maskelenir ve yalnızca
-    yerel `.streamlit/secrets.toml` dosyasına kaydedilir.
+    yerel şifreli kasaya (`users/accounts_vault.json.enc`) kaydedilir.
     """
     with st.expander("Binance API anahtarını buraya girin", icon=":material/key:"):
         st.caption(
@@ -313,8 +364,8 @@ def render_binance_editor() -> None:
                     })
                     _write_secrets(data)
                     st.success(
-                        "Anahtarlar yerel secrets.toml dosyasına kaydedildi "
-                        "(depoya gitmez). Önbellek temizleniyor.",
+                        "Anahtarlar yerel şifreli kasaya kaydedildi. "
+                        "Önbellek temizleniyor.",
                         icon=":material/check:",
                     )
                     st.cache_data.clear()

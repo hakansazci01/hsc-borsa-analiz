@@ -80,6 +80,17 @@ def price_for(symbol: str) -> float | None:
             continue
         if math.isfinite(value) and value > 0:
             return value
+    # BIST yedeği: yfinance sembolü bulamazsa borsapy (gerçek veri) denenir.
+    try:
+        import borsapy as bp
+
+        frame = bp.Ticker(sym.split(".")[0]).history(period="5d", interval="1d")
+        if frame is not None and not getattr(frame, "empty", True):
+            value = float(frame["Close"].iloc[-1])
+            if math.isfinite(value) and value > 0:
+                return value
+    except Exception:
+        pass
     return None
 
 

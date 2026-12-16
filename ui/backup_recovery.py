@@ -34,6 +34,7 @@ from typing import Any
 
 from ui import auth
 from ui import backup_crypto as bc
+from ui import giris_kilidi as _parola_kilidi
 
 BACKUP_ROOT = Path(auth.USERS_DIR) / "backups"
 MANIFEST = "manifest.json"
@@ -212,21 +213,33 @@ def verify_backup(backup_dir: Any) -> dict[str, Any]:
             "corrupt": bad, "valid": not bad, "live_allowed": False}
 
 
-def _sir_coz(backup_path: Path, password: str | None) -> tuple[dict[str, str] | None,
-                                                              str]:
-    """Şifreli zarfı çöz. Dönüş: (ad→bayt, ret kodu). Hiçbir dosya YAZILMAZ."""
+def _sir_coz(backup_path: Path, password: str | None, *,
+             simdi: float | None = None) -> tuple[dict[str, str] | None,
+                                                   str]:
+    """Şifreli zarfı çöz. Dönüş: (ad→bayt, ret kodu). Hiçbir dosya YAZILMAZ.
+
+    P0-54 — yanlış parola denemesi giriş kilidiyle ORTAK sayaçta kalıcı
+    artırılır (dosya kilidi + atomik yazma); doğru parola sayacı sıfırlar.
+    Sayaç durumu okunamıyorsa fail-closed: parola doğru olsa da reddedilir.
+    """
     zarf_yolu = backup_path / SECRETS_ENVELOPE
     if not zarf_yolu.is_file():
         return {}, ""
     if not password:
         return None, REASON_NO_PASSWORD
+    kapi = _parola_kilidi.yedek_kontrol(simdi=simdi)
+    if not kapi.get("ok"):
+        return None, str(kapi.get("reason_code") or _parola_kilidi.KOD_OKUNAMADI)
     try:
         duz = bc.zarf_ac(zarf_yolu.read_bytes(), password, baglam=backup_path.name)
     except bc.SifreHatasi as exc:
         # Yanlış parola | oynanmış şifreli metin — ikisi de aynı net ret kodu.
+        _parola_kilidi.yedek_basarisiz(simdi=simdi)
         return None, exc.kod
     except bc.ZarfHatasi as exc:
         return None, exc.kod
+    # AEAD etiketi geçti: parola doğru — ortak sayacı sıfırla.
+    _parola_kilidi.yedek_basarili(simdi=simdi)
     try:
         govde = json.loads(duz.decode("utf-8"))
     except (ValueError, UnicodeDecodeError):
@@ -243,7 +256,8 @@ def _sir_coz(backup_path: Path, password: str | None) -> tuple[dict[str, str] | 
 
 def restore_test(backup_dir: Any, target_dir: Any, *,
                  password: str | None = None,
-                 skip_secrets: bool = False) -> dict[str, Any]:
+                 skip_secrets: bool = False,
+                 simdi: float | None = None) -> dict[str, Any]:
     """Yedeği hedefe geri yükle, hash'leri yeniden doğrula.
 
     Yedekte şifreli sır paketi varsa parola ŞARTTIR: parola yoksa/yanlışsa
@@ -260,7 +274,7 @@ def restore_test(backup_dir: Any, target_dir: Any, *,
     # SIRLAR ÖNCE çözülür; hata varsa hiçbir şey yazılmaz.
     sirler: dict[str, bytes] = {}
     if var and not skip_secrets:
-        cozulen, kod = _sir_coz(src, password)
+        cozulen, kod = _sir_coz(src, password, simdi=simdi)
         if kod:
             return {"ok": False, "reason": kod, "restored_files": 0,
                     "secrets_restored": 0, "target": str(target_dir),

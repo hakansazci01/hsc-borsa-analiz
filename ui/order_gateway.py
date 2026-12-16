@@ -38,6 +38,9 @@ REASON_CODES = (
     "limits_unreadable", "gateway_ok",
     # Kapı 3 / Kapı 5 — yeni ret kodları (mevcut kodlar SIRALI KORUNUR).
     "filters_missing", "duplicate_order", "reconciliation_missing",
+    # P0-51 — OCO/koruma durumu belirsizse yeni pozisyon RED.
+    "oco_durumu_okunamadi", "oco_yoklamasi_belirsiz", "oco_yoklamasi_hata",
+    "diger_bacak_iptal_basarisiz", "oco_bacak_durumu_belirsiz",
     # P0-3 — acil durum İPTAL kapısı (yeni emir için kullanılmaz).
     "invalid_order_id", "exchange_unavailable", "paper_only", "cancel_ok",
     "not_sent",
@@ -243,12 +246,7 @@ def _sembol_izinli_mi(sym: str, side: str, d: dict[str, Any]) -> bool:
         try:
             from ui import otonom_yetki as _oy
 
-            st = _oy._durum_oku()
-            if (st.get("armed") is True
-                    and str(st.get("kademe") or "") == "C"
-                    and str(st.get("sembol") or "").upper().replace("-", "_") == sym
-                    and float(st.get("expires") or 0) > time.time()
-                    and str(st.get("edge_sha256") or "") == _oy.edge_sha256()):
+            if _oy.kademe_c_izinli(sym):
                 return True
         except Exception:
             pass
@@ -503,6 +501,20 @@ def guard_order(
         rec_ok = False
     if not rec_ok and not _kapatma:
         return False, "reconciliation_missing", {"symbol": sym}
+    # 14) P0-51 — OCO durumu okunamıyor ya da son yoklamada iptal/yoklama
+    #     hatası varsa YENİ POZİSYON AÇILMAZ (kapatma/azaltma emirleri muaf).
+    if not _kapatma:
+        try:
+            from ui import oco as _oco
+
+            _oco_ok, _oco_neden = _oco.yeni_pozisyon_kapisi()
+        except Exception:
+            _oco_ok, _oco_neden = False, "oco_durumu_okunamadi"
+        if not _oco_ok:
+            from ui import gate_alerts
+
+            gate_alerts.record_if_new(_oco_neden, "order_gateway")
+            return False, _oco_neden, {"symbol": sym}
     return True, "gateway_ok", {"symbol": sym, "source": source}
 
 

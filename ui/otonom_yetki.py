@@ -328,6 +328,100 @@ def hazir() -> bool:
     return bool(canli_yetki().get("otonom"))
 
 
+def durum_ozeti() -> dict[str, Any]:
+    """Panel/denetim için salt-okunur yetki özeti (karar DEĞİL).
+
+    P0-46: order_gate bu özeti buradan alır; `otonom_yetki.json` dosyasını
+    başka modüller doğrudan okumaz.
+    """
+    st = _durum_oku()
+    return {
+        "verdict": st.get("verdict") or "NO-GO",
+        "kademe": st.get("kademe") or "KAPALI",
+        "sembol": st.get("sembol"),
+        "expires": st.get("expires"),
+        "son_kontrol": st.get("last_check_iso"),
+    }
+
+
+def kademe_c_izinli(sembol: str) -> bool:
+    """Kademe C keşif yetkisi bu sembol için geçerli mi? TEK yetki kaynağı.
+
+    P0-46: ham JSON alanlarına (`armed` vb.) BAKILMAZ. İmza + süre + kanıt
+    bağı (`_gecerli`), insan arm izi ve kill/HALT denetimi zorunludur.
+    Hata → False (fail-closed).
+    """
+    try:
+        if order_gate.trip_reason():
+            return False
+        st = _durum_oku()
+        if not _gecerli(st):
+            return False
+        if str(st.get("kademe") or "") != "C":
+            return False
+        if str(st.get("arm_yolu") or "") not in _INSAN_YOLLARI:
+            return False
+        if not str(st.get("arm_proof") or ""):
+            return False
+        return (str(st.get("sembol") or "").upper().replace("-", "_")
+                == str(sembol or "").upper().replace("-", "_"))
+    except Exception:
+        return False
+
+
+def kanit_denetimi(st: dict[str, Any]) -> tuple[bool, str]:
+    """Yetki durumunun kanıt zincirini denetler (dosya okumaz, STATE alır).
+
+    P0-46: TEK yer burasıdır. ``canli_yetki`` bunu çağırır; başka hiçbir
+    yol kendi başına "armed" yorumu yapmaz. Fail-closed.
+    """
+    if st.get("armed") is not True or str(st.get("verdict")) != "GO":
+        return False, "armed/verdict geçersiz"
+    try:
+        if float(st.get("expires") or 0) <= _simdi():
+            return False, "süre doldu"
+    except (TypeError, ValueError):
+        return False, "süre okunamadı"
+    kanit = str(st.get("edge_sha256") or "")
+    if not (kanit and kanit == order_gate._dosya_sha(order_gate.EDGE_FILE)):
+        return False, "kanıt dosyası bağı (SHA256) tutmuyor"
+    # Kademe C (kâr merkezli keşif) portföy denetimine BAĞLI DEĞİL; kendi
+    # sembol kanıtı + kod sürümü + hash + TTL zinciriyle yetkilidir.
+    if str(st.get("kademe") or "") == "C":
+        try:
+            from ui import trial_ledger
+
+            ok = str(st.get("code_version") or "") == str(
+                trial_ledger.code_version())
+            if not ok:
+                return False, "kod sürümü uyuşmuyor"
+        except Exception:
+            return False, "kod sürümü okunamadı"
+        # F3 — Kademe C paper NO-GO + `paper_reason_codes` + `failed_criteria`
+        # + `paper_go` + edge imza + paper checks'ten ayrı bağımsız doğrulama.
+        data = order_gate._edge_data()
+        if not data:
+            return False, "edge kanıtı yok"
+        paper_neden = order_gate._paper_nogo_gerekceleri(data)
+        if paper_neden:
+            return False, "Kademe C paper NO-GO: " + ", ".join(paper_neden)[:160]
+        if order_gate._edge_imza_denetimi(data):
+            return False, "edge kanıtı imzasız/geçersiz"
+        paper_codes = data.get("paper_reason_codes")
+        if isinstance(paper_codes, list) and paper_codes:
+            return False, "Kademe C paper_reason_codes dolu"
+        return True, ""
+    # A/B için makine denetimi zorunlu: edge dosyası + 24 saat tazelik + kod.
+    data = order_gate._edge_data()
+    if not data:
+        return False, "edge kanıtı yok"
+    if order_gate._edge_imza_denetimi(data):
+        return False, "edge kanıtı imzasız/geçersiz"
+    if not order_gate._makine_denetim_gecti(data):
+        return False, "makine denetimi geçmedi"
+    return True, ""
+
+
 # ------------------------------------------------------------------ TEK YETKİ
 _INSAN_YOLLARI = ("insan_kilidi", "hmac_token")
 _YETKI_SON: dict[str, Any] = {"imza": None}
@@ -412,7 +506,7 @@ def canli_yetki(*, audit: bool = True) -> dict[str, Any]:
     if trip:
         nedenler.append("kill-switch / HALT aktif: " + str(trip))
     elif st.get("armed") is True:
-        kanit_ok, kanit_neden = order_gate._otonom_kanit_denetimi(st)
+        kanit_ok, kanit_neden = kanit_denetimi(st)
         yol = str(st.get("arm_yolu") or "")
         imza_ok, imza_neden = yetki_sign.dogrula(st)
         if not imza_ok:

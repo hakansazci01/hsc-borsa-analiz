@@ -215,6 +215,7 @@ def step() -> list[str]:
         res = t._order(sym, 0, qty, price_limit=px, post_only=True)
         if isinstance(res, dict) and res.get("ok"):
             st["position"] = {"symbol": sym, "qty": qty, "entry": px,
+                              "execution": "maker", "entry_order_type": "limit",
                               "target": target, "stop": px * (1 - STOP_LOSS_PCT / 100),
                               "at": time.time()}
             _save(st)

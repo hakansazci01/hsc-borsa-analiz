@@ -386,9 +386,16 @@ TIME_MIN_GAIN = 0.005
 
 def sell_decision(pos: dict[str, Any], ind: dict[str, Any],
                   atr_stop: float | None = None,
-                  now_ts: float | None = None) -> tuple[str, float, str, float]:
-    """(aksiyon, oran, neden, yeni_locked_sl) — kademeli/trailing/zaman stopu."""
+                  now_ts: float | None = None,
+                  execution: str | None = None) -> tuple[str, float, str, float]:
+    """(aksiyon, oran, neden, yeni_locked_sl) — kademeli/trailing/zaman stopu.
+
+    P0-67: başabaş/kâr koruma stop'u maliyet dahildir (fee_model.basabas_fiyat);
+    maker icrada maker turu, taker icrada taker turu kullanılır.
+    """
     import time as _t
+
+    from ui import fee_model
 
     entry = float(pos.get("entry", 0) or 0)
     price = float(ind["price"])
@@ -396,12 +403,16 @@ def sell_decision(pos: dict[str, Any], ind: dict[str, Any],
     now = now_ts if now_ts is not None else _t.time()
     hours = (now - float(pos.get("entry_ts", now))) / 3600.0
     locked = float(pos.get("locked_sl", 0) or 0)
+    if execution is None:
+        execution = str(pos.get("execution") or "taker").lower()
+    basabas = fee_model.basabas_fiyat(
+        entry, execution="maker" if execution == "maker" else "taker")
 
     eps = 1e-9  # 100.8/100 gibi tam eşiklerde floating point kaybını önle
     if gain >= TRAIL_LOCK_GAIN - eps:
-        locked = max(locked, round(entry * (1 + TRAIL_LOCK_PCT), 8))
+        locked = max(locked, basabas, round(entry * (1 + TRAIL_LOCK_PCT), 8))
     elif gain >= TRAIL_BE_GAIN - eps:
-        locked = max(locked, entry)
+        locked = max(locked, basabas)
 
     stage = int(pos.get("tp_stage", 0))
     peak = max(float(pos.get("peak_tp", entry) or 0), price)
@@ -656,6 +667,9 @@ def _scan_new() -> list[str]:
         "entry_ts": __import__("time").time(),
         "time": __import__("time").strftime("%Y-%m-%d %H:%M:%S"),
         "order_id": body.get("orderId") or body.get("id"),
+        "execution": res.get("execution") or "taker",
+        "entry_order_type": res.get("entry_order_type") or "market",
+        "filled_qty": float(res.get("filled_qty") or qty),
         "cost": round(best["price"] * qty, 4), "strategy": MOD_ADI,
         "rescues": 0, "ladders": 0, "last_buy": best["price"],
         "grid_anchor": anchor, "grid_layers": 1, "micro_layers": 0,
@@ -850,7 +864,7 @@ def cycle() -> list[str]:
             _gain = (ind["price"] - entry) / entry if entry else 0.0
             _msg = (f"Trailing: Stop %0.5 kara çekildi ({locked:.4f})"
                     if _gain >= TRAIL_LOCK_GAIN else
-                    f"Trailing: Stop giriş fiyatına çekildi ({locked:.4f})")
+                    f"Trailing: Stop maliyet dahil başabaşa çekildi ({locked:.4f})")
             logs.append(_msg)
             try:
                 from ui import autonomous_ops as _ao
@@ -932,7 +946,8 @@ def cycle() -> list[str]:
                                f"%{COIN_HARD_CAP*100:.0f} dolu (₺{exposure:.2f})")]
             flt = t._filters(sym)
             gqty = max(_qty(spend, ind["price"], flt["step"] or 0.00000001), flt["min_qty"])
-            gres = t._order(sym, 0, gqty)
+            from ui import entry_orders as _eo
+            gres = _eo.giris_emri(sym, 0, gqty, ref_price=ind["price"])
             if gres.get("ok"):
                 old_qty = float(pos.get("qty", 0) or 0)
                 new_qty = old_qty + gqty
@@ -976,7 +991,8 @@ def cycle() -> list[str]:
                 return logs + [f"KURTARMA ALINMADI: {_vnot}"]
             flt = t._filters(sym)
             qty = max(_qty(cap, ind["price"], flt["step"] or 0.00000001), flt["min_qty"])
-            res = t._order(sym, 0, qty)
+            from ui import entry_orders as _eo
+            res = _eo.giris_emri(sym, 0, qty, ref_price=ind["price"])
             if res.get("ok"):
                 old_qty = float(pos.get("qty", 0))
                 pos["avg_entry"] = round((avg * old_qty + ind["price"] * qty) / (old_qty + qty), 8)

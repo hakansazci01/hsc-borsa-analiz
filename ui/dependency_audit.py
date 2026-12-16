@@ -36,15 +36,13 @@ def installed(limit: int = 200) -> dict[str, Any]:
 
 
 def critical_status() -> dict[str, Any]:
-    """Kritik paketlerin varlığı/sürümü."""
-    pkgs = installed()
-    if not pkgs["ok"]:
-        return pkgs
+    """Kritik paketlerin varlığı/sürümü (liste kesintisinden bağımsız)."""
     result = {}
     for name in CRITICAL:
-        found = next((v for k, v in pkgs["packages"].items()
-                      if k.lower() == name.lower()), None)
-        result[name] = found
+        try:
+            result[name] = metadata.version(name)
+        except Exception:
+            result[name] = None
     missing = [k for k, v in result.items() if v is None]
     return {"ok": True, "versions": result, "missing": missing,
             "healthy": not missing, "live_allowed": False}

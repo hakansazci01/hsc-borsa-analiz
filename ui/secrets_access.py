@@ -31,7 +31,28 @@ def _toml_fallback() -> dict[str, Any]:
 
 
 def get(section: str, key: str, default: str = "") -> str:
-    """st.secrets -> ortam değişkeni -> TOML sırasıyla anahtar okur."""
+    """P0-68 şifreli kasa -> st.secrets -> ortam değişkeni -> TOML sırasıyla okur.
+
+    Şifreli kasa bozuksa/çözülemezse FAIL-CLOSED: anahtar yok sayılır, uyarı
+    verilir, default döner (düz metne uydurma değer üretilmez).
+    """
+    import logging
+
+    try:
+        from ui import anahtar_kasasi as ak
+
+        if ak.kasa_var():
+            veri, hata = ak.kasa_oku()
+            if hata:
+                logging.getLogger(__name__).warning(
+                    "şifreli anahtar kasası çözülemedi (%s) — anahtar yok sayıldı",
+                    hata)
+                return str(default)
+            bulunan = (veri.get(section) or {}).get(key, "")
+            if bulunan:
+                return str(bulunan)
+    except Exception:  # noqa: BLE001 — kasa okunamazsa düz metne düşme
+        return str(default)
     env_name = f"{section.upper()}_{key.upper()}"
     try:
         value = st.secrets.get(section, {}).get(key, "")

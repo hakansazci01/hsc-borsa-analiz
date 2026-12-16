@@ -137,7 +137,8 @@ def client_order_id(key: str) -> str:
 
 def rezerve(key: str, *, symbol: Any = "", side: Any = "", qty: Any = None,
             price: Any = None, strategy: Any = "", path: str | Path | None = None,
-            ttl_s: float = 90.0, simdi: float | None = None) -> dict[str, Any]:
+            ttl_s: float = 90.0, simdi: float | None = None,
+            venue: str = "") -> dict[str, Any]:
     """Niyeti deftere al. Aynı anahtar varsa YENİ EMİR YOK (duplicate)."""
     an = float(simdi if simdi is not None else time.time())
     mevcut = durum(key, path)
@@ -151,7 +152,10 @@ def rezerve(key: str, *, symbol: Any = "", side: Any = "", qty: Any = None,
             yaz = _yaz({"key": key, "state": "gonderiliyor", "ts": an,
                         "at": _damga(), "attempt": deneme + 1,
                         "resend": True, "symbol": str(symbol) or mevcut.get("symbol"),
-                        "side": str(side) or mevcut.get("side"), "qty": qty}, path)
+                        "side": str(side) or mevcut.get("side"), "qty": qty,
+                        "client_order_id": str(mevcut.get("client_order_id")
+                                               or client_order_id(key)),
+                        "venue": str(venue) or str(mevcut.get("venue") or "")}, path)
             if not yaz["ok"]:
                 return {"ok": False, "duplicate": False, "state": None,
                         "reason": yaz["reason"]}
@@ -165,7 +169,7 @@ def rezerve(key: str, *, symbol: Any = "", side: Any = "", qty: Any = None,
     yaz = _yaz({"key": key, "state": "gonderiliyor", "ts": an, "at": _damga(),
                 "attempt": 1, "symbol": str(symbol), "side": str(side),
                 "qty": qty, "price": price, "strategy": str(strategy),
-                "client_order_id": cid}, path)
+                "client_order_id": cid, "venue": str(venue)}, path)
     if not yaz["ok"]:
         return {"ok": False, "duplicate": False, "state": None,
                 "reason": yaz["reason"]}
@@ -248,8 +252,11 @@ def gonder(*, payload: Mapping[str, Any], sym: str, taraf: str, qty: Any,
     anahtar = niyet_anahtari(sym, taraf, qty, price, strategy,
                              zaman_bucket(bar_time))
     cid = client_order_id(anahtar)
+    _p = str(path or "").lower()
+    _bybit_yolu = "bybit" in _p or "/v5/order" in _p
+    venue = "bybit" if _bybit_yolu else "binance_tr"
     rez = rezerve(anahtar, symbol=sym, side=taraf, qty=qty, price=price,
-                  strategy=strategy, path=defter_path, ttl_s=ttl_s)
+                  strategy=strategy, path=defter_path, ttl_s=ttl_s, venue=venue)
     if not rez.get("ok"):
         # FAIL-CLOSED: defter yazılamıyorsa emir çıkmaz.
         return False, {"code": -1, "msg": "idempotency_defteri_yazilamadi",
@@ -262,14 +269,13 @@ def gonder(*, payload: Mapping[str, Any], sym: str, taraf: str, qty: Any,
                        "kalan": rez.get("kalan")}
 
     # Borsa alan adı: Binance TR → newClientOrderId, Bybit → orderLinkId.
-    # Bybit yolunda adapter alan koymadıysa HİÇBİR istemci kimliği eklenmez
-    # (Bybit gövdesine Binance alanı sızmamalı — P0-6).
+    # P0-49 — Bybit yolunda istemci kimliği HER ZAMAN defterin deterministik
+    # orderLinkId'sidir: borsa aynı niyeti ikinci kez reddeder, mutabakat aynı
+    # kimlikle sorar, TTL sonrası tek resend AYNI kimliği taşır. Bybit
+    # gövdesine Binance alanı sızmaz (P0-6).
     yuk = dict(payload)
-    _p = str(path or "").lower()
-    if "orderLinkId" in yuk:
+    if _bybit_yolu:
         yuk["orderLinkId"] = cid
-    elif "bybit" in _p or "/v5/order" in _p:
-        pass
     elif "newClientOrderId" not in yuk:
         yuk["newClientOrderId"] = cid
 
@@ -277,15 +283,21 @@ def gonder(*, payload: Mapping[str, Any], sym: str, taraf: str, qty: Any,
         ok, sonuc = request_fn(path, yuk, signed=True, method="POST")
     except Exception as exc:  # timeout / bağlantı koptu → BİLİNMİYOR
         guncelle(anahtar, "bilinmiyor", path=defter_path,
-                 hata=type(exc).__name__, client_order_id=cid)
+                 hata=type(exc).__name__, client_order_id=cid,
+                 symbol=sym, side=taraf, qty=qty, price=price,
+                 strategy=strategy, venue=venue)
         return False, {"code": -1, "msg": "sonuc_bilinmiyor", "sent": True,
                        "unknown": True, "intent_key": anahtar,
                        "client_order_id": cid, "hata": type(exc).__name__}
 
     state = siniflandir(bool(ok), sonuc)
-    detay = {"client_order_id": cid}
+    # P0-49 — mutabakat için symbol/venue/boyut her durum olayında taşınır.
+    detay = {"client_order_id": cid, "symbol": sym, "side": taraf, "qty": qty,
+             "price": price, "strategy": strategy, "venue": venue}
     if isinstance(sonuc, dict):
         govde = (sonuc.get("data") or {}) if isinstance(sonuc.get("data"), dict) else {}
+        if not govde and isinstance(sonuc.get("result"), dict):
+            govde = sonuc["result"]      # Bybit v5 zarfı: result{orderId}
         oid = govde.get("orderId") or govde.get("id") or sonuc.get("orderId")
         if oid is not None:
             detay["order_id"] = oid
@@ -363,7 +375,12 @@ def mutabakat(sorgu: Callable[[str, str], Mapping[str, Any]], *,
                 deneme = int(kayit.get("attempt", 1) or 1) + 1
                 yaz = guncelle(key, "bilinmiyor", path=path,
                                client_order_id=kayit.get("client_order_id"),
-                               resend_hakki=True, attempt=deneme)
+                               resend_hakki=True, attempt=deneme,
+                               symbol=kayit.get("symbol"), side=kayit.get("side"),
+                               qty=kayit.get("kalan", kayit.get("qty")),
+                               price=kayit.get("price"),
+                               strategy=kayit.get("strategy"),
+                               venue=kayit.get("venue"))
                 if yaz.get("ok"):
                     resend.append({"key": key,
                                    "client_order_id": kayit.get("client_order_id"),

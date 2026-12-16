@@ -144,6 +144,37 @@ def load_config() -> dict[str, Any]:
     return cfg
 
 
+def _baslangic_kasa_configten() -> float | None:
+    """Başlangıç kasası: ana config.yaml -> risk.initial_capital.
+
+    P0-31/P0-48: Bu motorun kendi `cfg["risk"]` alanı bir PROFİL ETİKETİDİR
+    ("Dengeli" vb. metin), sözlük DEĞİLDİR. Başlangıç kasası panelin de
+    kullandığı ana config.yaml kaynağından okunur. Eksik/bozuk/geçersiz
+    değerde None döner; motor uydurma bir başlangıç kasası YAZMAZ (fail-closed).
+    """
+    try:
+        import yaml
+
+        ham = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if not isinstance(ham, dict):
+        return None
+    risk = ham.get("risk")
+    if not isinstance(risk, dict):
+        return None
+    deger = risk.get("initial_capital")
+    if deger is None or isinstance(deger, bool):
+        return None
+    try:
+        kasa = float(deger)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(kasa) or kasa <= 0:
+        return None
+    return kasa
+
+
 def save_config(enabled: bool, mode: str, risk: str) -> dict[str, Any]:
     cfg = load_config()
     cfg.update({"enabled": bool(enabled), "mode": str(mode),
@@ -252,7 +283,9 @@ def _fetch(bars: int = 600) -> dict[str, list[float]]:
     return out
 
 
-def pozisyon_stopu(entry: float, peak: float, px: float, atr_pct: float) -> float:
+def pozisyon_stopu(entry: float, peak: float, px: float, atr_pct: float,
+                   atr_mult: float | None = None,
+                   cost_pct: float | None = None) -> float:
     """MD §7.2 kademeli stop: 1.5 ATR → +1R başabaş → +1.5R tepe-2ATR.
 
     Eskiden stop ANINDA tepeye göre 1.5 ATR (dar) hesaplanıyordu; normal
@@ -264,21 +297,46 @@ def pozisyon_stopu(entry: float, peak: float, px: float, atr_pct: float) -> floa
         atr = max(0.0, float(atr_pct))
     except (TypeError, ValueError):
         atr = 0.0
+    if atr_mult is None:
+        try:
+            from borsa_bot.config import Config
+            atr_mult = float(Config().get("trading", "trailing_stop_atr_mult",
+                                          default=1.0))
+        except Exception:
+            atr_mult = 1.0
+    try:
+        atr_mult = float(atr_mult)
+    except (TypeError, ValueError):
+        atr_mult = 1.0
+    if not (atr_mult > 0):
+        atr_mult = 1.0
+    if cost_pct is None:
+        try:
+            cost_pct = float(
+                fee_model.from_config().get("round_trip_taker_pct", 0.0) or 0.0
+            )
+        except Exception:
+            cost_pct = 0.0
+    try:
+        maliyet = max(0.0, float(cost_pct))
+    except (TypeError, ValueError):
+        maliyet = 0.0
+    taban = fee_model.basabas_fiyat(entry, cost_pct=maliyet)  # P0-67 ortak yardımcı
     r = max(entry * 0.005, atr / 100.0 * entry * 1.5)   # 1R = giriş riski
     ilk = entry - r
     if px < entry + r:
         return ilk                                       # başlangıç stop'u
     if px < entry + 1.5 * r:
-        return max(ilk, entry * 1.001)                   # +1R → başabaş
+        return max(ilk, taban)                           # +1R → maliyet dahil başabaş
     if px >= entry + 2.0 * r:
         # ::DEV — kullanıcı taktiği: "kârı aldı". +2R sonrası en az 1R kilit.
         from ui import kar_odakli_strateji as _kos
 
         kilit = _kos.kar_kilidi(entry, peak, px, atr)
         if kilit > 0:
-            return max(entry * 1.001, kilit)
-    return max(entry * 1.001,                            # +1.5R → trailing
-               peak * (1.0 - 2.0 * atr / 100.0))
+            return max(taban, kilit)
+    return max(taban,                                    # +1.5R → trailing
+               peak * (1.0 - atr_mult * atr / 100.0))
 
 
 def _karne_izinli(strateji: str) -> bool:
@@ -309,6 +367,147 @@ def fiyat_saglikli(onceki: float, yeni: float, *, tolerans_pct: float = 50.0) ->
     if o <= 0 or n <= 0:
         return False
     return abs(n - o) / o * 100.0 <= float(tolerans_pct)
+
+
+def azami_zarar_orani() -> float | None:
+    """Ana config.yaml -> risk.stop_loss_pct (0..1 arası oran). Yoksa None."""
+    try:
+        import yaml
+
+        ham = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if not isinstance(ham, dict):
+        return None
+    risk = ham.get("risk")
+    if not isinstance(risk, dict):
+        return None
+    deger = risk.get("stop_loss_pct")
+    if deger is None or isinstance(deger, bool):
+        return None
+    try:
+        oran = float(deger)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(oran) or oran <= 0 or oran >= 1:
+        return None
+    return oran
+
+
+def azami_zarar_kontrolu(giris_fiyati: Any, cikis_fiyati: Any = None, *,
+                         stop_fiyati: Any = None, onceki_fiyat: Any = None,
+                         yon: str = "long",
+                         max_zarar_pct: float | None = None) -> dict[str, Any]:
+    """P0-58 — tek işlem azami zarar kapısı; eşik config risk.stop_loss_pct.
+
+    Girişte `stop_fiyati`, kapanışta `cikis_fiyati` verilir. Fiyat 0/negatif/
+    sonsuz/NaN veya mevcut `fiyat_saglikli` sınırını aşan sıçrama varsa kapı
+    fail-closed olur (`engel=True`). Kayıp eşiği aşarsa girişte engellenir;
+    kapanışta uyarı verir (zarar azaltan satışı engellemez).
+    """
+    esik = max_zarar_pct if max_zarar_pct is not None else azami_zarar_orani()
+    try:
+        esik_f = float(esik) if esik is not None and not isinstance(esik, bool) else 0.0
+    except (TypeError, ValueError):
+        esik_f = 0.0
+    temel = {
+        "izin": False, "engel": True, "uyari": False,
+        "neden": "azami_zarar_esigi_yok", "zarar_pct": None, "esik_pct": None,
+    }
+    if not math.isfinite(esik_f) or esik_f <= 0 or esik_f >= 1:
+        return temel
+    temel["esik_pct"] = round(esik_f * 100.0, 4)
+    try:
+        giris = float(giris_fiyati)
+    except (TypeError, ValueError):
+        return {**temel, "neden": "bozuk_fiyat"}
+    if not math.isfinite(giris) or giris <= 0:
+        return {**temel, "neden": "bozuk_fiyat"}
+    aday = stop_fiyati if stop_fiyati is not None else cikis_fiyati
+    try:
+        aday_f = float(aday)
+    except (TypeError, ValueError):
+        return {**temel, "neden": "bozuk_fiyat"}
+    if not math.isfinite(aday_f) or aday_f <= 0:
+        return {**temel, "neden": "bozuk_fiyat"}
+    if not fiyat_saglikli(giris, aday_f):
+        return {**temel, "neden": "bozuk_fiyat"}
+    if onceki_fiyat is not None:
+        try:
+            onceki = float(onceki_fiyat)
+        except (TypeError, ValueError):
+            return {**temel, "neden": "bozuk_fiyat"}
+        if not fiyat_saglikli(onceki, aday_f):
+            return {**temel, "neden": "bozuk_fiyat"}
+    if str(yon or "long").strip().lower() == "short":
+        zarar_pct = max(0.0, (aday_f - giris) / giris * 100.0)
+    else:
+        zarar_pct = max(0.0, (giris - aday_f) / giris * 100.0)
+    sonuc = {
+        "izin": True, "engel": False, "uyari": False, "neden": "ok",
+        "zarar_pct": round(zarar_pct, 6),
+        "esik_pct": round(esik_f * 100.0, 4),
+    }
+    if zarar_pct > esik_f * 100.0 + 1e-9:
+        if stop_fiyati is not None:
+            sonuc.update({"izin": False, "engel": True, "uyari": True,
+                          "neden": "azami_zarar_asildi"})
+        else:
+            sonuc.update({"izin": False, "engel": False, "uyari": True,
+                          "neden": "azami_zarar_asildi"})
+    return sonuc
+
+
+def _sayi_alan(deger: Any, nd: int = 6) -> float | None:
+    """Sayısal alanı güvenli yuvarlar; hesaplanmamış/geçersizse None (null)."""
+    try:
+        v = float(deger)
+    except (TypeError, ValueError):
+        return None
+    return round(v, nd) if math.isfinite(v) else None
+
+
+def _kapanis_zaman_alanlari(pos: dict[str, Any], exit_price: Any, *,
+                            kapanis_ts: float | None = None,
+                            poll_sec: Any = 300.0) -> dict[str, Any]:
+    """SAT kaydı için çıkış fiyatı ve MFE/MAE zaman/bar alanları (P0-59).
+
+    mfe_bars/mae_bars/bars_held, motor turu (poll_sec) cinsindendir; borsa
+    mumu zaman damgası seride yoksa bu yaklaşım kullanılır. Alan yoksa null.
+    """
+    def _f(x: Any) -> float | None:
+        try:
+            v = float(x)
+        except (TypeError, ValueError):
+            return None
+        return v if math.isfinite(v) else None
+
+    simdi = _f(kapanis_ts if kapanis_ts is not None else time.time())
+    giris_ts = _f(pos.get("ts"))
+    try:
+        bar_sn = float(poll_sec)
+    except (TypeError, ValueError):
+        bar_sn = 300.0
+    if not math.isfinite(bar_sn) or bar_sn <= 0:
+        bar_sn = 300.0
+
+    def _bar(ts: Any) -> float | None:
+        t = _f(ts)
+        if t is None or giris_ts is None or giris_ts <= 0 or simdi is None:
+            return None
+        return round(max(0.0, (t - giris_ts)) / bar_sn, 2)
+
+    cikis = _f(exit_price)
+    giris = _f(pos.get("entry"))
+    return {
+        "price": round(cikis, 8) if cikis is not None else None,
+        "entry_price": round(giris, 8) if giris is not None else None,
+        "mfe_ts": _f(pos.get("mfe_ts")),
+        "mfe_bars": _bar(pos.get("mfe_ts")),
+        "mae_ts": _f(pos.get("mae_ts")),
+        "mae_bars": _bar(pos.get("mae_ts")),
+        "bars_held": _bar(simdi),
+    }
 
 
 def korelasyon(a: list[float], b: list[float], n: int = 30) -> float:
@@ -865,6 +1064,21 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                         _nakit, _fiyat, float(_akilli_detay.get("atr_pct") or 0))
                 except Exception:
                     _risk_try, _stop_pct = 0.0, 0.0
+                # P0-58 — girişte stop mesafesi config risk.stop_loss_pct'i aşamaz.
+                try:
+                    _stop_oran = float(_stop_pct)
+                    if _stop_oran >= 1.0:  # yüzde birimiyle gelen çağrıyı normalize et
+                        _stop_oran /= 100.0
+                    _stop_fiyat = float(_fiyat) * (1.0 - _stop_oran)
+                    _azr = azami_zarar_kontrolu(_fiyat, stop_fiyati=_stop_fiyat)
+                    if not _azr.get("izin"):
+                        _log(f"AÇILMADI (azami zarar): {_try} — "
+                             f"{_azr.get('neden')} (stop %{_azr.get('zarar_pct')}, "
+                             f"eşik %{_azr.get('esik_pct')})")
+                        continue
+                except Exception:
+                    _log(f"AÇILMADI (azami zarar kontrolü): {_try}")
+                    continue
                 # ::DEV — Kademe C keşifte risk ÇEYREĞE indirilir: kanıt zayıf
                 # olduğundan asimetrinin korunması şart; yanlış olsa bile
                 # sermaye erimesi ölçülemez düzeyde kalır.
@@ -1101,7 +1315,7 @@ def tick(fetch: Any = None) -> dict[str, Any]:
             # atanıyordu → UnboundLocalError → kısmi kâr satışı hep sessizce
             # başarısız oluyordu).
             _prob = float(probs[_s][-1]) if _s in probs else 0.0
-            _stop = pozisyon_stopu(_entry, _peak, _px, _atr)
+            _stop = pozisyon_stopu(_entry, _peak, _px, _atr, cost_pct=cost)
             # ::DEV — KISMİ KÂR ALIMI: %5+ kârda pozisyonun %50'si satılır
             # (sadece NORMAL mod, bir kez). tr_scalper.partial_profit ile
             # aynı mantık; kâr cebe konur, kalan trailing stop ile devam eder.
@@ -1150,15 +1364,9 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                         pass
             _timeout = (time.time() - float(_pos.get("ts", time.time()))
                         > float(cfg.get("max_hold_sec", 21600)))
-            # ::DEV — KÂR ODAKLI TAKTİK: zararla çıkılmaz. Stop
-            # tetiklenmiş olsa bile fiyat hâlâ girişin üstündeyse
-            # pozisyon korunur; zararlı pozisyonda düşüş sinyali /
-            # zaman aşımı beklenecek. Kârdaysa kâr al, sıkışırsa rotasyon.
-            if _px <= _stop and _px > _entry:
-                _log(f"KÂR KORUMA {_try}: stop {float(_stop):.4f} altına "
-                     f"düşmüş ama fiyat {float(_px):.4f} hâlâ giriş "
-                     f"{float(_entry):.4f} üstünde — satılmaz")
-                continue
+            # P0-57 — stop tetiklendiğinde fiyat girişin üstünde olsa bile
+            # kapan: stop seviyesi kârı korur; eskiden burada `continue`
+            # vardı ve kârlı stop ancak fiyat girişin altına inince çalışıyordu.
             if not (_down or _px <= _stop or _timeout):
                 continue
             _bal = float(_ts.asset_balance(str(_try).split("_")[0]) or 0)
@@ -1228,14 +1436,20 @@ def tick(fetch: Any = None) -> dict[str, Any]:
             net = float(pos.get("acc", 0.0)) - cost
             state["net_pct_cum"] = float(state["net_pct_cum"]) + net * 100.0
             state["closed"] = int(state["closed"]) + 1
+            _simdi = time.time()
             _kapatti = _append_ledger({
                 "side": "SAT", "symbol": sym,
                 "gross_pct": round(float(pos.get("acc", 0.0)) * 100, 6),
                 "net_pct": round(net * 100, 6),
                 "reason": "zaman_aşımı_veri_yok",
                 "cost_pct": round(cost * 100, 4),
+                "strategy": str(pos.get("strategy") or "bilinmiyor"),
+                "probability": pos.get("probability"),
                 "mae_pct": round(float(pos.get("mae", 0.0)) * 100, 6),
-                "mfe_pct": round(float(pos.get("mfe", 0.0)) * 100, 6)})
+                "mfe_pct": round(float(pos.get("mfe", 0.0)) * 100, 6),
+                **_kapanis_zaman_alanlari(
+                    pos, pos.get("last"), kapanis_ts=_simdi,
+                    poll_sec=cfg.get("poll_sec", 300))})
             _paper_forward_kayit(_kapatti)
             try:
                 from ui import position_thesis as _tez_k
@@ -1256,14 +1470,36 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                  f"{float(pos.get('last', 0)):.6f} -> {price:.6f} "
                  "(>%50 sıçrama) — paper PnL yazılmadı")
             continue
+        # P0-58 — azami zarar kapısı: bozuk fiyat fail-closed; eşik aşımı uyarı.
+        _az = azami_zarar_kontrolu(
+            float(pos.get("entry", price)), price,
+            onceki_fiyat=float(pos.get("last", price)))
+        if _az.get("engel"):
+            _log(f"AZAMİ ZARAR KAPISI RED {sym}: {_az.get('neden')} — "
+                 f"fiyat {price:.6f}")
+            continue
+        if _az.get("uyari"):
+            _log(f"AZAMİ ZARAR UYARISI {sym}: zarar %{_az.get('zarar_pct')} > "
+                 f"eşik %{_az.get('esik_pct')} ({_az.get('neden')})")
         pos["acc"] = float(pos.get("acc", 0.0)) + (
             price - float(pos["last"])) / float(pos["last"])
         pos["last"] = price
         pos["peak"] = max(float(pos.get("peak", price)), price)
         # MAE/MFE: işlem boyunca en kötü / en iyi kümülatif getiri (oran).
         # Başlangıç 0'dır (giriş anı); aksi halde ilk zarar MFE'yi negatife çekerdi.
-        pos["mae"] = min(float(pos.get("mae", 0.0)), float(pos["acc"]))
-        pos["mfe"] = max(float(pos.get("mfe", 0.0)), float(pos["acc"]))
+        _mfe_once = float(pos.get("mfe", 0.0))
+        _mae_once = float(pos.get("mae", 0.0))
+        _simdi_ts = time.time()
+        if float(pos["acc"]) > _mfe_once:
+            pos["mfe"] = float(pos["acc"])
+            pos["mfe_ts"] = _simdi_ts
+        else:
+            pos["mfe"] = _mfe_once
+        if float(pos["acc"]) < _mae_once:
+            pos["mae"] = float(pos["acc"])
+            pos["mae_ts"] = _simdi_ts
+        else:
+            pos["mae"] = _mae_once
         # KANITLI RSI(2) DİP DÖNÜŞÜ (paper-only): kendi çıkış kuralı vardır;
         # 4 barlık kısa işlemde genel ATR trailing stop uygulanmaz.
         if str(pos.get("strategy") or "") == "rsi2_rev":
@@ -1277,6 +1513,7 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                     net = float(pos["acc"]) - cost
                     state["net_pct_cum"] = float(state["net_pct_cum"]) + net * 100.0
                     state["closed"] = int(state["closed"]) + 1
+                    _simdi = time.time()
                     _kapatti = _append_ledger({
                         "side": "SAT", "symbol": sym,
                         "gross_pct": round(float(pos["acc"]) * 100, 6),
@@ -1286,6 +1523,9 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                         "strategy": "rsi2_rev",
                         "mae_pct": round(float(pos.get("mae", 0.0)) * 100, 6),
                         "mfe_pct": round(float(pos.get("mfe", 0.0)) * 100, 6),
+                        **_kapanis_zaman_alanlari(
+                            pos, price, kapanis_ts=_simdi,
+                            poll_sec=cfg.get("poll_sec", 300)),
                     })
                     _paper_forward_kayit(_kapatti)
                     try:
@@ -1307,28 +1547,32 @@ def tick(fetch: Any = None) -> dict[str, Any]:
         down = float(np.mean(recent)) < par["down_p"]
         atr = ts.atr_pct(series[sym])[-1]
         entry = float(pos.get("entry", price))
-        stop = pozisyon_stopu(entry, float(pos["peak"]), price, atr)
+        stop = pozisyon_stopu(entry, float(pos["peak"]), price, atr, cost_pct=cost)
         timeout = time.time() - float(pos.get("ts", time.time())) > float(
             cfg.get("max_hold_sec", 21600))
-        # ::DEV — KÂR ODAKLI TAKTİK: zararla çıkılmaz. Stop tetiklenmiş
-        # olsa bile fiyat hâlâ girişin üstündeyse kurgusal pozisyon
-        # korunur; zararlı pozisyonda düşüş sinyali / zaman aşımı beklenecek.
+        # P0-57 — stop tetiklendiğinde fiyat girişin üstünde olsa bile kapat;
+        # stop seviyesi kârı korur. Eskiden buradaki `continue` kârlı stopu
+        # engelliyordu (izleyen_stop: 87 işlem, 84 kaybeden).
         if down or price <= stop or timeout:
-            if price <= stop and price > entry:
-                continue
             net = float(pos["acc"]) - cost
             state["net_pct_cum"] = float(state["net_pct_cum"]) + net * 100.0
             state["closed"] = int(state["closed"]) + 1
             reason = ("düşüş_öngörüsü" if down else
                       "izleyen_stop" if price <= stop else "zaman_aşımı")
+            _simdi = time.time()
             _kapatti = _append_ledger({
                 "side": "SAT", "symbol": sym,
                 "gross_pct": round(float(pos["acc"]) * 100, 6),
                 "net_pct": round(net * 100, 6),
                 "reason": reason,
                 "cost_pct": round(cost * 100, 4),
+                "strategy": str(pos.get("strategy") or "bilinmiyor"),
+                "probability": pos.get("probability"),
                 "mae_pct": round(float(pos.get("mae", 0.0)) * 100, 6),
-                "mfe_pct": round(float(pos.get("mfe", 0.0)) * 100, 6)})
+                "mfe_pct": round(float(pos.get("mfe", 0.0)) * 100, 6),
+                **_kapanis_zaman_alanlari(
+                    pos, price, kapanis_ts=_simdi,
+                    poll_sec=cfg.get("poll_sec", 300))})
             _paper_forward_kayit(_kapatti)
             try:
                 from ui import position_thesis as _tez_n
@@ -1409,6 +1653,8 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                 "price": round(_limit, 8),
                 "cost_pct": round(cost * 100, 4), "paper": True,
                 "strategy": "rsi2_rev", "maker": True,
+                "atr_pct": None, "rsi": None, "edge_turu": None,
+                "beklenen_net_pct": None, "rejim": None, "spread_pct": None,
             })
             actions.append(f"AL {_sym} maker dolum @{_limit:.4f} (paper)")
             slots -= 1
@@ -1463,7 +1709,10 @@ def tick(fetch: Any = None) -> dict[str, Any]:
             _append_ledger({"side": "AL", "symbol": _a["symbol"],
                             "price": round(float(_a["price"]), 8),
                             "cost_pct": round(cost * 100, 4), "paper": True,
-                            "strategy": "dca"})
+                            "strategy": "dca",
+                            "atr_pct": None, "rsi": None, "edge_turu": None,
+                            "beklenen_net_pct": None, "rejim": None,
+                            "spread_pct": None})
             try:
                 _tez_dca.ac(_a["symbol"], price=float(_a["price"]),
                             strategy="dca",
@@ -1472,17 +1721,24 @@ def tick(fetch: Any = None) -> dict[str, Any]:
             except Exception:
                 pass
         for _k in _ddet.get("kapanan") or []:
+            _dca_gross = float(_k["net_pct"])
+            _dca_net = _dca_gross - float(cost) * 100.0
             _dk = _append_ledger({
                 "side": "SAT", "symbol": _k["symbol"],
-                "gross_pct": _k["net_pct"], "net_pct": _k["net_pct"],
+                "gross_pct": round(_dca_gross, 6), "net_pct": round(_dca_net, 6),
                 "reason": _k["reason"],
                 "cost_pct": round(cost * 100, 4), "strategy": "dca",
                 "mae_pct": _k.get("mae_pct", 0.0),
-                "mfe_pct": _k.get("mfe_pct", 0.0)})
+                "mfe_pct": _k.get("mfe_pct", 0.0),
+                "price": _sayi_alan(_k.get("exit"), 8),
+                "entry_price": _sayi_alan(_k.get("entry"), 8),
+                "mfe_ts": None, "mfe_bars": None,
+                "mae_ts": None, "mae_bars": None,
+                "bars_held": _k.get("bar")})
             _paper_forward_kayit(_dk)
             try:
                 _tez_dca.kapat(_k["symbol"], exit_price=_k["exit"],
-                               reason=_k["reason"], net_pct=_k["net_pct"],
+                               reason=_k["reason"], net_pct=_dca_net,
                                strategy="dca")
             except Exception:
                 pass
@@ -1551,8 +1807,22 @@ def tick(fetch: Any = None) -> dict[str, Any]:
                 continue
         except Exception:
             pass  # tavan hesabı yapılamazsa mevcut akış korunur
+        # P0-58 — girişte stop mesafesi config risk.stop_loss_pct'i aşamaz.
+        try:
+            _atr_giris = float(_stt.get("atr_pct") or 0.0)
+            _ilk_stop = pozisyon_stopu(price, price, price, _atr_giris,
+                                       cost_pct=cost)
+            _az = azami_zarar_kontrolu(price, stop_fiyati=_ilk_stop)
+            if not _az.get("izin"):
+                _log(f"AÇILMADI (azami zarar): {sym} — {_az.get('neden')} "
+                     f"(stop %{_az.get('zarar_pct')}, eşik %{_az.get('esik_pct')})")
+                continue
+        except Exception as _azexc:
+            _log(f"AÇILMADI (azami zarar kontrolü): {sym} — {type(_azexc).__name__}")
+            continue
         positions[sym] = {"entry": price, "last": price,
-                          "peak": price, "acc": 0.0, "ts": time.time()}
+                          "peak": price, "acc": 0.0, "ts": time.time(),
+                          "strategy": _str_ad, "probability": p}
         try:
             from ui import position_thesis as _tez_gen
 
@@ -1567,7 +1837,14 @@ def tick(fetch: Any = None) -> dict[str, Any]:
         _append_ledger({"side": "AL", "symbol": sym,
                         "probability": round(p, 6), "price": round(price, 4),
                         "cost_pct": round(cost * 100, 4), "paper": True,
-                        "strategy": _str_ad})
+                        "strategy": _str_ad,
+                        "atr_pct": _sayi_alan(_stt.get("atr_pct"), 6),
+                        "rsi": _sayi_alan(_stt.get("rsi"), 4),
+                        "edge_turu": (str(_stt.get("tur"))
+                                      if _stt.get("tur") is not None else None),
+                        "beklenen_net_pct": _sayi_alan(_beklenen, 6),
+                        "rejim": _stt.get("rejim"),
+                        "spread_pct": _sayi_alan(_stt.get("spread_pct"), 6)})
         actions.append(f"AL {sym} olasılık %{p*100:.1f}")
         slots -= 1
 
@@ -1575,6 +1852,14 @@ def tick(fetch: Any = None) -> dict[str, Any]:
     state["updated"] = time.time()
     state["mode"] = cfg.get("mode")
     state["risk"] = cfg.get("risk")
+    # P0-31/P0-48 — ilk açılışta bir kez başlangıç kasası kaydet; sonradan
+    # değişmez. Kaynak: ana config.yaml -> risk.initial_capital. Değer yok/
+    # geçersizse alan yazılmaz (uydurma taban yok; panel "—" gösterir).
+    if "baslangic_kasa" not in state or state.get("baslangic_kasa") is None:
+        _kasa = _baslangic_kasa_configten()
+        if _kasa is not None:
+            state["baslangic_kasa"] = _kasa
+            state["baslangic_tarih"] = time.time()
     _atomic(STATE, json.dumps(state, ensure_ascii=False, indent=2))
     for action in actions:
         _log(action)

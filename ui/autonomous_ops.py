@@ -691,7 +691,8 @@ def watchdog_once() -> dict[str, Any]:
     # yalnız yeni girişi engeller, açık pozisyonun stop/hedef izlemesini durdurmaz.
     if not koruma[0]:
         pid = _start_module("backend.app.services.koruma_surucusu")
-        actions.append(f"KORUMA SÜRÜCÜSÜ yeniden başlatıldı (PID {pid})")
+        actions.append(f"KORUMA SÜRÜCÜSÜ yeniden başlatıldı (PID {pid}) — "
+                       "emir mutabakatı çalışmıyordu")
     if actions:
         msg = "WATCHDOG AKSİYON: " + "; ".join(actions)
         _log(msg)

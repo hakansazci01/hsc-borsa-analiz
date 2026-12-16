@@ -669,7 +669,8 @@ def buy(symbol: str, qty_override: float | None = None,
     state_store.audit("ORDER_INTENT", {"symbol": symbol, "side": "BUY",
                                        "source": "tr_scalper"})
     try:
-        res = _order(symbol, 0, qty)
+        from ui import entry_orders as _eo
+        res = _eo.giris_emri(symbol, 0, qty, ref_price=px)
     except BaseException:
         state_store.release_position(symbol)
         raise
@@ -691,6 +692,8 @@ def buy(symbol: str, qty_override: float | None = None,
             "symbol": symbol, "qty": qty, "entry": px,
             "entry_ts": time.time(), "time": time.strftime("%Y-%m-%d %H:%M:%S"),
             "order_id": body.get("orderId") or body.get("id"),
+            "execution": res.get("execution") or "taker",
+            "entry_order_type": res.get("entry_order_type") or "market",
             "cost": round(px * qty, 4), "strategy": STRATEGY_NAME,
             "atr": atr_info["atr"], "atr_stop": atr_info["stop"],
             "regime": market_regime.regime(symbol)["name"],

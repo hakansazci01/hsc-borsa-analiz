@@ -38,6 +38,8 @@ from ui import order_gateway as _gateway
 
 ROOT = Path(__file__).resolve().parent.parent
 BRACKETS = ROOT / "users" / "oco_brackets.jsonl"
+#: P0-51 — koruma sürücüsünün son tur raporu (OCO yoklama sonucu burada).
+KORUMA_STATE = ROOT / "users" / "koruma_surucusu.json"
 
 MOD_BORSA = "borsa"
 MOD_YEREL = "yerel"
@@ -53,6 +55,8 @@ REASON_CODES: tuple[str, ...] = (
     "bracket_iptal",
     "bracket_yok",
     "bracket_olusturulamadi",
+    # P0-51 — dolan bacağın karşısındaki bacak iptal edilemedi (fail-closed).
+    "diger_bacak_iptal_basarisiz",
 )
 
 DURUMLAR: tuple[str, ...] = ("acik", "iptal", "tetiklendi")
@@ -77,8 +81,13 @@ def _yaz(olay: Mapping[str, Any], path: str | Path | None = None) -> dict[str, A
     return {"ok": True, "reason": ""}
 
 
-def kayitlar(path: str | Path | None = None) -> list[dict[str, Any]]:
-    """Defterdeki tüm olaylar; bozuk satır atlanır (fail-closed değil, sessiz)."""
+def kayitlar(path: str | Path | None = None, *,
+             strict: bool = False) -> list[dict[str, Any]]:
+    """Defterdeki tüm olaylar; bozuk satır atlanır (fail-closed değil, sessiz).
+
+    ``strict=True`` (P0-51): dosya okunamazsa ya da bozuk satır varsa hata
+    YUTULMAZ; çağıran (koruma sürücüsü) fail-closed kararı verir.
+    """
     out: list[dict[str, Any]] = []
     try:
         with _path(path).open(encoding="utf-8") as fh:
@@ -89,21 +98,26 @@ def kayitlar(path: str | Path | None = None) -> list[dict[str, Any]]:
                 try:
                     row = json.loads(satir)
                 except json.JSONDecodeError:
+                    if strict:
+                        raise ValueError("oco_defteri_bozuk_satir")
                     continue
                 if isinstance(row, dict):
                     out.append(row)
     except FileNotFoundError:
         return []
     except OSError:
+        if strict:
+            raise
         return []
     return out
 
 
 def acik_bracketler(symbol: str | None = None,
-                    path: str | Path | None = None) -> dict[str, dict[str, Any]]:
+                    path: str | Path | None = None, *,
+                    strict: bool = False) -> dict[str, dict[str, Any]]:
     """Anahtar → son durumu ``acik`` olan bracket'ler (deterministik, sıralı)."""
     durum: dict[str, dict[str, Any]] = {}
-    for row in kayitlar(path):
+    for row in kayitlar(path, strict=strict):
         anahtar = str(row.get("anahtar") or "")
         if not anahtar:
             continue
@@ -499,15 +513,29 @@ def bacak_doldu(anahtar: str, *, taraf: str = "hedef",
     digerler = [b for b in (kayit.get("bacaklar") or [])
                 if str(b.get("taraf")) != str(taraf)]
     iptaller = 0
+    basarisiz: list[dict[str, Any]] = []
     for bacak in digerler:
         oid = bacak.get("order_id")
-        if oid in (None, "") and not bacak.get("client_order_id"):
+        cid = bacak.get("client_order_id")
+        if oid in (None, "") and not cid:
             continue
         try:
-            if (iptal(oid, bacak.get("client_order_id")) or {}).get("ok"):
-                iptaller += 1
-        except Exception:
-            pass
+            sonuc = iptal(oid, cid) or {}
+        except Exception as exc:
+            sonuc = {"ok": False, "reason_code": type(exc).__name__}
+        if sonuc.get("ok"):
+            iptaller += 1
+        else:
+            basarisiz.append({"order_id": oid,
+                              "reason_code": str(sonuc.get("reason_code")
+                                                  or "cancel_failed")})
+    if basarisiz:
+        # P0-51 FAIL-CLOSED — diğer bacak iptal edilemedi: "tetiklendi"
+        # YAZILMAZ; bracket AÇIK kalır (sonraki turda yeniden denenir) ve
+        # koruma sürücüsü bunu hata sayarak yeni pozisyonu kapatır.
+        return {"ok": False, "reason_code": "diger_bacak_iptal_basarisiz",
+                "dolan": str(taraf), "diger_bacak_iptal": iptaller,
+                "basarisiz": basarisiz, "mod": kayit.get("mod")}
     _yaz({"tip": "tetiklendi", "anahtar": anahtar,
           "symbol": kayit.get("symbol"), "mod": kayit.get("mod"),
           "dolan": str(taraf), "diger_bacak_iptal": iptaller,
@@ -618,6 +646,35 @@ def kontrol(symbol: str, fiyat: Any, *,
     return {"ok": hata == 0, "reason_code": "bracket_tetiklendi" if tetiklenen
             else "yok", "tetiklenen": tetiklenen, "kapatilan": kapatilan,
             "hata": hata}
+
+
+def yeni_pozisyon_kapisi(*, path: str | Path | None = None,
+                         koruma_path: str | Path | None = None) -> tuple[bool, str]:
+    """P0-51 — OCO durumu belirsizse YENİ POZİSYON açılmaz (fail-closed).
+
+    * OCO bracket defteri okunamaz/bozuksa → ``oco_durumu_okunamadi``.
+    * Koruma sürücüsü durum dosyası okunamıyor/bozuksa → ``oco_yoklamasi_belirsiz``.
+    * Son turda OCO yoklaması ``ok: false`` yazdıysa (dolum sorgusu ya da
+      diğer bacak iptali başarısız) → o turun reason_code'u.
+    * Durum dosyası hiç yoksa engelleme yok (sürücü hiç çalışmamış olabilir).
+    """
+    try:
+        kayitlar(path, strict=True)
+    except Exception:
+        return False, "oco_durumu_okunamadi"
+    kp = Path(koruma_path) if koruma_path is not None else Path(KORUMA_STATE)
+    if not kp.exists():
+        return True, ""
+    try:
+        veri = json.loads(kp.read_text(encoding="utf-8"))
+    except Exception:
+        return False, "oco_yoklamasi_belirsiz"
+    if not isinstance(veri, dict):
+        return False, "oco_yoklamasi_belirsiz"
+    oco_r = veri.get("oco")
+    if isinstance(oco_r, dict) and oco_r.get("ok") is False:
+        return False, str(oco_r.get("reason_code") or "oco_yoklamasi_hata")
+    return True, ""
 
 
 # ------------------------------------------------------------------ 4) durum

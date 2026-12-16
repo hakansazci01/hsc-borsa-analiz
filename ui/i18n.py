@@ -55,6 +55,7 @@ _SOZLUK: dict[str, dict[str, str]] = {
         # --- F1: Ana Panel (app_pages/ana_panel.py) ---
         "Ana Panel": "Main Panel",
         "### DURAKLAT · Net: -0,216% · CANLI KAPALI": "### PAUSED · Net: -0.216% · LIVE OFF",
+        "### DURAKLAT · Net: {net} · CANLI KAPALI": "### PAUSED · Net: {net} · LIVE OFF",
         "Tüm görsel eklentiler tek ekranda. Sadece masraf sonrası NET geçerli.":
             "All visual add-ons on one screen. Only NET after costs counts.",
         "BTC gözlem": "BTC watch",
@@ -312,6 +313,193 @@ def _ozel_sozluk(dil: str) -> dict[str, str]:
         return {str(k): str(v) for k, v in veri.items()} if isinstance(veri, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+# Yeni panel sayfalarının İngilizce karşılıkları (F1 kapsam testi).
+_SOZLUK["en"].update({
+    "Araçlar": "Tools",
+    "Bar Replay": "Bar Replay",
+    "Bar replay": "Bar replay",
+    "Başa sar": "Rewind",
+    "Bot Durumu": "Bot Status",
+    "Durdur": "Stop",
+    "Geri": "Back",
+    "Grafik Stüdyo": "Chart Studio",
+    "Grafik stüdyo": "Chart studio",
+    "Grafik & Oynatma": "Charts & Playback",
+    "Hisse Analizi": "Stock Analysis",
+    "Hızlı erişim": "Quick access",
+    "Kaynak": "Source",
+    "Mum konumu": "Candle position",
+    "Oynat": "Play",
+    "Oynatma hızı (mum/sn)": "Playback speed (candles/s)",
+    "Piyasalar": "Markets",
+    "Portföy & Risk": "Portfolio & Risk",
+    "Risk": "Risk",
+    "SMA(20): {p0} · Konum {p1}/{p2}": "SMA(20): {p0} · Position {p1}/{p2}",
+    "Sona git": "Go to end",
+    "Veri yok. Sembolü kontrol et veya farklı aralık seç.":
+        "No data. Check the symbol or pick another interval.",
+    "İleri": "Forward",
+    "Geçmiş mumları adım adım oynat: her adımda RSI/SMA yeniden hesaplanır. "
+    "Salt okunur analizdir; gerçek emir gönderilmez, **NO-GO** korunur.":
+        "Play past candles step by step: RSI/SMA are recomputed at each "
+        "step. Read-only analysis; no real orders, **NO-GO** stays.",
+    "**Fibonacci**": "**Fibonacci**",
+    "**Trend çizgisi**": "**Trend line**",
+    "**Yatay seviye**": "**Horizontal level**",
+    "Başlangıç": "Start",
+    "Başlangıç fiyatı": "Start price",
+    "Başlangıç tarihi": "Start date",
+    "Bitiş": "End",
+    "Bitiş fiyatı": "End price",
+    "Bitiş tarihi": "End date",
+    "Etiket": "Label",
+    "Fibonacci çiz": "Draw Fibonacci",
+    "Geçersiz fiyat.": "Invalid price.",
+    "Mum grafiği üzerine yatay seviye, Fibonacci ve trend çizgisi ekle. "
+    "Salt okunur analizdir; gerçek emir gönderilmez, **NO-GO** korunur.":
+        "Add horizontal levels, Fibonacci and trend lines on the candle "
+        "chart. Read-only analysis; no real orders, **NO-GO** stays.",
+    "Seviye ekle": "Add level",
+    "Seçileni sil": "Delete selected",
+    "Silinecek seviye": "Level to delete",
+    "Trend için iki farklı nokta gerekir.":
+        "A trend needs two distinct points.",
+    "Trend çiz": "Draw trend",
+    "Tüm çizimleri temizle": "Clear all drawings",
+    "Çizim araçları": "Drawing tools",
+    "Alarm kur": "Set alert",
+    "BIST HİSSELERİNİ TARA": "SCAN BIST STOCKS",
+    "BIST hisseleri borsapy üzerinden günlük mumlarla taranır: trend "
+    "(SMA20/50), 20 günlük getiri, RSI ve hacim canlılığı skorlanır. "
+    "Salt okunur analizdir; **NO-GO**.":
+        "BIST stocks are scanned with daily candles via borsapy: trend "
+        "(SMA20/50), 20-day return, RSI and volume activity are scored. "
+        "Read-only analysis; **NO-GO**.",
+    "Bekleyen/son alarmlar:": "Pending/recent alerts:",
+    "En fazla 100 sembol taranır; liste kırpıldı.":
+        "At most 100 symbols are scanned; the list was trimmed.",
+    "Eşik fiyat (TL)": "Threshold price (TRY)",
+    "Hata": "Error",
+    "Okunamayanlar: {p0}": "Unreadable: {p0}",
+    "Okunan": "Read",
+    "Piyasa": "Market",
+    "Semboller": "Symbols",
+    "Semboller (virgülle)": "Symbols (comma-separated)",
+    "Skor bir karşılaştırma bulgusudur, kâr garantisi değildir. "
+    "**NO-GO** · CANLI İŞLEM KAPALI.":
+        "Score is a comparison finding, not a profit guarantee. "
+        "**NO-GO** · LIVE TRADING OFF.",
+    "Tarama için düğmeye basın; her sembol tek tek gerçek veriyle okunur.":
+        "Press the button to scan; each symbol is read with real data "
+        "one by one.",
+    "Taramadan alarm kur": "Set alert from scan",
+    "{p0} alarm kuruldu. Eşik aşılınca panelde uyarı görünür; "
+    "gerçek emir YOK (NO-GO).":
+        "{p0} alert(s) created. When the threshold is crossed a warning "
+        "appears in the panel; no real orders (NO-GO).",
+    "İstenen": "Requested",
+    "Tüm analiz sayfalarına tek yerden erişim. Salt okunur panel; "
+    "gerçek emir gönderilmez, **NO-GO** korunur.":
+        "Access all analysis pages from one place. Read-only panel; "
+        "no real orders, **NO-GO** stays.",
+    "VİOP": "VIOP",
+    "Ara (kod veya sözleşme adı)": "Search (code or contract name)",
+    "Borsa İstanbul türev piyasası sözleşmeleri. Veri İş Yatırım "
+    "kaynaklı ve **~15 dakika gecikmelidir**. Salt okunur analizdir; "
+    "gerçek emir gönderilmez, **NO-GO** korunur.":
+        "Borsa İstanbul derivatives contracts. Data from İş Yatırım, "
+        "**delayed ~15 minutes**. Read-only analysis; no real orders, "
+        "**NO-GO** stays.",
+    "En hacimli sözleşmeler": "Most traded contracts",
+    "Hacim (kontrat)": "Volume (contracts)",
+    "Kategori": "Category",
+    "Sözleşme": "Contract",
+    "Toplam hacim (kontrat)": "Total volume (contracts)",
+    "Tümü": "All",
+    "VİOP verisi alınamadı: {p0}": "Could not fetch VIOP data: {p0}",
+    "VİOP verisi boş döndü; kaynak geçici olarak yanıt vermiyor olabilir.":
+        "VIOP data came back empty; the source may be temporarily "
+        "unavailable.",
+    "VİOP · vadeli ve opsiyon": "VIOP · futures and options",
+    "{p0} sözleşme listeleniyor.": "Listing {p0} contracts.",
+    "Kanıt raporları": "Evidence reports",
+    "Rapor": "Report",
+    "BIST Isı Haritası": "BIST Heatmap",
+    "BIST ısı haritası": "BIST heatmap",
+    "Hisseler günlük değişime göre renklenir: yeşil yükseliş, kırmızı düşüş. "
+    "Gerçek borsapy verisiyle taranır; salt okunur analizdir, **NO-GO**.":
+        "Stocks are colored by daily change: green up, red down. "
+        "Scanned with real borsapy data; read-only analysis, **NO-GO**.",
+    "Isı haritasını yenile": "Refresh heatmap",
+    "Hiç sembol okunamadı: {p0}": "No symbol could be read: {p0}",
+    "20 gün %": "20-day %",
+    "Yükselen": "Rising",
+    "Düşen": "Falling",
+    "Isı haritası bir bulgu tablosudur, alım-satım önerisi değildir. "
+    "**NO-GO** · CANLI İŞLEM KAPALI.":
+        "The heatmap is a findings table, not a buy/sell recommendation. "
+        "**NO-GO** · LIVE TRADING OFF.",
+    "Tarama süresi: {p0} sn": "Scan duration: {p0} s",
+    "GRID kanıt özeti": "GRID evidence summary",
+    "OOS pozitif": "OOS positive",
+    "p=0,3 dolumda pozitif": "positive at p=0.3 fill",
+    "Opsiyon zinciri özeti": "Options chain summary",
+    "Kullanım fiyatı bilinen": "Known strike",
+    "En hacimli dayanaklar": "Most traded underlyings",
+    "XU100 listesini doldur": "Fill XU100 list",
+    "XU100 listesi alınamadı.": "Could not fetch the XU100 list.",
+    "En fazla 120 sembol taranır; liste kırpıldı.":
+        "At most 120 symbols are scanned; the list was trimmed.",
+    "Al-Sat": "Buy/Sell",
+    "Bu sayfa kâğıt (kurgusal) al-sat yapar. Gerçek emir gönderilmez: BIST "
+    "emirleri aracı kurum üzerinden gider; sistem yalnızca analiz ve emir "
+    "fişi üretir. **NO-GO**":
+        "This page does paper (simulated) trading. No real orders are sent: "
+        "BIST orders go through a broker; the system only produces analysis "
+        "and an order ticket. **NO-GO**",
+    "Giriş gerekli: önce kullanıcı adı ve şifreyle giriş yapın.":
+        "Login required: sign in with username and password first.",
+    "Canlı fiyat alınamadı; fiyatı elle girin.":
+        "Live price unavailable; enter the price manually.",
+    "Canlı fiyat": "Live price",
+    "Yön": "Side",
+    "AL (kâğıt aç)": "BUY (open paper)",
+    "SAT (kâğıt kapat)": "SELL (close paper)",
+    "Miktar (lot)": "Quantity (lots)",
+    "Fiyat (TL)": "Price (TRY)",
+    "Stop (opsiyonel)": "Stop (optional)",
+    "Hedef (opsiyonel)": "Target (optional)",
+    "Gerekçe": "Reason",
+    "kullanıcı kararı": "user decision",
+    "Kapatılacak pozisyon yok.": "No position to close.",
+    "Pozisyon": "Position",
+    "Bu işlem KÂĞIT işlemdir: gerçek para hareket etmez ve gerçek emir "
+    "gönderilmez. Gösterilen analiz yatırım tavsiyesi değildir. Gerçek "
+    "işlem kararı ve sorumluluğu tamamen size aittir; gerçek emri aracı "
+    "kurum uygulamanızdan elle iletirsiniz.":
+        "This is a PAPER trade: no real money moves and no real order is "
+        "sent. The analysis shown is not investment advice. The real "
+        "trading decision and its consequences are entirely yours; you "
+        "place the real order manually in your broker app.",
+    "Riskleri anladım; sorumluluk bana aittir.":
+        "I understand the risks; responsibility is mine.",
+    "İşlemi onayla (kâğıt)": "Confirm trade (paper)",
+    "İşlem yapıldı (kâğıt).": "Trade executed (paper).",
+    "Pozisyon kapatılamadı.": "Could not close the position.",
+    "Hata: {p0}": "Error: {p0}",
+    "Gerçek emir fişi": "Real order ticket",
+    "Bu bilgilerle aracı kurum uygulamasından emir verebilirsiniz. "
+    "Sistem gerçek emir göndermez.":
+        "You can place the order in your broker app with these details. "
+        "The system does not send real orders.",
+    "Al": "Buy",
+    "Sat": "Sell",
+    "Tahmini tutar (TL)": "Estimated amount (TRY)",
+    "Açık kâğıt pozisyonlar": "Open paper positions",
+    "Açık pozisyon yok.": "No open position.",
+})
 
 
 def sozluk(dil: str) -> dict[str, str]:

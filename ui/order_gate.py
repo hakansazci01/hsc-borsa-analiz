@@ -2,13 +2,22 @@
 MERKEZİ EMİR KAPISI — GERÇEK PARA EMİRLERİNİ VARSAYILAN OLARAK ENGELLER.
 
 Bu modül projenin TEK emir kapısıdır. Tüm aracı kurum/borsa yazma istekleri
-(ALIM, SATIM, İPTAL, değiştirme) buradan geçmek zorundadır. Aşağıdaki
+(ALIM, SATIM, İPTAL, değiştirme) buradan geçmek zorundadır. Canlı yetki kararı
+TEK bir yerden verilir: ``ui.otonom_yetki.canli_yetki()`` (P0-12/P0-46).
+Bu modül yalnızca şunları sağlar:
+
+    1) insan bayraklarını okumak: config.yaml -> security.allow_real_orders
+       VE ortam değişkeni HSC_ALLOW_REAL_ORDERS=YES (``canli_bayraklar``)
+    2) edge kanıtı denetimi (``edge_status``/``edge_gate``)
+
+`users/otonom_yetki.json` dosyası BURADA OKUNMAZ; otonom yetki yalnız
+``ui.otonom_yetki`` modülünün imzalı durumundan gelir. Aşağıdaki
 kaynaklardan BİRİ açık değilse hiçbir emir ağa çıkmaz:
 
     1) config.yaml -> security.allow_real_orders: true
        VE ortam değişkeni HSC_ALLOW_REAL_ORDERS=YES (insan yolu)
-    2) users/otonom_yetki.json -> makine tarafından kanıta bağlı arme edilmiş
-       otonom yetki (ui/otonom_yetki.py; insan tıklaması YOK)
+    2) ui/otonom_yetki.py -> imzalı, insan eylemiyle arme edilmiş otonom yetki
+       (kaynak users/otonom_yetki.json; okuma ve karar modülün içindedir)
 
 Üçüncü ve her zaman üstün otorite: kill-switch / HALT. Bunlar varsa hiçbir
 yol emir geçirmez. Yalnızca okuma istekleri (bakiye, fiyat, mum, emir
@@ -40,7 +49,11 @@ CONFIG_FILE = ROOT / "config.yaml"
 # üretilir. YOKSA veya bozuksa FAIL-CLOSED (NO-GO) sayılır.
 EDGE_FILE = ROOT / "users" / "edge_verdict.json"
 # ::DEV — OTONOM YETKİ: kanıta bağlı öz-yetkilendirme dosyaları.
-# ui/otonom_yetki.py yazar; burada yalnızca okunur (döngüsel import yok).
+# P0-46: users/otonom_yetki.json BURADA OKUNMAZ; durum/karar yalnız
+# ui/otonom_yetki.py modülünden gelir. OTONOM_FILE geriye uyumluluk için
+# durur (testler/conftest bu adı yönlendirir), okuma yapılmaz.
+# ui/otonom_yetki.py bu modülü içe aktarır; döngüsel import olmasın diye
+# otonom_yetki yalnızca fonksiyon içinde lazy import edilir.
 OTONOM_FILE = ROOT / "users" / "otonom_yetki.json"
 OTONOM_DENETIM_FILE = ROOT / "users" / "otonom_denetim.json"
 # ::DEV86 — kill-switch / HALT dosyaları (ui.kill_switch import EDİLMEZ; döngü yok).
@@ -243,11 +256,16 @@ def _dosya_sha(path: Path) -> str:
 
 
 def _otonom_state() -> dict[str, Any]:
-    """Otonom yetki dosyasını oku (bozuk/eksik → boş = kapalı)."""
+    """Otonom yetki özeti — YALNIZ ui.otonom_yetki üzerinden (P0-46).
+
+    Bu modül `users/otonom_yetki.json` dosyasını doğrudan okumaz; durum
+    modülün imzalı durumundan alınır. Hata → boş (fail-closed).
+    """
     try:
-        value = json.loads(OTONOM_FILE.read_text(encoding="utf-8"))
-        return value if isinstance(value, dict) else {}
-    except (OSError, ValueError):
+        from ui import otonom_yetki
+
+        return dict(otonom_yetki.durum_ozeti() or {})
+    except Exception:
         return {}
 
 
@@ -290,56 +308,17 @@ def otonom_armed() -> bool:
 
 
 def _otonom_kanit_denetimi(st: dict[str, Any]) -> tuple[bool, str]:
-    """Yetki durumunun kanıt zincirini denetler (dosya okumaz, STATE alır).
+    """P0-46 — yetki kanıt zinciri TEK yerde: ui.otonom_yetki.kanit_denetimi.
 
-    Dönen: (gecerli, neden). ``canli_yetki`` bunu TEK yetki kararı içinde
-    çağırır; başka hiçbir yol kendi başına "armed" yorumu yapmaz.
+    Bu sarmalayıcı yalnızca geriye uyumluluk için durur; mantık burada
+    tekrarlanmaz. Modül yüklenemez/karar üretilemezse FAIL-CLOSED.
     """
-    if st.get("armed") is not True or str(st.get("verdict")) != "GO":
-        return False, "armed/verdict geçersiz"
     try:
-        if float(st.get("expires") or 0) <= time.time():
-            return False, "süre doldu"
-    except (TypeError, ValueError):
-        return False, "süre okunamadı"
-    kanit = str(st.get("edge_sha256") or "")
-    if not (kanit and kanit == _dosya_sha(EDGE_FILE)):
-        return False, "kanıt dosyası bağı (SHA256) tutmuyor"
-    # Kademe C (kâr merkezli keşif) portföy denetimine BAĞLI DEĞİL; kendi
-    # sembol kanıtı + kod sürümü + hash + TTL zinciriyle yetkilidir.
-    if str(st.get("kademe") or "") == "C":
-        try:
-            from ui import trial_ledger
+        from ui import otonom_yetki
 
-            ok = str(st.get("code_version") or "") == str(
-                trial_ledger.code_version())
-            if not ok:
-                return False, "kod sürümü uyuşmuyor"
-        except Exception:
-            return False, "kod sürümü okunamadı"
-        # F3 — Kademe C paper NO-GO + `paper_reason_codes` + `failed_criteria`
-        # + `paper_go` + edge imza + paper checks'ten ayrı bağımsız doğrulama.
-        data = _edge_data()
-        if not data:
-            return False, "edge kanıtı yok"
-        paper_neden = _paper_nogo_gerekceleri(data)
-        if paper_neden:
-            return False, "Kademe C paper NO-GO: " + ", ".join(paper_neden)[:160]
-        if _edge_imza_denetimi(data):
-            return False, "edge kanıtı imzasız/geçersiz"
-        paper_codes = data.get("paper_reason_codes")
-        if isinstance(paper_codes, list) and paper_codes:
-            return False, "Kademe C paper_reason_codes dolu"
-        return True, ""
-    # A/B için makine denetimi zorunlu: edge dosyası + 24 saat tazelik + kod.
-    data = _edge_data()
-    if not data:
-        return False, "edge kanıtı yok"
-    if _edge_imza_denetimi(data):
-        return False, "edge kanıtı imzasız/geçersiz"
-    if not _makine_denetim_gecti(data):
-        return False, "makine denetimi geçmedi"
-    return True, ""
+        return otonom_yetki.kanit_denetimi(st)
+    except Exception:
+        return False, "yetki kanıtı denetlenemedi (fail-closed)"
 
 
 def _makine_denetim_gecti(data: dict[str, Any]) -> bool:

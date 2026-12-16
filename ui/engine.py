@@ -108,7 +108,8 @@ def place_buy(symbol: str, motor: str, cap_try: float,
     if qty <= 0:
         _log(f"{motor} emri atılamadı: qty={qty} step={step}")
         return {"ok": False, "reason": "step altı miktar"}
-    res = t._order(symbol, 0, qty, price_limit=price_limit)
+    from ui import entry_orders as _eo
+    res = _eo.giris_emri(symbol, 0, qty, ref_price=px, price_limit=price_limit)
     body = ((res.get("data") or {}).get("data") or {}) if isinstance(res.get("data"), dict) else {}
     oid = body.get("orderId") or body.get("id")
     if res.get("ok"):
@@ -117,6 +118,8 @@ def place_buy(symbol: str, motor: str, cap_try: float,
         active[f"{symbol}:{motor}"] = {
             "order_id": oid, "symbol": symbol, "motor": motor,
             "qty": qty, "price_limit": price_limit, "placed_at": time.time(),
+            "execution": res.get("execution") or ("maker" if price_limit is not None else "taker"),
+            "entry_order_type": res.get("entry_order_type") or ("limit" if price_limit is not None else "market"),
             "at": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
         st["active"] = active
@@ -125,7 +128,8 @@ def place_buy(symbol: str, motor: str, cap_try: float,
              f"@ {px:.4f} · ₺{cap_try:.2f}")
     else:
         _log(f"{motor} emri atılamadı: {str(res.get('reason'))[:150]}")
-    return {**res, "order_id": oid, "qty": qty}
+    return {**res, "order_id": oid, "qty": qty,
+            "execution": res.get("execution") or ("maker" if price_limit is not None else "taker")}
 
 
 def release(symbol: str, motor: str) -> None:

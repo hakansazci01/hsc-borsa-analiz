@@ -5,9 +5,9 @@ Sorun: proje içinde maliyet sabitleri dağınıktı (``quant_lab.FEE=0.001``,
 Bu modül config.yaml ``risk`` bloğunu TEK doğru kaynak yapar ve tüm maliyet
 hesaplarını buradan türetir. Hiçbir yere yazmaz, ağa çıkmaz, emir vermez.
 
-Varsayılanlar mevcut davranışla birebir aynıdır (regresyon yok):
-  commission (config), spread, slippage; maker = taker (resmi Binance spot,
-  Meta 12. parti ile düzeltildi — eski ×0.6 varsayımı kaldırıldı).
+P0-69: maker oranı config'ten okunur (``risk.maker_commission_pct``).
+Varsayılan maker %0,10; config'te alan yoksa/0 ise eski davranış korunur
+(maker = taker). Taker oranı ``risk.commission_pct`` olarak kalır.
 """
 
 from __future__ import annotations
@@ -15,10 +15,11 @@ from __future__ import annotations
 import math
 from typing import Any
 
-DEFAULTS = {"commission_pct": 0.0015, "spread_pct": 0.0010,
-            "slippage_pct": 0.0010, "tax_pct": 0.0, "financing_pct": 0.0}
-# Meta 12. parti: resmi Binance Regular spot maker=taker=%0,10. Eski 0.6 çarpanı
-# (%0,09) doğrulanmadı; artık maker=taker (indirim sadece BNB/VIP ile).
+DEFAULTS = {"commission_pct": 0.0015, "maker_commission_pct": 0.0010,
+            "spread_pct": 0.0010, "slippage_pct": 0.0010,
+            "tax_pct": 0.0, "financing_pct": 0.0}
+# P0-69: gerçek Binance TR maker oranı %0,10. Eski maker=taker davranışı
+# yalnız ``maker_commission_pct == 0`` için korunur.
 MAKER_FACTOR = 1.0
 
 
@@ -56,7 +57,20 @@ def from_config(settings: Any = None) -> dict[str, float]:
                 valid = False
         values[key] = round(parsed, 8)
     taker = values["commission_pct"]
-    values["maker_commission_pct"] = round(taker * MAKER_FACTOR, 8)
+    raw_maker = risk.get("maker_commission_pct")
+    if raw_maker is None:
+        # alan yok (veya None): varsayılan gerçek maker oranı (0.0010)
+        maker = values["maker_commission_pct"]
+    else:
+        parsed_maker = _finite(raw_maker)
+        if parsed_maker is None:
+            maker = taker * MAKER_FACTOR
+        elif parsed_maker == 0.0:
+            # maker=0 → eski davranış (maker = taker)
+            maker = taker * MAKER_FACTOR
+        else:
+            maker = parsed_maker
+    values["maker_commission_pct"] = round(maker, 8)
     # ::DEV183 — spread alış-satış farkıdır, GİDİŞ-DÖNÜŞTE BİR kez ödenir;
     # komisyon/kayma/vergi iki kez, finansman (varsa) bir kez ödenir.
     tax = values["tax_pct"]
@@ -86,6 +100,26 @@ def cost_for(execution: str = "taker", settings: Any = None) -> dict[str, float]
                            else model["round_trip_taker_pct"]),
         "valid": model["valid"],
     }
+
+
+def basabas_fiyat(entry: float, execution: str = "taker",
+                  settings: Any = None,
+                  cost_pct: float | None = None) -> float:
+    """P0-67 — maliyet dahil başabaş fiyat: entry × (1 + tur maliyet oranı).
+
+    ``cost_pct`` verilmezse tur maliyeti ``cost_for(execution)`` üzerinden
+    gelir (maker icra → maker turu, taker → taker turu). ``cost_pct=0`` ise
+    eski davranış: seviye girişe eşittir. Geçersiz giriş → 0.0.
+    """
+    e = _finite(entry)
+    if e is None or e <= 0:
+        return 0.0
+    if cost_pct is None:
+        oran = cost_for(execution, settings)["round_trip_pct"]
+    else:
+        parsed = _finite(cost_pct)
+        oran = parsed if parsed is not None else 0.0
+    return round(float(e) * (1.0 + float(oran)), 8)
 
 
 def gap_floor_pct(execution: str = "taker", settings: Any = None,
