@@ -327,6 +327,10 @@ _SOZLUK["en"].update({
     "Veri yok": "No data",
     "Hata: {p0}": "Error: {p0}",
     "Yeniden dene": "Retry",
+    "KILL_SWITCH AKTİF — yeni emir açılmaz. Kaldırmak insan onayı ister.":
+        "KILL_SWITCH ACTIVE — no new orders. Removing it requires human approval.",
+    "Kill-switch durumu okunamadı — güvenli kabul: yeni emir yok.":
+        "Kill-switch status unreadable — treated as safe: no new orders.",
     # P0-74 — 2FA yönetimi
     "İki adımlı doğrulama (2FA)": "Two-step verification (2FA)",
     "2FA yönetimi için giriş yapın.": "Sign in to manage 2FA.",

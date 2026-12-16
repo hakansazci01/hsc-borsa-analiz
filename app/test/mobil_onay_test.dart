@@ -230,6 +230,24 @@ void main() {
     expect(c.approveCagri, ['p1']);
   });
 
+  testWidgets('kill durumunda kırmızı uyarı bandı görünür', (t) async {
+    final c = _SahteClient(
+        listSonuc: const MobilOnaySonuc(
+            ok: true,
+            status: 200,
+            mesaj: 'Tamam',
+            data: {
+              'ok': true,
+              'gate': {'paper_only': true},
+              'kill_switch': true,
+              'proposals': []
+            }));
+    await t.pumpWidget(MaterialApp(home: MobilOnayScreen(host: 'x', client: c)));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('kill_bandi')), findsOneWidget);
+    expect(find.textContaining('KILL_SWITCH AKTİF'), findsOneWidget);
+  });
+
   testWidgets('dar ekranda taşma yok — açık tema', (t) async {
     await _darEkran(t, Brightness.light);
   });

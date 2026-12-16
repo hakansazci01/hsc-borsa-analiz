@@ -34,6 +34,16 @@ if _bayat and _yas is not None:
                icon=":material/warning:")
 st.error(i18n.m("### DURAKLAT · Net: {net} · CANLI KAPALI", net=_net_metin), icon=":material/lock:")
 
+# 8f — panik/kill durumunda kırmızı uyarı bandı (dosya asla silinmez).
+try:
+    from ui import kill_switch as _ks_panel
+    if _ks_panel.is_active():
+        st.error(i18n.m("KILL_SWITCH AKTİF — yeni emir açılmaz. Kaldırmak insan onayı ister."),
+                 icon=":material/dangerous:")
+except Exception:
+    st.warning(i18n.m("Kill-switch durumu okunamadı — güvenli kabul: yeni emir yok."),
+               icon=":material/warning:")
+
 # 8c — SAĞLIK ŞERİDİ: /health, panel, koruma turu, açık pozisyon, son hata.
 # Her kart önce yükleniyor durumunu basar, sonra gerçek sonucu (ok/hata/boş).
 from ui import saglik_seridi as _saglik  # noqa: E402

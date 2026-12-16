@@ -163,6 +163,19 @@ class _MobilOnayScreenState extends State<MobilOnayScreen> {
       appBar: AppBar(title: const Text('Mobil Onay ve Durdurma')),
       body: ListView(
         children: [
+          // 8f: panik/kill durumunda kırmızı uyarı bandı.
+          if (_kill)
+            Container(
+              key: const Key('kill_bandi'),
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              padding: const EdgeInsets.all(10),
+              color: Colors.red.shade700,
+              child: const Text(
+                'KILL_SWITCH AKTİF — yeni emir açılmaz. Kaldırmak insan onayı ister.',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.all(12),
             child: AcilDurdurmaButonu(
