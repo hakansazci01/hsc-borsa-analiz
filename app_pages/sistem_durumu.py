@@ -81,6 +81,11 @@ def _sade(metin: str) -> str:
 
 
 st.title(i18n.m('Sistem Durumu — Net Bilgi'))
+# A.6 — kalıcı dil seçici (users/dil.json)
+try:
+    i18n.dil_secici()
+except Exception:
+    pass
 st.caption(i18n.m('Bu sayfa sistemin gerçekten çalışıp çalışmadığını, hangi testlerin geçtiğini ve hangi seçeneğin ne yaptığını gösterir. **NO-GO** · gerçek emir kapalı.'))
 
 gate = order_gate.status()
@@ -257,3 +262,23 @@ try:
                        icon=":material/warning:")
 except Exception as _ok_exc:
     st.warning(i18n.m("Ortam kontrolü ölçülemedi: {p0}", p0=type(_ok_exc).__name__))
+
+
+# A.7 — Sistem sağlık metrikleri kartı (son tur, son 100 ort/en uzun, 24 saat).
+from ui import saglik_metrikleri as _sm  # noqa: E402
+
+st.subheader(i18n.m("Sistem sağlık metrikleri"))
+try:
+    _smr = _sm.canli()
+    _sc1, _sc2, _sc3, _sc4 = st.columns(4)
+    _sc1.metric(i18n.m("Son tur süresi"),
+                "ölçülemedi" if _smr["son_tur_suresi"] is None else f"{_smr['son_tur_suresi']:.2f} sn")
+    _sc2.metric(i18n.m("Son 100 tur ort."),
+                "ölçülemedi" if _smr["son_100_ort"] is None else f"{_smr['son_100_ort']:.2f} sn")
+    _sc3.metric(i18n.m("Son 100 tur en uzun"),
+                "ölçülemedi" if _smr["son_100_en_uzun"] is None else f"{_smr['son_100_en_uzun']:.2f} sn")
+    _sc4.metric(i18n.m("Son 24 saat tur"), int(_smr["son_24_saat_tur"]))
+    if _smr.get("son_tur_no") is not None:
+        st.caption(i18n.m("Son koruma turu: {p0}", p0=_smr["son_tur_no"]))
+except Exception as _sm_exc:
+    st.warning(i18n.m("Sağlık metrikleri ölçülemedi: {p0}", p0=type(_sm_exc).__name__))

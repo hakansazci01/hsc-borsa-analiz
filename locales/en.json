@@ -1438,5 +1438,12 @@
   "Boş disk oranı": "Free disk ratio",
   "Saat sapması": "Clock offset",
   "ölçülemedi": "could not be measured",
-  "Ortam kontrolü ölçülemedi: {p0}": "Environment check could not be measured: {p0}"
+  "Ortam kontrolü ölçülemedi: {p0}": "Environment check could not be measured: {p0}",
+  "Sistem sağlık metrikleri": "System health metrics",
+  "Son tur süresi": "Last cycle duration",
+  "Son 100 tur ort.": "Avg of last 100 cycles",
+  "Son 100 tur en uzun": "Longest of last 100 cycles",
+  "Son 24 saat tur": "Cycles in last 24 h",
+  "Son koruma turu: {p0}": "Last protection cycle: {p0}",
+  "Sağlık metrikleri ölçülemedi: {p0}": "Health metrics could not be measured: {p0}"
 }
