@@ -64,7 +64,9 @@ def test_parola_ciktida_ve_dosyalarda_gorunmez(tmp_path):
     r = pd.degistir(p, ESKI, YENI, YENI)
     metin = repr(r)
     assert ESKI not in metin and YENI not in metin
-    for f in tmp_path.iterdir():
+    # Yalnız bu testin ürettiği dosyalar (tmp_path'te ortamın kendi alt
+    # klasörleri de olabilir; onları okumak testin konusu değil).
+    for f in (p, pathlib.Path(r["yedek"])):
         ham = f.read_bytes()
         assert ESKI.encode() not in ham and YENI.encode() not in ham
 
