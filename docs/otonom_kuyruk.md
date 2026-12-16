@@ -270,4 +270,5 @@ Final doğrulama (2026-12-17 01:36):
 | 4.1 Test kapsamı | bitti | `scripts/test_kapsami.py`, `docs/TEST_KAPSAMI.md` (testi olmayan ilk 20, modül-test tablosu, kaba kapsam); `tests/test_test_kapsami.py` 3 passed |
 | 4.2 zaten var (932640e) | — | atlandı |
 | 4.3 Ölü kod raporu | bitti | `scripts/olu_kod.py`, `docs/OLU_KOD_RAPORU.md` (aday listesi, doğrulama gerekli notu, kod silinmedi); `tests/test_olu_kod.py` 3 passed |
-| 4.4–6.1 | bekliyor | sırayla işleniyor |
+| 4.4 API dokümanı | bitti | `scripts/api_dokumani.py` (AST ile 143 gerçek uç), `docs/API_DOKUMANI.md`; `tests/test_api_dokumani.py` 2 passed |
+| 4.5–6.1 | bekliyor | sırayla işleniyor |
