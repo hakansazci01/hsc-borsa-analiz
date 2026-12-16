@@ -219,3 +219,16 @@ try:
                 if _tgc.configured() else "kapalı (token/izin listesi yok)") + ".")
 except Exception:
     st.caption(i18n.m('Webhook/gece taraması durumu okunamadı.'))
+
+# Tanılama paketi (Kuyruk 8/1) — sırlar maskelenir, diske yazılmaz.
+from ui import tanilama as _tan  # noqa: E402
+
+st.subheader(i18n.m("Tanılama paketi"))
+st.caption(i18n.m("Sırlar maskelenir; yalnız özet, durum istatistiği ve son log satırları. Paket diske yazılmaz."))
+try:
+    _tan_metin = _tan.paket_olustur()
+    st.download_button(i18n.m("Tanılama paketi indir"), _tan_metin,
+                       file_name=f"hsc_tanilama_{time.strftime('%Y%m%d_%H%M')}.md",
+                       mime="text/markdown", key="tanilama_indir")
+except Exception as _tan_exc:
+    st.error(i18n.m("Tanılama paketi üretilemedi: {p0}", p0=type(_tan_exc).__name__))

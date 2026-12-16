@@ -343,6 +343,13 @@ _SOZLUK["en"].update({
     "Emir ID": "Order ID",
     "Koruma sürücüsü taze: tur {p0} · {p1} sn":
         "Protection driver fresh: round {p0} · {p1} s",
+    "Tanılama paketi": "Diagnostic package",
+    "Sırlar maskelenir; yalnız özet, durum istatistiği ve son log satırları. Paket diske yazılmaz.":
+        "Secrets are masked; only a summary, state statistics and recent log "
+        "lines. The package is not written to disk.",
+    "Tanılama paketi indir": "Download diagnostic package",
+    "Tanılama paketi üretilemedi: {p0}":
+        "Diagnostic package could not be produced: {p0}",
     "İşlem geçmişi boş — kapanmış SAT kaydı yok.":
         "Trade history is empty — no closed SELL record.",
     "İşlem": "Trades",
