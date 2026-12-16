@@ -343,6 +343,13 @@ _SOZLUK["en"].update({
     "Emir ID": "Order ID",
     "Koruma sürücüsü taze: tur {p0} · {p1} sn":
         "Protection driver fresh: round {p0} · {p1} s",
+    "İşlem geçmişi boş — kapanmış SAT kaydı yok.":
+        "Trade history is empty — no closed SELL record.",
+    "İşlem": "Trades",
+    "Net toplam": "Net total",
+    "Kazanma": "Win rate",
+    "En kötü": "Worst",
+    "İşlem geçmişini CSV indir": "Download trade history CSV",
     "{ad}: yükleniyor…": "{ad}: loading…",
     # 8d — ortak yükleme/hata/boş durum metinleri
     "Yükleniyor…": "Loading…",

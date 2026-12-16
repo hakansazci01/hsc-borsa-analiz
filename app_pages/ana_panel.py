@@ -158,6 +158,27 @@ _eski_sayi = sum(1 for r in _ledger_rows if r.get("side") == "SAT" and _cf.eski_
 st.caption(i18n.m(f"Eski kayıt (mae/mfe eksik): {_eski_sayi} SAT satırı."))
 st.caption(i18n.m("Tüm görsel eklentiler tek ekranda. Sadece masraf sonrası NET geçerli."))
 
+# 5 — İŞLEM GEÇMİŞİ özeti + CSV indirme (boş defterde anlaşılır mesaj).
+from ui import islem_gecmisi as _ig  # noqa: E402
+
+_ig_rows = _ig.satirlar(_ledger_rows)
+if not _ig_rows:
+    st.info(i18n.m("İşlem geçmişi boş — kapanmış SAT kaydı yok."))
+else:
+    _igo = _ig.ozet(_ig_rows)
+    _ic1, _ic2, _ic3, _ic4 = st.columns(4)
+    _ic1.metric(i18n.m("İşlem"), _igo["islem"])
+    _ic2.metric(i18n.m("Net toplam"), _igo["net_toplam"])
+    _ic3.metric(i18n.m("Kazanma"),
+                "—" if _igo["kazanma_orani"] is None
+                else f"%{_igo['kazanma_orani'] * 100:.1f}")
+    _ic4.metric(i18n.m("En kötü"),
+                "—" if _igo["en_kotu"] is None else _igo["en_kotu"])
+    st.download_button(i18n.m("İşlem geçmişini CSV indir"),
+                       _ig.csv_metni(_ig_rows),
+                       file_name="hsc_islem_gecmisi.csv", mime="text/csv",
+                       key="islem_gecmisi_csv")
+
 # ::BTC — Akıllı Asistan özet kartı (arka plan thread'i yazar; salt okunur)
 try:
     from ui import btc_asistan as _ba_card
