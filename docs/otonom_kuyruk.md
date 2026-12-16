@@ -13,9 +13,39 @@ Başlangıç: 2026-12-16 · Repo: al sat boto · Dal: p0-edge-gate · Sunucu: AW
 
 Oturum kesilirse: bu dosyayı oku, "yapılıyor" veya "bekliyor" olan ilk görevden devam et.
 
-Kuyruk sonu: 6/6 görev bitti. Canlı durum: `allow_real_orders: false`, gerçek emir yok,
-KILL_SWITCH yok (`users/KILL_SWITCH=False`). AWS sunucusu `p0-edge-gate` dalında
-(cf2f2e1 + bu oturumun commit'leri sunucuya çekilmedi).
+Kuyruk sonu: ana kuyruk 6/6 + devam kuyruğu (A, B, 8a-8f, 9.x) bitti.
+Canlı durum: `allow_real_orders: false`, gerçek emir yok, KILL_SWITCH yok
+(`users/KILL_SWITCH=False`). AWS sunucusu `p0-edge-gate` dalında **64401cc**
+(`/health version=64401cc`; bu dosyanın son docs commit'i kod değiştirmediği
+için sunucuya ayrıca çekilmedi).
+
+## Devam kuyruğu (A, B, 8a-8f, 9) — 2026-12-16 ikinci oturum
+
+| # | Görev | Durum | Son commit | Test | Kısa sonuç |
+|---|---|---|---|---|---|
+| A | P0-66 çift `order_gate.guard` | bitti | cb1409a | 10 | `_order(gate_checked=True)`; kapı tek kez |
+| B | 2FA ayrı deneme sayacı | bitti | b6e20dd | 10 | 5 deneme → 5 dk kilit; parola sayacı ayrı |
+| 8a | Mobil onay ekranı | bitti | 198e050 | 11 Py + 5 Dart | Durum kartı, meşgul kilidi, güncel durum |
+| 8b | Acil durdurma ana ekran | bitti | 46ba7ec | 6 Dart | İki adımlı onay + Türkçe sonuç |
+| 8c | Panel sağlık şeridi | bitti | e55bd18 | 6 | 5 kart; yükleniyor/hata/boş/ok |
+| 8d | Durum metinleri TR/EN | bitti | 55055fe | 67 | Tüm sayfalarda eksik EN anahtarı yok |
+| 8e | Tema / dar ekran | bitti | 3c8b091 | 8 Dart | Wrap; açık+koyu temada taşma yok |
+| 8f | Panik/kill uyarı bandı | bitti | 0c3176b | 9 Dart | Mobil kırmızı bant + panel uyarısı |
+| 9.2 | Maker çıkış muhafazakâr | bitti | 96d4dcf | 5 | Dolum bilgisi yoksa satış kaydı yok |
+| 9.3 | Komisyon farkı | bitti | afbfe87 | — | `docs/KOMISYON_FARKI.md`; config değişmedi |
+| 9.4 | Sunucu-yerel config | bitti | cd45358 | — | 1 fark: backend DB yolu (kalıcı SQLite) |
+| 9.5 | AWS senkron | bitti | 64401cc (sunucu) | — | `/health version=64401cc` = yerel kod SHA; panel 200, koruma 5595→5670 |
+| 9.6 | README | bitti | 08a2269 | — | Kurulum/test/yayın/geri dönüş komutları |
+| 9.7 | API uç listesi | bitti | c424e44 | 4 | 147 uç; 4 herkese açık, 4 mobil |
+| 9.1 | Tam test taraması | bitti | 64401cc | 2624 passed + 6 skipped | 0 kırık; ilk taramadaki 5 hata kapatıldı |
+
+## Doğrulama özeti (ikinci oturum sonu)
+
+- Python tam tarama: **2624 passed, 6 skipped, 0 failed** (`pytest tests -q --ignore=test_exe_embedding --ignore=test_final_integrity`, 19 dk 13 sn).
+- Flutter tam paket: **112 passed, 1 skipped** (`flutter test`).
+- Canlı (yerel): `/health` 200, panel 200, koruma turu artıyor, `allow_real_orders: false`, `users/aktif_parametreler.json` yok.
+- AWS: `/health version=64401cc` = yerel kod SHA; ayrıntı için 9.5 satırı.
+- Gerçek emir yok; KILL_SWITCH oluşturulmadı/silinmedi.
 
 ## Hakan'ın kararı gerekenler
 - **Azure'ye dokunulmadı** (onay yok; git de yok).
@@ -25,3 +55,10 @@ KILL_SWITCH yok (`users/KILL_SWITCH=False`). AWS sunucusu `p0-edge-gate` dalınd
   senkronizasyonu içinde; şifreli kasa anahtarı bulut senkronuna giriyorsa ayrı disk daha güvenli.
 - **Gerçek para stratejisi**: Binance TR OCO mu, Bybit bekçi mi? İkisi de gerçek emir
   yetkisi ister; `allow_real_orders` bilinçli olarak kapalı bırakıldı.
+- **Taker komisyon**: repo %0,15, Binance TR bildirimi %0,20. Hangisi kullanılsın?
+  (`docs/KOMISYON_FARKI.md`; config değiştirilmedi.)
+- **Yerel backend DB**: `:memory:` mi kalmalı, kalıcı `users/hsc_backend.db` mi?
+  (`docs/SUNUCU_YEREL_CONFIG_FARKI.md`; sunucu kalıcı kullanıyor.)
+- **2FA**: varsayılan kapalı. Hakan kendi hesabında açmak istiyor mu? Açılınca giriş
+  kodu zorunlu olur (`app_pages/kimlik_ve_erisim.py`).
+- **KILL_SWITCH**: şu an yok (`users/KILL_SWITCH=False`); bu oturumda oluşturulmadı/silinmedi.
