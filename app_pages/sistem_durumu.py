@@ -299,3 +299,25 @@ try:
             st.caption(f"{_b['ad']}: {_b['durum']} — {_b['mesaj']}")
 except Exception as _g_exc:
     st.warning(i18n.m("Güvenlik denetimi ölçülemedi: {p0}", p0=type(_g_exc).__name__))
+
+
+# B.2 — Ağ durumu kartı: dinlenen portlar/adresler, 0.0.0.0 uyarısı, ölçülemedi.
+from ui import ag_durumu as _agd  # noqa: E402
+
+st.subheader(i18n.m("Ağ durumu"))
+try:
+    _ag = _agd.dinlenenler()
+    if _ag.get("olculemedi"):
+        st.warning(_ag.get("mesaj") or i18n.m("ölçülemedi"), icon=":material/warning:")
+    else:
+        _ac1, _ac2 = st.columns(2)
+        _ac1.metric(i18n.m("Dinlenen soket"), len(_ag["dinlenenler"]))
+        _ac2.metric(i18n.m("Tüm arayüzlere açık"), len(_ag["acik_adresler"]))
+        if _ag.get("uyari"):
+            st.warning(_ag["uyari"], icon=":material/warning:")
+        if _ag["dinlenenler"]:
+            st.dataframe(_ag["dinlenenler"], use_container_width=True, hide_index=True)
+        else:
+            st.caption(i18n.m("Dinlenen soket yok."))
+except Exception as _ag_exc:
+    st.warning(i18n.m("Ağ durumu ölçülemedi: {p0}", p0=type(_ag_exc).__name__))

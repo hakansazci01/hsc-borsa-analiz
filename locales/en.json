@@ -1453,5 +1453,10 @@
   "Kritik bulgu": "Critical findings",
   "Sır taraması": "Secret scan",
   "bulgu": "findings",
-  "Güvenlik denetimi ölçülemedi: {p0}": "Security check could not be measured: {p0}"
+  "Güvenlik denetimi ölçülemedi: {p0}": "Security check could not be measured: {p0}",
+  "Ağ durumu": "Network status",
+  "Dinlenen soket": "Listening sockets",
+  "Tüm arayüzlere açık": "Open to all interfaces",
+  "Dinlenen soket yok.": "No listening socket.",
+  "Ağ durumu ölçülemedi: {p0}": "Network status could not be measured: {p0}"
 }

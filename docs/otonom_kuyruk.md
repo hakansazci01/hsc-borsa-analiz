@@ -210,7 +210,8 @@ Bu bölüm `docs/DENETIM_2026_12_17.md` bulgularına göre **yalnız gerçek dur
 | A.6 | i18n bütünlüğü + dil seçici | bitti (2026-12-17) | `ui/i18n.py`: `dogrula()` eksik/boş anahtar, `dil_secici()` kalıcı tercih; panelde seçici; `tests/test_i18n_butunluk.py` 4 passed + `test_i18n.py` toplam 68 passed |
 | A.7 | Sistem sağlık metrikleri kartı | bitti (2026-12-17) | `ui/saglik_metrikleri.py`: son tur süresi, son 100 ort/en uzun, son 24 saat tur; panel kartı; `tests/test_saglik_metrikleri.py` 5 passed + AppTest |
 | B.1 | Güvenlik öz denetimi | bitti (2026-12-17) | `ui/guvenlik_denetimi.py`, `scripts/guvenlik_denetimi.py --rapor` → `docs/GUVENLIK_DENETIMI.md`, panel kartı; `tests/test_guvenlik_denetimi.py` 8 passed + AppTest |
-| B.2–B.6 | Ağ, otomatik başlatma, sembol kuralları, kağıt emir, hız sınırı | bekliyor | Bu turda sırayla işlenir; sonuçlar aşağıya yazılır |
+| B.2 | Ağ durumu kartı | bitti (2026-12-17) | `ui/ag_durumu.py`: dinlenen soketler, 0.0.0.0/:: uyarısı, ölçülemedi; panel kartı; `tests/test_ag_durumu.py` 5 passed + AppTest |
+| B.3–B.6 | Otomatik başlatma, sembol kuralları, kağıt emir, hız sınırı | bekliyor | Bu turda sırayla işlenir; sonuçlar aşağıya yazılır |
 
 ### 9724edb EXE / LFS üzerine inceleme ve öneri
 
