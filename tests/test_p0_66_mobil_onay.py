@@ -206,3 +206,36 @@ def test_8_gecersiz_oneri_reddedilir(ortam):
         with pytest.raises(ValueError):
             mobil_onay.create_proposal(**args)
     assert mobil_onay.list_proposals() == []
+
+
+def test_9_onay_yolunda_kapi_tek_kez_cagrilir(ortam, monkeypatch):
+    """P0-66 açığı: dış guard + _order içindeki guard token'ı iki kez tüketmesin."""
+    p = mobil_onay.create_proposal("BTC_TRY", "BUY", 0.001, 100000.0)
+    sayac = []
+    monkeypatch.setattr(order_gate, "guard",
+                        lambda *a, **kw: sayac.append(1) or (True, "test_kapisi"))
+    cagri = {}
+
+    def _fake_order(*a, **kw):
+        cagri.update(kw)
+        return {"ok": True}
+
+    monkeypatch.setattr(tr_scalper, "_order", _fake_order)
+    with _client() as c:
+        r = c.post(f"/mobile/onaylar/{p['id']}/onayla",
+                   headers={"X-HSC-Token": "tok-admin"})
+    assert r.status_code == 200 and r.json()["real_sent"] is True
+    assert len(sayac) == 1                 # kapı yalnız BİR kez
+    assert cagri.get("gate_checked") is True
+
+
+def test_10_gate_checked_ikinci_kapiyi_atlar(monkeypatch):
+    from ui import order_guard
+
+    def _patla(*a, **kw):
+        raise AssertionError("order_gate.guard ikinci kez çağrıldı")
+
+    monkeypatch.setattr(order_gate, "guard", _patla)
+    monkeypatch.setattr(order_guard, "allow_order", lambda: (False, "test_kapisi"))
+    r = tr_scalper._order("BTC_TRY", 0, 1.0, gate_checked=True)
+    assert r == {"ok": False, "reason": "test_kapisi"}

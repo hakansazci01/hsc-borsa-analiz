@@ -208,7 +208,9 @@ def _approve(pid: str, user: str, *, paper_fn: Callable[..., dict[str, Any]] | N
         # Gerçek yol yalnız kapı açıkken (allow_real_orders=true + edge vb.).
         try:
             from ui import tr_scalper as t
-            rr = t._order(sym, _side_int(side), qty)
+            # P0-66: kapı yukarıda bir kez kontrol edildi; _order ikinci kez
+            # guard çağırıp tek kullanımlık onay token'ını tüketmesin.
+            rr = t._order(sym, _side_int(side), qty, gate_checked=True)
             sent = bool(rr.get("ok"))
         except Exception as exc:
             sent = False

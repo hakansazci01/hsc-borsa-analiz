@@ -404,7 +404,8 @@ def _log_gate(gate: dict[str, Any]) -> None:
 # ------------------------------------------------------------------- emir
 def _order(symbol: str, side: int, qty: float,
            price_limit: float | None = None,
-           post_only: bool = False) -> dict[str, Any]:
+           post_only: bool = False,
+           gate_checked: bool = False) -> dict[str, Any]:
     # PAPER-ONLY — her emir merkezi kapıdan geçmek zorunda.
     from ui import order_gate
 
@@ -413,9 +414,14 @@ def _order(symbol: str, side: int, qty: float,
     _konsant = order_gate.user_order_context()
     # F1/G1 — onay token'ı NİYETE bağlı: gerçek sembol/yön/miktar kapıya
     # verilir. Niyetsiz çağrı fail-closed reddedilir (başka sembolde ALIM yok).
-    allowed, why = order_gate.guard(
-        "POST", order_gateway.ORDER_PATH,
-        intent={"symbol": symbol, "side": int(side), "qty": float(qty)})
+    # P0-66: çağıran kapıyı az önce kontrol ettiyse (gate_checked) TEKRAR
+    # çağrılmaz; aksi halde tek kullanımlık onay token'ı iki kez tüketilirdi.
+    if gate_checked:
+        allowed, why = True, "kapi_daha_once_kontrol_edildi"
+    else:
+        allowed, why = order_gate.guard(
+            "POST", order_gateway.ORDER_PATH,
+            intent={"symbol": symbol, "side": int(side), "qty": float(qty)})
     if not allowed:
         return {"ok": False, "reason": why}
     try:
