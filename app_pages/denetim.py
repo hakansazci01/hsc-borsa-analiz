@@ -228,3 +228,22 @@ with st.container(border=True):
         st.caption("Bağlı" if alpaca.get("ok") else alpaca.get("reason", "Kullanılamıyor"))
 
 st.caption(i18n.m('Bu denetim bir garanti değildir. Geçmiş performans gelecek getiriyi göstermez.'))
+
+
+# Bildirimler (Kuyruk 10/3) - sirlar maskelenir, ham hata yazilmaz.
+import streamlit as st
+from ui import i18n, bildirimler as _bild
+
+_krit = _bild.kritik_okunmamis()
+if _krit:
+    st.error(i18n.m("Kritik okunmamış bildirim: {p0}", p0=len(_krit)))
+st.subheader(i18n.m("Bildirimler"))
+st.caption(i18n.m("Okunmamış: {p0}", p0=_bild.okunmamis_sayi()))
+for _b in _bild.liste(20):
+    _simge = ("🔴" if _b.get("onem") == "kritik"
+              else ("🟡" if _b.get("onem") == "uyari" else "🔵"))
+    st.markdown(f"- {_simge} **{_b.get('at')}** · {_b.get('kaynak')} · "
+                f"{_b.get('mesaj')} (x{_b.get('sayi', 1)})")
+if st.button(i18n.m("Tümünü okundu işaretle"), key="bildirim_okundu"):
+    _bild.okundu()
+    st.rerun()

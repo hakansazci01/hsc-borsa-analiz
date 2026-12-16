@@ -360,6 +360,10 @@ _SOZLUK["en"].update({
     "Maker iptal izi": "Maker cancel trail",
     "Maker iptal kaydı yok.": "No maker cancel record.",
     "Son iptal sayısı": "Recent cancel count",
+    "Bildirimler": "Notifications",
+    "Okunmamış: {p0}": "Unread: {p0}",
+    "Kritik okunmamış bildirim: {p0}": "Unread critical notifications: {p0}",
+    "Tümünü okundu işaretle": "Mark all as read",
     "Son otomatik yedek doğrulandı: {p0} dosya":
         "Latest automatic backup verified: {p0} files",
     "Otomatik yedek doğrulanamadı: {p0}":
