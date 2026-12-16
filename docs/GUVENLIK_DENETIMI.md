@@ -69,3 +69,16 @@ Kaynak: `python scripts/guvenlik_denetimi.py --rapor` (salt okunur; sır değeri
 - `firecrawl-main\firecrawl-main\apps\api\src\lib\model-prices.ts:6959` — yuksek_entropi
 
 Not: Bu denetim gerçek emir değiştirmez; `allow_real_orders: false` korunur.
+
+## "Dikkat" maddeleri — öncelik sırası (2026-12-17 incelemesi)
+
+1. **Düz metin sır taraması (385 bulgu, yalnız yol:satır:tür):** çoğu test/doküman/örnek
+   metinlerdeki parola örnekleri ve yüksek entropili dizeler (ör. `.github/workflows/ci.yml`,
+   `backend/tests/test_security.py`, `firecrawl-main/...README.md`). Gerçek sır değeri
+   rapora yazılmadı. Öneri: test/örnek dosyalarını istisna listesine ekleyip kalanları gözden geçirin.
+2. **`keys/admin_master.key` OneDrive klasöründe:** bulut senkronu şifreli kasayı ve anahtarı
+   birlikte kopyalayabilir. Hakan'ın kararı bekleniyor; bu turda taşınmadı.
+3. **Sır dosyası izinleri (POSIX 0600) testleri:** Windows'ta atlanıyor (`test_p0_68b_sir_izinleri.py:105`,
+   `test_p0_18_sifreli_yedek.py:156`); Linux'ta otomatik koşar. Windows'ta ayrı doğrulama mevcut.
+4. **KILL_SWITCH / aktif_parametreler:** bu turda yok; oluşturulmadı/silinmedi.
+5. **A.2b yedek arşivi yeniden paketleme:** kod yok, bekliyor (Kuyruk 18).
