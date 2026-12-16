@@ -291,6 +291,7 @@ assets/        # Logo
 - `tests/test_app_flow.py`: AppTest ile giriş + 48 sayfa + etkileşimler
 - `.github/workflows/ci.yml`: her push'ta derleme + import çözümlemesi + testler + **48 sayfanın tamamı AppTest** + geniş gizli anahtar taraması
 - Günlük kayıtlar `ui/log_store.py` ile temizlenir, kilitlenir ve 2 MB'ı geçince döndürülür (3 yedek)
+- 2FA/TOTP (varsayılan kapalı): `ui/totp_2fa.py`; aynı kod 30 sn içinde ikinci kez kabul edilmez, sır şifreli saklanır. Açmak kullanıcı kararıdır (`docs/KARAR_BEKLEYENLER.md`)
 - Anahtar döndürme politikası: `docs/SECRET_ROTATION.md` · Denetim sayfasında takip
 - Kaynak doğrulama: resmi ücretsiz API olmayan VBTS/KAP/temettü için elle attestation (Denetim sayfası)
 - Erişilebilirlik: tüm grafik/tablo çağrılarında `alt=` metni, KPI satırlarında `wrap=True`, `:focus-visible` ring, `prefers-reduced-motion` desteği

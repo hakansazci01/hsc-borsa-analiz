@@ -34,6 +34,7 @@ Uygulama YAPILMADI. Kanıtlar dosya:satır.
 
 ## 8. 2FA'nın Hakan hesabında açılması
 - **Durum:** Varsayılan KAPALI. Yönetim `app_pages/kimlik_ve_erisim.py:62`; sır şifreli `users/totp_2fa.json`, anahtar `users/totp_master.key` (`ui/totp_2fa.py:30-31`).
+- **Kapanan açık:** aynı TOTP kodu 30 sn içinde tekrar kullanılamaz; kullanıcı bazlı `son_adim` kalıcı kaydedilir (`ui/totp_2fa.py` `dogrula`). Test: `tests/test_p0_74_2fa.py` 16 passed.
 - **Seçenek:** açılırsa her girişte 6 haneli kod veya kurtarma kodu gerekir; kurtarma kodları bir kez gösterilir.
 
 ## 9. Strateji kapıyı geçerse canlı parametre yayını
