@@ -21,7 +21,17 @@ PAROLA = "Cok-Gizli-Parola-42!"
 DUMMY_MASTER = b"dummy-master-key-0123456789abcdef0123456789abcdef"
 DUMMY_CONSENT = b"dummy-consent-secret-DO-NOT-LEAK"
 DUMMY_ACCOUNTS = b'{"dummy":{"pw":"dummy-hash","vault":"dummy-blob"}}'
-SIR_BAYTLARI = (DUMMY_MASTER, DUMMY_CONSENT, DUMMY_ACCOUNTS)
+SIR_ICERIK = {"admin_master.key": DUMMY_MASTER,
+              "consent_secret": DUMMY_CONSENT,
+              "accounts.json": DUMMY_ACCOUNTS}
+
+
+def _sir_icerik(ad: str) -> bytes:
+    """SECRET_FILES'a yeni dosya eklenince test de otomatik kapsar."""
+    return SIR_ICERIK.get(ad, b"DUMMY-" + ad.encode())
+
+
+SIR_BAYTLARI = tuple(_sir_icerik(ad) for ad in br.SECRET_FILES)
 
 
 def _kaynak(tmp: Path, *, sirlar: bool = True) -> Path:
@@ -30,9 +40,9 @@ def _kaynak(tmp: Path, *, sirlar: bool = True) -> Path:
     (src / "decision_ledger.jsonl").write_text('{"decision":"grid"}\n', encoding="utf-8")
     (src / "session_commands.json").write_text('{"commands":[]}', encoding="utf-8")
     if sirlar:
-        (src / "admin_master.key").write_bytes(DUMMY_MASTER)
-        (src / "consent_secret").write_bytes(DUMMY_CONSENT)
-        (src / "accounts.json").write_bytes(DUMMY_ACCOUNTS)
+        # SECRET_FILES büyüyünce fixture da otomatik büyür (P0-68: kasa dosyası).
+        for ad in br.SECRET_FILES:
+            (src / ad).write_bytes(_sir_icerik(ad))
     return src
 
 
@@ -56,14 +66,12 @@ def test_sir_baytlari_yedekte_duz_gecmiyor(tmp_path):
     sonuc = br.create_backup(user_dir=src, root=kok, password=PAROLA)
 
     assert sonuc["ok"] is True and sonuc["secrets_encrypted"] is True
-    assert sorted(sonuc["secret_files"]) == ["accounts.json", "admin_master.key",
-                                             "consent_secret"]
+    assert sorted(sonuc["secret_files"]) == sorted(br.SECRET_FILES)
     yedek = Path(sonuc["path"])
     assert (yedek / br.SECRETS_ENVELOPE).is_file()
     # Düz sır dosyası yedeğe HİÇ kopyalanmadı.
-    assert not (yedek / "admin_master.key").exists()
-    assert not (yedek / "consent_secret").exists()
-    assert not (yedek / "accounts.json").exists()
+    for ad in br.SECRET_FILES:
+        assert not (yedek / ad).exists()
     # Hiçbir yedek dosyasının baytlarında sır da parola da yok.
     for p in _yedek_dosyalari(kok):
         ham = p.read_bytes()
@@ -136,10 +144,9 @@ def test_dogru_parola_roundtrip_bayt_esit(tmp_path):
     sonuc = br.restore_test(yedek, hedef, password=PAROLA)
 
     assert sonuc["ok"] is True and sonuc["restored_files"] == 2
-    assert sonuc["secrets_restored"] == 3
-    assert (hedef / "admin_master.key").read_bytes() == DUMMY_MASTER
-    assert (hedef / "consent_secret").read_bytes() == DUMMY_CONSENT
-    assert (hedef / "accounts.json").read_bytes() == DUMMY_ACCOUNTS
+    assert sonuc["secrets_restored"] == len(br.SECRET_FILES)
+    for ad in br.SECRET_FILES:
+        assert (hedef / ad).read_bytes() == _sir_icerik(ad)
     assert (hedef / "decision_ledger.jsonl").read_bytes() == \
         (src / "decision_ledger.jsonl").read_bytes()
     # Şifreli zarf hedefe kopyalanmaz (yalnız çözülmüş sırlar).
