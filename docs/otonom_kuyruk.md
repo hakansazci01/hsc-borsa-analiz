@@ -78,6 +78,22 @@ Prompt'taki 1-4 ve 8 numaralar Kuyruk 2'de zaten kapatıldı (tekrar edilmedi):
 | 7 | Trend: 12+ fold ve ikinci veri | bitti | 3 passed + 12 ilgili | BTC PF 0,404 · ETH PF 1,010 · DSR ≤0,173 · PBO 0,377/yok → doğrulanmadı, yayın yok |
 | 10 | Tam doğrulama + canlı + rapor | bekliyor | — | — |
 
+## Kuyruk 5 (2026-12-16 beşinci oturum) — "diğer işler"
+
+| # | Görev | Durum | Commit | Test | Kısa sonuç |
+|---|---|---|---|---|---|
+| 1 | EXE tazeleme | bitti | 9724edb | healthz 200 (13,3 sn) | 155,7 MB, 2026-12-16 17:52; EXE `.gitignore`da olduğu için ikili commit edilmedi |
+| 2 | Mobil bağlantı sağlamlaştırma | bitti | 9bcfa0e + 8d804f5 | 6 yeni Dart | Şifresiz HTTP uyarısı (onboarding), ulaşılamaz sunucuda çökme yok |
+| 3 | Yedek otomasyonu + tatbikat | bitti | c3ff06f | 6 | Günlük şifreli yedek, 7'lik döndürme, kasa geri yükleme doğrulandı |
+| 4 | İzleme / takılma uyarısı | bitti | 9d94c8f | 6 | Eski/yok tur → panelde uyarı + kalp atışı logu |
+| 5 | İşlem geçmişi + CSV | bitti | bee44c2 | 6 | Türkçe başlıklı UTF-8 CSV indirme, boş defter mesajı |
+| 6 | Karar bekleyenler + README | bitti | 0ed357b | — | `docs/KARAR_BEKLEYENLER.md`; README bölümleri tam |
+| 7 | Atlanan testler | bitti | 2294115 | 7 skip | 5 opt-in gerçek servis + 2 Windows/POSIX izin; hepsi gerekçeli |
+| 8 | Boş kalırsan | kısmen | 8d804f5 | 1 Dart | Dar ekran + 1.3x yazı testi eklendi; diğer başlıklar açık |
+| 9 | Final doğrulama | bitti | bu commit | aşağıda | Tam tarama + Flutter + canlı kanıt |
+
+Canlı kanıt (18:05:41 yeniden başlatma): `/health` 200 `version=bee44c2` `paper_only=true` `live_allowed=false` · panel 200 (PID 30836, 18:06:29) · koruma turu 171 → 172 · `allow_real_orders: false` · `users/aktif_parametreler.json` yok · `users/KILL_SWITCH` yok · `autostart.log` son satırı BAŞARILI.
+
 ## Doğrulama özeti (ikinci oturum sonu)
 
 - Python tam tarama: **2624 passed, 6 skipped, 0 failed** (`pytest tests -q --ignore=test_exe_embedding --ignore=test_final_integrity`, 19 dk 13 sn).
@@ -85,6 +101,14 @@ Prompt'taki 1-4 ve 8 numaralar Kuyruk 2'de zaten kapatıldı (tekrar edilmedi):
 - Canlı (yerel): `/health` 200, panel 200, koruma turu artıyor, `allow_real_orders: false`, `users/aktif_parametreler.json` yok.
 - AWS: `/health version=64401cc` = yerel kod SHA; ayrıntı için 9.5 satırı.
 - Gerçek emir yok; KILL_SWITCH oluşturulmadı/silinmedi.
+
+## Güvenlik araştırma öncelik listesi (bu oturumda DÜZELTİLMEDİ)
+
+1. **TOTP tekrar kullanımı**: aynı 6 haneli kod 30 sn penceresinde ikinci kez kabul edilir; son kullanılan adım sayacı yok (`ui/totp_2fa.py:260`).
+2. **TOTP ana anahtarı şifreli metinle aynı klasörde**: `users/totp_master.key` + `users/totp_2fa.json` (`ui/totp_2fa.py:30-31,96`) birlikte kopyalanırsa çözülür; işletim sistemi kasasına taşınmalı.
+3. **Onay denetimi fail-open**: denetim dosyası yazılamazsa `OSError` yutulur ve onay devam eder (`ui/mobil_onay.py:39-57`).
+4. **Limit takip callback'i kilitsiz state yazar**: arka plan iş parçacığındaki `_giris_sonrasi` (`ui/tr_scalper.py:707`) tr_runner ile aynı dosyalara eşzamanlı yazabilir.
+5. **Kısmi dolumda kalan iptal başarısızsa tekrar yok**: yalnız `uyari` alanı yazılır (`ui/entry_orders.py:261-264`); emir açık kalabilir.
 
 ## Hakan'ın kararı gerekenler
 - **Azure'ye dokunulmadı** (onay yok; git de yok).
