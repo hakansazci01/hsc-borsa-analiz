@@ -206,7 +206,7 @@
 | `ui/disaster_recovery.py` | `tests\test_live_guard.py`, `tests\test_p2_state.py` |
 | `ui/disclosure.py` | — |
 | `ui/docs_generator.py` | `tests\test_docs_generator.py` |
-| `ui/dosya_izni.py` | `tests\test_p0_68b_sir_izinleri.py` |
+| `ui/dosya_izni.py` | `tests\test_p0_18_sifreli_yedek.py`, `tests\test_p0_68b_sir_izinleri.py` |
 | `ui/duygu_analizi.py` | `tests\test_duygu_analizi.py` |
 | `ui/dynamic_slippage.py` | `tests\test_dynamic_slippage.py` |
 | `ui/economic_calendar.py` | `tests\test_global_context.py` |

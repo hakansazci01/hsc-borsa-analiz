@@ -132,4 +132,4 @@ def test_kapsam_ozeti():
     dosyalar = (list((ROOT / "app_pages").glob("*.py"))
                 + list((ROOT / "backend" / "app").rglob("*.py")))
     assert len(dosyalar) >= 60
-    assert len(KAPSAM_DISI) == 10
+    assert len(KAPSAM_DISI) == 11
