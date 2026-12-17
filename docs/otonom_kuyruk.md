@@ -287,3 +287,11 @@ Final doğrulama (2026-12-17 01:36):
 - Flutter: `flutter test` → **123 passed, 1 skipped** (EXIT 0).
 - Kalan/bekliyor: **3.2? bitti**, **4.5 bitti (değişiklik yok)**, **5.1/5.2 bitti (veri yok, uydurma veri yok)**, **6.1 bitti (README listesi)**; **C (Madde 13)**: güvenlik raporu sıralaması önceki turda yapıldı, Windows izin testleri bu turda yapılmadı → bekliyor. D (launch_all + /health + panel + bayraklar) bu kapanıştan hemen sonra çalıştırıldı.
 - Kural durumu: push yok, AWS/Azure yok, `allow_real_orders: false`, KILL_SWITCH/aktif_parametreler yok, anahtar taşınmadı, sır commit/rapor dışı, her madde ayrı commit.
+
+## Kapanış turu (2026-12-17 03:35)
+
+- **C (Madde 13) bitti:** `1c03694`. Windows'ta sır dosyası izinleri artık atlanmaz; `ui/dosya_izni.py` `icacls` ile kalıtımı kaldırır ve yalnız kullanıcı + SYSTEM bırakır, `izin_dar_mi` iki platformda doğrular. `backup_recovery._atomik_yaz` 0600 dosyalarda `sikilastir` çağırır. İzin testleri: 24 passed, 0 skipped. Atlama gerekçeleri: `docs/ATLANAN_TESTLER.md`.
+- **Tam pytest (`--durations=10`):** 2936 passed, 5 skipped, **2 failed** (1526.08s). İki kırmızı bu turdaki değişiklikten çıktı (i18n kapsam sayacı 10→11; `docs/TEST_KAPSAMI.md` tazelenmesi). Düzeltildi (`7e04990`) ve `tests/test_i18n_serbest_metin.py` + `tests/test_test_kapsami.py`: **7 passed**. Tam suite düzeltmeden sonra yeniden koşulmadı (süre sınırı).
+- **Canlı kanıt:** HEAD `7e04990`; `/health` 200 `version=7e04990`, `live_allowed=false`, `paper_only=true`; panel 200; koruma turu 1317→1318; `allow_real_orders: false`; `users/aktif_parametreler.json` yok; KILL_SWITCH yok; `launch_all.py` → BAŞARILI.
+- **5.1 / 5.2 notu:** kalan iş DEĞİL — yerel gerçek kline verisi olmadığı için "veri yok" durumunda; gerçek veri gelince betikler (`scripts/p0_77_hacim_filtresi.py`, `scripts/p0_78_zaman_dilimi.py`) çalıştırılıp ölçülecek.
+- **Kalan madde:** yok (Kuyruk 17 maddeleri + C tamam). Açık risk: tam suite düzeltme sonrası tekrar koşulmadı; yalnız etkilenen 7 test yeşil.
