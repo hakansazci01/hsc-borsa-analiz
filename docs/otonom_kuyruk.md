@@ -274,7 +274,7 @@ Final doğrulama (2026-12-17 01:36):
 | 4.5 En yavaş 3 test | bitti (değişiklik yok) | `--durations=10`: 1) `test_app_flow::test_all_pages` 214.4s, 2) `test_yukselis_takibi::test_refuses_when_real_orders_allowed` teardown 210.3s, 3) `test_endpoint_safety_contract::test_all_get_endpoints_never_claim_go_or_live` 52.6s; testi zayıflatmadan kısalma yok → değişiklik yok |
 | 5.1 Hacim filtresi | bitti | `scripts/p0_77_hacim_filtresi.py` (**veri yok**; uydurma veri yok, DSR/PBO eşiği uygulanır), `docs/P0_77_HACIM_FILTRESI.md`; `tests/test_p0_77_hacim.py` 3 passed |
 | 5.2 Zaman dilimi | bitti | `scripts/p0_78_zaman_dilimi.py` (**veri yok**; dilim ayrımı, 12 fold/purge 30/embargo 3, maker/taker, ort. tutma), `docs/P0_78_ZAMAN_DILIMI.md`; `tests/test_p0_78_zaman.py` 3 passed |
-| C Madde 13 | kısmen | güvenlik raporu dikkat sıralaması önceki turda yapıldı; Windows izin testleri bu turda ele alınmadı → bekliyor |
+| C Madde 13 | bitti | Windows izin testleri artık atlanmıyor: `ui/dosya_izni.py` Windows'ta `icacls` ile ACL sıkılaştırır (kalıtım kaldır, yalnız kullanıcı + SYSTEM), `izin_dar_mi` iki platformda doğrular; `backup_recovery._atomik_yaz` 0600 dosyalarda `sikilastir` çağırır; `tests/test_p0_68b_sir_izinleri.py` + `tests/test_p0_18_sifreli_yedek.py` 24 passed (0 skipped); gerekçeler `docs/ATLANAN_TESTLER.md` |
 | 5.3 İleri test kaydı | bitti | `scripts/ileri_test_kaydi.py` (`users/ileri_test_kaydi.jsonl`, "kayıt yok" desteği, 30 gün özeti), `docs/ILERI_TEST_PLANI.md`; `tests/test_ileri_test_kaydi.py` 3 passed; zamanlayıcı/emir yok |
 
 

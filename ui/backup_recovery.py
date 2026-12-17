@@ -86,6 +86,12 @@ def _atomik_yaz(path: Path, veri: bytes, *, mode: int = 0o600) -> None:
         with contextlib.suppress(OSError):
             os.chmod(tmp, mode)
         os.replace(tmp, path)
+        if mode == 0o600:
+            try:
+                from ui import dosya_izni as _di
+                _di.sikilastir(path)
+            except Exception:
+                pass
     except Exception:
         with contextlib.suppress(OSError):
             os.unlink(tmp)

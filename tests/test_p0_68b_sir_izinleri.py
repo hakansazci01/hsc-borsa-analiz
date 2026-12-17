@@ -102,22 +102,28 @@ def test_atomik_yazim_yarim_dosya_birakmaz(tmp_path, monkeypatch):
     assert list(hedef.glob("x.bin.*")) == []
 
 
-@pytest.mark.skipif(os.name == "nt", reason="Windows'ta chmod atlanir")
-def test_izinler_posix_0600(tmp_path):
+def test_izinler_sikilastirilir(tmp_path):
+    """C (Madde 13): POSIX chmod 0600, Windows icacls ACL — ikisi de çalışır."""
     p = tmp_path / "sir.txt"
     p.write_text("x", encoding="utf-8")
-    os.chmod(p, 0o644)
+    if os.name != "nt":
+        os.chmod(p, 0o644)
+    assert di.izin_dar_mi(p) is False  # başlangıçta geniş/kalıtımlı
     r = di.sikilastir(p)
-    assert r["ok"] is True
-    assert (p.stat().st_mode & 0o777) == 0o600
+    assert r["ok"] is True, r
+    assert di.izin_dar_mi(p) is True
+    if os.name == "nt":
+        assert r["yontem"] == "acl" and r["kullanici"]
+        out = di._acl_satirlari(p)
+        assert out and all("(i)" not in s.lower() for s in out)
+        assert len(out) <= 2  # yalnız kullanıcı + SYSTEM
+    else:
+        assert (p.stat().st_mode & 0o777) == 0o600
 
 
-@pytest.mark.skipif(os.name != "nt", reason="yalnız Windows davranışı")
-def test_izinler_windows_sessizce_atlanir(tmp_path):
-    p = tmp_path / "sir.txt"
-    p.write_text("x", encoding="utf-8")
-    r = di.sikilastir(p)
-    assert r == {"ok": True, "atlandi": "windows", "path": str(p)}
+def test_olmayan_dosya_sorun_cikmaz(tmp_path):
+    r = di.sikilastir(tmp_path / "yok.txt")
+    assert r["ok"] is True and r.get("yok") is True
 
 
 def test_mevcut_sirlar_listesi_ve_onedrive_uyarisi(tmp_path):

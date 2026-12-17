@@ -1,15 +1,19 @@
-# Atlanan testler (7) ve nedenleri
+# Atlanan testler (2026-12-17 kapanış)
 
-Kaynak: `pytest ... -q -rs` çıktısı (2026-12-16). Hepsi ortam/ platform koşullu; hiçbiri gizli bir hata için atlanmıyor.
+## Bu turda çözülen izin atlamaları (C / Madde 13)
 
-| # | Test | Neden | Nasıl çalışır |
-|---|---|---|---|
-| 1 | `tests/test_real_disconnect.py:45` | Canlı backend testi | `HSC_REAL_DISCONNECT=1` ortam değişkeni ile |
-| 2 | `tests/test_real_integration.py:26` | Gerçek servis testi | `HSC_REAL_INTEGRATION=1` |
-| 3 | `tests/test_real_integration.py:55` | Gerçek servis testi | `HSC_REAL_INTEGRATION=1` |
-| 4 | `tests/test_real_integration.py:95` | Gerçek servis testi | `HSC_REAL_INTEGRATION=1` |
-| 5 | `tests/test_real_integration.py:137` | Gerçek servis testi | `HSC_REAL_INTEGRATION=1` |
-| 6 | `tests/test_p0_18_sifreli_yedek.py:156` | Windows'ta POSIX izin biti yok | Linux/POSIX ortamda otomatik |
-| 7 | `tests/test_p0_68b_sir_izinleri.py:105` | Windows'ta chmod atlanır | Linux/POSIX ortamda otomatik |
+| Dosya:satır (önce) | Neden atlanıyordu | Şimdi |
+|---|---|---|
+| `tests/test_p0_68b_sir_izinleri.py:105` | `skipif(os.name == "nt")` — `chmod` Windows'ta izin vermez; `sikilastir` sessizce atlanıyordu | Kaldırıldı. `ui/dosya_izni.py` Windows'ta `icacls` ile ACL sıkılaştırır (kalıtım kaldırılır, yalnız kullanıcı + SYSTEM). Test Windows'ta `izin_dar_mi` + `icacls` çıktısını doğrular. |
+| `tests/test_p0_68b_sir_izinleri.py:115` | Yukarıdaki Windows davranışını ("sessizce atlanır") doğrulayan eski test | Yeni anlamlı `test_izinler_sikilastirilir` ile birleştirildi; "atlandi" davranışı kaldırıldı. |
+| `tests/test_p0_18_sifreli_yedek.py:156` | `skipif(os.name == "nt")` — geri yüklenen sırlarda POSIX 0600 kontrolü | Kaldırıldı. `_atomik_yaz` (0600) artık her platformda `dosya_izni.sikilastir` çağırır; test Windows'ta ACL, POSIX'te 0600 doğrular. |
 
-Gerçek servis testleri bilinçli olarak opt-in: canlı süreçlere bağlanırlar ve normal pakette koşmamaları gürültüyü önler. Windows'ta POSIX izin testleri atlanır; `test_p0_68b_sir_izinleri.py:115` Windows davranışını ayrıca doğrular. Atlanan test sayısı 6'dan 7'ye `a2fc195` (14:56) ile eklenen `tests/test_p0_68b_sir_izinleri.py` içindeki Windows chmod testiyle çıktı; gerekçesi `2294115` belgesinde yazılı. Sonraki testlerde ek skip yok (güncel toplam 7).
+Davranış değişikliği: Windows'ta sır dosyası izinleri artık atlanmaz; gerçek ACL sıkılaştırması yapılır.
+Doğrulama: `tests/test_p0_68b_sir_izinleri.py` + `tests/test_p0_18_sifreli_yedek.py` → 24 passed, 0 skipped.
+
+## Duruma/ortama bağlı bilinçli atlamalar
+
+- `tests/test_real_disconnect.py:17` — canlı backend ister; `HSC_REAL_DISCONNECT=1` yoksa atlanır.
+- `tests/test_real_integration.py:16` — gerçek servis (Postgres/Redis) ister; `HSC_REAL_INTEGRATION=1` yoksa atlanır.
+- `tests/test_exe_embedding.py` ve `tests/test_final_integrity.py` — tam suite komutunda bilinçli `--ignore` ile hariç tutulur (EXE gömme / paket bütünlüğü, yavaş ve ortama bağlı).
+- `tests/test_p0_73_python_launcher.py` — Windows venv launcher davranışını sınar; POSIX'te atlanır (Windows'ta çalışır).

@@ -153,8 +153,9 @@ def test_dogru_parola_roundtrip_bayt_esit(tmp_path):
     assert not (hedef / br.SECRETS_ENVELOPE).exists()
 
 
-@pytest.mark.skipif(os.name == "nt", reason="Windows'ta POSIX izin biti yok")
-def test_geri_yuklenen_sirlar_0600(tmp_path):
+def test_geri_yuklenen_sirlar_dar_izin(tmp_path):
+    """POSIX 0600 / Windows ACL: geri yüklenen sır dosyaları dar izinli."""
+    from ui import dosya_izni as di
     src = _kaynak(tmp_path)
     kok = tmp_path / "backups"
     yedek = Path(br.create_backup(user_dir=src, root=kok, password=PAROLA)["path"])
@@ -162,7 +163,10 @@ def test_geri_yuklenen_sirlar_0600(tmp_path):
     br.restore_test(yedek, hedef, password=PAROLA)
 
     for ad in ("admin_master.key", "consent_secret", "accounts.json"):
-        assert (hedef / ad).stat().st_mode & 0o777 == 0o600
+        fp = hedef / ad
+        assert di.izin_dar_mi(fp) is True, ad
+        if os.name != "nt":
+            assert fp.stat().st_mode & 0o777 == 0o600
 
 
 # ------------------------------------------------------ 4) AEAD ret kodları

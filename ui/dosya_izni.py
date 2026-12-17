@@ -1,11 +1,14 @@
 """Sır dosyası izinlerini sıkılaştırma + ana anahtar konumu uyarısı.
 
-POSIX'te sır dosyaları 0600 olur; Windows'ta chmod anlamlı olmadığı için adım
-SESSİZCE atlanır (test platforma göre koşullu). Dosya İÇERİĞİ okunmaz/yazılmaz.
+POSIX'te sır dosyaları 0600 olur. Windows'ta chmod işe yaramaz; bunun yerine
+icacls ile kalıtım kaldırılır ve yalnız geçerli kullanıcı + SYSTEM kalır
+(ACL sıkılaştırma). Dosya İÇERİĞİ okunmaz/yazılmaz.
 """
 from __future__ import annotations
 
+import getpass
 import os
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -25,18 +28,78 @@ ONEDRIVE_UYARI = ("Ana anahtar kasa ile aynı yedek klasöründe. "
                   "Ayrı bir yere taşımayı düşünün.")
 
 
-def sikilastir(path: Path | str, mode: int = MOD) -> dict[str, Any]:
-    """Tek dosyayı ``mode`` iznine çek. Windows'ta sessizce atlanır."""
+def _kullanici() -> str:
+    return (getpass.getuser() or os.environ.get("USERNAME") or "").strip()
+
+
+def _acl_satirlari(p: Path) -> list[str]:
+    """icacls çıktısındaki asıl (principal:izin) satırlarını döndür."""
+    r = subprocess.run(["icacls", str(p)], capture_output=True, text=True,
+                       errors="replace", timeout=20)
+    if r.returncode != 0:
+        return []
+    satirlar = []
+    for ln in (r.stdout or "").splitlines():
+        s = ln.strip()
+        if ":" in s and "(" in s and not s.lower().startswith("successfully"):
+            satirlar.append(s)
+    return satirlar
+
+
+def izin_dar_mi(path: Path | str) -> bool:
+    """Dosya izni dar mı? POSIX: grup/diğer biti yok (0600 veya daha dar).
+    Windows: kalıtım yok ve yalnız geçerli kullanıcı + SYSTEM var."""
     p = Path(path)
+    if not p.exists():
+        return False
     if os.name == "nt":
-        return {"ok": True, "atlandi": "windows", "path": str(p)}
+        satirlar = _acl_satirlari(p)
+        if not satirlar:
+            return False
+        user = _kullanici().lower()
+        kullanici_var = False
+        for s in satirlar:
+            if "(i)" in s.lower():
+                return False
+            low = s.lower()
+            if user and user in low:
+                kullanici_var = True
+            elif "system" in low:
+                pass
+            else:
+                return False
+        return kullanici_var
+    try:
+        return (p.stat().st_mode & 0o077) == 0
+    except OSError:
+        return False
+
+
+def sikilastir(path: Path | str, mode: int = MOD) -> dict[str, Any]:
+    """Tek dosyayı daralt. POSIX: chmod 0600. Windows: icacls ACL (kalıtım kaldır,
+    yalnız kullanıcı + SYSTEM)."""
+    p = Path(path)
     try:
         if not p.exists():
             return {"ok": True, "yok": True, "path": str(p)}
+        if os.name == "nt":
+            user = _kullanici()
+            if not user:
+                return {"ok": False, "path": str(p), "reason": "kullanici_bilinmiyor"}
+            r = subprocess.run(
+                ["icacls", str(p), "/inheritance:r", "/grant:r",
+                 f"{user}:F", "*S-1-5-18:F"],
+                capture_output=True, text=True, errors="replace", timeout=20)
+            if r.returncode != 0:
+                return {"ok": False, "path": str(p),
+                        "reason": (r.stderr or r.stdout or "icacls hata").strip()[:200]}
+            if not izin_dar_mi(p):
+                return {"ok": False, "path": str(p), "reason": "acl_dogrulanamadi"}
+            return {"ok": True, "yontem": "acl", "kullanici": user, "path": str(p)}
         os.chmod(p, mode)
         return {"ok": True, "mode": oct(p.stat().st_mode & 0o777),
                 "path": str(p)}
-    except OSError as exc:
+    except (OSError, subprocess.SubprocessError) as exc:
         return {"ok": False, "path": str(p),
                 "reason": f"{type(exc).__name__}: {exc}"}
 
