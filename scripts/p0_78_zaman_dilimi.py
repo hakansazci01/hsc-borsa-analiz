@@ -51,7 +51,8 @@ def olc(islemler: list[dict[str, Any]], *, maker: bool = False) -> dict[str, Any
             "dogrulandi": False, "not": "eşik geçilmeden doğrulandı denmez"}
 
 
-def gercek_olcum(*, maker: bool = False, yenile: bool = False) -> dict[str, Any]:
+def gercek_olcum(*, maker: bool = False, yenile: bool = False, aralik: str = ARALIK,
+                 kaynak: str = "binance") -> dict[str, Any]:
     """Gerçek kline verisiyle 12 fold OOS zaman dilimi ölçümü (DSR/PBO edge_senkron)."""
     sys.path.insert(0, str(ROOT))
     sys.path.insert(0, str(ROOT / "backend"))
@@ -59,9 +60,11 @@ def gercek_olcum(*, maker: bool = False, yenile: bool = False) -> dict[str, Any]
     from scripts import p0_69_strateji_ailesi as p69
     from scripts import p0_77_hacim_filtresi as h
 
+    semboller = h.BIST_SEMBOLLER if kaynak == "bist" else SEMBOLLER
+    etiket = ("borsapy BIST " if kaynak == "bist" else "Binance TR public klines ") + str(aralik)
     veriler: dict[str, list[dict[str, Any]]] = {}
-    for s in SEMBOLLER:
-        m = h.veri_getir(s, aralik=ARALIK, yenile=yenile)
+    for s in semboller:
+        m = h.veri_getir(s, aralik=aralik, yenile=yenile, kaynak=kaynak)
         if len(m) >= 400:
             veriler[s] = m
     if len(veriler) < 4:
@@ -69,10 +72,11 @@ def gercek_olcum(*, maker: bool = False, yenile: bool = False) -> dict[str, Any]
     ucret = MAKER_PUAN if maker else TAKER_PUAN
     sonuc: dict[str, Any] = {
         "ok": True, "tur": "maker" if maker else "taker", "ucret_puan": ucret,
+        "aralik": aralik, "kaynak": etiket,
         "fold": FOLD, "purge": PURGE, "embargo": EMBARGO,
         "dsr_min": DSR_MIN, "pbo_max": PBO_MAX,
         "semboller": {s: {"bar": len(m), "baslangic": m[0]["ts"], "bitis": m[-1]["ts"],
-                          "kaynak": "Binance TR public klines 4h"} for s, m in veriler.items()},
+                          "kaynak": etiket} for s, m in veriler.items()},
         "sembol_ozet": {}, "havuz": {}}
     pooled: dict[str, list[dict[str, Any]]] = {d: [] for d in DILIMLER}
     pooled_matris: dict[str, list[float]] = {}
@@ -132,7 +136,7 @@ def _yazdir(r: dict[str, Any]) -> None:
     if not r.get("ok"):
         print("veri yok")
         return
-    print(f"Zaman dilimi (5.2) · {r['tur']} ucret={r['ucret_puan']} puan · "
+    print(f"Zaman dilimi (5.2) · {r.get('kaynak')} · {r['tur']} ucret={r['ucret_puan']} puan · "
           f"fold={r['fold']} purge={r['purge']} embargo={r['embargo']} · "
           f"eşik DSR>={r['dsr_min']} PBO<={r['pbo_max']}")
     for s, v in r["semboller"].items():
@@ -151,12 +155,16 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="5.2 zaman dilimi ölçümü (salt rapor)")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--yenile", action="store_true", help="gerçek veriyi yeniden çek")
+    ap.add_argument("--aralik", default=ARALIK, choices=("4h", "1h", "1d"))
+    ap.add_argument("--kaynak", default="binance", choices=("binance", "bist"))
     args = ap.parse_args(argv)
     if veri_bul()["durum"] != "veri var" and not args.yenile:
         print("veri yok")
         return 0
-    r = {"taker": gercek_olcum(maker=False, yenile=args.yenile),
-         "maker": gercek_olcum(maker=True, yenile=args.yenile)}
+    r = {"taker": gercek_olcum(maker=False, yenile=args.yenile, aralik=args.aralik,
+                               kaynak=args.kaynak),
+         "maker": gercek_olcum(maker=True, yenile=args.yenile, aralik=args.aralik,
+                               kaynak=args.kaynak)}
     if args.json:
         print(json.dumps(r, ensure_ascii=False, indent=2, default=str))
     else:

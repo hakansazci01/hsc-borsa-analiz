@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 ARAMA = (ROOT / "users" / "kline", ROOT / "data" / "klines", ROOT / "results" / "klines")
 FOLD, PURGE, EMBARGO = 12, 30, 3
 SEMBOLLER = ("BTCTRY", "ETHTRY", "BNBTRY", "SOLTRY", "XRPTRY", "AVAXTRY")
+BIST_SEMBOLLER = ("THYAO", "GARAN", "AKBNK", "ASELS", "SISE",
+                  "EREGL", "TUPRS", "KCHOL", "SAHOL", "BIMAS")
 ARALIK, PARCA = "4h", 10
 N_DEGERLERI = (5, 10, 20)
 Q_DEGERLERI = (0.0, 0.25, 0.5, 0.75)
@@ -43,8 +45,14 @@ def veri_oku(yol: str | Path) -> list[dict[str, Any]]:
 
 
 def veri_getir(sembol: str, aralik: str = ARALIK, parca: int = PARCA,
-               yenile: bool = False) -> list[dict[str, Any]]:
-    """Yerel gerçek CSV varsa oku; yoksa Binance TR public klines'tan çek ve yaz."""
+               yenile: bool = False, kaynak: str = "binance") -> list[dict[str, Any]]:
+    """Yerel gerçek CSV varsa oku; yoksa Binance TR public klines'tan çek ve yaz.
+    kaynak="bist" ise yerel borsapy BIST CSV'si okunur (users/kline/bist)."""
+    if kaynak == "bist":
+        p = ARAMA[0] / "bist" / f"{sembol}_{aralik}.csv"
+        if not p.exists():
+            raise FileNotFoundError(f"BIST verisi yok: {p}")
+        return veri_oku(p)
     for d in ARAMA:
         p = d / f"{sembol}_{aralik}.csv"
         if p.exists() and not yenile:
@@ -117,7 +125,8 @@ def _islemler(mumlar: list[dict[str, Any]], avgs: list[float | None],
     return out
 
 
-def gercek_olcum(semboller: tuple[str, ...] = SEMBOLLER, *, yenile: bool = False) -> dict[str, Any]:
+def gercek_olcum(semboller: tuple[str, ...] | None = None, *, aralik: str = ARALIK,
+                 kaynak: str = "binance", yenile: bool = False) -> dict[str, Any]:
     """Gerçek kline verisiyle 12 fold walk-forward hacim filtresi ölçümü."""
     sys.path.insert(0, str(ROOT))
     sys.path.insert(0, str(ROOT / "backend"))
@@ -125,17 +134,21 @@ def gercek_olcum(semboller: tuple[str, ...] = SEMBOLLER, *, yenile: bool = False
     from scripts import p0_69_strateji_ailesi as p69
     from ui import edge_senkron
 
+    if semboller is None:
+        semboller = BIST_SEMBOLLER if kaynak == "bist" else SEMBOLLER
+    etiket = ("borsapy BIST " if kaynak == "bist" else "Binance TR public klines ") + str(aralik)
     veriler: dict[str, list[dict[str, Any]]] = {}
     for s in semboller:
-        m = veri_getir(s, yenile=yenile)
+        m = veri_getir(s, aralik=aralik, yenile=yenile, kaynak=kaynak)
         if len(m) >= 400:
             veriler[s] = m
     if len(veriler) < 4:
         return {"ok": False, "neden": "veri yok", "sembol_sayisi": len(veriler)}
-    sonuc: dict[str, Any] = {"ok": True, "fold": FOLD, "purge": PURGE,
+    sonuc: dict[str, Any] = {"ok": True, "aralik": aralik, "kaynak": etiket,
+                             "fold": FOLD, "purge": PURGE,
                              "embargo": EMBARGO, "dsr_min": DSR_MIN, "pbo_max": PBO_MAX,
                              "semboller": {s: {"bar": len(m), "baslangic": m[0]["ts"],
-                                               "bitis": m[-1]["ts"], "kaynak": "Binance TR public klines 4h"}
+                                               "bitis": m[-1]["ts"], "kaynak": etiket}
                                           for s, m in veriler.items()},
                              "taker": {}, "maker": {}}
     for tur, ucret in (("taker", TAKER_PUAN), ("maker", MAKER_PUAN)):
@@ -210,7 +223,7 @@ def _yazdir(r: dict[str, Any]) -> None:
     if not r.get("ok"):
         print("veri yok")
         return
-    print(f"Hacim filtresi (5.1) · Binance TR 4h · fold={r['fold']} purge={r['purge']} "
+    print(f"Hacim filtresi (5.1) · {r.get('kaynak')} · fold={r['fold']} purge={r['purge']} "
           f"embargo={r['embargo']} · eşik DSR>={r['dsr_min']} PBO<={r['pbo_max']}")
     for s, v in r["semboller"].items():
         print(f"  VERI {s}: {v['bar']} bar {v['baslangic']} -> {v['bitis']} ({v['kaynak']})")
@@ -231,11 +244,13 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="5.1 hacim filtresi ölçümü (salt rapor)")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--yenile", action="store_true", help="gerçek veriyi yeniden çek")
+    ap.add_argument("--aralik", default=ARALIK, choices=("4h", "1h", "1d"))
+    ap.add_argument("--kaynak", default="binance", choices=("binance", "bist"))
     args = ap.parse_args(argv)
     if veri_bul()["durum"] != "veri var" and not args.yenile:
         print("veri yok")
         return 0
-    r = gercek_olcum(yenile=args.yenile)
+    r = gercek_olcum(aralik=args.aralik, kaynak=args.kaynak, yenile=args.yenile)
     if args.json:
         print(json.dumps(r, ensure_ascii=False, indent=2, default=str))
     else:
