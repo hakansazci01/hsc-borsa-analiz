@@ -7,19 +7,43 @@ from fastapi.testclient import TestClient
 import backend.app.main as main_mod
 from backend.app.core.protocol import SequenceTracker, build_ack
 from backend.app.main import app
+from backend.app.ws.manager import manager as ws_manager
 
 client = TestClient(app)
 
 
 @pytest.fixture
-def fresh_seq_tracker():
-    """#30 — global seq bus'ı test başına izole et (kuyruk sızıntısı yok)."""
-    previous = main_mod._tracker
+def fresh_ws_state():
+    """#30 — WS global state'ini test başına izole et (manager + tracker)."""
+    # Save original state
+    prev_tracker = main_mod._tracker
+    prev_manager_tracker = ws_manager.sequence_tracker
+    prev_connections = dict(ws_manager.active_connections)
+    prev_client_states = dict(ws_manager.client_states)
+    prev_seq_counter = ws_manager._seq_counter
+    prev_command_handlers = dict(ws_manager._command_handlers)
+
+    # Fresh instances
     main_mod._tracker = SequenceTracker()
+    ws_manager.sequence_tracker = SequenceTracker()
+    ws_manager.active_connections.clear()
+    ws_manager.client_states.clear()
+    ws_manager._seq_counter = 0
+    ws_manager._command_handlers.clear()
+
     try:
         yield main_mod._tracker
     finally:
-        main_mod._tracker = previous
+        # Restore
+        main_mod._tracker = prev_tracker
+        ws_manager.sequence_tracker = prev_manager_tracker
+        ws_manager.active_connections.clear()
+        ws_manager.active_connections.update(prev_connections)
+        ws_manager.client_states.clear()
+        ws_manager.client_states.update(prev_client_states)
+        ws_manager._seq_counter = prev_seq_counter
+        ws_manager._command_handlers.clear()
+        ws_manager._command_handlers.update(prev_command_handlers)
 
 
 def test_ack_only_done_after_effect():
@@ -43,7 +67,7 @@ def test_sequence_tracker_fail_closed():
     assert e1["live_allowed"] is False and e2["type"] == "broadcast"
 
 
-def test_ws_seq_contract_two_messages(fresh_seq_tracker):
+def test_ws_seq_contract_two_messages(fresh_ws_state):
     with client.websocket_connect("/ws/seq?device=mobil") as ws:
         ws.send_json({"type": "command", "seq": 1, "action": "navigate",
                       "target": "/ana_panel", "device": "mobil"})
@@ -55,21 +79,17 @@ def test_ws_seq_contract_two_messages(fresh_seq_tracker):
     assert ack["live_allowed"] is False
 
 
-def test_fanout_to_other_device():
+def test_fanout_to_other_device(fresh_ws_state):
     """Bir cihazın komutu diğer cihazda görünür (SSOT fan-out)."""
     with client.websocket_connect("/ws/seq?device=mobil") as a:
         with client.websocket_connect("/ws/seq?device=masaustu") as b:
-            n = client.get("/state").json()["events"]
-            for _ in range(n):
-                a.receive_json()
-            for _ in range(n):
-                b.receive_json()
-            a.send_json({"type": "command", "action": "status_request",
-                         "target": "NO-GO"})
+            # fresh_ws_state tracker'ı sıfırladı: catch-up kuyruğu BOŞ, drain yok.
+            a.send_json({"type": "command", "seq": 1, "action": "status_request",
+                         "target": "NO-GO", "device": "mobil"})
             ma = [a.receive_json(), a.receive_json()]
             mb = b.receive_json()
     assert any(m["type"] == "broadcast" for m in ma)
-    assert any(m["type"] == "ack" for m in ma)
+    assert any(m["type"] == "ack" and m.get("status") == "done" for m in ma)
     assert mb["type"] == "broadcast" and mb["payload"]["from"] == "mobil"
 
 

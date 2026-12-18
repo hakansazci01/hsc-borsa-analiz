@@ -156,24 +156,46 @@ def _denetim(olay: str, veri: dict[str, Any]) -> bool:
 
 # ------------------------------------------------------------------ durum I/O
 def _durum_yaz(veri: dict[str, Any]) -> bool:
+    """Durum dosyasını atomik yaz: geçici dosya + fsync + os.replace.
+
+    Yarıda kalan yazma/çökme eski geçerli raporu bozmaz; okuyucu asla
+    yarım JSON görmez. Hata olursa yutulmaz, loglanır.
+    """
+    tmp: Path | None = None
     try:
         STATE.parent.mkdir(parents=True, exist_ok=True)
-        STATE.write_text(json.dumps(veri, ensure_ascii=False, indent=2),
-                         encoding="utf-8")
+        tmp = STATE.with_name(f"{STATE.name}.tmp.{os.getpid()}.{time.time_ns()}")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(veri, ensure_ascii=False, indent=2))
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, STATE)
         return True
-    except OSError:
+    except OSError as exc:
+        _log.warning("DURUM YAZILAMADI: %s: %s", type(exc).__name__, exc)
+        try:
+            if tmp is not None and tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
         return False
 
 
 def durum() -> dict[str, Any]:
-    """Son tur raporu (yoksa `durum_yok`)."""
+    """Son tur raporu (yoksa/bozuksa güvenli varsayılan `durum_yok`)."""
     try:
-        veri = json.loads(STATE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        ham = STATE.read_text(encoding="utf-8")
+        veri = json.loads(ham)
+    except (OSError, ValueError) as exc:
+        # Bozuk/NUL/eksik dosya sürücüyü çökertmez; olay kayda geçer.
+        _log.warning("DURUM OKUNAMADI/BOZUK (%s): %s — güvenli varsayılan",
+                     type(exc).__name__, exc)
         return {"ok": False, "reason_code": "durum_yok", "tur": 0}
-    return veri if isinstance(veri, dict) else {"ok": False,
-                                                "reason_code": "durum_yok",
-                                                "tur": 0}
+    if not isinstance(veri, dict):
+        _log.warning("DURUM GEÇERSİZ TİP: %s — güvenli varsayılan",
+                     type(veri).__name__)
+        return {"ok": False, "reason_code": "durum_yok", "tur": 0}
+    return veri
 
 
 # ------------------------------------------------------------------ mutabakat

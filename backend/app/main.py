@@ -53,6 +53,16 @@ except Exception:  # noqa: BLE001 - ui yoksa da sözleşme aynı kalır
 # uçları aynı defteri okur (testler main_mod._tracker'ı izole değiştirebilir).
 from app.core.protocol import SequenceTracker, build_ack
 from app.core.command_ttl import CommandReplayGuard
+from app.core.services import container
+# Type imports for container resolution
+from app.services.data_feeds import DataFeedManager
+from app.services.signal_engine import SignalEngine
+from app.services.portfolio import PortfolioService
+from app.services.optimization import OptimizationService
+from app.services.experiment import ExperimentLogService, ExperimentService
+from app.services.alarm_service import AlarmService
+from app.services.install_bridge import InstallBridgeService, MobileAuthService
+from app.core.chart_service import ChartService, ChartTimeframe
 
 _tracker = SequenceTracker()
 _REPLAY_GUARD = CommandReplayGuard()
@@ -60,19 +70,42 @@ _CONNECTIONS: Dict[str, Any] = {}
 _CONNECTED: Dict[str, int] = {}
 from app.core.database import init_db, close_db, get_engine, get_session
 from app.ws.manager import manager, BroadcastMessage
-from app.services.data_feeds import feed_manager
-from app.services.signal_engine import signal_engine
-from app.services.portfolio import portfolio_service
-from app.services.optimization import optimization_service
-from app.services.experiment import experiment_log_service, experiment_service
-from app.services.install_bridge import install_bridge_service, mobile_auth_service
-from app.services.alarm_service import AlarmService
-from app.core.chart_service import ChartService, ChartTimeframe
 # P0-12 kapanışı — silinen salt-okunur uçların GERÇEK kaynakları (uydurma veri yok).
 from app.core.bot_audit import snapshot as bot_audit
 from app.core.go_gap import snapshot as go_gap
 # P0-13 — tek P&L kaynağı (ui.pnl_source dolum defteri).
 from app.core.pnl import snapshot as pnl_snapshot
+
+# Resolve services from container (lazy, test-overridable)
+def _feed_manager():
+    return container.get(DataFeedManager)
+
+def _signal_engine():
+    return container.get(SignalEngine)
+
+def _portfolio_service():
+    return container.get(PortfolioService)
+
+def _optimization_service():
+    return container.get(OptimizationService)
+
+def _experiment_log_service():
+    return container.get(ExperimentLogService)
+
+def _experiment_service():
+    return container.get(ExperimentService)
+
+def _alarm_service():
+    return container.get(AlarmService)
+
+def _install_bridge_service():
+    return container.get(InstallBridgeService)
+
+def _mobile_auth_service():
+    return container.get(MobileAuthService)
+
+def _chart_service():
+    return container.get(ChartService)
 
 # Configure logging
 logging.basicConfig(
@@ -95,31 +128,31 @@ async def lifespan(app: FastAPI):
     await init_db()
     logger.info("Database initialized")
 
-    # Initialize services
-    await portfolio_service.initialize()
+    # Initialize services via container
+    await _portfolio_service().initialize()
     logger.info("Portfolio service initialized")
 
     # Create data feeds from config
-    feed_manager.create_feeds_from_config()
-    await feed_manager.start_all()
+    _feed_manager().create_feeds_from_config()
+    await _feed_manager().start_all()
     logger.info("Data feeds started")
 
     # Start signal engine
-    signal_engine.start()
+    _signal_engine().start()
     logger.info("Signal engine started")
 
     # Start optimization service
-    optimization_service.start()
+    _optimization_service().start()
     logger.info("Optimization service started")
 
     # Start portfolio service loop
-    portfolio_service.start()
+    _portfolio_service().start()
     logger.info("Portfolio service loop started")
 
     # Initialize alarm service
     global alarm_service
-    alarm_service = AlarmService()
-    await alarm_service.initialize(ws_client=None, chart_service=ChartService())
+    alarm_service = _alarm_service()
+    await alarm_service.initialize(ws_client=None, chart_service=_chart_service())
     logger.info("Alarm service initialized")
 
     # Register WebSocket command handlers
@@ -134,10 +167,10 @@ async def lifespan(app: FastAPI):
 
     # Shutdown
     logger.info("Shutting down...")
-    signal_engine.stop()
-    optimization_service.stop()
-    portfolio_service.stop()
-    await feed_manager.stop_all()
+    _signal_engine().stop()
+    _optimization_service().stop()
+    _portfolio_service().stop()
+    await _feed_manager().stop_all()
     await manager.shutdown()
     await asyncio.sleep(1)  # arka plan görevlerinin sorguları bitsin (pool yarışı)
     await close_db()
@@ -159,6 +192,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Custom middleware stack
+from app.core.middleware import setup_middleware
+setup_middleware(app)
 
 # Uzak (tünel/internet) erişimde kimlik: yerel ağ serbest, uzak yol token ister.
 _UZAK_SERBEST = ("/health", "/auth/login", "/auth/verify", "/apk")
@@ -200,7 +237,7 @@ async def _uzak_erisim_kimligi(request: Request, call_next):
         ok = False
         if token:
             try:
-                ok = bool(await mobile_auth_service.verify_token(token))
+                ok = bool(await _mobile_auth_service().verify_token(token))
             except Exception:
                 ok = False
         if not ok:
@@ -271,7 +308,7 @@ async def _ws_kimlik(websocket: WebSocket) -> bool:
     if not token:
         return False
     try:
-        return bool(await mobile_auth_service.verify_token(token))
+        return bool(await _mobile_auth_service().verify_token(token))
     except Exception:
         return False
 
@@ -587,7 +624,7 @@ async def refresh_portfolio():
 
 @app.get("/varliklar")
 async def get_varliklar():
-    varliklar = await portfolio_service.get_varliklar()
+    varliklar = await _portfolio_service().get_varliklar()
     if varliklar:
         return varliklar
     return {"ok": False}
@@ -851,7 +888,7 @@ async def get_btc_assistant(symbol: str = Query("BTC_TRY")):
 @app.get("/overview")
 async def get_overview():
     freshness = await get_freshness()
-    risk = await portfolio_service.risk.calculate_risk_snapshot()
+    risk = await _portfolio_service().risk.calculate_risk_snapshot()
     latest_dec = await get_decisions(1)
     _decisoes = latest_dec.get("decisions") or []
     _reg = await get_regressions(limit=20)
@@ -936,7 +973,7 @@ async def go_gap_endpoint():
 
 @app.get("/go_gap")
 async def get_go_gap():
-    gap = await experiment_log_service.get_go_gap()
+    gap = await _experiment_log_service().get_go_gap()
     return gap
 
 
@@ -1002,27 +1039,27 @@ async def create_install_bridge(
     target: str = Body(...),
     phone: Optional[str] = Body(None),
 ):
-    result = await install_bridge_service.create_token(target, phone)
+    result = await _install_bridge_service().create_token(target, phone)
     return {"ok": True, **result}
 
 
 @app.get("/install_bridge/status")
 async def get_install_status():
-    status = await install_bridge_service.get_status()
+    status = await _install_bridge_service().get_status()
     return {"ok": True, **status}
 
 
 @app.post("/auth/login")
 async def auth_login(username: str = Body(...), password: str = Body(...)):
     """Mobil giriş — kimlik ui.auth defterinden doğrulanır (kodda gömülü yok)."""
-    token = await mobile_auth_service.login(username, password)
+    token = await _mobile_auth_service().login(username, password)
     return {"ok": token is not None, "token": token or "",
             "verdict": "NO-GO", "live_allowed": False}
 
 
 @app.get("/auth/verify")
 async def auth_verify(token: str = Query("")):
-    ok = await mobile_auth_service.verify_token(token) if token else False
+    ok = await _mobile_auth_service().verify_token(token) if token else False
     return {"ok": bool(ok), "verdict": "NO-GO", "live_allowed": False}
 
 
@@ -1030,6 +1067,7 @@ async def auth_verify(token: str = Query("")):
 async def data_freshness_policy():
     """Veri tazelik politikası (Dart DataReliabilityClient sözleşmesi)."""
     from ui.data_freshness import MAX_RETRY_DELAY
+    from app.core.chart_service import ChartTimeframe
 
     return {"ok": True, "verdict": "NO-GO", "live_allowed": False,
             "timeframes": [tf.value for tf in ChartTimeframe],
@@ -2051,7 +2089,7 @@ async def get_alarms(symbol: Optional[str] = Query(None)):
     if symbol:
         alarms = alarm_service.get_alarms_for_symbol(symbol)
     else:
-        alarms = alarm_service.alarms
+        alarms = alarm_service.get_all_alarms()
     return {
         "ok": True,
         "alarms": [
@@ -2253,7 +2291,7 @@ class LoginRequest(BaseModel):
 
 @app.post("/mobile_auth/login")
 async def mobile_login(req: LoginRequest):
-    token = await mobile_auth_service.login(req.username, req.password)
+    token = await _mobile_auth_service().login(req.username, req.password)
     if token:
         return {"token": token}
     raise HTTPException(status_code=401, detail="Kimlik bilgileri geçersiz")
@@ -2261,13 +2299,13 @@ async def mobile_login(req: LoginRequest):
 
 @app.post("/mobile_auth/verify")
 async def mobile_verify(token: str = Body(..., embed=True)):
-    valid = await mobile_auth_service.verify_token(token)
+    valid = await _mobile_auth_service().verify_token(token)
     return {"valid": valid}
 
 
 @app.post("/mobile_auth/logout")
 async def mobile_logout(token: str = Body(..., embed=True)):
-    await mobile_auth_service.revoke_token(token)
+    await _mobile_auth_service().revoke_token(token)
     return {"ok": True}
 
 

@@ -238,24 +238,33 @@ class GoGapAnalyzer:
         evidence_entered = 0
         evidence_verified = 0
 
-        async with get_session() as session:
-            # Get latest param version metrics
-            result = await session.execute(
-                text("SELECT params FROM param_versions WHERE is_active = 1 ORDER BY version DESC LIMIT 1")
-            )
-            row = result.fetchone()
-            current_metrics = row.params.get("metrics", {}) if row else {}
+        # SQLite :memory: StaticPool TEK bağlantı paylaşır; arka plan yazıcılarıyla
+        # (data_feeds/signal_engine) aynı bağlantıda "SQL statements in progress"
+        # hatasını önlemek için ortak DB yazma kilidi kullanılır.
+        from app.services.data_feeds import _db_write_lock
 
-            # Get evidence count (evidence_verified, go_gap tablosunun kolonudur)
-            ev_result = await session.execute(
-                text("SELECT COUNT(*) FROM go_gap WHERE evidence_verified = 1")
-            )
-            evidence_verified = ev_result.scalar() or 0
+        async with _db_write_lock:
+            async with get_session() as session:
+                # Get latest param version metrics
+                result = await session.execute(
+                    text("SELECT params FROM param_versions WHERE is_active = 1 ORDER BY version DESC LIMIT 1")
+                )
+                row = result.fetchone()
+                current_metrics = row.params.get("metrics", {}) if row else {}
+                result.close()
 
-            ev_result2 = await session.execute(
-                text("SELECT COUNT(*) FROM experiment_evidence")
-            )
-            evidence_entered = ev_result2.scalar() or 0
+                # Get evidence count (evidence_verified, go_gap tablosunun kolonudur)
+                ev_result = await session.execute(
+                    text("SELECT COUNT(*) FROM go_gap WHERE evidence_verified = 1")
+                )
+                evidence_verified = ev_result.scalar() or 0
+                ev_result.close()
+
+                ev_result2 = await session.execute(
+                    text("SELECT COUNT(*) FROM experiment_evidence")
+                )
+                evidence_entered = ev_result2.scalar() or 0
+                ev_result2.close()
 
         for criterion in self.gng_config.criteria:
             name = criterion.name
@@ -282,19 +291,20 @@ class GoGapAnalyzer:
             if not c["passed"]
         ][:3]
 
-        # Store gap entry
-        async with get_session() as session:
-            for c in criteria_results:
-                entry = GoGapEntry(
-                    criterion=c["criterion"],
-                    threshold=c["threshold"],
-                    current_value=c["current"],
-                    passed=c["passed"],
-                    evidence_entered=evidence_entered > 0,
-                    evidence_verified=c["passed"],
-                )
-                session.add(entry)
-            await session.commit()
+        # Store gap entry (ortak DB yazma kilidiyle serileştir)
+        async with _db_write_lock:
+            async with get_session() as session:
+                for c in criteria_results:
+                    entry = GoGapEntry(
+                        criterion=c["criterion"],
+                        threshold=c["threshold"],
+                        current_value=c["current"],
+                        passed=c["passed"],
+                        evidence_entered=evidence_entered > 0,
+                        evidence_verified=c["passed"],
+                    )
+                    session.add(entry)
+                await session.commit()
 
         return {
             "gapCount": gap_count,
