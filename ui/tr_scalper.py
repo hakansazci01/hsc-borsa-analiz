@@ -205,22 +205,60 @@ def price(symbol: str) -> float | None:
     farklı borsa (SENT'te -%1.46 sapma) ve HEI/NIGHT/ACT/OPG'yi listelemiyor.
     Artık önce `/open/v1/market/depth` (gerçek Binance TR kotasyonu) denenir.
     """
+    px, age = _price_with_age_raw(symbol)
+    _LAST_PRICE_AGE[str(symbol)] = age
+    return px
+
+
+_DEFAULT_PRICE = price
+
+
+def _price_with_age_raw(symbol: str) -> tuple[float | None, float]:
+    """Fiyat + veri yaşı (saniye). Canlı order book = ~0s, klines fallback = bar kapanış yaşı."""
+    import time
+    now = time.time()
     try:
         from ui import tr_book
-
         px = tr_book.mid(symbol)
         if px and float(px) > 0:
-            return float(px)
+            return float(px), 0.0  # canlı order book
     except Exception:
         pass
     ok, data = _request("/open/v1/ticker/price", {"symbol": symbol.replace("_", "")})
     if ok and isinstance(data, dict):
         try:
-            return float(data.get("price"))
+            return float(data.get("price")), 0.0  # REST ticker ~0s
         except (TypeError, ValueError):
             pass
     f = klines(symbol, "1m", 1)
-    return float(f["Close"].iloc[-1]) if f is not None and not f.empty else None
+    if f is not None and not f.empty:
+        px = float(f["Close"].iloc[-1])
+        # klines attrs'unda last_bar_close_ts var (Bölüm 8)
+        last_ts = f.attrs.get("last_bar_close_ts")
+        if last_ts:
+            age = max(0.0, now - float(last_ts))
+            return px, age
+        # fallback: fetched_at ya da 60s varsay
+        fetched = f.attrs.get("fetched_at", now)
+        age = max(0.0, now - float(fetched))
+        return px, min(age, 60.0)
+    return None, 3600.0  # veri yok = 1sa bayat
+
+
+_LAST_PRICE_AGE: dict[str, float] = {}
+
+
+def price_with_age(symbol: str) -> tuple[float | None, float]:
+    """Fiyatı `price()` üzerinden al (override edilebilir) ve yaşını döndür.
+
+    `price` dışarıdan değiştirilmişse (test/adaptör) yaş 0 kabul edilir; canlı
+    akışta `price()` kaynağın yaşını `_LAST_PRICE_AGE`'e yazar.
+    """
+    px = price(symbol)
+    if px is None or float(px) <= 0:
+        return None, 3600.0
+    age = float(_LAST_PRICE_AGE.get(str(symbol), 0.0)) if price is _DEFAULT_PRICE else 0.0
+    return float(px), age
 
 
 def klines(symbol: str, interval: str = "1m", limit: int = 10):
@@ -477,12 +515,9 @@ def _order(symbol: str, side: int, qty: float,
         _kapi["sinyal"],
         tip=(7 if post_only else 1) if price_limit is not None else 2)
     # P0 kapısı referans fiyat + borsa filtreleri + açık emirler ister.
-    _ref = float(price_limit or 0)
+    _ref, _age = price_with_age(symbol)
     if _ref <= 0:
-        try:
-            _ref = float(price(symbol) or 0)
-        except Exception:
-            _ref = 0.0
+        _ref, _age = 0.0, 3600.0
     try:
         _qok, _qdata = order_gateway.read_query(order_gateway.OPEN_ORDERS_PATH)
         _open = (((_qdata or {}).get("data") or {}).get("list") or []) if _qok else []
@@ -492,7 +527,7 @@ def _order(symbol: str, side: int, qty: float,
         payload, path=order_gateway.ORDER_PATH,
         request_fn=order_gateway._tr_venue_request_approved,
         strategy="tr_scalper", symbol=symbol, user_consent=_konsant,
-        reference_price=_ref, reference_age_sec=1.0,
+        reference_price=_ref, reference_age_sec=_age,
         filters=_filters(symbol), open_orders=_open)
     if not ok and "BELİRSİZ" in str(data):
         # 5xx/timeout: emir GİTMİŞ OLABİLİR — clientId ile sorgula, tekrar gönderme.
@@ -891,9 +926,9 @@ def sell(symbol: str, qty: float, reason: str, partial: bool = False,
     payload = _ss.emir_yuku(
         _kapi["sinyal"],
         tip=(7 if post_only else 1) if price_limit is not None else 2)
-    _ref = float(price_limit or 0)
+    _ref, _age = price_with_age(symbol)
     if _ref <= 0:
-        _ref = float(px or 0)  # katalog fiyatı (price() bazen boş döner)
+        _ref, _age = 0.0, 3600.0
     try:
         _qok, _qdata = order_gateway.read_query(order_gateway.OPEN_ORDERS_PATH)
         _open = (((_qdata or {}).get("data") or {}).get("list") or []) if _qok else []
@@ -903,7 +938,7 @@ def sell(symbol: str, qty: float, reason: str, partial: bool = False,
         payload, path=order_gateway.ORDER_PATH,
         request_fn=order_gateway._tr_venue_request_approved,
         strategy="tr_scalper", symbol=symbol, user_consent=_konsant,
-        reference_price=_ref, reference_age_sec=1.0,
+        reference_price=_ref, reference_age_sec=_age,
         filters=_filters(symbol), open_orders=_open)
     success = bool(ok and isinstance(data, dict) and data.get("code") in (0, None))
     if not success:

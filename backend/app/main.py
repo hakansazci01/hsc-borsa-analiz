@@ -124,6 +124,17 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager."""
     logger.info("Starting HSC Borsa Analiz Backend...")
 
+    # Statik/Pool tek bağlantısında ortak DB yazma kilidi TestClient/yeni event
+    # loop'lar arasında eski loop'a bağlı kalmasın: her lifespan başında tazele.
+    import app.services.data_feeds as _df
+    import app.services.portfolio as _pf
+    import app.services.signal_engine as _se
+
+    _db_lock = asyncio.Lock()
+    _df._db_write_lock = _db_lock
+    _pf._db_write_lock = _db_lock
+    _se._db_write_lock = _db_lock
+
     # Initialize database
     await init_db()
     logger.info("Database initialized")

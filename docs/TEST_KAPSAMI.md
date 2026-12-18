@@ -1,34 +1,34 @@
 # Test kapsamı raporu
 
-- Kaynak modül: 570
-- Testi olan: 505
-- Kaba kapsam: %88.6
-- Testi olmayan: 65
+- Kaynak modül: 573
+- Testi olan: 509
+- Kaba kapsam: %88.8
+- Testi olmayan: 64
 
 ## Testi olmayan ilk 20 (önem: dosya boyutu)
 
 | # | Modül | Satır |
 |---|---|---|
-| 1 | `backend/app/services/signal_engine.py` | 620 |
+| 1 | `backend/app/services/signal_engine.py` | 625 |
 | 2 | `ui/amm.py` | 522 |
 | 3 | `backend/app/services/optimization.py` | 501 |
-| 4 | `backend/app/core/security.py` | 485 |
+| 4 | `backend/app/core/security.py` | 486 |
 | 5 | `ui/visual.py` | 313 |
-| 6 | `backend/app/services/experiment.py` | 413 |
+| 6 | `backend/app/services/experiment.py` | 423 |
 | 7 | `ui/decision_explain.py` | 324 |
 | 8 | `ui/components.py` | 323 |
 | 9 | `ui/agent.py` | 318 |
-| 10 | `backend/app/ws/manager.py` | 341 |
-| 11 | `ui/intraday.py` | 281 |
-| 12 | `backend/app/services/alarm_service.py` | 284 |
-| 13 | `ui/performance.py` | 270 |
-| 14 | `ui/config_doctor.py` | 258 |
-| 15 | `ui/summary_report.py` | 215 |
-| 16 | `ui/assistant.py` | 216 |
-| 17 | `ui/trade_engine.py` | 235 |
-| 18 | `ui/fast_maker.py` | 216 |
-| 19 | `ui/order_ticket.py` | 169 |
-| 20 | `ui/scheduler.py` | 215 |
+| 10 | `ui/intraday.py` | 281 |
+| 11 | `backend/app/services/alarm_service.py` | 284 |
+| 12 | `ui/performance.py` | 270 |
+| 13 | `ui/config_doctor.py` | 258 |
+| 14 | `ui/summary_report.py` | 215 |
+| 15 | `ui/assistant.py` | 216 |
+| 16 | `ui/trade_engine.py` | 235 |
+| 17 | `ui/order_ticket.py` | 169 |
+| 18 | `ui/scheduler.py` | 215 |
+| 19 | `ui/signal_display.py` | 171 |
+| 20 | `ui/smart_guide.py` | 163 |
 
 ## Modül başına test dosyaları
 
@@ -39,10 +39,11 @@
 | `backend/app/core/audit_report.py` | `app\test\audit_report_test.dart`, `tests\test_audit_report.py` |
 | `backend/app/core/bot_audit.py` | `tests\test_bot_audit.py` |
 | `backend/app/core/change_notifier.py` | `tests\test_change_notifier.py` |
-| `backend/app/core/chart_service.py` | — |
+| `backend/app/core/chart_service.py` | `app\test\offline_cache_test.dart` |
 | `backend/app/core/command_ttl.py` | `tests\test_command_ttl.py`, `tests\test_e2e_two_device_chain.py` |
 | `backend/app/core/compliance.py` | `tests\test_faz3_5.py`, `tests\test_kapi_compliance.py` |
-| `backend/app/core/config.py` | `tests\test_backend_step1.py`, `tests\test_bybit_endpoints.py`, `tests\test_bybit_venue.py`, `tests\test_contracts.py`, `tests\test_golden.py`, `tests\test_guvenlik_regresyon.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p2_backtest.py`, `tests\test_p2_tests.py`, `tests\test_risk_cost_stats.py` |
+| `backend/app/core/config.py` | `tests\test_backend_step1.py`, `tests\test_bybit_endpoints.py`, `tests\test_bybit_venue.py`, `tests\test_contracts.py`, `tests\test_golden.py`, `tests\test_guvenlik_regresyon.py`, `tests\test_islevsel_tur_2026_12_18.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p2_backtest.py`, `tests\test_p2_tests.py`, `tests\test_risk_cost_stats.py` |
+| `backend/app/core/container.py` | — |
 | `backend/app/core/daily_digest.py` | `app\test\daily_digest_test.dart`, `tests\test_daily_digest.py` |
 | `backend/app/core/data_freshness.py` | `tests\test_data_freshness.py`, `tests\test_data_reliability.py`, `tests\test_global_markets.py` |
 | `backend/app/core/database.py` | `tests\test_p0_14_trade_sql.py` |
@@ -61,6 +62,7 @@
 | `backend/app/core/install_bridge.py` | `app\test\install_bridge_test.dart`, `tests\test_install_bridge.py`, `tests\test_install_download_flow.py`, `tests\test_mobile_install_wizard.py` |
 | `backend/app/core/latency.py` | `tests\test_latency_budget.py` |
 | `backend/app/core/lock.py` | `tests\test_orchestrator_lock.py`, `tests\test_real_integration.py` |
+| `backend/app/core/middleware.py` | — |
 | `backend/app/core/mobil_onay_api.py` | `tests\test_p0_66_mobil_onay.py` |
 | `backend/app/core/param_versions.py` | `app\test\param_versions_test.dart`, `tests\test_param_versions.py` |
 | `backend/app/core/perf_dashboard.py` | `tests\test_perf_dashboard.py` |
@@ -76,6 +78,7 @@
 | `backend/app/core/risk_metrics.py` | `tests\test_risk_metrics.py` |
 | `backend/app/core/run_history.py` | `app\test\run_history_test.dart`, `tests\test_run_history.py` |
 | `backend/app/core/security.py` | — |
+| `backend/app/core/services.py` | `tests\test_api_saglamlastirma.py`, `tests\test_data_feeds_bist.py`, `tests\test_fcm_push.py`, `tests\test_koruma_surucusu_atomic.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_p0_27_fiyat_kaynagi.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_27_surucu_dongu.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py` |
 | `backend/app/core/setup_code.py` | `app\test\setup_code_cross_test.dart`, `app\test\setup_code_test.dart`, `tests\test_kimlik_yonetimi.py`, `tests\test_setup_code.py` |
 | `backend/app/core/suggestions.py` | `app\test\suggestions_test.dart` |
 | `backend/app/core/system_overview.py` | `tests\test_system_overview.py` |
@@ -89,13 +92,13 @@
 | `backend/app/services/experiment.py` | — |
 | `backend/app/services/fcm_push.py` | `tests\test_api_saglamlastirma.py`, `tests\test_fcm_push.py` |
 | `backend/app/services/install_bridge.py` | `app\test\install_bridge_test.dart`, `tests\test_install_bridge.py`, `tests\test_install_download_flow.py`, `tests\test_mobile_install_wizard.py` |
-| `backend/app/services/koruma_surucusu.py` | `tests\test_p0_27_fiyat_kaynagi.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_27_surucu_dongu.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py` |
+| `backend/app/services/koruma_surucusu.py` | `tests\test_koruma_surucusu_atomic.py`, `tests\test_p0_27_fiyat_kaynagi.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_27_surucu_dongu.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py` |
 | `backend/app/services/optimization.py` | — |
 | `backend/app/services/paper_engine.py` | `tests\test_p0_23_paper_motoru.py` |
 | `backend/app/services/portfolio.py` | `app\test\portfolio_test.dart`, `tests\test_p0_19_signal_contract.py`, `tests\test_portfolio.py`, `tests\test_portfolio_feed.py` |
 | `backend/app/services/signal_engine.py` | — |
 | `backend/app/workers/outbox.py` | `tests\test_orchestrator_outbox.py`, `tests\test_real_integration.py` |
-| `backend/app/ws/manager.py` | — |
+| `backend/app/ws/manager.py` | `tests\test_orchestrator_protocol.py` |
 | `ui/ab_test.py` | `tests\test_ab_test.py` |
 | `ui/access_audit.py` | `tests\test_access_audit.py` |
 | `ui/accessibility.py` | `tests\test_accessibility.py` |
@@ -135,7 +138,7 @@
 | `ui/autonomous.py` | `tests\test_health_report_diagnostics.py`, `tests\test_live_guard.py`, `tests\test_sistem_sagligi.py`, `tests\test_user_labels.py` |
 | `ui/autonomous_ops.py` | `tests\test_health_report_diagnostics.py`, `tests\test_kapi8_9.py`, `tests\test_live_guard.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_27_surucu_dongu.py`, `tests\test_p0_musthave.py`, `tests\test_p1_privacy.py`, `tests\test_p1_risk.py`, `tests\test_p2_drills.py` |
 | `ui/autonomous_runner.py` | — |
-| `ui/autonomous_scheduler.py` | `tests\test_faz2_audit.py`, `tests\test_scheduler_retry.py`, `tests\test_sistem_sagligi.py` |
+| `ui/autonomous_scheduler.py` | `tests\test_faz2_audit.py`, `tests\test_islevsel_tur_2026_12_18.py`, `tests\test_scheduler_retry.py`, `tests\test_sistem_sagligi.py` |
 | `ui/aylik_ozet.py` | `tests\test_aylik_ozet.py` |
 | `ui/backtest_scorecard.py` | `tests\test_backtest_scorecard.py` |
 | `ui/backup_crypto.py` | `tests\test_geri_yukleme_dogrula.py`, `tests\test_p0_18_sifreli_yedek.py`, `tests\test_p0_68_anahtar_kasasi.py`, `tests\test_parola_degistir.py`, `tests\test_yedek_yeniden_paketle.py` |
@@ -177,7 +180,7 @@
 | `ui/consent_guard.py` | `tests\test_consent_guard.py`, `tests\test_on_yetki.py`, `tests\test_p0_12_tek_yetki.py` |
 | `ui/control_merge.py` | `tests\test_control_merge.py` |
 | `ui/copy_trading.py` | `tests\test_copy_trading.py` |
-| `ui/core.py` | `app\test\accessibility_prefs_test.dart`, `app\test\action_feedback_test.dart`, `app\test\activity_badge_test.dart`, `app\test\app_update_test.dart`, `app\test\audit_report_test.dart`, `app\test\changes_test.dart`, `app\test\connection_timeout_test.dart`, `app\test\daily_digest_test.dart`, `app\test\data_dir_test.dart`, `app\test\data_reliability_test.dart`, `app\test\decisions_test.dart`, `app\test\deep_link_test.dart`, `app\test\disconnect_guide_test.dart`, `app\test\e2e_chain_test.dart`, `app\test\evidence_suggest_test.dart`, `app\test\experiment_log_test.dart`, `app\test\experiment_plan_test.dart`, `app\test\export_test.dart`, `app\test\freshness_test.dart`, `app\test\gercek_varliklar_test.dart`, `app\test\global_markets_test.dart`, `app\test\go_gap_test.dart`, `app\test\health_panel_test.dart`, `app\test\help_content_test.dart`, `app\test\host_config_test.dart`, `app\test\install_bridge_test.dart`, `app\test\install_wizard_test.dart`, `app\test\journal_test.dart`, `app\test\l10n_runtime_test.dart`, `app\test\mobil_onay_test.dart`, `app\test\mobile_auth_test.dart`, `app\test\offline_queue_test.dart`, `app\test\onboarding_test.dart`, `app\test\overview_test.dart`, `app\test\param_versions_test.dart`, `app\test\perf_test.dart`, `app\test\performance_panel_test.dart`, `app\test\portfolio_test.dart`, `app\test\price_crosscheck_test.dart`, `app\test\protocol_test.dart`, `app\test\quick_actions_test.dart`, `app\test\regressions_test.dart`, `app\test\report_copy_test.dart`, `app\test\risk_test.dart`, `app\test\run_history_test.dart`, `app\test\safety_banner_test.dart`, `app\test\setup_code_cross_test.dart`, `app\test\setup_code_test.dart`, `app\test\status_badge_test.dart`, `app\test\suggestions_test.dart`, `app\test\suggestions_v2_test.dart`, `app\test\theme_prefs_test.dart`, `app\test\timeframes_test.dart`, `app\test\touch_targets_test.dart`, `app\test\weekly_test.dart`, `app\test\ws_client_test.dart`, `tests\test_app_flow.py`, `tests\test_backend_step1.py`, `tests\test_bot_features.py`, `tests\test_command_ttl.py`, `tests\test_daily_digest.py`, `tests\test_data_freshness.py`, `tests\test_e2e_two_device_chain.py`, `tests\test_export.py`, `tests\test_guvenlik_regresyon.py`, `tests\test_latency_budget.py`, `tests\test_live_guard.py`, `tests\test_olasilik_portfoyu.py`, `tests\test_orchestrator_lock.py`, `tests\test_orchestrator_protocol.py`, `tests\test_orchestrator_rate_limit.py`, `tests\test_p0_13_tek_pnl.py`, `tests\test_p0_14_trade_sql.py`, `tests\test_p0_66_mobil_onay.py`, `tests\test_perf_dashboard.py`, `tests\test_qa_sweep.py`, `tests\test_real_integration.py`, `tests\test_report_modules.py`, `tests\test_report_text.py`, `tests\test_resilience.py`, `tests\test_soak_buffer.py`, `tests\test_system_overview.py` |
+| `ui/core.py` | `app\test\accessibility_prefs_test.dart`, `app\test\action_feedback_test.dart`, `app\test\activity_badge_test.dart`, `app\test\app_update_test.dart`, `app\test\audit_report_test.dart`, `app\test\changes_test.dart`, `app\test\connection_timeout_test.dart`, `app\test\daily_digest_test.dart`, `app\test\data_dir_test.dart`, `app\test\data_reliability_test.dart`, `app\test\decisions_test.dart`, `app\test\deep_link_test.dart`, `app\test\disconnect_guide_test.dart`, `app\test\e2e_chain_test.dart`, `app\test\evidence_suggest_test.dart`, `app\test\experiment_log_test.dart`, `app\test\experiment_plan_test.dart`, `app\test\export_test.dart`, `app\test\freshness_test.dart`, `app\test\gercek_varliklar_test.dart`, `app\test\global_markets_test.dart`, `app\test\go_gap_test.dart`, `app\test\health_panel_test.dart`, `app\test\help_content_test.dart`, `app\test\host_config_test.dart`, `app\test\install_bridge_test.dart`, `app\test\install_wizard_test.dart`, `app\test\journal_test.dart`, `app\test\l10n_runtime_test.dart`, `app\test\mobil_onay_test.dart`, `app\test\mobile_auth_test.dart`, `app\test\offline_cache_test.dart`, `app\test\offline_queue_test.dart`, `app\test\onboarding_test.dart`, `app\test\overview_test.dart`, `app\test\param_versions_test.dart`, `app\test\perf_test.dart`, `app\test\performance_panel_test.dart`, `app\test\portfolio_test.dart`, `app\test\price_crosscheck_test.dart`, `app\test\protocol_test.dart`, `app\test\quick_actions_test.dart`, `app\test\regressions_test.dart`, `app\test\report_copy_test.dart`, `app\test\risk_test.dart`, `app\test\run_history_test.dart`, `app\test\safety_banner_test.dart`, `app\test\setup_code_cross_test.dart`, `app\test\setup_code_test.dart`, `app\test\status_badge_test.dart`, `app\test\suggestions_test.dart`, `app\test\suggestions_v2_test.dart`, `app\test\theme_prefs_test.dart`, `app\test\timeframes_test.dart`, `app\test\touch_targets_test.dart`, `app\test\weekly_test.dart`, `app\test\ws_client_test.dart`, `tests\test_app_flow.py`, `tests\test_backend_step1.py`, `tests\test_bot_features.py`, `tests\test_command_ttl.py`, `tests\test_daily_digest.py`, `tests\test_data_freshness.py`, `tests\test_e2e_two_device_chain.py`, `tests\test_export.py`, `tests\test_guvenlik_regresyon.py`, `tests\test_latency_budget.py`, `tests\test_live_guard.py`, `tests\test_olasilik_portfoyu.py`, `tests\test_orchestrator_lock.py`, `tests\test_orchestrator_protocol.py`, `tests\test_orchestrator_rate_limit.py`, `tests\test_p0_13_tek_pnl.py`, `tests\test_p0_14_trade_sql.py`, `tests\test_p0_66_mobil_onay.py`, `tests\test_perf_dashboard.py`, `tests\test_qa_sweep.py`, `tests\test_real_integration.py`, `tests\test_report_modules.py`, `tests\test_report_text.py`, `tests\test_resilience.py`, `tests\test_soak_buffer.py`, `tests\test_system_overview.py` |
 | `ui/correlation_guard.py` | `tests\test_live_guard.py` |
 | `ui/cost_aware_strategy.py` | `tests\test_cost_aware_strategy.py` |
 | `ui/cost_deviation_guard.py` | `tests\test_cost_deviation_guard.py` |
@@ -218,7 +221,7 @@
 | `ui/emir_kurallari.py` | `tests\test_p0_15_bist_kurallari.py`, `tests\test_sembol_kurallari.py` |
 | `ui/engagement.py` | `tests\test_engagement.py` |
 | `ui/engine.py` | `tests\test_p0_71_maker_giris.py`, `tests\test_p0_72_kismi_dolum.py`, `tests\test_p2_backtest.py` |
-| `ui/entry_orders.py` | `tests\test_fiyat_capraz.py`, `tests\test_limit_takip_gorunurluk.py`, `tests\test_p0_71_maker_giris.py`, `tests\test_p0_71b_limit_takip.py`, `tests\test_p0_72_kismi_dolum.py` |
+| `ui/entry_orders.py` | `tests\test_fiyat_capraz.py`, `tests\test_islevsel_tur_2026_12_18.py`, `tests\test_limit_takip_gorunurluk.py`, `tests\test_p0_71_maker_giris.py`, `tests\test_p0_71b_limit_takip.py`, `tests\test_p0_72_kismi_dolum.py` |
 | `ui/equalizer.py` | `tests\test_equalizer.py` |
 | `ui/equity_egrisi.py` | `tests\test_p0_34_equity.py`, `tests\test_p0_35_tutarli_net.py`, `tests\test_p0_36_tl_equity.py`, `tests\test_p0_38_strateji_atfi.py`, `tests\test_p0_58_defter_alanlari.py`, `tests\test_p0_59_ledger_alanlari.py` |
 | `ui/equity_report.py` | `tests\test_faz2_audit.py` |
@@ -239,7 +242,7 @@
 | `ui/experiment_config.py` | `tests\test_experiment_config.py` |
 | `ui/experiment_log.py` | `app\test\experiment_log_test.dart`, `tests\test_evidence_suggest.py`, `tests\test_experiment_log.py`, `tests\test_go_gap.py` |
 | `ui/experiment_plan.py` | `app\test\experiment_plan_test.dart`, `tests\test_evidence_suggest.py`, `tests\test_experiment_config.py`, `tests\test_experiment_log.py`, `tests\test_experiment_plan.py`, `tests\test_go_gap.py` |
-| `ui/fast_maker.py` | — |
+| `ui/fast_maker.py` | `tests\test_islevsel_tur_2026_12_18.py` |
 | `ui/fee_calibration.py` | `tests\test_fee_calibration.py` |
 | `ui/fee_corrected.py` | `tests\test_fee_corrected.py`, `tests\test_meta_tasks_batch13.py` |
 | `ui/fee_guard.py` | `tests\test_fee_guard.py`, `tests\test_kar_planlamasi.py`, `tests\test_pazar_korumasi.py` |
@@ -378,7 +381,7 @@
 | `ui/mirror_sequence.py` | `tests\test_alert_notify_queue.py`, `tests\test_alert_scheduler.py`, `tests\test_mirror_sequence.py` |
 | `ui/ml_filtre.py` | `tests\test_ml_filtre.py` |
 | `ui/ml_pipeline.py` | — |
-| `ui/mobil_onay.py` | `app\test\mobil_onay_test.dart`, `tests\test_p0_66_mobil_onay.py` |
+| `ui/mobil_onay.py` | `app\test\mobil_onay_test.dart`, `tests\test_islevsel_tur_2026_12_18.py`, `tests\test_p0_66_mobil_onay.py` |
 | `ui/mobil_surum.py` | `tests\test_mobil_surum.py` |
 | `ui/mobile_install_panel.py` | `tests\test_main_entry_install.py`, `tests\test_mobile_install_wizard.py` |
 | `ui/mobile_layout.py` | `tests\test_mobile_layout.py` |
@@ -421,7 +424,7 @@
 | `ui/otonom_yetki.py` | `tests\test_kapi3_5.py`, `tests\test_olasilik_motor.py`, `tests\test_on_yetki.py`, `tests\test_order_gate_yetki.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_otonom_yetki.py`, `tests\test_p0_12_tek_yetki.py`, `tests\test_yetki_imza.py` |
 | `ui/oturum_guvenligi.py` | `tests\test_oturum_guvenligi.py` |
 | `ui/panel_gerceklik.py` | `tests\test_p0_30_net_hesabi.py`, `tests\test_p0_31_baslangic_kaydi.py`, `tests\test_p0_32_iki_getiri.py`, `tests\test_p0_33_tek_kasa.py`, `tests\test_p0_35_tutarli_net.py`, `tests\test_p0_36_tl_equity.py` |
-| `ui/paper.py` | `tests\test_bot_features.py`, `tests\test_kapi1.py`, `tests\test_meta_bridge.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_paper_report.py` |
+| `ui/paper.py` | `tests\test_bot_features.py`, `tests\test_islevsel_tur_2026_12_18.py`, `tests\test_kapi1.py`, `tests\test_meta_bridge.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_paper_report.py` |
 | `ui/paper_forward.py` | `tests\test_edge_senkron.py`, `tests\test_kapi1.py`, `tests\test_meta_bridge.py`, `tests\test_olasilik_motor.py`, `tests\test_paper_report.py`, `tests\test_validation_stats.py` |
 | `ui/paper_loop.py` | `tests\test_paper_loop.py` |
 | `ui/paper_report.py` | `tests\test_paper_report.py` |
