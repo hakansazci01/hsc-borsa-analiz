@@ -489,7 +489,7 @@ async def get_risk_snapshot() -> Optional[Dict[str, Any]]:
 async def get_weekly_snapshot() -> Optional[Dict[str, Any]]:
     from datetime import timedelta
     async with get_session() as session:
-        week_ago = datetime.utcnow() - timedelta(days=7)
+        week_ago = datetime.now(timezone.utc) - timedelta(days=7)
         decisions = await session.execute(
             select(Decision).where(Decision.at >= week_ago).order_by(Decision.at)
         )
@@ -540,7 +540,7 @@ async def get_overview() -> Optional[Dict[str, Any]]:
 async def get_daily_digest() -> Dict[str, Any]:
     from datetime import timedelta
     async with get_session() as session:
-        day_ago = datetime.utcnow() - timedelta(days=1)
+        day_ago = datetime.now(timezone.utc) - timedelta(days=1)
         decisions = await session.execute(
             select(Decision).where(Decision.at >= day_ago)
         )

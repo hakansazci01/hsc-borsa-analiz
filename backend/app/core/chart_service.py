@@ -34,7 +34,7 @@ class ChartPoint:
             else:  # seconds
                 time = datetime.fromtimestamp(timestamp)
         else:
-            time = datetime.utcnow()
+            time = datetime.now(timezone.utc)
         return cls(
             time=time,
             open=float(data.get("open", 0)),

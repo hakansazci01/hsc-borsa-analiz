@@ -8,7 +8,7 @@ import time
 from abc import ABC, abstractmethod
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import AsyncGenerator, Dict, List, Optional, Any
 from urllib.parse import urlencode
 
@@ -23,6 +23,9 @@ from app.core.database import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Global lock for database writes to prevent concurrent session conflicts
+_db_write_lock = asyncio.Lock()
 
 
 @dataclass
@@ -70,60 +73,62 @@ class BaseDataFeed(ABC):
         return ticks
 
     async def store_ticks(self, ticks: List[MarketTick]) -> None:
-        """Store ticks in database."""
+        """Store ticks in database with lock to prevent concurrent session conflicts."""
         if not ticks:
             return
-        async with get_session() as session:
-            for tick in ticks:
-                record = MarketData(
-                    symbol=tick.symbol,
-                    source=self.name,
-                    timestamp=tick.timestamp,
-                    open=tick.open,
-                    high=tick.high,
-                    low=tick.low,
-                    close=tick.close,
-                    volume=tick.volume,
-                    bid=tick.bid,
-                    ask=tick.ask,
-                )
-                session.add(record)
+        async with _db_write_lock:
+            async with get_session() as session:
+                for tick in ticks:
+                    record = MarketData(
+                        symbol=tick.symbol,
+                        source=self.name,
+                        timestamp=tick.timestamp,
+                        open=tick.open,
+                        high=tick.high,
+                        low=tick.low,
+                        close=tick.close,
+                        volume=tick.volume,
+                        bid=tick.bid,
+                        ask=tick.ask,
+                    )
+                    session.add(record)
 
-                # Track reliability
-                self._update_counts[tick.symbol] += 1
-                now = datetime.utcnow()
-                if tick.symbol in self._last_update:
-                    delay = (now - self._last_update[tick.symbol]).total_seconds()
-                    self._delays[tick.symbol].append(delay)
-                    if len(self._delays[tick.symbol]) > 1000:
-                        self._delays[tick.symbol] = self._delays[tick.symbol][-1000:]
-                self._last_update[tick.symbol] = now
+                    # Track reliability
+                    self._update_counts[tick.symbol] += 1
+                    now = datetime.now(timezone.utc)
+                    if tick.symbol in self._last_update:
+                        delay = (now - self._last_update[tick.symbol]).total_seconds()
+                        self._delays[tick.symbol].append(delay)
+                        if len(self._delays[tick.symbol]) > 1000:
+                            self._delays[tick.symbol] = self._delays[tick.symbol][-1000:]
+                    self._last_update[tick.symbol] = now
 
-            await session.commit()
+                await session.commit()
 
     async def record_reliability(self) -> None:
         """Record data reliability metrics."""
-        async with get_session() as session:
-            for symbol in self.symbols:
-                delays = self._delays.get(symbol, [])
-                max_delay = max(delays) if delays else 0.0
-                expected = 3600 / self.interval_sec  # per hour
-                actual = self._update_counts.get(symbol, 0)
-                problems = sum(1 for d in delays if d > self.interval_sec * 2)
+        async with _db_write_lock:
+            async with get_session() as session:
+                for symbol in self.symbols:
+                    delays = self._delays.get(symbol, [])
+                    max_delay = max(delays) if delays else 0.0
+                    expected = 3600 / self.interval_sec  # per hour
+                    actual = self._update_counts.get(symbol, 0)
+                    problems = sum(1 for d in delays if d > self.interval_sec * 2)
 
-                record = DataReliabilityRecord(
-                    timeframe=f"{self.interval_sec}s",
-                    symbol=symbol,
-                    expected_updates=expected,
-                    actual_updates=actual,
-                    max_delay_sec=max_delay,
-                    problems=problems,
-                )
-                session.add(record)
-            await session.commit()
+                    record = DataReliabilityRecord(
+                        timeframe=f"{self.interval_sec}s",
+                        symbol=symbol,
+                        expected_updates=expected,
+                        actual_updates=actual,
+                        max_delay_sec=max_delay,
+                        problems=problems,
+                    )
+                    session.add(record)
+                await session.commit()
 
-            # Reset counters for next hour
-            self._update_counts.clear()
+                # Reset counters for next hour
+                self._update_counts.clear()
 
     async def run_loop(self) -> None:
         """Main feed loop."""
@@ -154,6 +159,11 @@ class BaseDataFeed(ABC):
         self._running = False
         if self._task:
             self._task.cancel()
+
+    async def close(self) -> None:
+        """Close the aiohttp session if it was opened."""
+        if getattr(self, "_session", None) is not None and not self._session.closed:
+            await self._session.close()
 
 
 class TEFASFeed(BaseDataFeed):
@@ -199,7 +209,7 @@ class TEFASFeed(BaseDataFeed):
             return MarketTick(
                 symbol=symbol,
                 source="borsapy",
-                timestamp=datetime.now(),
+                timestamp=datetime.now(timezone.utc),
                 open=float(son["Open"]),
                 high=float(son["High"]),
                 low=float(son["Low"]),
@@ -224,12 +234,13 @@ class TEFASFeed(BaseDataFeed):
 
         session = await self._get_session()
         try:
+            now = datetime.now(timezone.utc)
             params = {
                 "fontip": "YAT",
                 "fongrup": "ALL",
                 "fonkod": fund_code,
-                "baslangic": (datetime.now() - timedelta(days=1)).strftime("%d-%m-%Y"),
-                "bitis": datetime.now().strftime("%d-%m-%Y"),
+                "baslangic": (now - timedelta(days=1)).strftime("%d-%m-%Y"),
+                "bitis": now.strftime("%d-%m-%Y"),
             }
             async with session.post(self.BASE_URL, data=params) as resp:
                 if resp.status != 200:
@@ -245,7 +256,7 @@ class TEFASFeed(BaseDataFeed):
                 return MarketTick(
                     symbol=symbol,
                     source=self.name,
-                    timestamp=datetime.now(),
+                    timestamp=datetime.now(timezone.utc),
                     open=price,
                     high=price,
                     low=price,
@@ -255,10 +266,6 @@ class TEFASFeed(BaseDataFeed):
         except Exception as e:
             logger.error(f"TEFAS fetch error for {symbol}: {e}")
             return None
-
-    async def close(self):
-        if self._session and not self._session.closed:
-            await self._session.close()
 
 
 class BinanceFeed(BaseDataFeed):
@@ -308,7 +315,7 @@ class BinanceFeed(BaseDataFeed):
             return MarketTick(
                 symbol=symbol,
                 source=self.name,
-                timestamp=datetime.now(),
+                timestamp=datetime.now(timezone.utc),
                 open=float(data.get("openPrice", 0)),
                 high=float(data.get("highPrice", 0)),
                 low=float(data.get("lowPrice", 0)),
@@ -322,10 +329,16 @@ class BinanceFeed(BaseDataFeed):
             return None
 
     async def _ws_loop(self) -> None:
-        """WebSocket connection with auto-reconnect."""
+        """WebSocket connection with auto-reconnect. Batches ticks to reduce DB load."""
         session = await self._get_session()
         streams = "/".join([f"{s.lower()}@ticker" for s in self.symbols])
         url = f"{self.WS_URL}/{streams}"
+
+        # Batch buffer for ticks
+        tick_buffer: List[MarketTick] = []
+        last_flush = time.time()
+        FLUSH_INTERVAL = 1.0  # flush every second
+        MAX_BUFFER = 100  # max ticks before forced flush
 
         while self._running:
             try:
@@ -342,7 +355,7 @@ class BinanceFeed(BaseDataFeed):
                             tick = MarketTick(
                                 symbol=data["s"],
                                 source=self.name,
-                                timestamp=datetime.fromtimestamp(data["E"] / 1000),
+                                timestamp=datetime.fromtimestamp(data["E"] / 1000, tz=timezone.utc),
                                 open=float(data.get("o", 0)),
                                 high=float(data.get("h", 0)),
                                 low=float(data.get("l", 0)),
@@ -351,12 +364,24 @@ class BinanceFeed(BaseDataFeed):
                                 bid=float(data.get("b", 0)),
                                 ask=float(data.get("a", 0)),
                             )
-                            await self.store_ticks([tick])
+                            tick_buffer.append(tick)
+
+                            # Flush buffer if full or time elapsed
+                            now = time.time()
+                            if len(tick_buffer) >= MAX_BUFFER or now - last_flush >= FLUSH_INTERVAL:
+                                if tick_buffer:
+                                    await self.store_ticks(tick_buffer)
+                                    tick_buffer.clear()
+                                last_flush = now
                     elif msg.type in (aiohttp.WSMsgType.ERROR, aiohttp.WSMsgType.CLOSED):
                         break
             except Exception as e:
                 logger.error(f"Binance WS error: {e}")
             finally:
+                # Flush remaining buffer on disconnect
+                if tick_buffer:
+                    await self.store_ticks(tick_buffer)
+                    tick_buffer.clear()
                 self._ws_connected = False
                 if self._ws:
                     try:
@@ -398,20 +423,33 @@ class TwelveDataFeed(BaseDataFeed):
             self._session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10))
         return self._session
 
+    def _normalize_symbol(self, symbol: str) -> str:
+        """Convert symbol format for TwelveData API (e.g., USDTRY -> USD/TRY)."""
+        # Forex pairs: if 6 chars and ends with TRY/USD/EUR/GBP, insert slash
+        if len(symbol) == 6:
+            base = symbol[:3]
+            quote = symbol[3:]
+            if quote in ("TRY", "USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"):
+                return f"{base}/{quote}"
+        return symbol
+
     async def fetch_symbol(self, symbol: str) -> Optional[MarketTick]:
         if not self.api_key:
             logger.warning("TwelveData API key not configured")
             return None
 
+        # Normalize symbol for TwelveData API (e.g., USDTRY -> USD/TRY)
+        api_symbol = self._normalize_symbol(symbol)
+
         session = await self._get_session()
         try:
-            params = {"symbol": symbol, "apikey": self.api_key}
+            params = {"symbol": api_symbol, "apikey": self.api_key}
             async with session.get(self.QUOTE_URL, params=params) as resp:
                 if resp.status != 200:
                     return None
                 data = await resp.json()
                 if data.get("status") == "error":
-                    logger.error(f"TwelveData error for {symbol}: {data.get('message')}")
+                    logger.error(f"TwelveData error for {api_symbol}: {data.get('message')}")
                     return None
 
                 price = float(data.get("close", 0))
@@ -420,7 +458,7 @@ class TwelveDataFeed(BaseDataFeed):
                 return MarketTick(
                     symbol=symbol,
                     source=self.name,
-                    timestamp=datetime.now(),
+                    timestamp=datetime.now(timezone.utc),
                     open=float(data.get("open", price)),
                     high=float(data.get("high", price)),
                     low=float(data.get("low", price)),
@@ -491,7 +529,7 @@ class AlphaVantageFeed(BaseDataFeed):
             return MarketTick(
                 symbol=symbol,
                 source=self.name,
-                timestamp=datetime.now(),
+                timestamp=datetime.now(timezone.utc),
                 open=price,
                 high=price,
                 low=price,
@@ -570,9 +608,11 @@ class DataFeedManager:
         logger.info(f"Started {len(self.feeds)} data feeds")
 
     async def stop_all(self) -> None:
-        """Stop all feeds."""
+        """Stop all feeds and close their HTTP sessions."""
         for feed in self.feeds:
             feed.stop()
+        for feed in self.feeds:
+            await feed.close()
         if self._reliability_task:
             self._reliability_task.cancel()
         logger.info("Stopped all data feeds")

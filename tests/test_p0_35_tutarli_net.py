@@ -55,6 +55,15 @@ def test_gercek_dosya_toplam_esit():
     # (sabit 5.0 toleransı canlı defter büyüyünce yanlış kırılıyordu).
     st = json.loads(STATE.read_text(encoding="utf-8"))
     n = int(st.get("closed") or 0)
-    if n > 0 and n <= len(sat):
-        toplam_state = sum(float(r.get("net_pct") or 0) for r in sat[:n])
+    # State (closed/net_pct_cum) DCA-dışı ana strateji kapanışlarını sayar;
+    # DCA kapanışları ledger'da ayrı strateji olarak tutulur (bkz.
+    # tests/test_strateji_teshis.py::test_state_mutabakat_ve_dca_farki).
+    # Bu yüzden state'in kendi closed sayısıyla karşılaştırma DCA-dışı
+    # SAT satırları üzerinden yapılır; eşik aynen 5.0 kalır.
+    sat_state = [r for r in sat
+                 if str(r.get("strategy") or "") != "dca"
+                 and not str(r.get("reason") or "").startswith("dca:")]
+    if n > 0 and n <= len(sat_state):
+        toplam_state = sum(float(r.get("net_pct") or 0)
+                           for r in sat_state[:n])
         assert abs(toplam_state - float(st.get("net_pct_cum"))) < 5.0

@@ -9,7 +9,7 @@ import threading
 import time
 import uuid
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Optional, Any
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Query, Body, Form, Request
@@ -497,7 +497,7 @@ def _git_short_sha() -> str:
 
 #: Süreç başladığında bir kez hesaplanır (istek başına git çağrısı YOK).
 APP_VERSION = _git_short_sha()
-STARTED_AT = datetime.utcnow().isoformat() + "Z"
+STARTED_AT = datetime.now(timezone.utc).isoformat() + "Z"
 
 
 @app.get("/health")
@@ -511,7 +511,7 @@ async def health():
     return {"ok": True, "status": "ok", "paper_only": _paper,
             "live_allowed": False,
             "version": APP_VERSION, "started_at": STARTED_AT,
-            "timestamp": datetime.utcnow().isoformat()}
+            "timestamp": datetime.now(timezone.utc).isoformat()}
 
 
 @app.get("/health/panel")
@@ -762,7 +762,12 @@ async def get_freshness():
     if latest:
         if isinstance(latest, str):
             latest = datetime.fromisoformat(latest)
-        age_sec = (datetime.utcnow() - latest).total_seconds()
+        # Ensure latest is timezone-aware
+        if latest.tzinfo is None:
+            latest = latest.replace(tzinfo=timezone.utc)
+        else:
+            latest = latest.astimezone(timezone.utc)
+        age_sec = (datetime.now(timezone.utc) - latest).total_seconds()
         stale = age_sec > 300  # 5 minutes
     else:
         age_sec = 999999
@@ -828,7 +833,7 @@ async def get_report_copy():
         rows = result.fetchall()
         result.close()
 
-    lines = ["# HSC Audit Report", f"Generated: {datetime.utcnow().isoformat()}", ""]
+    lines = ["# HSC Audit Report", f"Generated: {datetime.now(timezone.utc).isoformat()}", ""]
     for r in rows:
         lines.append(f"SEQ:{r.seq} | {r.reason_code} | {r.fingerprint} | {r.status} | NET:{r.net:.2f}")
 
@@ -2080,7 +2085,7 @@ class AlarmRequest(BaseModel):
 async def create_alarm(req: AlarmRequest):
     """Create a new price/indicator alarm."""
     alarm = PriceAlarm(
-        id=f"alarm_{int(datetime.utcnow().timestamp() * 1000)}",
+        id=f"alarm_{int(datetime.now(timezone.utc).timestamp() * 1000)}",
         symbol=req.symbol,
         type=AlarmType[req.type],
         condition=AlarmCondition[req.condition],
@@ -2201,7 +2206,7 @@ async def create_strategy(req: StrategyCreateRequest):
         "symbol": req.symbol,
         "timeframe": req.timeframe,
         "definition": req.definition,
-        "created_at": datetime.utcnow().isoformat(),
+        "created_at": datetime.now(timezone.utc).isoformat(),
     }
     items.append(rec)
     _strategies_save(items)

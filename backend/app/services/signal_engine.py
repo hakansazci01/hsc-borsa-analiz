@@ -168,6 +168,8 @@ from app.core.database import (
     ParamVersion,
 )
 from app.ws.manager import manager
+# Import shared DB write lock to prevent concurrent session conflicts
+from app.services.data_feeds import _db_write_lock
 
 logger = logging.getLogger(__name__)
 
@@ -456,23 +458,24 @@ class SignalEngine:
                     signal=signal_type,
                     strength=strength,
                     price=current_price,
-                    timestamp=datetime.utcnow(),
+                    timestamp=datetime.now(timezone.utc),
                     metadata={"df_len": len(df)},
                 )
                 signals.append(signal)
 
-                # Store in DB
-                async with get_session() as session:
-                    db_signal = Signal(
-                        symbol=symbol,
-                        strategy=strat_name,
-                        signal_type=signal_type.value,
-                        strength=strength,
-                        price=current_price,
-                        metadata=signal.metadata,
-                    )
-                    session.add(db_signal)
-                    await session.commit()
+                # Store in DB (with DB write lock to prevent concurrent session conflicts)
+                async with _db_write_lock:
+                    async with get_session() as session:
+                        db_signal = Signal(
+                            symbol=symbol,
+                            strategy=strat_name,
+                            signal_type=signal_type.value,
+                            strength=strength,
+                            price=current_price,
+                            metadata=signal.metadata,
+                        )
+                        session.add(db_signal)
+                        await session.commit()
 
             except Exception as e:
                 logger.error(f"Strategy {strat_name} error for {symbol}: {e}")
@@ -518,13 +521,14 @@ class SignalEngine:
             device="server",
             status=DecisionStatus.GO.value if go_no_go else DecisionStatus.NO_GO.value,
             net=estimated_net,
-            at=datetime.utcnow(),
+            at=datetime.now(timezone.utc),
         )
 
-        # Store decision
-        async with get_session() as session:
-            session.add(decision)
-            await session.commit()
+        # Store decision (with DB write lock to prevent concurrent session conflicts)
+        async with _db_write_lock:
+            async with get_session() as session:
+                session.add(decision)
+                await session.commit()
         self._decision_seq = int(decision.seq or self._decision_seq)
 
         # Store history point
@@ -533,9 +537,10 @@ class SignalEngine:
             reason=decision.reason_code,
             net=decision.net,
         )
-        async with get_session() as session:
-            session.add(history)
-            await session.commit()
+        async with _db_write_lock:
+            async with get_session() as session:
+                session.add(history)
+                await session.commit()
 
         # Broadcast to mobile devices
         await manager.broadcast(
@@ -595,13 +600,13 @@ class SignalEngine:
         logger.info("Signal engine started")
 
         while self._running:
-            start = datetime.utcnow()
+            start = datetime.now(timezone.utc)
             try:
                 await self.run_cycle()
             except Exception as e:
                 logger.error(f"Signal engine cycle error: {e}")
 
-            elapsed = (datetime.utcnow() - start).total_seconds()
+            elapsed = (datetime.now(timezone.utc) - start).total_seconds()
             interval = settings.signal_engine.evaluation_interval_sec
             sleep_time = max(0, interval - elapsed)
             await asyncio.sleep(sleep_time)

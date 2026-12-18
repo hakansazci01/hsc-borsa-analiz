@@ -6,7 +6,7 @@ import logging
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Optional, Set, Any, Callable, Awaitable
 
 from fastapi import WebSocket, WebSocketDisconnect
@@ -130,7 +130,7 @@ class ConnectionManager:
             self.client_states[device] = ClientState(device=device)
 
         state = self.client_states[device]
-        state.connected_at = datetime.utcnow()
+        state.connected_at = datetime.now(timezone.utc)
 
         # Send catch-up messages
         catchup = self.sequence_tracker.catch_up(device)
@@ -143,7 +143,7 @@ class ConnectionManager:
         """Clean up on disconnect."""
         self.active_connections.pop(device, None)
         if device in self.client_states:
-            self.client_states[device].connected_at = datetime.utcnow()
+            self.client_states[device].connected_at = datetime.now(timezone.utc)
         logger.info(f"Device {device} disconnected")
 
     async def _send_broadcast(self, device: str, msg: BroadcastMessage) -> bool:

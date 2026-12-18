@@ -118,7 +118,7 @@ class APIKey:
     def is_expired(self) -> bool:
         if self.expires_at is None:
             return False
-        return datetime.utcnow() > self.expires_at
+        return datetime.now(timezone.utc) > self.expires_at
 
 
 class APIKeyManager:
@@ -142,7 +142,7 @@ class APIKeyManager:
 
         expires_at = None
         if expires_in_days:
-            expires_at = datetime.utcnow() + timedelta(days=expires_in_days)
+            expires_at = datetime.now(timezone.utc) + timedelta(days=expires_in_days)
 
         api_key = APIKey(
             id=secrets.token_urlsafe(16),
@@ -151,7 +151,7 @@ class APIKeyManager:
             key_prefix=key_prefix,
             permissions=permissions,
             rate_limit=rate_limit,
-            created_at=datetime.utcnow(),
+            created_at=datetime.now(timezone.utc),
             expires_at=expires_at,
         )
 
@@ -181,7 +181,7 @@ class APIKeyManager:
             return None
 
         # Update last used
-        api_key.last_used_at = datetime.utcnow()
+        api_key.last_used_at = datetime.now(timezone.utc)
         return api_key
 
     def revoke_key(self, key_id: str) -> bool:
@@ -315,7 +315,7 @@ class AuditLogger:
             action=action,
             result=result,
             details=details or {},
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
             severity=severity,
         )
 

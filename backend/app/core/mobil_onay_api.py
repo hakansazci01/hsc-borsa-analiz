@@ -81,7 +81,7 @@ async def _token_user(token: str) -> str | None:
             r = await session.execute(
                 text("SELECT username FROM mobile_auth_tokens "
                      "WHERE token_hash = :h AND expires_at > :now"),
-                {"h": token_hash, "now": datetime.utcnow()})
+                {"h": token_hash, "now": datetime.now(timezone.utc)})
             row = r.fetchone()
             if row and row[0]:
                 return str(row[0])

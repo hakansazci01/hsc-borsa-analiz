@@ -1,6 +1,6 @@
 # KANIT ZİNCİRİ DOĞRULAMA RAPORU
 
-Tarih: 2026-12-10T16:48:00
+Tarih: 2026-12-18T07:29:16
 Karar: NO-GO · `go=False` · `live_allowed=false`
 Genel: GEÇTİ
 

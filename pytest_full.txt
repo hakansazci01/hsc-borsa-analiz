@@ -1,0 +1,544 @@
+........................................................................ [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+.....................................F.................................. [ 20%]
+........................................................................ [ 23%]
+...........................F............................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+........................................................................ [ 35%]
+........................................................................ [ 38%]
+........................................................................ [ 41%]
+........................................................................ [ 44%]
+........................................................................ [ 47%]
+........................................................................ [ 50%]
+........................................................................ [ 53%]
+........................................................................ [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 65%]
+..............s......................................................... [ 68%]
+........................................................................ [ 71%]
+........................................................................ [ 74%]
+........................................................................ [ 77%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+.................................................sssss.................. [ 85%]
+........................................................................ [ 88%]
+........................................................................ [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 97%]
+.....................................................                    [100%]
+================================== FAILURES ===================================
+__________________ test_exe_embeds_current_streamlit_source ___________________
+
+    def test_exe_embeds_current_streamlit_source():
+        if not EXE.exists():
+            return  # derleme yapılmamış ortamda atlanır (bilgi)
+        from PyInstaller.archive.readers import CArchiveReader
+    
+        reader = CArchiveReader(str(EXE))
+        embedded = reader.extract("streamlit_app.py")
+        current = (ROOT / "streamlit_app.py").read_bytes()
+>       assert embedded == current, "EXE içindeki kaynak disktekiyle aynı değil"
+E       AssertionError: EXE içindeki kaynak disktekiyle aynı değil
+E       assert b'"""\r\nHSC ...n    pass\r\n' == b'"""\r\nHSC ...n    pass\r\n'
+E         
+E         At index 26470 diff: b'b' != b'a'
+E         Use -v to get more diff
+
+tests\test_exe_embedding.py:18: AssertionError
+_____________________ test_delivery_artifacts_are_current _____________________
+
+    def test_delivery_artifacts_are_current():
+        exe = ROOT / "dist_windows" / "HSC_Borsa_Analiz.exe"
+        if exe.exists():
+            from PyInstaller.archive.readers import CArchiveReader
+    
+            embedded = CArchiveReader(str(exe)).extract("streamlit_app.py")
+>           assert embedded == (ROOT / "streamlit_app.py").read_bytes()
+E           assert b'"""\r\nHSC ...n    pass\r\n' == b'"""\r\nHSC ...n    pass\r\n'
+E             
+E             At index 26470 diff: b'b' != b'a'
+E             Use -v to get more diff
+
+tests\test_final_integrity.py:76: AssertionError
+============================== warnings summary ===============================
+backend\app\main.py:1511
+tests/test_order_gate_kill_switch.py::test_gate_status_endpoint
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\main.py:1511: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+.venv\Lib\site-packages\fastapi\applications.py:5039
+.venv\Lib\site-packages\fastapi\applications.py:5039
+tests/test_order_gate_kill_switch.py::test_gate_status_endpoint
+tests/test_order_gate_kill_switch.py::test_gate_status_endpoint
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\.venv\Lib\site-packages\fastapi\applications.py:5039: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+backend\app\main.py:1522
+tests/test_order_gate_kill_switch.py::test_gate_status_endpoint
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\main.py:1522: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("shutdown")
+
+tests/test_action_feedback.py: 1 warning
+tests/test_alert_notify.py: 1 warning
+tests/test_alert_scheduler.py: 1 warning
+tests/test_app_version.py: 7 warnings
+tests/test_audit_report.py: 1 warning
+tests/test_bist_quote.py: 4 warnings
+tests/test_bot_audit.py: 1 warning
+tests/test_change_notifier.py: 1 warning
+tests/test_command_ttl.py: 2 warnings
+tests/test_copy_trading.py: 1 warning
+tests/test_cross_platform_parity.py: 1 warning
+tests/test_daily_digest.py: 1 warning
+tests/test_data_freshness.py: 1 warning
+tests/test_data_reliability.py: 1 warning
+tests/test_decision_audit.py: 1 warning
+tests/test_decision_journal.py: 1 warning
+tests/test_deploy_checklist.py: 1 warning
+tests/test_e2e_two_device_chain.py: 1 warning
+tests/test_endpoint_safety_contract.py: 3 warnings
+tests/test_evidence_archive.py: 1 warning
+tests/test_evidence_chain.py: 1 warning
+tests/test_evidence_suggest.py: 1 warning
+tests/test_experiment_config.py: 1 warning
+tests/test_experiment_log.py: 1 warning
+tests/test_experiment_plan.py: 1 warning
+tests/test_export.py: 1 warning
+tests/test_fcm_push.py: 1 warning
+tests/test_gate_alerts.py: 1 warning
+tests/test_global_markets.py: 1 warning
+tests/test_go_gap.py: 1 warning
+tests/test_guvenlik_regresyon.py: 1 warning
+tests/test_health_panel.py: 1 warning
+tests/test_install_bridge.py: 1 warning
+tests/test_log_rotation.py: 1 warning
+tests/test_mcp_server.py: 1 warning
+tests/test_mobile_session.py: 1 warning
+tests/test_p0_13_tek_pnl.py: 1 warning
+tests/test_p0_14_trade_sql.py: 1 warning
+tests/test_param_versions.py: 1 warning
+tests/test_perf_dashboard.py: 1 warning
+tests/test_performance_panel.py: 1 warning
+tests/test_portfolio.py: 1 warning
+tests/test_portfolio_feed.py: 1 warning
+tests/test_price_crosscheck.py: 1 warning
+tests/test_qa_sweep.py: 1 warning
+tests/test_regression_alerts.py: 1 warning
+tests/test_report_modules.py: 1 warning
+tests/test_report_text.py: 1 warning
+tests/test_resilience.py: 1 warning
+tests/test_risk_metrics.py: 1 warning
+tests/test_run_history.py: 1 warning
+tests/test_safety_contract.py: 1 warning
+tests/test_setup_code.py: 1 warning
+tests/test_sinyal_market.py: 1 warning
+tests/test_suggestion_engine.py: 1 warning
+tests/test_system_overview.py: 1 warning
+tests/test_tax_lot_export.py: 1 warning
+tests/test_tetikleyici.py: 1 warning
+tests/test_timeframe_analysis.py: 1 warning
+tests/test_uzak_erisim.py: 6 warnings
+tests/test_watch_alerts.py: 3 warnings
+tests/test_weekly_summary.py: 1 warning
+tests/test_yasal_sayfa.py: 1 warning
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\services\signal_engine.py:598: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    start = datetime.utcnow()
+
+tests/test_admin_panel.py: 1 warning
+tests/test_app_flow.py: 1 warning
+tests/test_bot_audit.py: 2 warnings
+tests/test_deploy_checklist.py: 3 warnings
+tests/test_endpoint_safety_contract.py: 2 warnings
+tests/test_qa_sweep.py: 2 warnings
+tests/test_safety_contract.py: 2 warnings
+  <unknown>:15: SyntaxWarning: invalid escape sequence '\h'
+
+tests/test_admin_panel.py: 1 warning
+tests/test_app_flow.py: 1 warning
+tests/test_bot_audit.py: 2 warnings
+tests/test_deploy_checklist.py: 3 warnings
+tests/test_endpoint_safety_contract.py: 2 warnings
+tests/test_qa_sweep.py: 2 warnings
+tests/test_safety_contract.py: 2 warnings
+  <unknown>:16: SyntaxWarning: invalid escape sequence '\h'
+
+tests/test_admin_panel.py: 1 warning
+tests/test_app_flow.py: 1 warning
+tests/test_bot_audit.py: 2 warnings
+tests/test_deploy_checklist.py: 3 warnings
+tests/test_endpoint_safety_contract.py: 2 warnings
+tests/test_qa_sweep.py: 2 warnings
+tests/test_safety_contract.py: 2 warnings
+  <unknown>:17: SyntaxWarning: invalid escape sequence '\h'
+
+tests/test_admin_panel.py: 1 warning
+tests/test_app_flow.py: 1 warning
+tests/test_bot_audit.py: 2 warnings
+tests/test_deploy_checklist.py: 3 warnings
+tests/test_endpoint_safety_contract.py: 2 warnings
+tests/test_qa_sweep.py: 2 warnings
+tests/test_safety_contract.py: 2 warnings
+  <unknown>:24: SyntaxWarning: invalid escape sequence '\h'
+
+tests/test_admin_panel.py: 1 warning
+tests/test_app_flow.py: 1 warning
+tests/test_bot_audit.py: 2 warnings
+tests/test_deploy_checklist.py: 3 warnings
+tests/test_endpoint_safety_contract.py: 2 warnings
+tests/test_qa_sweep.py: 2 warnings
+tests/test_safety_contract.py: 2 warnings
+  <unknown>:25: SyntaxWarning: invalid escape sequence '\h'
+
+tests/test_admin_panel.py: 1 warning
+tests/test_app_flow.py: 1 warning
+tests/test_bot_audit.py: 2 warnings
+tests/test_deploy_checklist.py: 3 warnings
+tests/test_endpoint_safety_contract.py: 2 warnings
+tests/test_qa_sweep.py: 2 warnings
+tests/test_safety_contract.py: 2 warnings
+  <unknown>:26: SyntaxWarning: invalid escape sequence '\h'
+
+tests/test_admin_panel.py: 1 warning
+tests/test_app_flow.py: 1 warning
+tests/test_bot_audit.py: 2 warnings
+tests/test_deploy_checklist.py: 3 warnings
+tests/test_endpoint_safety_contract.py: 2 warnings
+tests/test_qa_sweep.py: 2 warnings
+tests/test_safety_contract.py: 2 warnings
+  <unknown>:30: SyntaxWarning: invalid escape sequence '\,'
+
+tests/test_admin_panel.py: 1 warning
+tests/test_app_flow.py: 1 warning
+tests/test_bot_audit.py: 2 warnings
+tests/test_deploy_checklist.py: 3 warnings
+tests/test_endpoint_safety_contract.py: 2 warnings
+tests/test_qa_sweep.py: 2 warnings
+tests/test_safety_contract.py: 2 warnings
+  <unknown>:31: SyntaxWarning: invalid escape sequence '\w'
+
+tests/test_admin_panel.py: 1 warning
+tests/test_app_flow.py: 1 warning
+tests/test_bot_audit.py: 2 warnings
+tests/test_deploy_checklist.py: 3 warnings
+tests/test_endpoint_safety_contract.py: 2 warnings
+tests/test_qa_sweep.py: 2 warnings
+tests/test_safety_contract.py: 2 warnings
+  <unknown>:32: SyntaxWarning: invalid escape sequence '\,'
+
+tests/test_admin_panel.py: 1 warning
+tests/test_app_flow.py: 1 warning
+tests/test_bot_audit.py: 2 warnings
+tests/test_deploy_checklist.py: 3 warnings
+tests/test_endpoint_safety_contract.py: 2 warnings
+tests/test_qa_sweep.py: 2 warnings
+tests/test_safety_contract.py: 2 warnings
+  <unknown>:35: SyntaxWarning: invalid escape sequence '\w'
+
+tests/test_admin_panel.py: 1 warning
+tests/test_app_flow.py: 1 warning
+tests/test_bot_audit.py: 2 warnings
+tests/test_deploy_checklist.py: 3 warnings
+tests/test_endpoint_safety_contract.py: 2 warnings
+tests/test_qa_sweep.py: 2 warnings
+tests/test_safety_contract.py: 2 warnings
+  <unknown>:36: SyntaxWarning: invalid escape sequence '\s'
+
+tests/test_alert_notify.py: 1 warning
+tests/test_command_ttl.py: 1 warning
+tests/test_cross_platform_parity.py: 1 warning
+tests/test_endpoint_safety_contract.py: 3 warnings
+tests/test_fcm_push.py: 1 warning
+tests/test_global_markets.py: 1 warning
+tests/test_param_versions.py: 1 warning
+tests/test_qa_sweep.py: 1 warning
+tests/test_safety_contract.py: 1 warning
+tests/test_uzak_erisim.py: 1 warning
+tests/test_watch_alerts.py: 1 warning
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\services\signal_engine.py:604: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    elapsed = (datetime.utcnow() - start).total_seconds()
+
+tests/test_alert_notify.py::test_allowed_action_and_endpoint
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E97E3A5BB0>
+
+tests/test_alert_summary_mobile.py: 1 warning
+tests/test_app_flow.py: 7 warnings
+tests/test_cost_regime.py: 1 warning
+tests/test_data_integrity.py: 1 warning
+tests/test_endpoint_safety_contract.py: 4 warnings
+tests/test_grid_attribution.py: 1 warning
+tests/test_live_guard.py: 30 warnings
+tests/test_meta_labeling_audit.py: 1 warning
+tests/test_mfe_mae.py: 1 warning
+tests/test_p0_musthave.py: 2 warnings
+tests/test_price_crosscheck.py: 1 warning
+tests/test_purged_cv.py: 1 warning
+tests/test_qa_sweep.py: 2 warnings
+tests/test_robustness_matrix.py: 1 warning
+tests/test_watch_symbol_ui.py: 1 warning
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\.venv\Lib\site-packages\borsapy\_providers\btcturk.py:174: Pandas4Warning: The inplace keyword in DataFrame.set_index is deprecated and will be removed in a future version (PDEP-8).
+  See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
+    df.set_index("Date", inplace=True)
+
+tests/test_alert_summary_mobile.py: 1 warning
+tests/test_app_flow.py: 7 warnings
+tests/test_cost_regime.py: 1 warning
+tests/test_data_integrity.py: 1 warning
+tests/test_endpoint_safety_contract.py: 4 warnings
+tests/test_grid_attribution.py: 1 warning
+tests/test_live_guard.py: 30 warnings
+tests/test_meta_labeling_audit.py: 1 warning
+tests/test_mfe_mae.py: 1 warning
+tests/test_p0_musthave.py: 2 warnings
+tests/test_price_crosscheck.py: 1 warning
+tests/test_purged_cv.py: 1 warning
+tests/test_qa_sweep.py: 2 warnings
+tests/test_robustness_matrix.py: 1 warning
+tests/test_watch_symbol_ui.py: 1 warning
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\.venv\Lib\site-packages\borsapy\_providers\btcturk.py:175: Pandas4Warning: The inplace keyword in DataFrame.sort_index is deprecated and will be removed in a future version (PDEP-8).
+  See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
+    df.sort_index(inplace=True)
+
+tests/test_app_flow.py::test_all_pages
+tests/test_app_flow.py::test_all_pages
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\.venv\Lib\site-packages\borsapy\_providers\canlidoviz.py:537: Pandas4Warning: The inplace keyword in DataFrame.set_index is deprecated and will be removed in a future version (PDEP-8).
+  See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
+    df.set_index("Date", inplace=True)
+
+tests/test_app_flow.py::test_all_pages
+tests/test_app_flow.py::test_all_pages
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\.venv\Lib\site-packages\borsapy\_providers\canlidoviz.py:538: Pandas4Warning: The inplace keyword in DataFrame.sort_index is deprecated and will be removed in a future version (PDEP-8).
+  See https://pandas.pydata.org/docs/dev/whatsnew/v3.1.0.html#deprecation-inplace for more details.
+    df.sort_index(inplace=True)
+
+tests/test_app_version.py::test_uzak_erisim_token_ister_yerel_serbest
+tests/test_app_version.py::test_guvenlik_basliklari
+tests/test_backend_step1.py::test_health_ok_and_paper_only
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+tests/test_safety_contract.py::test_all_get_endpoints_never_true
+tests/test_uzak_erisim.py::test_uzak_erisim_health_acik
+tests/test_uzak_erisim.py::test_dogrudan_genel_ip_saglik_acik
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\main.py:424: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "timestamp": datetime.utcnow().isoformat()}
+
+tests/test_app_version.py::test_orders_open_mutabakat_ve_sorgu
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E9033AA750>
+
+tests/test_bist_quote.py: 400 warnings
+tests/test_bot_audit.py: 20 warnings
+tests/test_deploy_checklist.py: 20 warnings
+tests/test_endpoint_safety_contract.py: 267 warnings
+tests/test_qa_sweep.py: 76 warnings
+tests/test_safety_contract.py: 60 warnings
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\services\data_feeds.py:94: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    now = datetime.utcnow()
+
+tests/test_bist_quote.py::test_bist_kotasyon_gercek_semadan_doner
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E903812AB0>
+
+tests/test_bist_quote.py::test_bist_kotasyon_gecersiz_sembol
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E9039ABD70>
+
+tests/test_bybit_endpoints.py: 2 warnings
+tests/test_bybit_venue.py: 6 warnings
+tests/test_olasilik_motor.py: 2 warnings
+tests/test_otonom_durum_paneli.py: 2 warnings
+tests/test_p0_16_idempotent_emir.py: 27 warnings
+tests/test_p0_17_oco.py: 16 warnings
+tests/test_p0_27_server_stop.py: 2 warnings
+tests/test_p2_drills.py: 2 warnings
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\ui\emir_defteri.py:205: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S")
+
+tests/test_command_ttl.py::test_ws_rejects_expired_without_side_effect
+tests/test_e2e_two_device_chain.py::test_two_device_failure_chain
+  <string>:5: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+
+tests/test_command_ttl.py::test_ws_rejects_expired_without_side_effect
+tests/test_command_ttl.py::test_ws_rejects_duplicate_order_id
+tests/test_e2e_two_device_chain.py::test_two_device_failure_chain
+tests/test_e2e_two_device_chain.py::test_two_device_failure_chain
+tests/test_orchestrator_protocol.py::test_ws_seq_contract_two_messages
+tests/test_orchestrator_protocol.py::test_fanout_to_other_device
+tests/test_orchestrator_protocol.py::test_fanout_to_other_device
+tests/test_orchestrator_protocol.py::test_connected_devices_tracked
+tests/test_orchestrator_protocol.py::test_ws_seq_invalid_action_pending
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\ws\manager.py:133: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    state.connected_at = datetime.utcnow()
+
+tests/test_command_ttl.py::test_ws_rejects_expired_without_side_effect
+tests/test_command_ttl.py::test_ws_rejects_duplicate_order_id
+tests/test_e2e_two_device_chain.py::test_two_device_failure_chain
+tests/test_e2e_two_device_chain.py::test_two_device_failure_chain
+tests/test_orchestrator_protocol.py::test_ws_seq_contract_two_messages
+tests/test_orchestrator_protocol.py::test_fanout_to_other_device
+tests/test_orchestrator_protocol.py::test_fanout_to_other_device
+tests/test_orchestrator_protocol.py::test_connected_devices_tracked
+tests/test_orchestrator_protocol.py::test_ws_seq_invalid_action_pending
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\ws\manager.py:146: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    self.client_states[device].connected_at = datetime.utcnow()
+
+tests/test_cross_platform_parity.py::test_response_contract_parity
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+tests/test_safety_contract.py::test_all_get_endpoints_never_true
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\services\portfolio.py:135: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    timestamp=datetime.utcnow(),
+
+tests/test_cross_platform_parity.py::test_response_contract_parity
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+tests/test_safety_contract.py::test_all_get_endpoints_never_true
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\services\portfolio.py:527: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "zaman": datetime.utcnow().isoformat(),
+
+tests/test_data_reliability.py::test_endpoints
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E903767170>
+
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+tests/test_safety_contract.py::test_all_get_endpoints_never_true
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\main.py:741: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    lines = ["# HSC Audit Report", f"Generated: {datetime.utcnow().isoformat()}", ""]
+
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\main.py:675: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    age_sec = (datetime.utcnow() - latest).total_seconds()
+
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (9,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (10,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (11,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_endpoint_safety_contract.py: 5 warnings
+tests/test_qa_sweep.py: 5 warnings
+tests/test_safety_contract.py: 5 warnings
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\.venv\Lib\site-packages\sqlalchemy\sql\schema.py:4362: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return util.wrap_callable(lambda ctx: fn(), fn)  # type: ignore[call-arg, no-any-return, no-untyped-call]  # noqa: E501
+
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+tests/test_safety_contract.py::test_all_get_endpoints_never_true
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.GoGapEntry'>, (1,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+tests/test_safety_contract.py::test_all_get_endpoints_never_true
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\services\install_bridge.py:135: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    now = datetime.utcnow()
+
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (211,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_endpoint_safety_contract.py::test_all_get_endpoints_never_claim_go_or_live
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (209,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_evidence_archive.py::test_endpoints
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E904C07290>
+
+tests/test_kar_odakli.py::test_exit_modes_run_and_are_distinct
+tests/test_kar_odakli.py::test_cost_charged_once_per_round_trip
+tests/test_kar_odakli.py::test_evaluate_never_goes
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\.venv\Lib\site-packages\numpy\_core\fromnumeric.py:3862: RuntimeWarning: Mean of empty slice
+    return _methods._mean(a, axis=axis, dtype=dtype,
+
+tests/test_kar_odakli.py::test_exit_modes_run_and_are_distinct
+tests/test_kar_odakli.py::test_cost_charged_once_per_round_trip
+tests/test_kar_odakli.py::test_evaluate_never_goes
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\.venv\Lib\site-packages\numpy\_core\_methods.py:142: RuntimeWarning: invalid value encountered in scalar divide
+    ret = ret.dtype.type(ret / rcount)
+
+tests/test_mobile_session.py::test_endpoints
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\backend\app\services\install_bridge.py:250: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    {"hash": token_hash, "now": datetime.utcnow()},
+
+tests/test_p0_13_tek_pnl.py::test_pnl_endpoint_tek_kaynak
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E906865490>
+
+tests/test_p0_14_trade_sql.py: 11 warnings
+tests/test_p1_risk.py: 1 warning
+  C:\Users\hakan\OneDrive\Desktop\al sat boto\ui\trade_repo.py:109: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    return datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (7,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (15,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (4,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (8,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (12,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (5,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (13,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (6,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (14,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_qa_sweep.py::test_endpoint_scan_has_no_script_errors
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.GoGapEntry'>, (2,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_report_modules.py::test_endpoint
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E910657350>
+
+tests/test_safety_contract.py::test_all_get_endpoints_never_true
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (2,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_safety_contract.py::test_all_get_endpoints_never_true
+  sys:1: SAWarning: Identity map already had an identity for (<class 'app.core.database.MarketData'>, (1,), None), replacing it with newly flushed object.   Are there load operations occurring inside of an event handler within the flush?
+
+tests/test_tax_lot_export.py::test_uc_noktasi
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E9106552B0>
+
+tests/test_tetikleyici.py::test_uc_noktalari
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E90F22D070>
+
+tests/test_watch_alerts.py::test_endpoints
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E908B1C7D0>
+
+tests/test_yasal_sayfa.py::test_uc_noktasi
+  sys:1: SAWarning: Double checkin attempted on <sqlalchemy.pool.base._ConnectionRecord object at 0x000002E90D3C88F0>
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 failed, 2421 passed, 6 skipped, 1375 warnings in 1057.65s (0:17:37)

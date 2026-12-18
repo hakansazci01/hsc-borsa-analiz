@@ -164,7 +164,7 @@ class ExperimentService:
 
             # Update experiment status
             exp.status = ExperimentStatus.COMPLETED.value
-            exp.completed_at = datetime.utcnow()
+            exp.completed_at = datetime.now(timezone.utc)
             await session.commit()
             await session.refresh(ev)
 
@@ -214,7 +214,7 @@ class ExperimentService:
             metrics = params.get("metrics", {})
 
             return {
-                "run_id": f"run_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}",
+                "run_id": f"run_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}",
                 "config_hash": params.get("sha256", "")[:16],
                 "fingerprint": params.get("sha256", "")[:16],
                 "net_after_fee": metrics.get("oos_expectancy"),

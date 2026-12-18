@@ -53,7 +53,7 @@ class RetentionPolicy:
     @classmethod
     def is_expired(cls, category: DataCategory, created_at: datetime) -> bool:
         retention = cls.get_retention_period(category)
-        return datetime.utcnow() - created_at > retention
+        return datetime.now(timezone.utc) - created_at > retention
 
 
 @dataclass
@@ -177,8 +177,8 @@ class ComplianceManager:
             recipients=recipients,
             retention_period=RetentionPolicy.get_retention_period(category),
             security_measures=security_measures,
-            created_at=datetime.utcnow(),
-            updated_at=datetime.utcnow(),
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc),
         )
         self.processing_records[record.id] = record
         return record
@@ -196,7 +196,7 @@ class ComplianceManager:
         for key, value in kwargs.items():
             if hasattr(record, key):
                 setattr(record, key, value)
-        record.updated_at = datetime.utcnow()
+        record.updated_at = datetime.now(timezone.utc)
         return True
 
     # Consent Management
@@ -214,7 +214,7 @@ class ComplianceManager:
             "user_id": user_id,
             "purpose": purpose,
             "granted": granted,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "ip_address": ip_address,
             "user_agent": user_agent,
             "version": "1.0",
@@ -225,7 +225,7 @@ class ComplianceManager:
         for consent_id, consent in self.consent_records.items():
             if consent["user_id"] == user_id and consent["purpose"] == purpose and consent["granted"]:
                 consent["granted"] = False
-                consent["withdrawn_at"] = datetime.utcnow().isoformat()
+                consent["withdrawn_at"] = datetime.now(timezone.utc).isoformat()
                 return True
         return False
 
@@ -249,7 +249,7 @@ class ComplianceManager:
             request_type=request_type,
             subject_identifier=subject_identifier,
             status="pending",
-            requested_at=datetime.utcnow(),
+            requested_at=datetime.now(timezone.utc),
             completed_at=None,
             details=details,
         )
@@ -266,10 +266,10 @@ class ComplianceManager:
             request.status = "processing"
         elif action == "complete":
             request.status = "completed"
-            request.completed_at = datetime.utcnow()
+            request.completed_at = datetime.now(timezone.utc)
         elif action == "reject":
             request.status = "rejected"
-            request.completed_at = datetime.utcnow()
+            request.completed_at = datetime.now(timezone.utc)
 
         return True
 
@@ -346,7 +346,7 @@ class ComplianceManager:
     def generate_compliance_report(self) -> Dict[str, Any]:
         """Generate comprehensive compliance report"""
         return {
-            "generated_at": datetime.utcnow().isoformat(),
+            "generated_at": datetime.now(timezone.utc).isoformat(),
             "processing_activities": len(self.processing_records),
             "active_consents": sum(1 for c in self.consent_records.values() if c["granted"]),
             "pending_subject_requests": len([r for r in self.subject_requests.values() if r.status == "pending"]),
@@ -358,7 +358,7 @@ class ComplianceManager:
     def export_processing_register(self) -> str:
         """Export Article 30 register as JSON"""
         data = {
-            "exported_at": datetime.utcnow().isoformat(),
+            "exported_at": datetime.now(timezone.utc).isoformat(),
             "records": [
                 {
                     "id": r.id,
@@ -471,7 +471,7 @@ class FinancialCompliance:
                 "total_notional": sum(r["notional"] for r in relevant),
                 "by_symbol": {},
                 "by_venue": {},
-                "generated_at": datetime.utcnow().isoformat(),
+                "generated_at": datetime.now(timezone.utc).isoformat(),
             }
         elif report_type == "position":
             relevant = [r for r in self.position_reports
@@ -481,7 +481,7 @@ class FinancialCompliance:
                 "period": {"start": period_start.isoformat(), "end": period_end.isoformat()},
                 "count": len(relevant),
                 "total_value": sum(r["market_value"] for r in relevant),
-                "generated_at": datetime.utcnow().isoformat(),
+                "generated_at": datetime.now(timezone.utc).isoformat(),
             }
         return {}
 

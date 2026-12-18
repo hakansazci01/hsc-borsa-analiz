@@ -249,7 +249,7 @@ class AlarmService:
     async def _trigger_alarm(self, alarm: PriceAlarm, message: str, current_price: float) -> None:
         """Trigger an alarm and send notification."""
         alarm.triggered = True
-        alarm.triggered_at = datetime.utcnow()
+        alarm.triggered_at = datetime.now(timezone.utc)
         alarm.metadata = {**alarm.metadata, "trigger_price": current_price}
 
         logger.warning(f"ALARM TRIGGERED: {alarm.id} - {message}")

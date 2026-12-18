@@ -21,6 +21,7 @@ from app.core.database import (
     RiskSnapshot,
     WeeklySnapshot,
 )
+from app.services.data_feeds import _db_write_lock
 from sqlalchemy import text
 
 logger = logging.getLogger(__name__)
@@ -65,46 +66,48 @@ class PortfolioManager:
 
     async def load_from_db(self) -> None:
         """Load portfolio state from database."""
-        async with get_session() as session:
-            result = await session.execute(
-                text("SELECT * FROM portfolio")
-            )
-            rows = result.fetchall()
-            result.close()  # açık imleç havuz bağlantısını kirletmesin
-
-            for row in rows:
-                pos = Position(
-                    symbol=row.symbol,
-                    quantity=row.quantity,
-                    avg_entry_price=row.avg_entry_price,
-                    current_price=row.current_price,
-                    unrealized_pnl=row.unrealized_pnl,
-                    realized_pnl=row.realized_pnl,
-                    net=row.net,
-                    hodl_net=row.hodl_net,
+        async with _db_write_lock:
+            async with get_session() as session:
+                result = await session.execute(
+                    text("SELECT * FROM portfolio")
                 )
-                self._positions[row.symbol] = pos
+                rows = result.fetchall()
+                result.close()  # açık imleç havuz bağlantısını kirletmesin
+
+                for row in rows:
+                    pos = Position(
+                        symbol=row.symbol,
+                        quantity=row.quantity,
+                        avg_entry_price=row.avg_entry_price,
+                        current_price=row.current_price,
+                        unrealized_pnl=row.unrealized_pnl,
+                        realized_pnl=row.realized_pnl,
+                        net=row.net,
+                        hodl_net=row.hodl_net,
+                    )
+                    self._positions[row.symbol] = pos
 
         logger.info(f"Loaded portfolio with {len(self._positions)} positions")
 
     async def save_to_db(self) -> None:
         """Persist portfolio state to database."""
-        async with get_session() as session:
-            # Clear and re-insert
-            await session.execute(text("DELETE FROM portfolio"))
-            for pos in self._positions.values():
-                record = PortfolioPosition(
-                    symbol=pos.symbol,
-                    net=pos.net,
-                    hodl_net=pos.hodl_net,
-                    quantity=pos.quantity,
-                    avg_entry_price=pos.avg_entry_price,
-                    current_price=pos.current_price,
-                    unrealized_pnl=pos.unrealized_pnl,
-                    realized_pnl=pos.realized_pnl,
-                )
-                session.add(record)
-            await session.commit()
+        async with _db_write_lock:
+            async with get_session() as session:
+                # Clear and re-insert
+                await session.execute(text("DELETE FROM portfolio"))
+                for pos in self._positions.values():
+                    record = PortfolioPosition(
+                        symbol=pos.symbol,
+                        net=pos.net,
+                        hodl_net=pos.hodl_net,
+                        quantity=pos.quantity,
+                        avg_entry_price=pos.avg_entry_price,
+                        current_price=pos.current_price,
+                        unrealized_pnl=pos.unrealized_pnl,
+                        realized_pnl=pos.realized_pnl,
+                    )
+                    session.add(record)
+                await session.commit()
 
     def get_cash(self) -> float:
         return float(self._cash)
@@ -132,7 +135,7 @@ class PortfolioManager:
             equity=equity,
             max_drawdown=max_dd,
             daily_pnl=daily_pnl,
-            timestamp=datetime.utcnow(),
+            timestamp=datetime.now(timezone.utc),
         )
 
     def _calculate_max_drawdown(self) -> float:
@@ -235,7 +238,7 @@ class PortfolioManager:
 
         # Record trade
         trade = {
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "symbol": symbol,
             "side": signal_type,
             "quantity": float(quantity),
@@ -274,30 +277,31 @@ class PortfolioManager:
     async def analyze_weekly(self) -> Optional[WeeklySnapshot]:
         """Analyze weekly performance."""
         from datetime import timedelta
-        async with get_session() as session:
-            week_ago = datetime.utcnow() - timedelta(days=7)
-            decisions = await session.execute(
-                text("SELECT * FROM decisions WHERE at >= :week_ago ORDER BY at"),
-                {"week_ago": week_ago}
-            )
-            decisions = list(decisions.fetchall())
-            decisions.close()
+        async with _db_write_lock:
+            async with get_session() as session:
+                week_ago = datetime.now(timezone.utc) - timedelta(days=7)
+                decisions = await session.execute(
+                    text("SELECT * FROM decisions WHERE at >= :week_ago ORDER BY at"),
+                    {"week_ago": week_ago}
+                )
+                decisions = list(decisions.fetchall())
+                decisions.close()
 
-            if not decisions:
-                return None
+                if not decisions:
+                    return None
 
-            total_net = sum(float(d.net) for d in decisions)
-            reason_counts: Dict[str, int] = {}
-            for d in decisions:
-                reason_counts[d.reason_code] = reason_counts.get(d.reason_code, 0) + 1
-            top_reason = max(reason_counts, key=reason_counts.get) if reason_counts else "—"
+                total_net = sum(float(d.net) for d in decisions)
+                reason_counts: Dict[str, int] = {}
+                for d in decisions:
+                    reason_counts[d.reason_code] = reason_counts.get(d.reason_code, 0) + 1
+                top_reason = max(reason_counts, key=reason_counts.get) if reason_counts else "—"
 
-            return WeeklySnapshot(
-                decisions=len(decisions),
-                net_total=total_net,
-                top_reason=top_reason,
-                risk_flags=[],
-            )
+                return WeeklySnapshot(
+                    decisions=len(decisions),
+                    net_total=total_net,
+                    top_reason=top_reason,
+                    risk_flags=[],
+                )
 
     async def reset_daily(self) -> None:
         """Reset daily tracking (call at market open)."""
@@ -313,61 +317,62 @@ class RiskManager:
 
     async def calculate_risk_snapshot(self) -> Optional[RiskSnapshot]:
         """Calculate current risk metrics."""
-        async with get_session() as session:
-            # Get portfolio positions
-            result = await session.execute(text("SELECT * FROM portfolio"))
-            positions = result.fetchall()
-            result.close()
+        async with _db_write_lock:
+            async with get_session() as session:
+                # Get portfolio positions
+                result = await session.execute(text("SELECT * FROM portfolio"))
+                positions = result.fetchall()
+                result.close()
 
-            if not positions:
-                return None
+                if not positions:
+                    return None
 
-            # Get recent decisions for returns series
-            dec_result = await session.execute(
-                text("SELECT net FROM decisions WHERE seq > (SELECT MAX(seq) FROM decisions) - 100 ORDER BY seq")
-            )
-            returns = [float(r.net) for r in dec_result.fetchall()]
-            dec_result.close()
+                # Get recent decisions for returns series
+                dec_result = await session.execute(
+                    text("SELECT net FROM decisions WHERE seq > (SELECT MAX(seq) FROM decisions) - 100 ORDER BY seq")
+                )
+                returns = [float(r.net) for r in dec_result.fetchall()]
+                dec_result.close()
 
-            if len(returns) < 2:
+                if len(returns) < 2:
+                    return RiskSnapshot(
+                        drawdown=0.0,
+                        volatility=None,
+                        top_symbol="—",
+                        share=0.0,
+                        samples=len(returns),
+                    )
+
+                returns_arr = np.array(returns)
+                cumulative = np.cumsum(returns_arr)
+
+                # Max drawdown
+                peak = np.maximum.accumulate(cumulative)
+                drawdown = np.max(peak - cumulative) if len(peak) > 0 else 0.0
+
+                # Volatility (annualized)
+                volatility = float(np.std(returns_arr) * np.sqrt(252)) if len(returns_arr) > 1 else None
+
+                # Concentration (HHI)
+                position_values = {p.symbol: abs(p.net) for p in positions}
+                total = sum(position_values.values())
+                if total > 0:
+                    shares = [v / total for v in position_values.values()]
+                    hhi = sum(s * s for s in shares)
+                    top_symbol = max(position_values, key=position_values.get)
+                    top_share = position_values[top_symbol] / total
+                else:
+                    hhi = 0.0
+                    top_symbol = "—"
+                    top_share = 0.0
+
                 return RiskSnapshot(
-                    drawdown=0.0,
-                    volatility=None,
-                    top_symbol="—",
-                    share=0.0,
+                    drawdown=drawdown,
+                    volatility=volatility,
+                    top_symbol=top_symbol,
+                    share=top_share,
                     samples=len(returns),
                 )
-
-            returns_arr = np.array(returns)
-            cumulative = np.cumsum(returns_arr)
-
-            # Max drawdown
-            peak = np.maximum.accumulate(cumulative)
-            drawdown = np.max(peak - cumulative) if len(peak) > 0 else 0.0
-
-            # Volatility (annualized)
-            volatility = float(np.std(returns_arr) * np.sqrt(252)) if len(returns_arr) > 1 else None
-
-            # Concentration (HHI)
-            position_values = {p.symbol: abs(p.net) for p in positions}
-            total = sum(position_values.values())
-            if total > 0:
-                shares = [v / total for v in position_values.values()]
-                hhi = sum(s * s for s in shares)
-                top_symbol = max(position_values, key=position_values.get)
-                top_share = position_values[top_symbol] / total
-            else:
-                hhi = 0.0
-                top_symbol = "—"
-                top_share = 0.0
-
-            return RiskSnapshot(
-                drawdown=drawdown,
-                volatility=volatility,
-                top_symbol=top_symbol,
-                share=top_share,
-                samples=len(returns),
-            )
 
     async def check_correlation_risk(self, prices: Dict[str, pd.Series]) -> List[str]:
         """Check correlation risk between positions."""
@@ -375,34 +380,6 @@ class RiskManager:
         symbols = list(prices.keys())
         if len(symbols) < 2:
             return violations
-
-    async def analyze_weekly(self) -> Optional[WeeklySnapshot]:
-        """Analyze weekly performance."""
-        from datetime import timedelta
-        async with get_session() as session:
-            week_ago = datetime.utcnow() - timedelta(days=7)
-            decisions = await session.execute(
-                text("SELECT * FROM decisions WHERE at >= :week_ago ORDER BY at"),
-                {"week_ago": week_ago}
-            )
-            decisions = list(decisions.fetchall())
-            decisions.close()
-
-            if not decisions:
-                return None
-
-            total_net = sum(float(d.net) for d in decisions)
-            reason_counts: Dict[str, int] = {}
-            for d in decisions:
-                reason_counts[d.reason_code] = reason_counts.get(d.reason_code, 0) + 1
-            top_reason = max(reason_counts, key=reason_counts.get) if reason_counts else "—"
-
-            return WeeklySnapshot(
-                decisions=len(decisions),
-                net_total=total_net,
-                top_reason=top_reason,
-                risk_flags=[],
-            )
 
         # Build correlation matrix
         df = pd.DataFrame(prices)
@@ -422,12 +399,13 @@ class RiskManager:
     async def analyze_weekly(self) -> Optional[WeeklySnapshot]:
         """Analyze weekly performance."""
         from datetime import timedelta
-        async with get_session() as session:
-            week_ago = datetime.utcnow() - timedelta(days=7)
-            decisions = await session.execute(
-                text("SELECT * FROM decisions WHERE at >= :week_ago ORDER BY at"),
-                {"week_ago": week_ago}
-            )
+        async with _db_write_lock:
+            async with get_session() as session:
+                week_ago = datetime.now(timezone.utc) - timedelta(days=7)
+                decisions = await session.execute(
+                    text("SELECT * FROM decisions WHERE at >= :week_ago ORDER BY at"),
+                    {"week_ago": week_ago}
+                )
             decisions = list(decisions.fetchall())
             decisions.close()
 
@@ -524,7 +502,7 @@ class PortfolioService:
                 "taker": taker,
             },
             "varliklar": varliklar_list,
-            "zaman": datetime.utcnow().isoformat(),
+            "zaman": datetime.now(timezone.utc).isoformat(),
         }
 
     async def export_csv(self) -> str:

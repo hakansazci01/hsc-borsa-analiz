@@ -514,12 +514,24 @@ class BinanceTRExchange(ExchangeBase):
             return OrderResult(success=False,
                                error_message=f"{exc.kod}:{exc.alan}:{exc.mesaj}")
         yuk = ss.emir_yuku(temiz)
+        _ref = float(temiz.price) if temiz.price is not None else None
+        _age = 0.0
+        if _ref is not None:
+            try:
+                from ui.tr_scalper import price_with_age
+                _ref2, _age = price_with_age(temiz.symbol)
+                if _ref2 and _ref2 > 0:
+                    _ref = _ref2
+            except Exception:
+                _age = 3600.0
+        else:
+            _age = 3600.0
         ok, data = gw.send_payload(
             yuk, path=gw.ORDER_PATH,
             request_fn=request_fn or self._request,
             strategy=temiz.strategy, symbol=temiz.symbol, filters=filters,
-            reference_price=float(temiz.price) if temiz.price is not None else None,
-            reference_age_sec=1.0,
+            reference_price=_ref,
+            reference_age_sec=_age,
         )
         if ok:
             return OrderResult(success=True, raw_response=data if isinstance(data, dict)

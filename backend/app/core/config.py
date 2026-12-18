@@ -6,6 +6,13 @@ import yaml
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Load .env file early so BaseSettings can read it
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 
 class ServerConfig(BaseModel):
     host: str = "0.0.0.0"
@@ -180,6 +187,15 @@ def get_settings() -> Settings:
     redis = str(os.getenv("REDIS_URL") or "").strip()
     if redis:
         loaded.database.redis_url = redis
+
+    # Forex API keys from environment (override config.yaml)
+    twelve_key = str(os.getenv("TWELVE_DATA_API_KEY") or "").strip()
+    if twelve_key:
+        loaded.TWELVE_DATA_API_KEY = twelve_key
+    alpha_key = str(os.getenv("ALPHAVANTAGE_API_KEY") or "").strip()
+    if alpha_key:
+        loaded.ALPHAVANTAGE_API_KEY = alpha_key
+
     return loaded
 
 

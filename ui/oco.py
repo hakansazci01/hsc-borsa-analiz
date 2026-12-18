@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from ui import order_gateway as _gateway
+from ui.tr_scalper import price_with_age
 
 ROOT = Path(__file__).resolve().parent.parent
 BRACKETS = ROOT / "users" / "oco_brackets.jsonl"
@@ -383,6 +384,9 @@ def bracket_kur(symbol: str, giris: Any, stop: Any, hedef: Any, qty: Any, *,
         }
         from ui import order_gateway as gw
 
+        _ref, _age = price_with_age(symbol)
+        if _ref <= 0:
+            _ref, _age = float(deger["giris"]), 3600.0
         ok, data = gw.send_payload(
             payload, path=OCO_PATH,
             request_fn=request_fn or _varsayilan_request(),
@@ -390,8 +394,8 @@ def bracket_kur(symbol: str, giris: Any, stop: Any, hedef: Any, qty: Any, *,
             # koruma=True: pozisyon açıldıktan sonra stop/hedef için insan
             # ifadesi beklenmez (canlı+armed kilidi yine zorunlu).
             koruma=True,
-            filters=filters, reference_price=deger["giris"],
-            reference_age_sec=1.0,
+            filters=filters, reference_price=_ref,
+            reference_age_sec=_age,
         )
         if not ok:
             kod = ""
@@ -572,12 +576,15 @@ def _yerel_kapat(symbol: str, qty: float, fiyat: float, reason: str, *,
         return {"ok": False, "data": None, "reason_code": _kapi["reason_code"],
                 "alan": _kapi["alan"]}
     payload = _ss.emir_yuku(_kapi["sinyal"], tip=2)
+    _ref, _age = price_with_age(symbol)
+    if _ref <= 0:
+        _ref, _age = float(fiyat), 3600.0
     ok, data = gw.send_payload(
         payload, path=gw.ORDER_PATH,
         request_fn=request_fn or _varsayilan_request(),
         strategy="oco_yerel_kapat", symbol=str(symbol), kapatma=True,
-        koruma=True, filters=filters, reference_price=fiyat,
-        reference_age_sec=1.0)
+        koruma=True, filters=filters, reference_price=_ref,
+        reference_age_sec=_age)
     if isinstance(data, dict):
         return {"ok": bool(ok), "data": data,
                 "reason_code": str(data.get("msg") or "")}

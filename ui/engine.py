@@ -88,12 +88,6 @@ def pick_motor(signals: dict[str, bool]) -> str | None:
     return None
 
 
-def _size(balance: float, day_dd_pct: float, score_pct: float = 0.05) -> tuple[float, float]:
-    from ui import tiered_brakes as tb
-    cap = tb.position_cap(balance, day_dd_pct, score_pct)
-    return cap, cap / max(float(t.price("BTC_TRY") or 1), 1)
-
-
 def place_buy(symbol: str, motor: str, cap_try: float,
               price_limit: float | None = None) -> dict[str, Any]:
     """Ortak emir atma — emri atar, ID'yi loglar ve state'e kaydeder."""
@@ -192,15 +186,21 @@ def crash_bid_manage() -> list[str]:
             a["filled"] = True
             a["fill_price"] = float(body.get("executedPrice") or px)
             a["filled_at"] = time.time()
-            # +%2 satış limiti
-            target = a["fill_price"] * 1.02
-            sr = t._order(sym, 1, filled, price_limit=target)
-            sb = ((sr.get("data") or {}).get("data") or {}) if isinstance(sr.get("data"), dict) else {}
-            a["sell_order_id"] = sb.get("orderId") or sb.get("id")
-            msg = (f"Crash Bid DOLDU ID {oid} · +%2 satış limiti ID {a['sell_order_id']} "
-                   f"@ {target:.4f}")
-            _log(msg)
-            logs.append(msg)
+            # +%2 satış limiti — miktarı borsa step'ine AŞAĞI yuvarla, 0 ise atla
+            flt = t._filters(sym)
+            step = flt.get("step", 0) or 0.00000001
+            sell_qty = round(int((filled + 1e-12) / step) * step, 8)
+            if sell_qty <= 0:
+                _log(f"Crash Bid: dolum miktarı step altı ({filled} -> {sell_qty}), satış limiti atlandı")
+            else:
+                target = a["fill_price"] * 1.02
+                sr = t._order(sym, 1, sell_qty, price_limit=target)
+                sb = ((sr.get("data") or {}).get("data") or {}) if isinstance(sr.get("data"), dict) else {}
+                a["sell_order_id"] = sb.get("orderId") or sb.get("id")
+                msg = (f"Crash Bid DOLDU ID {oid} · +%2 satış limiti ID {a['sell_order_id']} "
+                       f"@ {target:.4f} · qty={sell_qty}")
+                _log(msg)
+                logs.append(msg)
             continue
         # Fiyat düştü → limiti aşağı kaydır; yükseldiyse sabit bırak
         new_limit = cb.slide_bid(px, (t._filters(sym).get("step") or 0.00000001))

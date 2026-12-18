@@ -59,7 +59,7 @@ class InstallBridgeService:
 
         token = self._generate_token()
         sha256 = self._generate_sha256(token)
-        expires_at = datetime.utcnow() + timedelta(seconds=self.config.token_ttl_seconds)
+        expires_at = datetime.now(timezone.utc) + timedelta(seconds=self.config.token_ttl_seconds)
 
         async with get_session() as session:
             bridge = InstallBridgeToken(
@@ -103,7 +103,7 @@ class InstallBridgeService:
                     SELECT * FROM install_bridge_tokens
                     WHERE sha256 = :sha256 AND used = 0 AND expires_at > :now
                 """),
-                {"sha256": sha256, "now": datetime.utcnow()},
+                {"sha256": sha256, "now": datetime.now(timezone.utc)},
             )
             row = result.fetchone()
             result.close()
@@ -113,7 +113,7 @@ class InstallBridgeService:
 
             bridge = InstallBridgeToken(**dict(row._mapping))
             bridge.used = True
-            bridge.used_at = datetime.utcnow()
+            bridge.used_at = datetime.now(timezone.utc)
             await session.commit()
 
         return bridge
@@ -132,7 +132,7 @@ class InstallBridgeService:
             used = 0
             expired = 0
             items = []
-            now = datetime.utcnow()
+            now = datetime.now(timezone.utc)
 
             for row in rows:
                 is_expired = bool(row.expires_at and row.expires_at < now)
@@ -167,7 +167,7 @@ class InstallBridgeService:
         async with get_session() as session:
             await session.execute(
                 text("DELETE FROM install_bridge_tokens WHERE expires_at < :now"),
-                {"now": datetime.utcnow()},
+                {"now": datetime.now(timezone.utc)},
             )
             await session.commit()
 
@@ -175,7 +175,7 @@ class InstallBridgeService:
         async with get_session() as session:
             result = await session.execute(
                 text("SELECT COUNT(*) FROM install_bridge_tokens WHERE used = 0 AND expires_at > :now"),
-                {"now": datetime.utcnow()},
+                {"now": datetime.now(timezone.utc)},
             )
             value = result.scalar()
             result.close()
@@ -222,7 +222,7 @@ class MobileAuthService:
         # Generate session token
         token = self._generate_token()
         token_hash = self._hash_token(token)
-        expires_at = datetime.utcnow() + timedelta(hours=self.config.token_ttl_hours)
+        expires_at = datetime.now(timezone.utc) + timedelta(hours=self.config.token_ttl_hours)
 
         async with get_session() as session:
             auth = MobileAuthToken(
@@ -247,7 +247,7 @@ class MobileAuthService:
                 SELECT * FROM mobile_auth_tokens
                 WHERE token_hash = :hash AND expires_at > :now
                 """),
-                {"hash": token_hash, "now": datetime.utcnow()},
+                {"hash": token_hash, "now": datetime.now(timezone.utc)},
             )
             row = result.fetchone()
 
@@ -255,7 +255,7 @@ class MobileAuthService:
                 return False
 
             auth = MobileAuthToken(**dict(row._mapping))
-            auth.last_used_at = datetime.utcnow()
+            auth.last_used_at = datetime.now(timezone.utc)
             await session.commit()
 
         return True
@@ -283,7 +283,7 @@ class MobileAuthService:
                 auth = MobileAuthToken(**dict(row._mapping))
                 auth.failed_attempts += 1
                 if auth.failed_attempts >= self.config.max_failed_attempts:
-                    auth.locked_until = datetime.utcnow() + timedelta(minutes=self.config.lockout_minutes)
+                    auth.locked_until = datetime.now(timezone.utc) + timedelta(minutes=self.config.lockout_minutes)
                 await session.commit()
 
     async def _is_locked(self, username: str) -> bool:
@@ -293,7 +293,7 @@ class MobileAuthService:
                 {"user": username},
             )
             row = result.fetchone()
-            if row and row.locked_until and row.locked_until > datetime.utcnow():
+            if row and row.locked_until and row.locked_until > datetime.now(timezone.utc):
                 return True
         return False
 
