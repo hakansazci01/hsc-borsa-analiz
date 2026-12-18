@@ -1988,7 +1988,7 @@ async def get_alarms(symbol: Optional[str] = Query(None)):
     if symbol:
         alarms = alarm_service.get_alarms_for_symbol(symbol)
     else:
-        alarms = alarm_service.alarms
+        alarms = alarm_service.get_all_alarms()
     return {
         "ok": True,
         "alarms": [
@@ -2052,9 +2052,17 @@ async def reset_alarm(alarm_id: str):
 # saklar ve geri okur; bulunamayan kayıt sahte "ok" yerine 404 döner.
 # ============================================================
 
-_STRATEGIES_FILE = (
-    _pathlib.Path(__file__).resolve().parents[2] / "users" / "mobile_strategies.json"
-)
+# Resolve strategies file path robustly: handle both container (/app/main.py) and local (project_root/main.py) layouts.
+try:
+    _STRATEGIES_FILE = _pathlib.Path(__file__).resolve().parents[2] / "users" / "mobile_strategies.json"
+    # Validate that the path makes sense (parents[2] should exist)
+    if not _STRATEGIES_FILE.parents[1].exists():
+        raise IndexError
+except (IndexError, OSError):
+    # Fallback: assume we're in /app (container) or project root
+    _STRATEGIES_FILE = _pathlib.Path("/app/users/mobile_strategies.json")
+    if not _STRATEGIES_FILE.exists():
+        _STRATEGIES_FILE = _pathlib.Path("users/mobile_strategies.json")
 
 
 def _strategies_load() -> list:

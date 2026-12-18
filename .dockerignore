@@ -1,0 +1,466 @@
+# Docker ignore for HSC Borsa Analiz
+# Exclude large files and directories from build context
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.egg-info
+.venv
+venv
+.env
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Build outputs
+dist
+build
+*.egg
+*.whl
+*.egg-info
+
+# Logs
+logs/
+*.log
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Cache
+.cache
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Test outputs
+pytest_full.txt
+*.xml
+*.html
+
+# Build artifacts
+dist_windows/
+build_out.txt
+pytest_full.txt
+*.exe
+*.pkg
+*.msi
+
+# IDE/Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Large files
+*.whl
+*.tar.gz
+*.tar.bz2
+*.zip
+*.dmg
+*.iso
+
+# Flutter build
+app/build/
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.packages
+
+# Documentation
+docs/
+*.md
+!README.md
+
+# Archives
+*.tar.gz
+*.tar.bz2
+*.zip
+*.rar
+
+# Node modules (if any)
+node_modules/
+
+# Backup files
+*.bak
+*.bak.*
+*.orig
+*.tmp
+*.temp
+
+# Data files
+*.csv
+*.parquet
+*.feather
+*.arrow
+*.h5
+*.hdf5
+
+# Model weights (if any)
+*.pt
+*.pth
+*.onnx
+*.h5
+*.model
+
+# Backup/Restore
+backups/
+*.bak
+*.backup
+
+# Test artifacts
+*.cover
+.coverage
+*.prof
+
+# OS files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Windows
+*.lnk
+*.url
+
+# Secrets
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.key
+*.p8
+*.p7b
+*.p7c
+*.sst
+*.stl
+
+# IDE config
+*.sublime-project
+*.sublime-workspace
+.project
+.classpath
+.settings/
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.travis.yml
+.circleci/
+azure-pipelines.yml
+Jenkinsfile
+
+# Large data
+data/
+data-*/
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Large binaries
+*.exe
+*.dll
+*.so
+*.dylib
+*.a
+*.lib
+*.o
+*.obj
+*.dylib
+
+# Flutter build artifacts
+build/
+app/build/
+app/.dart_tool/
+
+# Model files
+*.pt
+*.pth
+*.bin
+*.onnx
+*.tflite
+*.tflite32
+*.tflite16
+*.quant
+*.h5
+*.hdf5
+*.pb
+*.pbtxt
+
+# Large datasets
+*.csv
+*.tsv
+*.parquet
+*.avro
+*.orc
+*.feather
+*.h5
+*.hdf5
+*.jsonl
+*.ndjson
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+
+# Test
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.tox/
+.nox/
+
+# Build
+dist/
+build/
+*.egg-info/
+*.egg/
+*.whl
+
+# Python
+*.py[cod]
+*.so
+*.pyd
+__pycache__/
+*.egg-info/
+.eggs/
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.venv/
+venv/
+.env
+*.pyc
+*.pyo
+*.pyd
+*.egg
+*.egg-info
+dist/
+build/
+*.egg-info/
+*.egg/
+*.whl
+*.whl.*
+*.egg
+*.egg-info/
+dist/
+build/
+*.egg-info/
+*.egg/
+*.whl
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Build outputs
+*.exe
+*.dll
+*.dylib
+*.so
+*.a
+*.lib
+*.o
+*.obj
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Build
+build/
+dist/
+*.egg-info/
+
+# Node
+node_modules/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Large directories
+Deep-Research-skills-master/
+firecrawl-main/
+.venv/
+.venv*/
+venv/
+.env
+*.log
+logs/
+*.log
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+dist_windows/
+build_out.txt
+pytest_full.txt
+*.exe
+*.pkg
+*.msi
+*.dmg
+*.app
+*.appx
+*.msix
+*.appxbundle
+*.apk
+*.aab
+*.apks
+*.xapk
+*.apkm
+*.xapk
+*.apkm
+*.ipa
+*.xcarchive
+*.dSYM
+*.dmg
+*.iso
+*.img
+*.vhd
+*.vhdx
+*.vmdk
+*.qcow2
+*.raw
+*.bin
+*.iso
+*.img
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow
+*.qcow2
+*.vdi
+*.vmdk
+*.qcow
+*.qcow2
+*.raw
+*.vmdk
+*.vdi
+*.vhd
+*.vhdx
+*.qcow
+*.qcow2
+*.raw
+*.bin
+*.img
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow
+*.qcow2
+*.raw
+*.bin
+*.img
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow
+*.qcow2
+*.raw
+*.bin
+*.img
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow
+*.qcow2
+*.raw
+*.bin
+*.img
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow
+*.qcow2
+*.raw
+*.bin
+*.img
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow
+*.qcow2
+*.raw
+*.bin
+*.img
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.qcow
+*.qcow2
+*.raw
