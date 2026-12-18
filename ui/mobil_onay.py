@@ -47,15 +47,25 @@ def audit(user: str, action: str, result: str, **extra: Any) -> dict[str, Any]:
                  "gate_allowed", "gate_reason", "paper_ok", "real_sent",
                  "cancelled", "failed", "order_id"):
             row[k] = v
+    # Denetim yazılamıyorsa sessizce yutma (fail-closed): çağıran onay/red
+    # işlemini denetim izi olmadan tamamlamamalıdır.
+    AUDIT.parent.mkdir(parents=True, exist_ok=True)
+    # Denetim defteri sır değil ama emir/onay izi taşır: dar izinle aç.
+    fd = os.open(str(AUDIT), os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+    return row
+
+
+def _denetim_yazilabilir() -> bool:
+    """Yan etkiden önce denetim defterinin yazılabilir olduğunu doğrular."""
     try:
         AUDIT.parent.mkdir(parents=True, exist_ok=True)
-        # Denetim defteri sır değil ama emir/onay izi taşır: dar izinle aç.
         fd = os.open(str(AUDIT), os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
-        with os.fdopen(fd, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+        os.close(fd)
+        return True
     except OSError:
-        pass
-    return row
+        return False
 
 
 def _load() -> list[dict[str, Any]]:
@@ -174,6 +184,8 @@ def _finish(rows: list[dict[str, Any]], pid: str, **updates: Any) -> None:
 def approve(pid: str, user: str, *, paper_fn: Callable[..., dict[str, Any]] | None = None
             ) -> dict[str, Any]:
     """Onayla: kilidi al, önce emir kapısı; kapı kapalıysa yalnız kağıt akışı."""
+    if not _denetim_yazilabilir():
+        return {"ok": False, "reason": "denetim_yazilamadi"}
     with _kilit() as k:
         if not k:
             audit(user, "onayla", "hata", proposal_id=pid,
@@ -247,6 +259,8 @@ def _approve(pid: str, user: str, *, paper_fn: Callable[..., dict[str, Any]] | N
 
 
 def reject(pid: str, user: str, reason: str = "") -> dict[str, Any]:
+    if not _denetim_yazilabilir():
+        return {"ok": False, "reason": "denetim_yazilamadi"}
     with _kilit() as k:
         if not k:
             audit(user, "reddet", "hata", proposal_id=pid, gate_reason="kilit_zaman_asimi")
@@ -332,8 +346,14 @@ def emergency_stop(user: str, *, cancel_fn: Callable[[Any], dict[str, Any]] | No
         "at": _now_iso(),
     }
     _sonuc = "ok" if sonuc["ok"] else "hata"
-    audit(user, "kill_switch", _sonuc, cancelled=len(cancelled),
-          failed=len(failed))
-    audit(user, "kill_switch", _sonuc,
-          order_id=[x.get("order_id") for x in cancelled] or None)
+    try:
+        audit(user, "kill_switch", _sonuc, cancelled=len(cancelled),
+              failed=len(failed))
+        audit(user, "kill_switch", _sonuc,
+              order_id=[x.get("order_id") for x in cancelled] or None)
+        sonuc["audit_ok"] = True
+    except OSError:
+        # Acil durdurma güvenlik eylemidir; denetim yazılamasa da KILL_SWITCH
+        # geri alınmaz, sonuç açıkça işaretlenir.
+        sonuc["audit_ok"] = False
     return sonuc

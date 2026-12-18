@@ -1,7 +1,7 @@
 """P0-71 — GİRİŞ EMİRLERİ TEK KAPI (market / limit post-only).
 
 config.yaml ``risk``:
-  entry_order_type: market|limit   (varsayılan/fail-safe: market)
+  entry_order_type: market|limit   (config varsayılanı: limit; eksik/geçersizde fail-safe: market)
   entry_limit_timeout_sec: sayı    (limit dolmazsa bekleme süresi; x<=0 → 30)
   entry_limit_fallback: cancel|market (varsayılan/fail-safe: cancel)
 

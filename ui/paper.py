@@ -215,12 +215,30 @@ def evaluate(username: str, settings: dict[str, Any] | None = None) -> list[dict
         if peak > float(p.get("peak_price") or p["entry_price"]) + 1e-6:
             p["peak_price"] = round(peak, 4)
             peak_updated = True
+        entry_price = float(p["entry_price"])
+        execution = str(p.get("execution") or "taker").strip().lower()
+        breakeven_price = 0.0
+        try:
+            from ui import fee_model as _fee_model
+            breakeven_price = float(_fee_model.basabas_fiyat(
+                entry_price, execution=execution, settings=settings) or 0.0)
+        except Exception:
+            breakeven_price = 0.0
+        breakeven_active = bool(breakeven_price > 0 and peak >= breakeven_price)
         trailing_pct = float(risk.get("trailing_stop_pct", 0.03) or 0)
         trailing_stop = round(peak * (1 - trailing_pct), 4) if trailing_pct > 0 else None
+        if trailing_stop is not None and breakeven_active:
+            # İzleyen stop, maliyet dahil başabaş seviyesinin altına inmez.
+            trailing_stop = max(trailing_stop, round(breakeven_price, 4))
 
         if stop and price <= float(stop):
             action = "SAT"
             reasons.append(f"Stop-loss seviyesi ({float(stop):,.2f}) tetiklendi.")
+        elif breakeven_active and price <= breakeven_price:
+            action = "SAT"
+            reasons.append(
+                f"Başabaş stop tetiklendi (maliyet dahil {breakeven_price:,.2f} ₺)."
+            )
         elif target and price >= float(target):
             action = "SAT"
             reasons.append(f"Hedef fiyata ({float(target):,.2f}) ulaşıldı.")
@@ -228,6 +246,23 @@ def evaluate(username: str, settings: dict[str, Any] | None = None) -> list[dict
             action = "SAT"
             reasons.append(
                 f"Takip stop tetiklendi ({trailing_stop:,.2f} ₺ · tepe {peak:,.2f} ₺)."
+            )
+
+        # Kısmi kâr: hedefin yarısı (hedef yoksa %5) kısmi kâr bölgesidir.
+        partial_price = None
+        if target and float(target) > entry_price:
+            partial_price = round(entry_price + (float(target) - entry_price) * 0.5, 4)
+        else:
+            pp = float(risk.get("partial_profit_pct", 0.05) or 0)
+            if pp > 0:
+                partial_price = round(entry_price * (1 + pp), 4)
+        partial_take = bool(
+            partial_price is not None and not p.get("partial_taken")
+            and price >= partial_price)
+        if partial_take and action == "TUT":
+            reasons.append(
+                f"Kısmi kâr bölgesi ({partial_price:,.2f} ₺) aşıldı; yarısını "
+                f"({float(p['qty']) / 2:g} adet) kapatmayı değerlendirin."
             )
 
         if action == "TUT":
@@ -261,6 +296,12 @@ def evaluate(username: str, settings: dict[str, Any] | None = None) -> list[dict
             "reasons": reasons,
             "peak_price": round(peak, 4),
             "trailing_stop": trailing_stop,
+            "breakeven_price": round(breakeven_price, 4),
+            "breakeven_stop": (round(max(float(stop or 0), breakeven_price), 4)
+                               if breakeven_active else None),
+            "partial_price": partial_price,
+            "partial_take": partial_take,
+            "partial_qty": round(float(p["qty"]) / 2, 8) if partial_take else 0.0,
             "source": quote.get("source", "—") if quote else "—",
             "session": quote.get("session", "—") if quote else "—",
         })

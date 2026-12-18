@@ -154,11 +154,15 @@ class OfflineCacheService {
 
   bool _initialized = false;
 
-  Future<void> initialize() async {
+  Future<void> initialize({String? path}) async {
     if (_initialized) return;
 
-    final appDocDir = await getApplicationDocumentsDirectory();
-    await Hive.initFlutter(appDocDir.path);
+    if (path != null) {
+      Hive.init(path);
+    } else {
+      final appDocDir = await getApplicationDocumentsDirectory();
+      await Hive.initFlutter(appDocDir.path);
+    }
 
     // Register adapters
     Hive.registerAdapter(CachedMarketDataAdapter());
@@ -191,7 +195,7 @@ class OfflineCacheService {
   }) async {
     if (!_initialized) await initialize();
 
-    final key = '${symbol}_$source';
+    final key = '${symbol}_${source}_${timestamp.millisecondsSinceEpoch}';
     final data = CachedMarketData(
       symbol: symbol,
       source: source,

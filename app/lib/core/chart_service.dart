@@ -98,7 +98,10 @@ class ChartService {
       }
     });
 
-    // Load cached data
+    // Load cached data: önbellek servisi henüz açılmamışsa önce aç.
+    try {
+      await OfflineCacheService().initialize();
+    } catch (_) {}
     await _loadCachedData();
   }
 
@@ -117,6 +120,25 @@ class ChartService {
 
     _addPoint(symbol, point);
     _updateController.add(ChartUpdate(symbol: symbol, point: point));
+    // Çevrimdışı grafik için son mumları kalıcı önbelleğe yaz.
+    unawaited(_cachePoint(symbol, point));
+  }
+
+  Future<void> _cachePoint(String symbol, ChartPoint point) async {
+    try {
+      await OfflineCacheService().cacheMarketData(
+        symbol: symbol,
+        source: 'ws',
+        timestamp: point.time,
+        open: point.open,
+        high: point.high,
+        low: point.low,
+        close: point.close,
+        volume: point.volume,
+      );
+    } catch (_) {
+      // Önbellek yazılamazsa canlı grafik akışı etkilenmez.
+    }
   }
 
   void _addPoint(String symbol, ChartPoint point) {
@@ -140,6 +162,7 @@ class ChartService {
       final cached = cache.getMarketData(symbol);
       if (cached.isNotEmpty) {
         _cachedData[symbol] = cached
+            .reversed
             .map((c) => ChartPoint(
                   time: c.time,
                   open: c.open,

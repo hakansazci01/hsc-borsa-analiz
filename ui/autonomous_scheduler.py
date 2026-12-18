@@ -82,6 +82,24 @@ def _done(key: str, period: str | bool) -> None:
         _mark(key, str(period))
 
 
+def fast_maker_tick() -> bool:
+    """Hızlı maker alternatifini yalnız config kapısı açıksa çağırır.
+
+    ``trading.fast_maker_enabled`` varsayılanı false; kapı kapalıyken emir/veri
+    çağrısı yapılmaz. Açılsa bile emir yolu merkezi order_gate'ten geçer
+    (allow_real_orders=false iken gerçek emir gitmez).
+    """
+    try:
+        from ui import fast_maker
+        if not fast_maker.etkin():
+            return False
+        fast_maker.step()
+        return True
+    except Exception as exc:
+        ops._log(f"fast_maker tur hatası: {type(exc).__name__}")
+        return False
+
+
 def weekly_audit_due() -> bool:
     """Haftalık İNSAN denetimini kontrol eder ve HATIRLATMA loglar — asla imzalamaz.
 
@@ -116,6 +134,7 @@ def run_forever(check_every: int = 30) -> None:
             if p:
                 ops.alive_signal()
                 _done("alive", p)
+            fast_maker_tick()
             p = _due("summary", "23:00")
             if p:
                 try:

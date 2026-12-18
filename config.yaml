@@ -75,7 +75,7 @@ risk:
   stop_loss_pct: 0.05            # %%5 zarar kesme
   take_profit_pct: 0.10          # %%10 kar al
   trailing_stop_pct: 0.03        # %%3 kayan stop (istegsiz bagli)
-  entry_order_type: market       # P0-71: market (bugunku davranis) | limit (post-only maker)
+  entry_order_type: limit        # P0-71: limit (post-only maker; varsayilan) | market (taker)
   entry_limit_timeout_sec: 30    # P0-71: limit emir dolmazsa bekleme suresi (sn)
   entry_limit_fallback: cancel   # P0-71: limit dolmazsa cancel (islem yok) | market (cevir)
   # P0-58 — tek islem boyut kapisi (fail-closed; stop geometrisi yoksa emir YOK)
@@ -169,6 +169,7 @@ trading:
   min_edge_pct: 0.6            # P0-37 maliyet esigi: beklenen kazanc en az maliyet kadar olmali
   trailing_stop_atr_mult: 1.0  # P0-39 izleyen stop ATR carpani (eski 2.0 -> 1.0, daha dar)
   approval_phrase: "CANLI-EMIR-ONAYLIYORUM"
+  fast_maker_enabled: false     # Hizli maker alternatifi CALLER eklendi; varsayilan KAPALI (acmak Hakan karari)
 
 # Kademeli canlı geçiş — KESİN KAPALI, yazılı karar + onay olmadan açılmaz
 live_transition:

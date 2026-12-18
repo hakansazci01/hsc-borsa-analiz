@@ -32,6 +32,18 @@ TARGET_PCT = 0.004
 MIN_NET_TRY = 0.15
 
 
+def etkin() -> bool:
+    """Scheduler çağrısı için açık config kapısı: trading.fast_maker_enabled.
+
+    Varsayılan KAPALI; bilinmeyen/bozuk değer de KAPALI sayılır (fail-closed).
+    """
+    try:
+        from borsa_bot.config import Config
+        return Config().get("trading", "fast_maker_enabled", default=False) is True
+    except Exception:
+        return False
+
+
 def _log(msg: str) -> None:
     try:
         from ui import autonomous_ops

@@ -25,21 +25,22 @@ def _sahte_saat(adim: float = 1.0):
     return now, sleep
 
 
-def test_1_varsayilan_market_davranisi_degismedi():
-    # Gerçek config: varsayılan market
-    assert eo.ayarlar()["entry_order_type"] == "market"
+def test_1_varsayilan_limit_maker_yolu(monkeypatch):
+    # Gerçek config: varsayılan limit/post-only (maker); market artık açık seçim.
+    assert eo.ayarlar()["entry_order_type"] == "limit"
     assert eo.ayarlar()["entry_limit_fallback"] == "cancel"
+    monkeypatch.setattr(eo, "_limit_fiyat", lambda sym, side, ref: 99.5)
     cagri = []
 
     def order_fn(*a, **kw):
         cagri.append((a, kw))
-        return {"ok": True, "data": {"data": {"orderId": 5, "executedQty": 1.0}}}
+        return {"ok": True, "data": {"data": {"orderId": 5, "executedQty": 1.0,
+                                              "executedPrice": 99.5}}}
 
-    r = eo.giris_emri("BTC_TRY", 0, 1.0, ref_price=100.0, settings={}, order_fn=order_fn)
-    assert cagri == [(("BTC_TRY", 0, 1.0), {"price_limit": None, "post_only": False})]
-    assert r["ok"] is True
-    assert r["execution"] == "taker"
-    assert r["entry_order_type"] == "market"
+    r = eo.giris_emri("BTC_TRY", 0, 1.0, ref_price=100.0, settings=None, order_fn=order_fn)
+    assert cagri == [(("BTC_TRY", 0, 1.0), {"price_limit": 99.5, "post_only": True})]
+    assert r["ok"] is True and r["filled_qty"] == 1.0
+    assert r["execution"] == "maker" and r["entry_order_type"] == "limit"
 
 
 def test_2_limit_secince_price_limit_ve_post_only_gider(monkeypatch):
