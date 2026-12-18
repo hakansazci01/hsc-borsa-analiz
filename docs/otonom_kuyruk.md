@@ -344,3 +344,14 @@ Final doğrulama (2026-12-17 01:36):
 - **Doğrulanan/kapanmayan adaylar:** `.streamlit/secrets.toml` düz metin anahtar içermiyor (kasa var; `duz_metin_var False`); ortam kartı bağlı (`app_pages/sistem_durumu.py:242`); mobil onay/acil durdurma ve boş değer gösterimi mevcut; sunucu sağlık/checklist var.
 - **Bekliyor (karar):** Gerçek para/`allow_real_orders`, yield/parametre yayını, origin push, Azure, AWS senkronu/restart, TLS/token canlıda, dinleme adresi 127.0.0.1, otomatik başlatma kaydı, KILL_SWITCH/HALT oluşturma, kasa anahtarı taşıma, 2FA.
 - **Bekliyor (işlevsel devam):** Gerçek sunucu deploy betiği; otomatik kısmi satış emri (paper yalnız öneri/alan üretiyor); Flutter kararlar/portföy çevrimdışı önbelleği (`cacheDecisions`/`cachePortfolio` çağrısız); Kar/Zarar yazım tutarlılığı; delist geçmişi ve order book/maker dolum verisi; canlı/paper doğrulama ve EXE tazeleme.
+
+## Otonom test/doğrulama ve canlı sağlık turu (2026-12-18)
+
+- **Kapsam:** Gerçek durum ölçümü; kod/test değişikliği yapılmadı, servis yeniden başlatılmadı. Ayrıntı: `docs/DOGRULAMA_TURU_2026_12_18.md`.
+- **Tam pytest:** `tests` altında 2957 test toplandı; 1604 testten sonra (53%, 9 F) `tests/test_orchestrator_protocol.py::test_fanout_to_other_device` sonsuz `receive_json()` beklemesinde kaldı; yaklaşık 28 dk sonra durduruldu, tam özet yok. Kalan 1353 test sonuçsuz. **TAMAMLAMADI / TEKRAR GEREKİR.**
+- **Kırık kökenleri (hepsi önceden kirli dosyalar):** `backend/app/main.py` içinde tanımsız `mobile_auth_service` (`:1055,1062`) ve `portfolio_service` (`:627`) → 4 kırık (auth/mobil/varliklar); izlenmeyen `backend/app/core/middleware.py` + `security.py:452` → X-Frame-Options DENY çakışması → 1 kırık; kirli `HSC_Borsa_Analiz.spec` → 5 kırık EXE paketleme. Hedefli tekrar: 9 failed, 15 passed, 38.93s. Dokunulmadı.
+- **Flutter:** `cd app && flutter test` → `00:17 +124 ~1: All tests passed!`, 24s, EXIT=0 (124 passed, 1 skipped).
+- **Canlı sağlık:** backend 8010 HTTP 200 (`version=48b869e`, `paper_only=true`, `live_allowed=false`, başlangıç 04:40:36); panel 8501 HTTP 200; HEAD `d9a8ad6` (3 commit ileride). `allow_real_orders=false` (`config.yaml:195`); `users/aktif_parametreler.json` ve `users/KILL_SWITCH` yok. **Canlıya alınması için yeniden başlatma gerekir.**
+- **Koruma riski:** `users/koruma_surucusu.json` 578 NUL bayt (JSON bozuk, mtime 00:46); tur sayısı okunamıyor; `koruma_surucusu` süreci yok, `KORUMA_SURUCUSU.lock` PID 3472 bayat. İnceleme/onarım bekliyor.
+- **Git:** HEAD `d9a8ad6`; `git diff --check` ilgisiz `reports/OTONOM_OZET.md:3` nedeniyle EXIT=2; ilgisiz kirli dosyalar korunuyor.
+- **Bekliyor:** Kirli dosyaların sahibi tarafından düzeltilmesi ve tam pytest'in tekrarı; canlı süreç yeniden başlatma; koruma sürücüsü onarımı; önceki karar maddeleri (gerçek para, yayın, push, Azure, AWS, TLS/token, dinleme adresi, autostart, KILL/HALT, kasa, 2FA).
