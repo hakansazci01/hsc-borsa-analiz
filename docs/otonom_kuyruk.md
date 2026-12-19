@@ -381,3 +381,12 @@ Final doğrulama (2026-12-17 01:36):
 - **İkinci tam pytest (HEAD + düzeltmeler):** `2 failed, 2953 passed, 5 skipped, 657 warnings in 1425.24s (23:45), EXIT=1` (`/tmp/full_pytest_r3_head2.log`). İlk 4 kırık kapandı; kalan `test_orchestrator_protocol.py::test_ws_seq_contract_two_messages` ve `::test_fanout_to_other_device` tam suite'te sıra bağımlı kırılıyor, tek başına dosya `8 passed 2.13s`. 0 failed değil; sonraki tur ilk işi bu kök neden + tam koşu.
 - **Flutter:** önceki koşu `124 passed, 1 skipped, EXIT=0`; bu turda tekrar koşulmadı.
 - **Canlı:** launch yok (0 failed değil). Backend 8010 başlangıçta kapalıydı, yeniden başlatılmadı; panel 8501=200; koruma PID 8148, tur 3022→3070 (artıyor), `ok=true`, mutabakat/oco ok; `allow_real_orders: false`; `users/aktif_parametreler.json` yok; `users/KILL_SWITCH` yok.
+
+### Kapanış (2026-12-19)
+
+- **Kök neden:** `tests/test_orchestrator_protocol.py::fresh_ws_state` yanlış manager kopyasını (`backend.app.ws.manager.manager`) sıfırlıyordu; üretim `app.ws.manager.manager` kullanıyor. Önceki TestClient lifespan'larında gerçek manager'ın `sequence_tracker` kuyruğuna yazan eski `BroadcastMessage` olayları `/ws/seq` catch-up'ında `fencing_token`'sız broadcast olarak sızıyordu.
+- **Düzeltme:** Fixture `main_mod.manager` ve `_tracker`/`_REPLAY_GUARD`/`_CONNECTIONS`/`_CONNECTED`/manager state'ini test başına izole edip geri koyar; iddialar/eşikler değişmedi.
+- **Hedefli:** `tests/test_endpoint_safety_contract.py tests/test_orchestrator_protocol.py` → **12 passed 20.72s**.
+- **Tam pytest (tek başına):** **2955 passed, 5 skipped, 655 warnings in 1408.99s (23:28), EXIT=0, 0 failed** (`/tmp/full_pytest_r3_close.log`).
+- **Commit:** bu commit `"onarım turu 3 kapanış"` (push yok; ilgisiz kirli dosyalar ve EXE dışarıda).
+- **Canlı:** `launch_all.py` BAŞARILI; commit öncesi HEAD 19af079 ile `/health` 200 `version=19af079`=HEAD, `paper_only=true`, `live_allowed=false`; panel 8501=200; koruma PID 29588, tur **3266→3267** (artıyor), `ok=true`, mutabakat/oco ok; `allow_real_orders: false` (`config.yaml:195`); `users/aktif_parametreler.json` yok; `users/KILL_SWITCH` yok. Commit sonrası yeni HEAD ile tekrar launch ve `/health version==HEAD` doğrulandı.
