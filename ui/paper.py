@@ -308,3 +308,82 @@ def evaluate(username: str, settings: dict[str, Any] | None = None) -> list[dict
     if peak_updated:
         save_positions(username, positions)
     return results
+
+
+def partial_close_position(
+    username: str, position_id: str, exit_price: float, reason: str,
+    qty: float | None = None, settings: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Pozisyonun bir kısmını kurgusal olarak sat (kâr realizasyonu).
+
+    Varsayılan miktar kalan pozisyonun yarısıdır. Motor kalan adedi, kısmi
+    kâr birikimini ve tekrar korumasını tek kaynakta günceller.
+    """
+    positions = load_positions(username)
+    target = next((p for p in positions if p.get("id") == position_id), None)
+    if not target:
+        return None
+    try:
+        price_f = float(exit_price)
+        remaining = float(target.get("qty") or 0)
+        qty_f = round(remaining / 2, 8) if qty is None else float(qty)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Kısmi satış miktarı/fiyatı sayısal olmalı") from exc
+    if not (price_f > 0) or not (0 < qty_f < remaining):
+        raise ValueError("Kısmi satış miktarı kalan pozisyondan küçük ve pozitif olmalı")
+    motor = _motor()
+    if not hasattr(motor, "kismi_kapat"):
+        raise ValueError("Paper motoru kısmi satışı desteklemiyor")
+    sonuc = motor.kismi_kapat(username, position_id, qty_f, price_f, reason)
+    if sonuc is None:
+        return None
+    if not sonuc.get("ok"):
+        raise ValueError(str(sonuc.get("mesaj") or sonuc.get("reason_code")))
+    record = {
+        "time": auth._now(), "type": "PAPER_KISMI_SAT", "partial": True,
+        "symbol": sonuc.get("symbol") or target.get("symbol"),
+        "entry": sonuc.get("entry", target.get("entry_price")),
+        "exit": sonuc.get("exit", round(price_f, 4)),
+        "qty": sonuc.get("qty", qty_f),
+        "remaining_qty": sonuc.get("remaining_qty"),
+        "pnl_pct": sonuc.get("pnl_pct", 0.0),
+        "pnl_amount": sonuc.get("pnl_amount", 0.0),
+        "partial_profit": sonuc.get("partial_profit", 0.0),
+        "reason": reason,
+        "confidence": target.get("confidence", 0),
+        "entry_signal": target.get("reason", ""),
+    }
+    auth.append_history(username, record)
+    return record
+
+
+def auto_partial_takes(
+    username: str, settings: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Kısmi kâr bölgesine ulaşan TUT pozisyonlarının yarısını otomatik sat.
+
+    Yalnız `action == "TUT"` ve `partial_take` olan pozisyonlar işlenir; stop,
+    hedef veya başabaş gibi tam SAT sinyali varsa tam kapanış yolu kullanılır.
+    Hata tek pozisyonu etkiler, diğer pozisyonlar değerlendirilmeye devam eder.
+    """
+    taken: list[dict[str, Any]] = []
+    for row in evaluate(username, settings):
+        if row.get("action") != "TUT" or not row.get("partial_take"):
+            continue
+        price = float(row.get("current_price") or 0)
+        qty = float(row.get("partial_qty") or 0)
+        if price <= 0 or qty <= 0:
+            continue
+        try:
+            rec = partial_close_position(
+                username, str(row.get("id")), price,
+                "Kısmi kâr otomatik (%50)", qty=qty, settings=settings,
+            )
+        except Exception as exc:
+            reasons = row.setdefault("reasons", [])
+            if isinstance(reasons, list):
+                reasons.append(f"Otomatik kısmi kâr alınamadı: {type(exc).__name__}")
+            continue
+        if rec:
+            taken.append(rec)
+    return taken

@@ -46,6 +46,12 @@ KAPSAM_DISI: dict[str, str] = {
     "Yön BUY veya SELL olmalı": "paper_engine dogrulama mesaji (API)",
     "Miktar ve fiyat sonlu + pozitif olmalı": "paper_engine dogrulama mesaji (API)",
     "Aynı niyet: ikinci dolum yapılmadı": "paper_engine idempotency mesaji (API)",
+    "Bu pozisyonda kısmi kâr daha önce alındı": "paper_engine kismi satis korumasi (API)",
+    "Kısmi miktar ve fiyat sonlu + pozitif olmalı": "paper_engine kismi dogrulama mesaji (API)",
+    "Aynı niyet: ikinci kısmi dolum yapılmadı": "paper_engine kismi idempotency mesaji (API)",
+    "Kısmi miktar kalan pozisyondan küçük olmalı: ": "paper_engine kismi miktar dogrulamasi (API)",
+    "Paper kısmi satış engellendi: ": "paper_engine guard mesaji (API)",
+    "Paper kısmi satış doldu": "paper_engine kismi satis sonucu (API)",
     "Sürüm bulunamadı": "param rollback API hata ayrintisi (1.4 Turkcelestirme)",
 }
 
@@ -132,4 +138,4 @@ def test_kapsam_ozeti():
     dosyalar = (list((ROOT / "app_pages").glob("*.py"))
                 + list((ROOT / "backend" / "app").rglob("*.py")))
     assert len(dosyalar) >= 60
-    assert len(KAPSAM_DISI) == 11
+    assert len(KAPSAM_DISI) == 17

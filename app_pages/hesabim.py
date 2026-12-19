@@ -56,10 +56,36 @@ with st.container(border=True):
                     else:
                         st.badge("TUT", color="green", icon=":material/pause_circle:")
                     st.caption(i18n.m('Stop: {p0} · Hedef: {p1}', p0=p.get('stop') or '—', p1=p.get('target') or '—'))
+                    if p.get("partial_taken"):
+                        st.badge(i18n.m('KISMİ KÂR'), color="blue", icon=":material/done_all:")
+                        st.caption(i18n.m('Kısmi kâr alındı: {p0:g} adet · +{p1:,.2f} ₺', p0=p.get('partial_qty', 0), p1=p.get('partial_profit', 0)))
+                    elif p.get("partial_take"):
+                        st.badge(i18n.m('KISMİ KÂR'), color="orange", icon=":material/percent:")
                 st.markdown(i18n.m('**Gerekçeler**'))
                 for reason in p["reasons"]:
                     st.markdown(i18n.m('- {p0}', p0=reason))
                 st.caption(i18n.m('Fiyat kaynağı: {p0} · Seans: {p1}', p0=p['source'], p1=p['session']))
+
+                if p.get("partial_take") and not p.get("partial_taken") and p.get("partial_qty", 0) > 0:
+                    if st.button(
+                        i18n.m('Kısmi kârı al (%50)'),
+                        key=f"partial_{p['id']}",
+                        icon=":material/percent:",
+                        help=i18n.m('Kısmi kârı alır: pozisyonun yarısını güncel fiyattan kapatır; gerçek emir gönderilmez.'),
+                    ):
+                        try:
+                            result = paper.partial_close_position(
+                                user, p["id"], p["current_price"],
+                                "Manuel kısmi kâr (%50)", qty=p.get("partial_qty"))
+                        except ValueError as exc:
+                            st.warning(str(exc))
+                        else:
+                            if result:
+                                st.toast(
+                                    i18n.m('Kısmi kâr satışı: {p0:g} adet · +{p1:,.2f} ₺', p0=result.get('qty', 0), p1=result.get('pnl_amount', 0)),
+                                    icon=":material/check:",
+                                )
+                                st.rerun()
 
                 if st.button(
                     i18n.m('{p0} pozisyonunu kurgusal sat', p0=p['symbol']),

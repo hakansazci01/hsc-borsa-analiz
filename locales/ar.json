@@ -1617,5 +1617,10 @@
   "En az bir hisse sembolü seçmelisiniz.": "يجب عليك تحديد رمز سهم واحد على الأقل.",
   "Ayarlar kaydedildi ve analizler yenilendi.": "تم حفظ الإعدادات وتحديث التحليلات.",
   "Varsayılana dön": "إعادة التعيين إلى الإعدادات الافتراضية",
-  "Mevcut ayarların JSON görünümü (gizli alanlar maskeli)": "عرض JSON للإعدادات الحالية (الأسرار مقنعة)"
+  "Mevcut ayarların JSON görünümü (gizli alanlar maskeli)": "عرض JSON للإعدادات الحالية (الأسرار مقنعة)",
+  "KISMİ KÂR": "ربح جزئي",
+  "Kısmi kâr alındı: {p0:g} adet · +{p1:,.2f} ₺": "تم تحقيق ربح جزئي: {p0:g} وحدة · +{p1:,.2f} ₺",
+  "Kısmi kârı al (%50)": "خذ الربح الجزئي (50%)",
+  "Kısmi kârı alır: pozisyonun yarısını güncel fiyattan kapatır; gerçek emir gönderilmez.": "يأخذ ربحاً جزئياً: يغلق نصف المركز بالسعر الحالي؛ لا يُرسل أمر حقيقي.",
+  "Kısmi kâr satışı: {p0:g} adet · +{p1:,.2f} ₺": "بيع ربح جزئي: {p0:g} وحدة · +{p1:,.2f} ₺"
 }

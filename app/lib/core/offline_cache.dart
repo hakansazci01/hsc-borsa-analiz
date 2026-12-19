@@ -269,6 +269,13 @@ class OfflineCacheService {
       Map<String, CachedPortfolioPosition> positions) async {
     if (!_initialized) await initialize();
 
+    // Sunucudan kalkan semboller önbellekte bayat kalmasın.
+    final stale = _portfolioBoxRef!.keys
+        .where((k) => !positions.containsKey(k))
+        .toList();
+    for (final k in stale) {
+      await _portfolioBoxRef!.delete(k);
+    }
     for (final entry in positions.entries) {
       await _portfolioBoxRef!.put(entry.key, entry.value);
     }

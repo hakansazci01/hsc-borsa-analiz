@@ -1492,5 +1492,10 @@
   "İlgili belge: {p0}": "Related document: {p0}",
   "İzleme modu": "Observe mode",
   "İzleme modu: kapalı (normal)": "Observe mode: off (normal)",
-  "İzleme modu: {p0} dk kaldı": "Observe mode: {p0} min left"
+  "İzleme modu: {p0} dk kaldı": "Observe mode: {p0} min left",
+  "KISMİ KÂR": "PARTIAL PROFIT",
+  "Kısmi kâr alındı: {p0:g} adet · +{p1:,.2f} ₺": "Partial profit taken: {p0:g} units · +{p1:,.2f} ₺",
+  "Kısmi kârı al (%50)": "Take partial profit (50%)",
+  "Kısmi kârı alır: pozisyonun yarısını güncel fiyattan kapatır; gerçek emir gönderilmez.": "Takes partial profit: closes half of the position at the current price; no real order is sent.",
+  "Kısmi kâr satışı: {p0:g} adet · +{p1:,.2f} ₺": "Partial profit sale: {p0:g} units · +{p1:,.2f} ₺"
 }

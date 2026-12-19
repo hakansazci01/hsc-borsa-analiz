@@ -1617,5 +1617,10 @@
   "En az bir hisse sembolü seçmelisiniz.": "Sie müssen mindestens ein Aktiensymbol auswählen.",
   "Ayarlar kaydedildi ve analizler yenilendi.": "Einstellungen werden gespeichert und Analysen aktualisiert.",
   "Varsayılana dön": "Auf Standardeinstellungen zurücksetzen",
-  "Mevcut ayarların JSON görünümü (gizli alanlar maskeli)": "JSON-Ansicht der aktuellen Einstellungen (Geheimnisse maskiert)"
+  "Mevcut ayarların JSON görünümü (gizli alanlar maskeli)": "JSON-Ansicht der aktuellen Einstellungen (Geheimnisse maskiert)",
+  "KISMİ KÂR": "TEILGEWINN",
+  "Kısmi kâr alındı: {p0:g} adet · +{p1:,.2f} ₺": "Teilgewinn realisiert: {p0:g} Stück · +{p1:,.2f} ₺",
+  "Kısmi kârı al (%50)": "Teilgewinn mitnehmen (50 %)",
+  "Kısmi kârı alır: pozisyonun yarısını güncel fiyattan kapatır; gerçek emir gönderilmez.": "Nimmt Teilgewinn mit: schließt die Hälfte der Position zum aktuellen Preis; keine echte Order.",
+  "Kısmi kâr satışı: {p0:g} adet · +{p1:,.2f} ₺": "Teilgewinn-Verkauf: {p0:g} Stück · +{p1:,.2f} ₺"
 }

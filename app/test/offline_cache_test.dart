@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:hsc_borsa_analiz/core/chart_service.dart';
+import 'package:hsc_borsa_analiz/core/decisions.dart';
+import 'package:hsc_borsa_analiz/core/portfolio.dart';
 import 'package:hsc_borsa_analiz/core/offline_cache.dart';
 import 'package:hsc_borsa_analiz/core/ws_client.dart';
 
@@ -50,6 +52,44 @@ void main() {
     final iki = cache.getMarketData('BTCUSDT');
     expect(iki.length, 2);
     expect(iki.first.close, 102.5);
+
+    // Karar ve portföy önbelleği de yazılıp geri okunur.
+    final d = Decision.fromJson({
+      'seq': 7,
+      'reason_code': 'net<=0',
+      'fingerprint': 'fp1',
+      'device': 'mobil',
+      'status': 'NO-GO',
+      'net': -12.5,
+      'ts': 1800000000,
+    });
+    await cache.cacheDecisions([d.toCache()]);
+    final kararlar = cache.getDecisions();
+    expect(kararlar.length, 1);
+    expect(kararlar.first.seq, 7);
+    final okunan = Decision.fromCache(kararlar.first);
+    expect(okunan.net, '-12.5');
+    expect(okunan.timestamp, 1800000000000);
+
+    final snap = PortfolioSnapshot.fromJson({
+      'symbols': 2,
+      'net_total': -50.0,
+      'by_symbol': [
+        {'symbol': 'BTC_TRY', 'net': -80.0, 'hodl_net': -40.0},
+        {'symbol': 'ETH_TRY', 'net': -20.0, 'hodl_net': -30.0},
+      ],
+    });
+    await cache.cachePortfolio(snap.toCache());
+    final portfoy = cache.getPortfolio();
+    expect(portfoy.keys.toSet(), {'BTC_TRY', 'ETH_TRY'});
+    final geri = PortfolioSnapshot.fromCache(portfoy);
+    expect(geri.symbols, 2);
+    expect(geri.netTotal, closeTo(-50.0, 1e-9));
+    expect(geri.bySymbol.map((e) => e.symbol).toSet(), {'BTC_TRY', 'ETH_TRY'});
+
+    // Sunucudan kalkan sembol önbellekten temizlenir.
+    await cache.cachePortfolio({'ETH_TRY': portfoy['ETH_TRY']!});
+    expect(cache.getPortfolio().keys.toSet(), {'ETH_TRY'});
 
     await Hive.close();
     await dir.delete(recursive: true);

@@ -28,7 +28,7 @@
 | 17 | `ui/order_ticket.py` | 169 |
 | 18 | `ui/scheduler.py` | 215 |
 | 19 | `ui/signal_display.py` | 171 |
-| 20 | `ui/smart_guide.py` | 163 |
+| 20 | `ui/pnl_tracker.py` | 169 |
 
 ## Modül başına test dosyaları
 
@@ -68,7 +68,7 @@
 | `backend/app/core/perf_dashboard.py` | `tests\test_perf_dashboard.py` |
 | `backend/app/core/performance_panel.py` | `app\test\performance_panel_test.dart`, `tests\test_performance_panel.py` |
 | `backend/app/core/pnl.py` | `tests\test_p0_13_tek_pnl.py` |
-| `backend/app/core/portfolio.py` | `app\test\portfolio_test.dart`, `tests\test_p0_19_signal_contract.py`, `tests\test_portfolio.py`, `tests\test_portfolio_feed.py` |
+| `backend/app/core/portfolio.py` | `app\test\offline_cache_test.dart`, `app\test\portfolio_test.dart`, `tests\test_p0_19_signal_contract.py`, `tests\test_portfolio.py`, `tests\test_portfolio_feed.py` |
 | `backend/app/core/price_crosscheck.py` | `app\test\price_crosscheck_test.dart`, `tests\test_btc_asistan.py`, `tests\test_fiyat_capraz.py`, `tests\test_price_crosscheck.py` |
 | `backend/app/core/protocol.py` | `app\test\protocol_test.dart`, `app\test\ws_client_test.dart`, `tests\test_command_ttl.py`, `tests\test_e2e_two_device_chain.py`, `tests\test_orchestrator_protocol.py`, `tests\test_soak_buffer.py` |
 | `backend/app/core/rate_limit.py` | `tests\test_orchestrator_rate_limit.py` |
@@ -78,7 +78,7 @@
 | `backend/app/core/risk_metrics.py` | `tests\test_risk_metrics.py` |
 | `backend/app/core/run_history.py` | `app\test\run_history_test.dart`, `tests\test_run_history.py` |
 | `backend/app/core/security.py` | — |
-| `backend/app/core/services.py` | `tests\test_api_saglamlastirma.py`, `tests\test_data_feeds_bist.py`, `tests\test_fcm_push.py`, `tests\test_koruma_surucusu_atomic.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_p0_27_fiyat_kaynagi.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_27_surucu_dongu.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py` |
+| `backend/app/core/services.py` | `tests\test_api_saglamlastirma.py`, `tests\test_data_feeds_bist.py`, `tests\test_fcm_push.py`, `tests\test_koruma_surucusu_atomic.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_p0_27_fiyat_kaynagi.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_27_surucu_dongu.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py`, `tests\test_paper_kismi_kar.py` |
 | `backend/app/core/setup_code.py` | `app\test\setup_code_cross_test.dart`, `app\test\setup_code_test.dart`, `tests\test_kimlik_yonetimi.py`, `tests\test_setup_code.py` |
 | `backend/app/core/suggestions.py` | `app\test\suggestions_test.dart` |
 | `backend/app/core/system_overview.py` | `tests\test_system_overview.py` |
@@ -94,8 +94,8 @@
 | `backend/app/services/install_bridge.py` | `app\test\install_bridge_test.dart`, `tests\test_install_bridge.py`, `tests\test_install_download_flow.py`, `tests\test_mobile_install_wizard.py` |
 | `backend/app/services/koruma_surucusu.py` | `tests\test_koruma_surucusu_atomic.py`, `tests\test_p0_27_fiyat_kaynagi.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_27_surucu_dongu.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py` |
 | `backend/app/services/optimization.py` | — |
-| `backend/app/services/paper_engine.py` | `tests\test_p0_23_paper_motoru.py` |
-| `backend/app/services/portfolio.py` | `app\test\portfolio_test.dart`, `tests\test_p0_19_signal_contract.py`, `tests\test_portfolio.py`, `tests\test_portfolio_feed.py` |
+| `backend/app/services/paper_engine.py` | `tests\test_p0_23_paper_motoru.py`, `tests\test_paper_kismi_kar.py` |
+| `backend/app/services/portfolio.py` | `app\test\offline_cache_test.dart`, `app\test\portfolio_test.dart`, `tests\test_p0_19_signal_contract.py`, `tests\test_portfolio.py`, `tests\test_portfolio_feed.py` |
 | `backend/app/services/signal_engine.py` | — |
 | `backend/app/workers/outbox.py` | `tests\test_orchestrator_outbox.py`, `tests\test_real_integration.py` |
 | `backend/app/ws/manager.py` | `tests\test_orchestrator_protocol.py` |
@@ -424,7 +424,7 @@
 | `ui/otonom_yetki.py` | `tests\test_kapi3_5.py`, `tests\test_olasilik_motor.py`, `tests\test_on_yetki.py`, `tests\test_order_gate_yetki.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_otonom_yetki.py`, `tests\test_p0_12_tek_yetki.py`, `tests\test_yetki_imza.py` |
 | `ui/oturum_guvenligi.py` | `tests\test_oturum_guvenligi.py` |
 | `ui/panel_gerceklik.py` | `tests\test_p0_30_net_hesabi.py`, `tests\test_p0_31_baslangic_kaydi.py`, `tests\test_p0_32_iki_getiri.py`, `tests\test_p0_33_tek_kasa.py`, `tests\test_p0_35_tutarli_net.py`, `tests\test_p0_36_tl_equity.py` |
-| `ui/paper.py` | `tests\test_bot_features.py`, `tests\test_islevsel_tur_2026_12_18.py`, `tests\test_kapi1.py`, `tests\test_meta_bridge.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_paper_report.py` |
+| `ui/paper.py` | `tests\test_bot_features.py`, `tests\test_islevsel_tur_2026_12_18.py`, `tests\test_kapi1.py`, `tests\test_meta_bridge.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_paper_kismi_kar.py`, `tests\test_paper_report.py` |
 | `ui/paper_forward.py` | `tests\test_edge_senkron.py`, `tests\test_kapi1.py`, `tests\test_meta_bridge.py`, `tests\test_olasilik_motor.py`, `tests\test_paper_report.py`, `tests\test_validation_stats.py` |
 | `ui/paper_loop.py` | `tests\test_paper_loop.py` |
 | `ui/paper_report.py` | `tests\test_paper_report.py` |
@@ -443,7 +443,7 @@
 | `ui/pnl_reconciliation.py` | `tests\test_pnl_reconciliation.py` |
 | `ui/pnl_source.py` | `tests\test_p0_13_tek_pnl.py`, `tests\test_p0_14_trade_sql.py` |
 | `ui/pnl_tracker.py` | — |
-| `ui/portfolio.py` | `app\test\portfolio_test.dart`, `tests\test_p0_19_signal_contract.py`, `tests\test_portfolio.py`, `tests\test_portfolio_feed.py` |
+| `ui/portfolio.py` | `app\test\offline_cache_test.dart`, `app\test\portfolio_test.dart`, `tests\test_p0_19_signal_contract.py`, `tests\test_portfolio.py`, `tests\test_portfolio_feed.py` |
 | `ui/portfolio_diversification.py` | `tests\test_portfolio_diversification.py` |
 | `ui/portfolio_feed.py` | `tests\test_portfolio_feed.py` |
 | `ui/portfolio_risk.py` | — |

@@ -45,12 +45,18 @@ def record_mark(
     day = moment.strftime("%Y-%m-%d")
 
     settings = settings or (st.session_state.get("settings", {}) if st.session_state else {})
+    # Kısmi kâr bölgesine ulaşan paper pozisyonlarının yarısını otomatik sat.
+    # Hata kayıt tutmayı engellemez; kısmi kâr yalnız kurgusal defterdedir.
+    try:
+        paper.auto_partial_takes(username, settings)
+    except Exception:
+        pass
     positions = paper.evaluate(username, settings)
     open_pnl = sum(float(p.get("pnl_amount", 0)) for p in positions)
 
     realized = 0.0
     for row in auth.read_history(username, limit=500):
-        if row.get("type") == "PAPER_SAT" and str(row.get("time", "")).startswith(moment.strftime("%d.%m.%Y")):
+        if row.get("type") in ("PAPER_SAT", "PAPER_KISMI_SAT") and str(row.get("time", "")).startswith(moment.strftime("%d.%m.%Y")):
             realized += float(row.get("pnl_amount", 0) or 0)
 
     net = realized + open_pnl

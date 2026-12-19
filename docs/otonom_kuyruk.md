@@ -398,3 +398,10 @@ Final doğrulama (2026-12-17 01:36):
 - **Doğrulama:** Hedefli testler (`test_kar_zarar_yazim.py`, `test_sunucu_deploy.py`, i18n ve rapor testleri) **106 passed**; Flutter `124 passed, 1 skipped`; tam pytest (tek başına) **2982 passed, 5 skipped, 662 warnings in 1387.39s (0:23:07), EXIT=0**. İlk tam koşuda tek kırık `test_test_kapsami` idi (yeni test dosyaları sonrası `docs/TEST_KAPSAMI.md` eskimişti); üretici `scripts/test_kapsami.py` ile yenilendi, hedefli `3 passed`, tam pytest yeniden koşuldu ve 0 failed.
 - **Kurallar:** push/AWS/Azure yok; `allow_real_orders: false`; KILL_SWITCH/HALT oluşturulmadı; `keys/admin_master.key`, `users/aktif_parametreler.json` ve ilgisiz kirli dosyalar/EXE'ye dokunulmadı.
 - **Canlı:** Commit sonrası `launch_all.py` ile yerel canlıya alma ve `/health`/panel 8501/koruma turu kanıtı final raporda.
+
+## Paper otomatik kısmi kâr + mobil çevrimdışı önbellek + panel/deploy (2026-12-19)
+
+- **Kapsam:** Paper motorunda otomatik kısmi kâr satışı (`paper_engine.kismi_kapat`, `ui.paper.partial_close_position`/`auto_partial_takes`, `pnl_tracker.record_mark`), PC Hesabım panelinde kısmi kâr durumu/butonu, mobilde karar ve portföy için Hive çevrimdışı önbelleği (`decisions.dart`, `portfolio.dart`, `offline_cache.dart`), `scripts/sunucu_deploy.py` kuru plan `bash -c` uyumu.
+- **Kurallar:** Kısmi satış yalnız kurgusal paper motorunda; `allow_real_orders: false`; KILL_SWITCH/HALT oluşturulmadı; gerçek emir/AWS bağlantısı yok; push yok; ilgisiz kirli dosyalar ve EXE'ye dokunulmadı.
+- **Testler:** `tests/test_paper_kismi_kar.py` (3 yeni test) + hedefli paper/I18N/deploy paketi `103 passed`; ilk tam pytest'te yalnız `docs/TEST_KAPSAMI.md` bayat kaldı (`test_test_kapsami` 1 failed); kapsam yenilendi (`3 passed`) ve tam pytest tek başına tekrarlandı: **2985 passed, 5 skipped, 648 warnings in 1462.76s (24:22), EXIT=0, 0 failed**. Flutter: **124 passed, 1 skipped, EXIT=0**.
+- **Canlı:** Commit sonrası `launch_all.py` ile yerel canlıya alma; `/health`, panel 8501 ve koruma turu kanıtı final raporda.

@@ -309,6 +309,78 @@ def calistir(username: Any, *, symbol: Any, side: Any, qty: Any, price: Any,
         return sonuc
 
 
+def kismi_kapat(username: Any, position_id: Any, qty: Any, exit_price: Any,
+                reason: str = "", *, simdi: float | None = None) -> dict[str, Any] | None:
+    """Pozisyonun bir kısmını fiyattan kapat (kâr realizasyonu; tam kapanış değil).
+
+    Kalan pozisyonun ``qty`` alanı küçülür; ``partial_taken`` işaretlenir ve
+    ``partial_profit``/``partial_qty`` birikir. Böylece aynı pozisyonda ikinci
+    kez otomatik kısmi satış yapılmaz. Kasa satılan kısım kadar artar; komisyon
+    panel davranışıyla aynı şekilde alınmaz (paper motoru kuralı).
+    """
+    ad = _kullanici(username)
+    try:
+        adet = _sayi(qty, "qty")
+        fiyat = _sayi(exit_price, "exit_price")
+    except ValueError as exc:
+        return {"ok": False, "reason_code": str(exc),
+                "mesaj": "Kısmi miktar ve fiyat sonlu + pozitif olmalı", "fill": None}
+    an = float(simdi if simdi is not None else time.time())
+    with _kilit(ad):
+        veri = _oku(ad)
+        pozisyonlar = list(veri.get("pozisyonlar") or [])
+        pos = next((p for p in pozisyonlar
+                    if str(p.get("id")) == str(position_id)), None)
+        if pos is None:
+            return None
+        if pos.get("partial_taken"):
+            return {"ok": False, "reason_code": "kismi_zaten_alindi",
+                    "mesaj": "Bu pozisyonda kısmi kâr daha önce alındı", "fill": None}
+        elde = float(pos.get("qty") or 0)
+        if adet >= elde - 1e-9:
+            return {"ok": False, "reason_code": "kismi_miktar_gecersiz",
+                    "mesaj": f"Kısmi miktar kalan pozisyondan küçük olmalı: {adet} >= {elde}",
+                    "fill": None}
+        ans = _guard()
+        if ans:
+            return {"ok": False, "reason_code": "guard_reddi",
+                    "mesaj": f"Paper kısmi satış engellendi: {ans}", "fill": None}
+        sembol = str(pos.get("symbol") or "").upper()
+        anahtar = _niyet(sembol, "SELL", adet, fiyat, "paper_kismi_kar", None, an)
+        eski = next((f for f in veri.get("dolumlar") or []
+                     if f.get("niyet") == anahtar), None)
+        if eski is not None:
+            return {"ok": True, "reason_code": "tekrar", "idempotent": True,
+                    "mesaj": "Aynı niyet: ikinci kısmi dolum yapılmadı",
+                    "fill": eski, "durum": ozet(ad)}
+        giris = float(pos.get("entry_price") or 0)
+        kalan = round(elde - adet, 8)
+        kar = round((fiyat - giris) * adet, 4)
+        pos["qty"] = kalan
+        pos["partial_taken"] = True
+        pos["partial_taken_at"] = time.strftime("%Y-%m-%dT%H:%M:%S",
+                                                time.localtime(an))
+        pos["partial_qty"] = round(float(pos.get("partial_qty") or 0) + adet, 8)
+        pos["partial_profit"] = round(float(pos.get("partial_profit") or 0) + kar, 4)
+        veri["pozisyonlar"] = pozisyonlar
+        veri["nakit"] = float(veri.get("nakit") or 0.0) + adet * fiyat
+        dolum = {"niyet": anahtar, "at": round(an, 3), "symbol": sembol,
+                 "side": "SELL", "qty": adet, "price": fiyat,
+                 "strategy": "paper_kismi_kar", "sonuc": "doldu",
+                 "partial": True, "reason": str(reason)}
+        veri.setdefault("dolumlar", []).append(dolum)
+        _yaz(ad, veri)
+        sonuc = {"ok": True, "reason_code": "doldu", "mesaj": "Paper kısmi satış doldu",
+                 "fill": dolum, "partial": True, "symbol": sembol,
+                 "entry": giris, "exit": round(fiyat, 4), "qty": adet,
+                 "remaining_qty": kalan, "partial_profit": kar,
+                 "pnl_pct": round((fiyat / giris - 1) * 100, 2) if giris > 0 else 0.0,
+                 "pnl_amount": kar, "reason": str(reason),
+                 "durum": ozet(ad)}
+        sonuc["durum"]["pozisyonlar"] = list(veri.get("pozisyonlar") or [])
+        return sonuc
+
+
 def portfoy(username: Any) -> list[dict[str, Any]]:
     """Panelin okuduğu pozisyon listesi (tek kaynak)."""
     return list(_oku(_kullanici(username)).get("pozisyonlar") or [])
