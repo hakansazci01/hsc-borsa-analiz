@@ -175,7 +175,7 @@ def _intent_answer(intent: str, prompt: str) -> str:
         summary = performance.summarize(performance.read_records(user))
         return (
             f"**Kurgusal portföyün:** {len(positions)} açık pozisyon, "
-            f"açık K/Z **{total:+,.0f} ₺**. "
+            f"açık Kar/Zarar **{total:+,.0f} ₺**. "
             + (f"**{len(sells)}** pozisyon için SAT önerisi var. " if sells else "SAT önerisi yok. ")
             + ("En çok hareket eden hisseler: "
                + ", ".join(f"{s} ({v:,.0f} ₺)" for s, v in top) + ". " if top else "")
@@ -524,7 +524,7 @@ if st.session_state.get("bot_last"):
         last_signal["decision"].get("volatility_pct"),
     )
 
-    # Neden AL/BEKLE/SAT + 1/5/20 günlük K/Z projeksiyonu
+    # Neden AL/BEKLE/SAT + 1/5/20 günlük Kar/Zarar projeksiyonu
     try:
         from ui.core import analysis_args, analyze_symbol
         from ui.decision_explain import render_explanation

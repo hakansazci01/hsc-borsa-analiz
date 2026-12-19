@@ -1,10 +1,10 @@
 """
 GERÇEK PARA KORUMALARI — limitlerin TEK kaynağı config.yaml `guards` bloğudur.
 
-1) GÜNLÜK ZARAR: o gün gerçekleşen net K/Z, gün başı bakiyenin
+1) GÜNLÜK ZARAR: o gün gerçekleşen net Kar/Zarar, gün başı bakiyenin
    `guards.daily_loss_cap_pct` (varsayılan %3) değerine ulaşırsa yeni işlem YOK,
    ertesi güne kadar bekler (gün otomatik sıfırlanır).
-1b) HAFTALIK ZARAR: ISO haftanın net K/Z'si, hafta başı bakiyenin
+1b) HAFTALIK ZARAR: ISO haftanın net Kar/Zarar'si, hafta başı bakiyenin
    `guards.weekly_loss_cap_pct` (varsayılan %4) değerine ulaşırsa yeni işlem YOK.
    Günlük limit tek günü korur; haftalık limit üç gün üst üste %3 zararı yakalar.
 2) KASA DRAWDOWN: config.yaml `guards.drawdown_tier1/2/halt_pct` (3/5/8) merdiveni.
@@ -139,7 +139,7 @@ def week_key(ts: str | None = None) -> str:
 
 def weekly_net_realized_pnl(history: list[dict[str, Any]],
                             week: str | None = None) -> float:
-    """Yalnızca o ISO haftada kapanan işlemlerin NET K/Z'si (maliyet dahil)."""
+    """Yalnızca o ISO haftada kapanan işlemlerin NET Kar/Zarar'si (maliyet dahil)."""
     wk = week or week_key()
     total = 0.0
     for h in history or []:
@@ -208,7 +208,7 @@ def portfolio_balance() -> float:
                     if px <= 0:
                         # ::DEV — yeni listelenen coinlerde ticker endpoint boş
                         # dönebiliyor; katalog fiyatı yoksa portföy eksik
-                        # görünüyor (ölçüldü: ₺196 eksik, günlük K/Z -₺228 sanıldı).
+                        # görünüyor (ölçüldü: ₺196 eksik, günlük Kar/Zarar -₺228 sanıldı).
                         try:
                             from ui import sembol_katalogu as _sk
 
@@ -264,7 +264,7 @@ def reset_daily_if_needed(balance: float) -> dict[str, Any]:
 
 
 def net_realized_pnl(history: list[dict[str, Any]], day: str | None = None) -> float:
-    """NET gerçekleşen K/Z — yalnızca `net_pnl` alanı kazanç sayılır.
+    """NET gerçekleşen Kar/Zarar — yalnızca `net_pnl` alanı kazanç sayılır.
 
     `gross_pnl` / `pnl_pct` gibi maliyet içermeyen brüt alanlar ASLA risk
     hesabına kazanç olarak girmez (Bölüm 6). Eksik/geçersiz net alan 0 kabul
@@ -286,7 +286,7 @@ def net_realized_pnl(history: list[dict[str, Any]], day: str | None = None) -> f
 
 
 def update_from_history(history: list[dict[str, Any]], unrealized: float = 0.0) -> dict[str, Any]:
-    """Günlük NET K/Z'yi (gerçekleşen + gerçekleşmemiş) tüm geçmişten hesaplar."""
+    """Günlük NET Kar/Zarar'yi (gerçekleşen + gerçekleşmemiş) tüm geçmişten hesaplar."""
     bal = portfolio_balance()
     st = reset_daily_if_needed(bal)
     day = today()

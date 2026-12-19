@@ -86,10 +86,10 @@ def _position_fields(position: Any) -> tuple[str, float, float | None]:
 
 
 def _trade_net_pnl(trade: Any) -> float:
-    """Tek işlemin KOMİSYON DAHİL net K/Z'i.
+    """Tek işlemin KOMİSYON DAHİL net Kar/Zarar'i.
 
     trades.csv'de ``net_kar_zarar`` zaten komisyon sonrasıdır; varsa doğrudan
-    kullanılır (çift düşüm olmaz). Yoksa brüt K/Z - komisyon hesaplanır.
+    kullanılır (çift düşüm olmaz). Yoksa brüt Kar/Zarar - komisyon hesaplanır.
     """
     if not isinstance(trade, Mapping):
         return 0.0
@@ -131,13 +131,13 @@ def daily_equity(
     *,
     equity_curve: Iterable[Any] | None = None,
 ) -> dict[str, Any]:
-    """Gün sonu öz sermaye ve net K/Z hesabı — tamamen yerel, ağsız.
+    """Gün sonu öz sermaye ve net Kar/Zarar hesabı — tamamen yerel, ağsız.
 
     Args:
         balance: Güncel nakit / kullanılabilir bakiye.
         positions: Açık pozisyonlar (qty, entry/symbol alanlı sözlükler).
         prices: Sembol -> güncel fiyat eşlemesi (çağrıcıdan gelir).
-        trades: Kapanmış işlemler (komisyon dahil net K/Z alanlı sözlükler).
+        trades: Kapanmış işlemler (komisyon dahil net Kar/Zarar alanlı sözlükler).
         equity_curve: Verilirse maksimum düşüş bu seriden hesaplanır; verilmezse
             işlem sırası + açık pozisyon değerlemesinden türetilir.
 
@@ -189,7 +189,7 @@ def daily_equity(
         for trade in trades or []:
             running += _trade_net_pnl(trade)
             curve.append(running)
-        curve.append(equity)  # açık pozisyon K/Z'i de eğriye girer (gizlenmez)
+        curve.append(equity)  # açık pozisyon Kar/Zarar'i de eğriye girer (gizlenmez)
 
     drawdown = max_drawdown(curve)
     peak = max((_number(v) or 0.0) for v in curve) if curve else 0.0
@@ -224,9 +224,9 @@ def report(data: Mapping[str, Any]) -> str:
         f"| Nakit | {d.get('cash', 0):,.2f} ₺ |",
         f"| Açık pozisyon güncel değeri | {d.get('market_value', 0):,.2f} ₺ |",
         f"| **Öz sermaye (nakit + açık değer)** | **{d.get('equity', 0):,.2f} ₺** |",
-        f"| Gerçekleşmemiş K/Z | {d.get('unrealized_pnl', 0):+,.2f} ₺ |",
-        f"| Gerçekleşmiş net K/Z (komisyon dahil) | {d.get('realized_net_pnl', 0):+,.2f} ₺ |",
-        f"| Toplam net K/Z | {d.get('total_net_pnl', 0):+,.2f} ₺ |",
+        f"| Gerçekleşmemiş Kar/Zarar | {d.get('unrealized_pnl', 0):+,.2f} ₺ |",
+        f"| Gerçekleşmiş net Kar/Zarar (komisyon dahil) | {d.get('realized_net_pnl', 0):+,.2f} ₺ |",
+        f"| Toplam net Kar/Zarar | {d.get('total_net_pnl', 0):+,.2f} ₺ |",
         f"| Maksimum düşüş | {d.get('max_drawdown', 0):,.2f} ₺ (%{d.get('max_drawdown_pct', 0):.2f}) |",
         f"| Açık pozisyon sayısı | {d.get('open_position_count', 0)} |",
     ]
@@ -248,7 +248,7 @@ def report(data: Mapping[str, Any]) -> str:
             lines += ["| Ölçü | Fark |", "|---|---|"]
             labels = (
                 ("Öz sermaye", "equity"),
-                ("Gerçekleşmiş net K/Z", "realized_net_pnl"),
+                ("Gerçekleşmiş net Kar/Zarar", "realized_net_pnl"),
                 ("Toplam komisyon", "total_commission"),
                 ("Tamamlanan çevrim", "completed_cycles"),
                 ("Açık pozisyon değeri", "open_position_value"),
@@ -453,7 +453,7 @@ def daily_report(
 ) -> dict[str, Any]:
     """F2.3 — tarihli YEREL gün sonu raporu (Markdown + atomik JSON).
 
-    Öz sermaye = nakit + açık pozisyon piyasa değeri. Gerçekleşmiş K/Z komisyon
+    Öz sermaye = nakit + açık pozisyon piyasa değeri. Gerçekleşmiş Kar/Zarar komisyon
     DAHİLDIR; komisyon, çevrim, ret/HALT sayıları ayrıca raporlanır. `previous`
     bir sözlük, bir JSON dosya yolu veya None olabilir (None -> dünün raporu).
 

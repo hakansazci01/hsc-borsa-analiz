@@ -723,7 +723,7 @@ def calistir(*, selftest: bool = False) -> None:  # pragma: no cover - GUI
             else:
                 kz = sonuc.get("kz_pct")
                 secim["mesaj"] = (f"TAMAM SAT {sonuc['sembol']}"
-                                  + (f" · K/Z %{kz:+.2f}" if kz is not None else ""))
+                                  + (f" · Kar/Zarar %{kz:+.2f}" if kz is not None else ""))
         else:
             secim["mesaj"] = f"RED {yon}: {sonuc.get('neden')}"
         secim["bakiye"] = bakiye_ozeti(secim["sembol"])  # anında tazele

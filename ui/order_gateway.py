@@ -6,7 +6,7 @@ Gateway strateji kodundan bağımsızdır; strateji bug'ı limitleri gevşetemez
 LIVE=false varsayılan — hiçbir emir ağa çıkmaz.
 
 HARD RULES: gerçek emir gönderilmez (kapı kapalı), secret loglanmaz,
-bakiye/K/Z/emir ID bildirim veya log içine konmaz.
+bakiye/Kar/Zarar/emir ID bildirim veya log içine konmaz.
 """
 
 from __future__ import annotations

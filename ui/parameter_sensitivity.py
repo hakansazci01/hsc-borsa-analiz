@@ -18,7 +18,7 @@ def sweep_grid(close: Any, high: Any, low: Any, regimes: Any, *,
                spacings: Any = (0.005, 0.01, 0.02, 0.03, 0.05),
                level_counts: Any = (2, 3, 4, 6),
                capital: float = 506.0) -> dict[str, Any]:
-    """Grid aralığı × seviye sayısı kombinasyonlarında P&L."""
+    """Grid aralığı × seviye sayısı kombinasyonlarında Kar/Zarar."""
     rows = []
     for sp in spacings:
         s = float(sp)
@@ -48,7 +48,7 @@ def sweep_grid(close: Any, high: Any, low: Any, regimes: Any, *,
 
 
 def stability(rows: Any) -> dict[str, Any]:
-    """P&L işaretinin parametrelere bağlı olup olmadığı."""
+    """Kar/Zarar işaretinin parametrelere bağlı olup olmadığı."""
     if not rows:
         return {"ok": False, "reason": "stabilite:veri_yok", "live_allowed": False}
     vals = [float(r.get("pnl", 0)) for r in rows]

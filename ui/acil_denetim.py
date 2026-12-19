@@ -1,7 +1,7 @@
 """::DEV244 — ACİL "HERŞEYİ SAT / TRY'YE GEÇ" + 72s DENETİM RAPORU.
 
 Kullanıcı: "bir anda hepsini satıp Türk lirasına geçebileceğim düğme,
-72 saatte bir inceleme raporu ve kâr/zarar panosu istiyorum."
+72 saatte bir inceleme raporu ve Kar/Zarar panosu istiyorum."
 
 Acil işlem YALNIZCA kullanıcının açık eylemiyle çalışır (düğme + ifade).
 Sistem kendi başına bu düğmeye basmaz. Her adım denetim defterine yazılır.
@@ -96,7 +96,7 @@ def emergency_flat(user: str, *, confirm: bool, phrase: str,
 
 
 def kar_zarar(user: str) -> dict[str, Any]:
-    """Gerçek emir defteri + kağıt defterden K/Z panosu."""
+    """Gerçek emir defteri + kağıt defterden Kar/Zarar panosu."""
     def _oku(path: Path) -> list[dict[str, Any]]:
         try:
             return [json.loads(x) for x in
@@ -120,7 +120,7 @@ def kar_zarar(user: str) -> dict[str, Any]:
 
 
 def rapor_72s(user: str) -> dict[str, Any]:
-    """72 saatlik inceleme özeti: durum, kanıt, K/Z, öneri."""
+    """72 saatlik inceleme özeti: durum, kanıt, Kar/Zarar, öneri."""
     kz = kar_zarar(user)
     gate = order_gate.status()
     return {"ok": True, "olusturma": time.time(),

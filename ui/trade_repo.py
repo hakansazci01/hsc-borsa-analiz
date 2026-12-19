@@ -1,7 +1,7 @@
 """P0-14 — TEK işlem defteri: SQL ``trades`` tablosu (tek yazma / tek okuma).
 
 * Yazma: ``record_fill()`` / ``record_close()`` — başka yazma yolu yok.
-* Okuma: ``snapshot()`` / ``query()`` — P&L yalnız buradan hesaplanır.
+* Okuma: ``snapshot()`` / ``query()`` — Kar/Zarar yalnız buradan hesaplanır.
 * JSON defter (``users/tr_daily_state.json``) SİLİNMEZ; arşiv/yedek kalır.
   SQL boşken JSON'a düşüş ``ui.pnl_source`` içinde ``source="json_fallback"``
   olarak AÇIKÇA işaretlenir (sessiz geçiş yok).
@@ -296,7 +296,7 @@ def query(*, limit: int = 200, symbol: str | None = None,
 
 
 def snapshot(*, db_path: Any = None) -> dict[str, Any]:
-    """SQL'den P&L anlık görüntüsü (komisyon çift sayılmaz)."""
+    """SQL'den Kar/Zarar anlık görüntüsü (komisyon çift sayılmaz)."""
     try:
         conn = _connection(db_path)
         try:

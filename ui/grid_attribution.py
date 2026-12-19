@@ -1,4 +1,4 @@
-"""GRID P&L AYRIŞTIRMASI — trend vs yatay rejimde grid nerede kaybediyor?
+"""GRID Kar/Zarar AYRIŞTIRMASI — trend vs yatay rejimde grid nerede kaybediyor?
 
 Meta ::ARASTIR10: 12 kontrol NO-GO diyor ama hangi rejimin kaybettirdiğini
 göstermedik; mekanizma bilinmeden ders çıkmaz.
@@ -60,7 +60,7 @@ def classify_regimes(er: Any, *, trend: float = 0.35, range_: float = 0.15) -> d
 def simulate_grid(close: Any, high: Any, low: Any, regimes: Any, *,
                   levels: Any = (0.01, 0.02, 0.03), anchor: Any = None,
                   cost_bps: float = 60.0, capital: float = 506.0) -> dict[str, Any]:
-    """Mekanik grid: seviye geçişinde dolum, her barda mark-to-market P&L.
+    """Mekanik grid: seviye geçişinde dolum, her barda mark-to-market Kar/Zarar.
 
     Dolum varsayımı iyimserdir — gerçek kuyrukta dolum olasılığı < 1
     (ui/queue_fill_model.py). Maliyet her dolumda round-trip bp olarak alınır.
@@ -111,7 +111,7 @@ def simulate_grid(close: Any, high: Any, low: Any, regimes: Any, *,
 
 
 def attribution(pnl: Any, regimes: Any) -> dict[str, Any]:
-    """Rejim bazında P&L — hangi rejim kaybettiriyor?"""
+    """Rejim bazında Kar/Zarar — hangi rejim kaybettiriyor?"""
     p = np.asarray([_fin(x) for x in ([] if pnl is None else pnl)], dtype=float)
     regs = list(regimes or [])
     if len(p) != len(regs) or not len(p):

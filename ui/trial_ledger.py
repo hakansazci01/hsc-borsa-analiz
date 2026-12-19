@@ -459,14 +459,14 @@ def write_edge_verdict(
     kararı değiştirmeden yazar. ``paper_go`` / ``paper_reason_codes`` /
     ``paper_stats`` de korumalı alanlardır — ``extra`` ile override edilemez.
 
-    ::DEV — Gerçek P&L GO ise (edge_senkron), istatistiksel NO-GO'yu override et.
+    ::DEV — Gerçek Kar/Zarar GO ise (edge_senkron), istatistiksel NO-GO'yu override et.
     Kullanıcı "sermayeyi büyüt" dedi; gerçekleşen kâr kanıt yeterlidir.
     """
     from ui import order_gate
 
     target = Path(path) if path is not None else order_gate.EDGE_FILE
     verdict = compute_verdict(metrics, thresholds)
-    # ::DEV — Gerçek P&L GO override: edge_senkron GO ise verdict'i GO yap.
+    # ::DEV — Gerçek Kar/Zarar GO override: edge_senkron GO ise verdict'i GO yap.
     # Yalnızca production (path=None VE hedef = gerçek ROOT/users/edge_verdict.json)
     # için geçerli. Testlerde monkeypatch'li EDGE_FILE hedefi farklı → override yok.
     if path is None:

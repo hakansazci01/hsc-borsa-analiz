@@ -37,10 +37,10 @@ def _canli_varliklar() -> None:
     c1.metric("Nakit TRY", f"₺{_o['nakit_try']:,.2f}")
     c2.metric("Varlık değeri (şu an)", f"₺{_o['varlik_degeri_try']:,.2f}")
     c3.metric("Alınmış maliyet", f"₺{_o['alis_maliyeti_try']:,.2f}")
-    c4.metric("Açık K/Z", f"{_o['acik_kz_try']:+,.2f} ₺")
+    c4.metric("Açık Kar/Zarar", f"{_o['acik_kz_try']:+,.2f} ₺")
 
     c5, c6, c7 = st.columns(3)
-    c5.metric("Gerçekleşen K/Z", f"{_o['gerceklesen_kz_try']:+,.2f} ₺",
+    c5.metric("Gerçekleşen Kar/Zarar", f"{_o['gerceklesen_kz_try']:+,.2f} ₺",
               help="Dolum defterindeki alım/satım eşleştirmesi")
     c6.metric("Ödenen komisyon", f"₺{_o['odenen_komisyon_try']:,.2f}",
               help=f"maker %{_o['maker']*100:.3f} · taker %{_o['taker']*100:.3f}")
@@ -52,7 +52,7 @@ def _canli_varliklar() -> None:
             "sembol": "Varlık", "adet": "Adet",
             "birim_alis": "Alınmış birim ₺", "birim_suan": "Şu anki birim ₺",
             "alis_degeri_try": "ALINMIŞ DEĞER ₺", "anlik_degeri_try": "ŞU ANKİ DEĞER ₺",
-            "kz_try": "K/Z ₺", "kz_yuzde": "K/Z %",
+            "kz_try": "Kar/Zarar ₺", "kz_yuzde": "Kar/Zarar %",
         })
         st.dataframe(
             df.style.highlight_max(subset=["ALINMIŞ DEĞER ₺", "ŞU ANKİ DEĞER ₺"],

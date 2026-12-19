@@ -48,7 +48,7 @@ REASONS = {
 
 
 def _log(event: str, reason: str = "", extra: dict[str, Any] | None = None) -> None:
-    """Yalnızca durum bilgisi — bakiye, K/Z, emir ID, secret ASLA yazılmaz."""
+    """Yalnızca durum bilgisi — bakiye, Kar/Zarar, emir ID, secret ASLA yazılmaz."""
     row = {
         "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "event": event,

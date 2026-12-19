@@ -3,9 +3,9 @@ Binance TR canlı izleme katmanı.
 
 Gerçek zamanlı olarak şunları tutar:
 - Ne alındı / hangi fiyattan / kaç adet / kaç TL
-- Anlık fiyat, anlık kâr-zarar (TL ve yüzde)
+- Anlık fiyat, anlık Kar/Zarar (TL ve yüzde)
 - Geçen süre (saniye), TP/SL'a kalan mesafe
-- Yazılan komisyon, gerçekleşen K/Z, işlem sayısı, kazanma oranı
+- Yazılan komisyon, gerçekleşen Kar/Zarar, işlem sayısı, kazanma oranı
 - Her 15 saniyede bir fiyat anlık görüntüsü (JSONL) — grafik için
 
 Veriler ui.tr_scalper'in yerel durum dosyasından ve gerçek borsa API'sinden gelir.
@@ -132,7 +132,7 @@ def live_metrics() -> dict[str, Any]:
 def summary() -> dict[str, Any]:
     """Tüm işlemlerden istatistik — TEK kaynak: ``ui.pnl_source`` (P0-13).
 
-    Panelin gösterdiği kâr/zarar, işlem sayısı, komisyon ve kazanma oranı
+    Panelin gösterdiği Kar/Zarar, işlem sayısı, komisyon ve kazanma oranı
     dolum defterinden (``users/tr_daily_state.json``) türetilir; aynı sayılar
     FastAPI ``/pnl`` ucu tarafından döndürülür. Kaynak okunamazsa sayı
     uydurulmaz: alanlar ``None`` ve ``reason`` dolu döner.

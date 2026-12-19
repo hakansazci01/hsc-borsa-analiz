@@ -1,4 +1,4 @@
-"""TEK P&L KAYNAĞI — bütün K/Z sayıları buradan gelir (P0-13 + P0-14).
+"""TEK Kar/Zarar KAYNAĞI — bütün Kar/Zarar sayıları buradan gelir (P0-13 + P0-14).
 
 Okuma sırası:
 1. **SQL** (``trades`` tablosu, ``ui.trade_repo``) — tek sorgu yolu.
@@ -187,7 +187,7 @@ def pnl_snapshot(
     db_path: Any = None,
     pending_path: Any = None,
 ) -> dict[str, Any]:
-    """Tek doğru P&L anlık görüntüsü: SQL önce, yoksa açıkça JSON fallback.
+    """Tek doğru Kar/Zarar anlık görüntüsü: SQL önce, yoksa açıkça JSON fallback.
 
     Args:
         state_path: Alternatif JSON defter yolu (verilirse SQL okunmaz —

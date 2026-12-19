@@ -1,7 +1,7 @@
 """
 CANLI SAĞLIK RAPORU — her gün 23:00, 7 maddelik tek sayfalık rapor.
 
-1) Bugün kaç işlem  2) Bugün K/Z  3) Açık pozisyon  4) Yedek sayısı/sağlamlık
+1) Bugün kaç işlem  2) Bugün Kar/Zarar  3) Açık pozisyon  4) Yedek sayısı/sağlamlık
 5) Yeniden başlatma sayısı  6) Rejim  7) Yarın için plan
 
 ntfy + daily_report.txt + panel.
@@ -60,7 +60,7 @@ def format_report(r: dict[str, Any]) -> str:
     return (
         f"GÜNLÜK SAĞLIK RAPORU — {r['at']}\n"
         f"1) Bugün işlem: {r['trades']}\n"
-        f"2) Bugün K/Z: {r['pnl']:+.2f} TL\n"
+        f"2) Bugün Kar/Zarar: {r['pnl']:+.2f} TL\n"
         f"3) Açık pozisyon: {r['position']}\n"
         f"4) Bugün yedek: {r['backups']} · {r['backup_ok']}\n"
         f"5) Yeniden başlatma: {r['restarts']}\n"

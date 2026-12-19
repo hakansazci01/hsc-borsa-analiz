@@ -430,7 +430,7 @@ def _global_scheduler_fragment() -> None:
 
 @st.fragment(run_every="5m")
 def _global_pnl_fragment() -> None:
-    """Seans içinde 15 dk'lık K/Z işaretlerini kaydeder."""
+    """Seans içinde 15 dk'lık Kar/Zarar işaretlerini kaydeder."""
     if session_status()["in_session"]:
         record_mark(st.session_state.user, st.session_state.settings)
 
@@ -567,7 +567,7 @@ nav_pages = [
             "app_pages/acil_denetim.py",
             title="Acil Denetim",
             icon=":material/emergency:",
-            help="Kâr/zarar panosu, 72 saatlik rapor ve HERŞEYİ SAT / TRY'YE GEÇ acil düğmesi.",
+            help="Kar/Zarar panosu, 72 saatlik rapor ve HERŞEYİ SAT / TRY'YE GEÇ acil düğmesi.",
         ),
         st.Page(
             "app_pages/kapsamli_tarama.py",
@@ -701,7 +701,7 @@ nav_pages = [
             "app_pages/otonom_durum.py",
                 title="CANLI İŞLEM AKIŞI",
                 icon=":material/stream:",
-                help="Ne aldım, ne sattım, kâr/zarar, başarı oranları, işlem defteri — 10 sn'de bir yenilenen gerçek veri.",
+                help="Ne aldım, ne sattım, Kar/Zarar, başarı oranları, işlem defteri — 10 sn'de bir yenilenen gerçek veri.",
             ),
         st.Page(
             "app_pages/ajans.py",
@@ -803,7 +803,7 @@ nav_pages = [
                 "app_pages/paper_raporu.py",
                 title="Paper Raporu (14 gün)",
                 icon=":material/assignment_late:",
-                help="14 günlük paper-forward raporu: işlem sayısı, net K/Z, rejim kapsamı ve GO/NO-GO nedenleri.",
+                help="14 günlük paper-forward raporu: işlem sayısı, net Kar/Zarar, rejim kapsamı ve GO/NO-GO nedenleri.",
             ),
             st.Page(
                 "app_pages/dunya_izleme.py",

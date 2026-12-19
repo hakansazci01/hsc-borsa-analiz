@@ -38,7 +38,7 @@ def _equity_from_live(live: dict[str, Any], balance: float,
     except Exception:
         # Ölçüm hatası raporun geri kalanını bozmasın; eksik veri açıkça None.
         return None
-    # P0-13: gerçekleşen K/Z ve komisyon TEK kaynaktan (dolum defteri);
+    # P0-13: gerçekleşen Kar/Zarar ve komisyon TEK kaynaktan (dolum defteri);
     # equity_report yalnız piyasa değeri/öz sermaye aritmetiğini yapar.
     if isinstance(snap, dict) and snap.get("ok") and data.get("realized_net_pnl") is not None:
         data["realized_net_pnl"] = snap["realized"]
@@ -142,7 +142,7 @@ def to_markdown(r: dict[str, Any]) -> str:
         "|---|---|",
         f"| Gönderilen emir kaydı | {r['orders']} |",
         f"| Kapanmış işlem | {r['trades']} |",
-        f"| Net K/Z | **{r['net_pnl']:+.2f} ₺** |",
+        f"| Net Kar/Zarar | **{r['net_pnl']:+.2f} ₺** |",
         f"| Toplam komisyon | {r['fees']:.4f} ₺ |",
         f"| Kullanılabilir bakiye | **{r['balance']:,.2f} ₺** |",
         f"| Açık pozisyon | {r['position']} |",

@@ -1,10 +1,10 @@
 """
-Karar gerekçesi + zaman ufuklu K/Z projeksiyonu.
+Karar gerekçesi + zaman ufuklu Kar/Zarar projeksiyonu.
 
 Üç soruya cevap verir:
 1) Neden AL / BEKLE / SAT?  -> faktör katkıları (explainability)
 2) Benzer sinyallerde geçmişte ne oldu? -> 1/5/20 gün ileri getiri + MFE/MAE
-3) Bundan sonra 1/5/20 günde ne kadar K/Z olabilir? -> GBM Monte Carlo bantları + stop/hedef olasılığı
+3) Bundan sonra 1/5/20 günde ne kadar Kar/Zarar olabilir? -> GBM Monte Carlo bantları + stop/hedef olasılığı
 
 Hiçbiri garanti değildir; istatistiksel profil ve olasılık gösterir.
 """
@@ -147,7 +147,7 @@ def monte_carlo_horizon(
     sims: int = 1200,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """GBM ile fiyat yolları; ufuk bazlı K/Z bantları ve stop/hedef olasılığı."""
+    """GBM ile fiyat yolları; ufuk bazlı Kar/Zarar bantları ve stop/hedef olasılığı."""
     rng = np.random.default_rng(seed)
     vol = max(daily_vol_pct, 0.5) / 100.0
     drift = -0.5 * vol * vol
@@ -202,7 +202,7 @@ def render_explanation(
     df: pd.DataFrame,
     settings: dict[str, Any],
 ) -> None:
-    st.subheader("Neden bu karar? · Ne kadar K/Z?", divider="gray")
+    st.subheader("Neden bu karar? · Ne kadar Kar/Zarar?", divider="gray")
 
     factors = factor_breakdown(decision, regime)
     with st.container(border=True):
@@ -264,7 +264,7 @@ def render_explanation(
                 st.warning("Örnek sayısı az (<10); istatistik güvenilir değil.", icon=":material/warning:")
 
     with st.container(border=True):
-        st.markdown("#### Ne kadar sürede ne kadar K/Z? (Monte Carlo)")
+        st.markdown("#### Ne kadar sürede ne kadar Kar/Zarar? (Monte Carlo)")
         st.caption(
             "Günlük oynaklıkla 1.200 olası fiyat yolu simüle edilir. Bantlar %5–%95 "
             "arasındaki aralığı gösterir; stop/hedef olasılıkları 20 günlük penceredir."
@@ -284,18 +284,18 @@ def render_explanation(
                 days=20, sims=1200,
             )
             hdf = pd.DataFrame(mc["horizons"]).rename(columns={
-                "gun": "Gün", "Beklenen %": "Beklenen K/Z %",
+                "gun": "Gün", "Beklenen %": "Beklenen Kar/Zarar %",
                 "Iyi senaryo %": "İyi senaryo %", "Kotu senaryo %": "Kötü senaryo %",
                 "Kar olasiligi %": "Kâr olasılığı %",
             })
             st.dataframe(
                 hdf, hide_index=True,
                 column_config={
-                    "Beklenen K/Z %": st.column_config.NumberColumn(format="%+.2f"),
+                    "Beklenen Kar/Zarar %": st.column_config.NumberColumn(format="%+.2f"),
                     "İyi senaryo %": st.column_config.NumberColumn(format="%+.2f"),
                     "Kötü senaryo %": st.column_config.NumberColumn(format="%+.2f"),
                 },
-                alt="1/5/20 günlük beklenen kâr/zarar ve olasılıklar",
+                alt="1/5/20 günlük beklenen Kar/Zarar ve olasılıklar",
             )
             c1, c2 = st.columns(2)
             c1.metric("Hedefe ulaşma olasılığı", f"%{mc['target_prob']}", icon=":material/flag:")
@@ -309,13 +309,13 @@ def render_explanation(
             })
             base = alt.Chart(band).encode(x=alt.X("Gün:Q", title="İşlem sonrası gün"))
             area = base.mark_area(opacity=0.18, color="#60A5FA").encode(
-                y=alt.Y("Kötü (5%) %:Q", title="K/Z %"),
+                y=alt.Y("Kötü (5%) %:Q", title="Kar/Zarar %"),
                 y2="İyi (95%) %:Q",
             )
             line = base.mark_line(color="#34D399", strokeWidth=2).encode(y=alt.Y("Medyan %:Q"))
             st.altair_chart(
                 (area + line).properties(height=220),
-                alt="20 günlük beklenen K/Z bandı (medyan ve %5-%95 aralığı)",
+                alt="20 günlük beklenen Kar/Zarar bandı (medyan ve %5-%95 aralığı)",
             )
 
     st.caption(

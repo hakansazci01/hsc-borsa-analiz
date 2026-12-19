@@ -37,7 +37,7 @@ MENU = {
     "ANA PANEL": "Tüm göstergeleri ve izleme verisini tek ekranda toplar (salt okunur).",
     "KÂR MERKEZİ": "Edge kilidi, maliyet modeli, HODL karşılaştırması ve kontrol sonuçları.",
     "Olasılık Portföyü": "Olasılığa göre parçalı dağıtım, kurgusal motor ve maker/spread gerçeği.",
-    "CANLI İŞLEM AKIŞI": "Kurgusal alım/satımlar, net kâr-zarar ve işlem defteri.",
+    "CANLI İŞLEM AKIŞI": "Kurgusal alım/satımlar, net Kar/Zarar ve işlem defteri.",
     "Akıllı Panel": "Piyasa durumu, tek net karar ve kurgusal portföy özeti.",
     "İşlem ajansı": "Seçilen hisse için giriş, stop, hedef ve boyut planı.",
     "Anlık sinyal": "1 dakikalık mumlardan AL / BEKLE / SAT tetikleyicisi.",
@@ -159,7 +159,7 @@ except OSError:
 
 st.subheader(i18n.m('3) Ne test edilmedi / bilinmiyor?'), divider="gray")
 st.markdown(
-    i18n.m('- **Gerçek emir defteri:** {p0} kayıt, açık gerçek pozisyon {p1}. Mod: **{p2}** — EDGE {p3}. Gerçek dolumlar kağıt defterden ayrı tutulur; tek P&L kaynağı bir sonraki fazda birleştirilecek.\n- **Gerçek para kârı kanıtı yok** — maliyet sonrası net beklenti kanıtlanmadı; bu sayfa kâr iddiası üretmez.\n- **Canlı piyasa kayması ve dolum gecikmesi** yalnızca gerçek emir defterinden ölçülür; kurgusal defterden çıkarılmaz.\n- **Telefona kurulum** sizde; uygulama bunu kendi başına doğrulayamaz.\n- **İstatistiksel eşikler** (DSR ≥ 0,95 / PBO < 0,1) henüz geçilmedi.', p0=_gercek_emir_sayisi, p1=_gercek_acik, p2=_mod_snapshot['mode'], p3='GO' if _mod_snapshot['edge_go'] else 'NO-GO'))
+    i18n.m('- **Gerçek emir defteri:** {p0} kayıt, açık gerçek pozisyon {p1}. Mod: **{p2}** — EDGE {p3}. Gerçek dolumlar kağıt defterden ayrı tutulur; tek Kar/Zarar kaynağı bir sonraki fazda birleştirilecek.\n- **Gerçek para kârı kanıtı yok** — maliyet sonrası net beklenti kanıtlanmadı; bu sayfa kâr iddiası üretmez.\n- **Canlı piyasa kayması ve dolum gecikmesi** yalnızca gerçek emir defterinden ölçülür; kurgusal defterden çıkarılmaz.\n- **Telefona kurulum** sizde; uygulama bunu kendi başına doğrulayamaz.\n- **İstatistiksel eşikler** (DSR ≥ 0,95 / PBO < 0,1) henüz geçilmedi.', p0=_gercek_emir_sayisi, p1=_gercek_acik, p2=_mod_snapshot['mode'], p3='GO' if _mod_snapshot['edge_go'] else 'NO-GO'))
 
 st.subheader(i18n.m('4) Bu menüdeki seçenekler ne yapıyor?'), divider="gray")
 st.caption(i18n.m('Aşağıdaki tablo, sol menüde gördüğünüz her seçeneğin tek cümlelik açıklamasıdır.'))

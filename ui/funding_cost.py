@@ -52,7 +52,7 @@ def holding_drag(position_value: float, *, annual_rate: float = 0.10,
 
 def grid_funding(grid_pnl: float, capital: float, *, annual_rate: float = 0.10,
                   days: int = 50, inventory_multiple: float = 1.0) -> dict[str, Any]:
-    """Grid P&L'sine gecelik fonlama düşülerek gerçek net."""
+    """Grid Kar/Zarar'sine gecelik fonlama düşülerek gerçek net."""
     g, cap = (_fin(x) for x in (grid_pnl, capital))
     if g is None or cap is None or cap <= 0:
         return {"ok": False, "reason": "grid_fonlama:veri_yok", "live_allowed": False}

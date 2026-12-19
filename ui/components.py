@@ -306,7 +306,7 @@ def trades_table(bt: dict[str, Any]) -> None:
     df = df.rename(
         columns={
             "date": "Tarih", "type": "İşlem", "price": "Fiyat",
-            "pnl_pct": "K/Z (%)", "capital": "Sermaye",
+            "pnl_pct": "Kar/Zarar (%)", "capital": "Sermaye",
         }
     )
     st.dataframe(
@@ -316,7 +316,7 @@ def trades_table(bt: dict[str, Any]) -> None:
             "Tarih": st.column_config.TextColumn(help="İşlemin gerçekleştiği tarih."),
             "İşlem": st.column_config.TextColumn(help="Giriş (ENTRY) veya çıkış (EXIT) işlemi."),
             "Fiyat": st.column_config.NumberColumn(format="%.2f", help="İşlem fiyatı."),
-            "K/Z (%)": st.column_config.NumberColumn(format="%.2f", help="Çıkış işleminin kâr/zarar yüzdesi."),
+            "Kar/Zarar (%)": st.column_config.NumberColumn(format="%.2f", help="Çıkış işleminin Kar/Zarar yüzdesi."),
             "Sermaye": st.column_config.NumberColumn(format="%.2f", help="İşlem sonrası kurgusal sermaye."),
         },
         alt="Backtest işlem geçmişi",

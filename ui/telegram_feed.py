@@ -7,7 +7,7 @@ okur: her mesajda borsaya ayrı istek atılmaz.
 Kaynaklar (hepsi mevcut bileşenler; yeni emir yolu YOK):
 - ``ui.gercek_varliklar.snapshot`` — Binance TR gerçek bakiye/dolum/komisyon
 - ``ui.risk_brakes.status``       — günlük/haftalık fren ve bakiye
-- ``ui.kar_tahmini.tahmin``       — maliyet sonrası K/Z projeksiyonu
+- ``ui.kar_tahmini.tahmin``       — maliyet sonrası Kar/Zarar projeksiyonu
 - ``ui.decision_audit.recent``    — son karar izi
 - ``ui.emir_defteri.ozet``        — niyet defteri durumları
 - ``ui.btc_asistan.durum_oku``    — BTC/ETH arka plan gözlemleri
@@ -207,8 +207,8 @@ def mesaj_islem(feed: dict[str, Any]) -> str:
         "Canlı işlem verileri (Binance TR, salt okunur):\n"
         f"Nakit TRY: {_fmt(o.get('nakit_try'), ' ₺')}\n"
         f"Varlık değeri: {_fmt(o.get('varlik_degeri_try'), ' ₺')}\n"
-        f"Açık K/Z: {_fmt(o.get('acik_kz_try'), ' ₺')}\n"
-        f"Gerçekleşen K/Z: {_fmt(o.get('gerceklesen_kz_try'), ' ₺')}\n"
+        f"Açık Kar/Zarar: {_fmt(o.get('acik_kz_try'), ' ₺')}\n"
+        f"Gerçekleşen Kar/Zarar: {_fmt(o.get('gerceklesen_kz_try'), ' ₺')}\n"
         f"Ödenen komisyon: {_fmt(o.get('odenen_komisyon_try'), ' ₺')}\n"
         f"Güncelleme: {feed.get('updated_at')} · paper-only/NO-GO · emir yok"
     )
@@ -237,7 +237,7 @@ def mesaj_kar(feed: dict[str, Any]) -> str:
     return (
         "Kâr özeti (gerçek dolumlardan, tahmin):\n"
         f"Bugün gerçekleşen: {_fmt(k.get('gerceklesen_try'), ' ₺')} · "
-        f"Açık K/Z: {_fmt(k.get('acik_kz_try'), ' ₺')}\n"
+        f"Açık Kar/Zarar: {_fmt(k.get('acik_kz_try'), ' ₺')}\n"
         f"Toplam: {_fmt(k.get('toplam_try'), ' ₺')} · "
         f"Medyan tur neti: {_fmt(k.get('medyan_net_pct'), '%')}\n"
         f"Beklenen emir: {int(k.get('beklenen_emir') or 0)} "
@@ -252,7 +252,7 @@ def mesaj_pozisyon(feed: dict[str, Any]) -> str:
         return "Açık varlık kaydı yok veya okunamadı (fail-closed)."
     satirlar = [
         f"- {r.get('sembol')}: {_fmt(r.get('anlik_degeri_try'), ' ₺')} "
-        f"K/Z {_fmt(r.get('kz_try'), ' ₺')}"
+        f"Kar/Zarar {_fmt(r.get('kz_try'), ' ₺')}"
         for r in rows
     ]
     return (

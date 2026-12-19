@@ -7,7 +7,7 @@ Kurallar:
   * Kayıt yalnızca users/error_events.jsonl dosyasına EKLENİR; geçmiş satırlar
     asla değiştirilmez. Yol, testlerin değiştirebilmesi için `LOG_PATH` değişkeni.
   * Maskeleme `ui.state_store.audit` ile AYNI kuralları kullanır: secret, bakiye,
-    K/Z, emir no, adet, fiyat, komisyon ASLA yazılmaz.
+    Kar/Zarar, emir no, adet, fiyat, komisyon ASLA yazılmaz.
   * `summary()` 24 saat ve 7 gün pencerelerini, altı neden kategorisinin
     SIFIR değerlerini de içererek döndürür. "0" bir bilgidir.
   * Dosya yoksa / okunamıyorsa / bozuksa fail-closed: boş özet + `available=False`.

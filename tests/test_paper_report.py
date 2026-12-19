@@ -297,7 +297,7 @@ def test_markdown_contains_zeros_and_verdict_reasons(ledger) -> None:
     md = _markdown(_run())
     assert "| 2026-11-11 | 0 | +0.00 | 0.00 | 0 | 0 |" in md
     assert "| Tamamlanan işlem | 0 |" in md
-    assert "| Net K/Z | +0.00 |" in md
+    assert "| Net Kar/Zarar | +0.00 |" in md
     assert "NO-GO" in md
     assert "Başarısız kriterler" in md
     for code in ("paper_trades_lt_30", "paper_net_nonpositive",

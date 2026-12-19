@@ -1,7 +1,7 @@
 """
 PERFORMANS PANOSU DIŞA AKTARMA — her Pazar 23:00, haftalık özeti CSV'ye ekle.
 
-10 sütun: Hafta, Toplam İşlem, Kazanan, Kaybeden, Kazanma Oranı %, Toplam K/Z TL,
+10 sütun: Hafta, Toplam İşlem, Kazanan, Kaybeden, Kazanma Oranı %, Toplam Kar/Zarar TL,
 En Büyük Kar, En Büyük Zarar, Maksimum Drawdown, Başlangıç Bakiye, Bitiş Bakiye.
 
 Eski haftalar SİLİNMEZ — dosya üzerine eklenerek büyür. Stratejiye dokunmaz.

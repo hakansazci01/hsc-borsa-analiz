@@ -40,7 +40,7 @@ def render() -> None:
 
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Tamamlanan işlem", int(data["completed_trades"]))
-    c2.metric("Net K/Z", f"{totals['net_pnl']:+.2f}")
+    c2.metric("Net Kar/Zarar", f"{totals['net_pnl']:+.2f}")
     c3.metric("Wilson alt sınır", f"%{data['wilson_lower_pct']:.2f}")
     c4.metric("Maksimum düşüş", f"{data['max_drawdown']:.2f}")
 
@@ -59,7 +59,7 @@ def render() -> None:
         else "ölçülmedi (var sayılmadı)"
     )
     st.write(
-        i18n.m('- Toplam komisyon: **{p0:.2f}** · Kâr / zarar: **{p1} / {p2}**', p0=totals['commission'], p1=totals['wins'], p2=totals['losses'])
+        i18n.m('- Toplam komisyon: **{p0:.2f}** · Kar/Zarar: **{p1} / {p2}**', p0=totals['commission'], p1=totals['wins'], p2=totals['losses'])
     )
     st.write(
         i18n.m('- Kazanma oranı: **%{p0:.2f}** · Wilson alt sınır: **%{p1:.2f}**', p0=data['win_rate_pct'], p1=data['wilson_lower_pct'])

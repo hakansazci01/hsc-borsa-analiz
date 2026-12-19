@@ -321,7 +321,7 @@ def to_markdown(data: Mapping[str, Any]) -> str:
         "",
         "## Günlük kayıtlar (kayıt olmayan günler sıfır)",
         "",
-        "| Tarih | İşlem | Net K/Z | Komisyon | Kâr | Zarar |",
+        "| Tarih | İşlem | Net Kar/Zarar | Komisyon | Kâr | Zarar |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     for row in d.get("daily") or []:
@@ -345,9 +345,9 @@ def to_markdown(data: Mapping[str, Any]) -> str:
         "| Ölçü | Değer |",
         "|---|---:|",
         f"| Tamamlanan işlem | {int(d.get('completed_trades', 0))} |",
-        f"| Net K/Z | {float(totals.get('net_pnl', 0.0)):+.2f} |",
+        f"| Net Kar/Zarar | {float(totals.get('net_pnl', 0.0)):+.2f} |",
         f"| Toplam komisyon | {float(totals.get('commission', 0.0)):.2f} |",
-        f"| Kâr / zarar | {int(totals.get('wins', 0))} / {int(totals.get('losses', 0))} |",
+        f"| Kar/Zarar | {int(totals.get('wins', 0))} / {int(totals.get('losses', 0))} |",
         f"| Kazanma oranı | %{float(d.get('win_rate_pct', 0.0)):.2f} |",
         f"| Wilson alt sınır | %{float(d.get('wilson_lower_pct', 0.0)):.2f} |",
         f"| Maksimum düşüş | {float(d.get('max_drawdown', 0.0)):.2f} |",

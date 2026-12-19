@@ -1391,7 +1391,7 @@ def test_health_report() -> None:
     text = hr.format_report(r)
     for i in range(1, 8):
         assert f"{i})" in text
-    for word in ("Bugün işlem", "Bugün K/Z", "Açık pozisyon", "Bugün yedek",
+    for word in ("Bugün işlem", "Bugün Kar/Zarar", "Açık pozisyon", "Bugün yedek",
                  "Yeniden başlatma", "Rejim", "Yarın planı"):
         assert word in text
 

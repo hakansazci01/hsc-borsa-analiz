@@ -313,6 +313,6 @@ def pretrade_checks(plan: dict[str, Any], username: str, settings: dict[str, Any
     checks.append({
         "Kontrol": "Günlük zarar limiti",
         "Geçti": today_loss > -cap,
-        "Detay": f"Bugünkü gerçekleşen K/Z {today_loss:,.2f} ₺, limit {-cap:,.0f} ₺",
+        "Detay": f"Bugünkü gerçekleşen Kar/Zarar {today_loss:,.2f} ₺, limit {-cap:,.0f} ₺",
     })
     return checks

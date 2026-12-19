@@ -153,7 +153,7 @@ abstract class AppLocalizations {
   /// No description provided for @paraKar.
   ///
   /// In tr, this message translates to:
-  /// **'Kâr/Zarar'**
+  /// **'Kar/Zarar'**
   String get paraKar;
 
   /// No description provided for @emirGercekKapali.

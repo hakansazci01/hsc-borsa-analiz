@@ -142,7 +142,7 @@ def on_ws_fill(ev: dict[str, Any]) -> None:
     if qty <= 0 or px <= 0 or side not in ("BUY", "SELL"):
         return
     # REST tarafındaki gerçek emir/fiyatı işlem geçmişinden bul (WS ID = bOrderId).
-    # Böylece K/Z, botun kendi emir fiyatıyla değil GERÇEK dolumla hesaplanır.
+    # Böylece Kar/Zarar, botun kendi emir fiyatıyla değil GERÇEK dolumla hesaplanır.
     try:
         ok, data = t._request(_og.TRADES_PATH,
                               {"symbol": sym, "limit": 100}, signed=True)
@@ -200,7 +200,7 @@ def reconcile_from_exchange() -> list[str]:
     """Geçmişte kaçan dolumları işlem geçmişinden deftere işle.
 
     Her dolumun `bOrderId` alanı WS orderId'sidir — alım/satım ayrımı
-    gerçek bakiye ve state karşılaştırmasıyla yapılır. K/Z 'net_kar_zarar'
+    gerçek bakiye ve state karşılaştırmasıyla yapılır. Kar/Zarar 'net_kar_zarar'
     trades.csv'ye yazılır.
     """
     logs: list[str] = []

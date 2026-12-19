@@ -125,7 +125,7 @@ with st.container(border=True):
             "R": rec.get("r_multiple"),
             "Net R": rec.get("net_r_multiple", rec.get("r_multiple")),
             "Maliyet ₺": rec.get("cost_amount", 0),
-            "K/Z %": rec.get("pnl_pct"),
+            "Kar/Zarar %": rec.get("pnl_pct"),
             "Güven": rec.get("confidence"),
             "Sonuç": rec.get("outcome", "—"),
             "Çıkış nedeni": rec.get("exit_reason", ""),
@@ -162,7 +162,7 @@ with st.container(border=True):
             "Hedef": st.column_config.NumberColumn("Hedef", format="%.2f"),
             "Çıkış": st.column_config.NumberColumn("Çıkış", format="%.2f"),
             "R": st.column_config.NumberColumn("R", format="%+.2f", help=h("r_multiple")),
-            "K/Z %": st.column_config.NumberColumn("K/Z %", format="%+.2f"),
+            "Kar/Zarar %": st.column_config.NumberColumn("Kar/Zarar %", format="%+.2f"),
             "Güven": st.column_config.ProgressColumn("Güven", min_value=0, max_value=100, format="%d"),
             "Sonuç": st.column_config.TextColumn("Sonuç", width="small"),
             "Çıkış nedeni": st.column_config.TextColumn("Çıkış nedeni", width="medium"),
@@ -211,7 +211,7 @@ with b2:
 
 with st.expander(i18n.m('R çarpanı ve bu defter nasıl hesaplanıyor?'), icon=":material/help:"):
     st.markdown(
-        i18n.m("**R çarpanı**, işlemde alınan riske (stop mesafesine) göre ölçülen kâr/zarardır. Giriş 100 ₺, stop 95 ₺, çıkış 110 ₺ ise risk 5 ₺, kâr 10 ₺ olduğundan sonuç **+2R**'dır. Stop mesafesi geçerli yoksa ayarlardaki zarar-durdurma yüzdesi kullanılır ve kayıtta hangi yöntemin uygulandığı belirtilir. Bu sayede farklı fiyat ve oynaklıktaki hisseler adil biçimde karşılaştırılabilir.")
+        i18n.m("**R çarpanı**, işlemde alınan riske (stop mesafesine) göre ölçülen Kar/Zarardır. Giriş 100 ₺, stop 95 ₺, çıkış 110 ₺ ise risk 5 ₺, kâr 10 ₺ olduğundan sonuç **+2R**'dır. Stop mesafesi geçerli yoksa ayarlardaki zarar-durdurma yüzdesi kullanılır ve kayıtta hangi yöntemin uygulandığı belirtilir. Bu sayede farklı fiyat ve oynaklıktaki hisseler adil biçimde karşılaştırılabilir.")
     )
     st.markdown(
         i18n.m('**Kâr faktörü** toplam kârın toplam zarara oranıdır (1 üzeri kârlı). **Beklenti** her sinyalde ortalama kaç R kazanıldığını gösterir. **Maksimum düşüş** kümülatif R zirvesinden görülen en büyük gerilemedir.')

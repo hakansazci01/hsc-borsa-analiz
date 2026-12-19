@@ -390,7 +390,7 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
         leading: const Icon(Icons.account_balance_wallet, color: Colors.indigo),
         title: Text(
           'Nakit ₺${o.nakit.toStringAsFixed(2)} · Varlık '
-          '₺${o.varlikDegeri.toStringAsFixed(2)} · Açık K/Z '
+          '₺${o.varlikDegeri.toStringAsFixed(2)} · Açık Kar/Zarar '
           '${o.acikKz >= 0 ? '+' : ''}${o.acikKz.toStringAsFixed(2)} ₺',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),

@@ -1,7 +1,7 @@
-"""KÂR / ZARAR İSTATİSTİĞİ — trades.csv'den GERÇEK rakam.
+"""Kar/Zarar İSTATİSTİĞİ — trades.csv'den GERÇEK rakam.
 
-Vaat yok: bugün işlem sayısı, kârlı/zararlı, net K/Z, son 7 gün neti,
-win rate, ortalama kâr/zarar yüzdesi, en iyi/en kötü coin.
+Vaat yok: bugün işlem sayısı, kârlı/zararlı, net Kar/Zarar, son 7 gün neti,
+win rate, ortalama Kar/Zarar yüzdesi, en iyi/en kötü coin.
 Tüm veri gerçek dolum kayıtlarındandır (komisyon + slippage dahil).
 """
 
@@ -35,7 +35,7 @@ def _money(r: dict[str, Any]) -> float:
 
 
 def _pct(r: dict[str, Any]) -> float:
-    """İşlem bazında net K/Z yüzdesi (alış maliyeti üzerinden)."""
+    """İşlem bazında net Kar/Zarar yüzdesi (alış maliyeti üzerinden)."""
     try:
         cost = float(r.get("alış_fiyatı", 0) or 0) * float(r.get("adet", 0) or 0)
         return (_money(r) / cost * 100) if cost > 0 else 0.0

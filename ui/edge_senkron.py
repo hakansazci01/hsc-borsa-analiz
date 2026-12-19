@@ -282,7 +282,7 @@ def gercek_istatistik(
 
     aday: str | None = None
     if gruplar:
-        # Aday = en yüksek işlem bazlı Sharpe'lı konfig; eşitlikte toplam P&L.
+        # Aday = en yüksek işlem bazlı Sharpe'lı konfig; eşitlikte toplam Kar/Zarar.
         def _sirala(item: tuple[str, list[tuple[datetime, dict[str, Any]]]]):
             k, satirlar = item
             p = [float(r["net_pnl_pct"]) for _, r in satirlar]
@@ -406,7 +406,7 @@ def panel_satirlari(ist: dict[str, Any] | None = None) -> list[str]:
         f"Kazanma oranı: {_yaz(ist['win_rate_pct'], '%', 1)} · {etiket}",
         f"Ortalama kazanç/kayıp: {_yaz(ist['ort_kazanc_try'], 'TL')} / "
         f"{_yaz(ist['ort_kayip_try'], 'TL')} · {etiket}",
-        f"Toplam P&L (net maliyet sonrası): {_yaz(ist['toplam_pnl_try'], 'TL')} · {etiket}",
+        f"Toplam Kar/Zarar (net maliyet sonrası): {_yaz(ist['toplam_pnl_try'], 'TL')} · {etiket}",
         f"Sharpe (işlem bazlı, net %): {_yaz(ist['sharpe'], '', 3)} · {etiket}",
         f"Maks. düşüş: {_yaz(ist['max_dusus_try'], 'TL')} "
         f"(%{_yaz(ist['max_dusus_pct'], '', 2)}) · {etiket}",
@@ -434,7 +434,7 @@ def senkronize(edge_file: str | Path | None = None, *,
     """edge_verdict.json'a GERÇEK istatistikleri yaz. GO/NO-GO kararını döndürür.
 
     GO yalnızca TÜM kriterler gerçek veriyle sağlandığında verilir:
-    yeterli işlem (n ≥ 30), pozitif net P&L, maks. düşüş ≤ eşik, DSR ≥ eşik,
+    yeterli işlem (n ≥ 30), pozitif net Kar/Zarar, maks. düşüş ≤ eşik, DSR ≥ eşik,
     PBO < eşik, OOS beklentisi > 0. Hesaplanamayan her metrik ``None`` kalır ve
     ``failed_criteria`` içinde kendi gerekçesiyle listelenir.
     """
@@ -446,9 +446,9 @@ def senkronize(edge_file: str | Path | None = None, *,
         nedenler.append(f"yetersiz veri (n={ist['n']} < {MIN_TRADES})")
     net = ist["toplam_pnl_try"]
     if net is None:
-        nedenler.append("toplam P&L hesaplanamadı (kapanmış işlem yok)")
+        nedenler.append("toplam Kar/Zarar hesaplanamadı (kapanmış işlem yok)")
     elif net < MIN_NET_KAR_TRY:
-        nedenler.append(f"gerçek net P&L {net:+.2f} TL < {MIN_NET_KAR_TRY:.0f} TL")
+        nedenler.append(f"gerçek net Kar/Zarar {net:+.2f} TL < {MIN_NET_KAR_TRY:.0f} TL")
     dd_pct = ist["max_dusus_pct"]
     if dd_pct is None:
         nedenler.append("maks. düşüş hesaplanamadı")

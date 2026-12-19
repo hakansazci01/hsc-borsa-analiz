@@ -36,7 +36,7 @@ _SOZLUK: dict[str, dict[str, str]] = {
         "ortak.yukleniyor": "Yükleniyor…",
         "ortak.hata": "Hata",
         "para.bakiye": "Bakiye",
-        "para.kar": "Kâr/Zarar",
+        "para.kar": "Kar/Zarar",
         "emir.gercek_kapali": "Gerçek alım-satım emri gönderilmez (NO-GO)",
         "dil.secim": "Dil",
     },

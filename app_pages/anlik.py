@@ -190,7 +190,7 @@ def _render() -> None:
     if sell_alerts:
         for p in sell_alerts:
             st.html(
-                i18n.m('<div class="ith-alert">SAT UYARISI · {p0} · K/Z {p1} · {p2}</div>', p0=p['symbol'], p1=ftr.pct(p.get('pnl_pct', 0), sign=True), p2=' / '.join(p.get('reasons', [])[:2]))
+                i18n.m('<div class="ith-alert">SAT UYARISI · {p0} · Kar/Zarar {p1} · {p2}</div>', p0=p['symbol'], p1=ftr.pct(p.get('pnl_pct', 0), sign=True), p2=' / '.join(p.get('reasons', [])[:2]))
             )
 
     if positions:
@@ -200,7 +200,7 @@ def _render() -> None:
                 col1, col2, col3 = st.columns([1.2, 1, 1])
                 col1.markdown(
                     f"**{p['symbol']}** · {p.get('action')} · "
-                    f"K/Z {ftr.pct(p.get('pnl_pct', 0), sign=True)}"
+                    f"Kar/Zarar {ftr.pct(p.get('pnl_pct', 0), sign=True)}"
                 )
                 col2.caption(
                     f"Tepe {ftr.money(p.get('peak_price'))} · "

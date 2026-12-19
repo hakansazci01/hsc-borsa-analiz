@@ -1,4 +1,4 @@
-"""CANLI İŞLEM AKIŞI — ne alındı, ne satıldı, kâr/zarar, başarı oranları (10 sn yenileme)."""
+"""CANLI İŞLEM AKIŞI — ne alındı, ne satıldı, Kar/Zarar, başarı oranları (10 sn yenileme)."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from ui import i18n
 
 st.title(i18n.m('Canlı işlem akışı'), icon=":material/stream:")
 st.caption(
-    i18n.m("**Her şey burada, 10 saniyede bir yenilenir.** Ne aldım, ne sattım, kaç ₺ kâr/zarar, başarı oranım ne — hepsi gerçek Binance TR API'sinden ve yerel işlem kayıtlarındandır. Tahmin, simülasyon veya süsleme yok.")
+    i18n.m("**Her şey burada, 10 saniyede bir yenilenir.** Ne aldım, ne sattım, kaç ₺ Kar/Zarar, başarı oranım ne — hepsi gerçek Binance TR API'sinden ve yerel işlem kayıtlarındandır. Tahmin, simülasyon veya süsleme yok.")
 )
 
 
@@ -56,7 +56,7 @@ def _dashboard():
               help=f"{_pos['qty']} adet @ {_pos['entry']:,.4f} ₺" if _pos else "Açık pozisyon yok")
     n2.metric("SATIŞ (tamamlanan)", f"{_trades['trades']} işlem",
               help=f"Kazanan {_trades['wins']} · Kaybeden {_trades['losses']}")
-    n3.metric("NET KÂR / ZARAR", f"{_trades['net_pnl']:+.2f} ₺",
+    n3.metric("NET Kar/Zarar", f"{_trades['net_pnl']:+.2f} ₺",
               delta=f"{_trades['win_rate']:.0f}% kazanma", delta_color="normal")
     n4.metric("BAKİYE", f"₺{_bal:,.2f}")
     if _trades["trades"] == 0:
@@ -88,7 +88,7 @@ def _dashboard():
     e, f, g = st.columns(3)
     e.metric("KULLANILABİLİR TRY", f"₺{bal:,.2f}")
     f.metric("AÇIK POZİSYON", pos["symbol"] if pos else "Yok")
-    g.metric("GERÇEKLEŞEN K/Z", f"{summary['net_pnl']:+.2f} ₺")
+    g.metric("GERÇEKLEŞEN Kar/Zarar", f"{summary['net_pnl']:+.2f} ₺")
 
     if pos:
         st.success(
@@ -121,7 +121,7 @@ def _dashboard():
     c1, c2, c3, c4 = st.columns(4)
     c1.metric("Emir kaydı", rep["orders"])
     c2.metric("İşlem", rep["trades"])
-    c3.metric("Net K/Z", f"{rep['net_pnl']:+.2f} ₺")
+    c3.metric("Net Kar/Zarar", f"{rep['net_pnl']:+.2f} ₺")
     c4.metric("Bakiye", f"₺{rep['balance']:,.0f}")
     with st.expander(i18n.m('Tam özet raporunu oku'), icon=":material/description:"):
         st.markdown(_ul.clean(summary_report.to_markdown(rep)))
@@ -135,7 +135,7 @@ def _dashboard():
     st.subheader(i18n.m('Frenler — sermaye koruma (gerçek veri)'), divider="gray")
     br = risk_brakes.status()
     f1, f2, f3, f4 = st.columns(4)
-    f1.metric("Günlük K/Z", f"{br['day_realized_pnl']:+.2f} ₺",
+    f1.metric("Günlük Kar/Zarar", f"{br['day_realized_pnl']:+.2f} ₺",
               help=f"gün açılışı {br['day_open_balance']:.2f} ₺")
     f2.metric("Günlük limit", f"-{br['daily_limit_try']:.0f} ₺",
               delta="AŞILDI" if br["daily_breached"] else "SAĞLIKLI",

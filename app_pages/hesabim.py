@@ -26,7 +26,7 @@ with st.container(horizontal=True, wrap=True, vertical_alignment="bottom"):
     open_count = len(positions)
     total_pnl = sum(p["pnl_amount"] for p in positions)
     st.metric(i18n.m('Açık kurgusal pozisyon'), open_count, icon=":material/payments:", border=True)
-    st.metric(i18n.m('Açık K/Z'), i18n.m('{p0:,.2f} ₺', p0=total_pnl), icon=":material/show_chart:", border=True)
+    st.metric(i18n.m('Açık Kar/Zarar'), i18n.m('{p0:,.2f} ₺', p0=total_pnl), icon=":material/show_chart:", border=True)
 
 # ---- Kurgusal pozisyonlar ----
 with st.container(border=True):
@@ -49,7 +49,7 @@ with st.container(border=True):
                         delta=f"{p['pnl_pct']:+.2f}%",
                         help=h("last_close"),
                     )
-                    st.caption(i18n.m('K/Z: {p0:,.2f} ₺', p0=p['pnl_amount']))
+                    st.caption(i18n.m('Kar/Zarar: {p0:,.2f} ₺', p0=p['pnl_amount']))
                 with c3:
                     if p["action"] == "SAT":
                         st.badge(i18n.m('SAT ÖNERİSİ'), color="red", icon=":material/sell:")
@@ -84,10 +84,10 @@ with st.container(border=True):
     else:
         st.caption(i18n.m('Henüz kayıtlı karar yok.'))
 
-# ---- 15 dakikalık net K/Z tablosu ----
+# ---- 15 dakikalık net Kar/Zarar tablosu ----
 with st.container(border=True, key="pnl_panel"):
-    st.subheader(i18n.m('15 dakikalık net K/Z tablosu'), divider="gray")
-    st.caption(i18n.m('Seans içinde her 15 dakikada gerçekleşen + açık K/Z kaydedilir. Tamamı kurgusal simülasyondur.'))
+    st.subheader(i18n.m('15 dakikalık net Kar/Zarar tablosu'), divider="gray")
+    st.caption(i18n.m('Seans içinde her 15 dakikada gerçekleşen + açık Kar/Zarar kaydedilir. Tamamı kurgusal simülasyondur.'))
     render_pnl_panel(user)
 
 # ---- Otomatik tarama zamanlayıcısı ----

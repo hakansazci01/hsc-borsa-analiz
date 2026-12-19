@@ -1,7 +1,7 @@
-"""GÜNLÜK P&L MUTABAKATI — paper ledger net P&L ↔ karar defteri.
+"""GÜNLÜK Kar/Zarar MUTABAKATI — paper ledger net Kar/Zarar ↔ karar defteri.
 
 Meta ::ONAY12 ile onaylandı. Kaynak: QuantMatrix go-live checklist
-("Compare internal P&L with broker view", "reconciliation").
+("Compare internal Kar/Zarar with broker view", "reconciliation").
 
 Bu sistemde gerçek broker YOK; karşılaştırma paper_forward ledger ile
 decision_ledger arasında yapılır. Salt okunur, emir/ağ YOK, NO-GO.
@@ -61,7 +61,7 @@ def reconcile(*, paper: Any = None, decisions: Any = None,
             "decisions": len(day_d), "paper_net": round(net, 6),
             "recorded_net": round(recorded, 6), "diff": diff,
             "consistent": consistent, "verdict": "NO-GO",
-            "reason": ("P&L mutabakatı denetim güvenilirliğini ölçer; "
+            "reason": ("Kar/Zarar mutabakatı denetim güvenilirliğini ölçer; "
                        "tutarlılık GO kanıtı değildir"),
             "live_allowed": False}
 

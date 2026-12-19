@@ -1,4 +1,4 @@
-"""ACİL DENETİM — HERŞEYİ SAT / TRY'YE GEÇ + 72s rapor + K/Z panosu."""
+"""ACİL DENETİM — HERŞEYİ SAT / TRY'YE GEÇ + 72s rapor + Kar/Zarar panosu."""
 from __future__ import annotations
 
 import os
@@ -12,7 +12,7 @@ from ui import i18n
 
 st.set_page_config(page_title=i18n.m('Acil Denetim'),
                    page_icon=":material/emergency:", layout="wide")
-st.title(i18n.m('Acil Denetim ve Kâr/Zarar Panosu'))
+st.title(i18n.m('Acil Denetim ve Kar/Zarar Panosu'))
 st.caption(i18n.m('Tek bakışta durum: gerçek emir sayısı, kağıt net, kilit durumu. Acil düğme yalnızca sizin onayınızla çalışır. **NO-GO**.'))
 
 kullanici = st.session_state.get("user", "misafir")

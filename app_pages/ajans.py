@@ -146,7 +146,7 @@ with st.container(border=True):
             with st.container(border=True):
                 st.markdown(i18n.m('### {p0} · {p1}', p0=p['symbol'], p1=p['action']))
                 st.caption(
-                    i18n.m('Giriş {p0:,.2f} · güncel {p1:,.2f} · K/Z {p2:+.2f}% ({p3:+,.2f} ₺)', p0=p['entry_price'], p1=p['current_price'], p2=p['pnl_pct'], p3=p['pnl_amount'])
+                    i18n.m('Giriş {p0:,.2f} · güncel {p1:,.2f} · Kar/Zarar {p2:+.2f}% ({p3:+,.2f} ₺)', p0=p['entry_price'], p1=p['current_price'], p2=p['pnl_pct'], p3=p['pnl_amount'])
                 )
                 for reason in p["reasons"]:
                     st.markdown(i18n.m('- {p0}', p0=reason))

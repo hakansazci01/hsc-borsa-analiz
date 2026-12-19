@@ -1,7 +1,7 @@
 """
-15 dakikalık net kâr/zarar takibi.
+15 dakikalık net Kar/Zarar takibi.
 
-Her 15 dakikalık dilimde portföyün gerçekleşen + açık K/Z'ini kaydeder;
+Her 15 dakikalık dilimde portföyün gerçekleşen + açık Kar/Zarar'ini kaydeder;
 seans sonunda günün net tablosunu ve grafiğini üretir. Tüm veriler kurgusaldır.
 """
 
@@ -77,7 +77,7 @@ def record_mark(
     rows.append(record)
 
     # Kaçırılan 15 dk dilimleri GERÇEK veri değildir: son kaydı kopyalayıp
-    # "backfill" olarak işaretlemek K/Z'yi uydurur. Yalnızca boşluk (gap)
+    # "backfill" olarak işaretlemek Kar/Zarar'yi uydurur. Yalnızca boşluk (gap)
     # bırakılır; sayısal alanlar None olarak yazılır.
     if 10 <= moment.hour < 18 or (moment.hour == 18 and moment.minute == 0):
         existing = {r.get("slot") for r in rows if r.get("date") == day}
@@ -109,15 +109,15 @@ def today_table(username: str) -> pd.DataFrame:
     day = now().strftime("%Y-%m-%d")
     rows = [r for r in _load(username) if r.get("date") == day]
     if not rows:
-        return pd.DataFrame(columns=["Saat", "Gerçekleşen", "Açık K/Z", "Net K/Z", "Sermaye", "Pozisyon", "AL/SAT"])
+        return pd.DataFrame(columns=["Saat", "Gerçekleşen", "Açık Kar/Zarar", "Net Kar/Zarar", "Sermaye", "Pozisyon", "AL/SAT"])
     df = pd.DataFrame(rows)
     df["AL/SAT"] = df.apply(
         lambda r: f"{int(r.get('buys',0))} AL / {int(r.get('sells',0))} SAT", axis=1
     )
     return df.rename(columns={
-        "slot": "Saat", "realized": "Gerçekleşen", "open": "Açık K/Z",
-        "net": "Net K/Z", "equity": "Sermaye", "positions": "Pozisyon",
-    })[["Saat", "Gerçekleşen", "Açık K/Z", "Net K/Z", "Sermaye", "Pozisyon", "AL/SAT"]]
+        "slot": "Saat", "realized": "Gerçekleşen", "open": "Açık Kar/Zarar",
+        "net": "Net Kar/Zarar", "equity": "Sermaye", "positions": "Pozisyon",
+    })[["Saat", "Gerçekleşen", "Açık Kar/Zarar", "Net Kar/Zarar", "Sermaye", "Pozisyon", "AL/SAT"]]
 
 
 def render_panel(username: str) -> None:
@@ -127,37 +127,37 @@ def render_panel(username: str) -> None:
         return
     # GAP satırlarında gerçek değer yok — metrikler yalnızca gerçek kayıtlardan
     # hesaplanır. Tablo/grafikte boşluklar görünür kalır (veri uydurulmaz).
-    real = df[df["Net K/Z"].notna()]
+    real = df[df["Net Kar/Zarar"].notna()]
     if real.empty:
         st.caption("Bugün için gerçek 15 dakikalık kayıt yok.")
         return
     last = real.iloc[-1]
     previous = real.iloc[-2] if len(real) > 1 else None
-    slot_net = float(last["Net K/Z"]) - (
-        float(previous["Net K/Z"]) if previous is not None else 0.0
+    slot_net = float(last["Net Kar/Zarar"]) - (
+        float(previous["Net Kar/Zarar"]) if previous is not None else 0.0
     )
     c1, c2, c3 = st.columns(3)
     c1.metric("Son 15 dk net", f"{slot_net:+,.2f} ₺", icon=":material/show_chart:")
-    c2.metric("Günlük net", f"{float(last['Net K/Z']):,.2f} ₺", icon=":material/account_balance:")
+    c2.metric("Günlük net", f"{float(last['Net Kar/Zarar']):,.2f} ₺", icon=":material/account_balance:")
     c3.metric("Sermaye", f"{float(last['Sermaye']):,.2f} ₺", icon=":material/savings:")
     st.dataframe(
         df, hide_index=True,
         column_config={
             "Gerçekleşen": st.column_config.NumberColumn(format="%,.2f"),
-            "Açık K/Z": st.column_config.NumberColumn(format="%,.2f"),
-            "Net K/Z": st.column_config.NumberColumn(format="%,.2f"),
+            "Açık Kar/Zarar": st.column_config.NumberColumn(format="%,.2f"),
+            "Net Kar/Zarar": st.column_config.NumberColumn(format="%,.2f"),
             "Sermaye": st.column_config.NumberColumn(format="%,.2f"),
         },
-        alt="15 dakikalık dilimlerde net kâr/zarar tablosu",
+        alt="15 dakikalık dilimlerde net Kar/Zarar tablosu",
     )
     chart = (
         alt.Chart(df)
         .mark_area(line={"color": "#34D399"}, color="#34D399", opacity=0.2)
         .encode(
             x=alt.X("Saat:N", title=None, sort=list(df["Saat"])),
-            y=alt.Y("Net K/Z:Q", title="Net K/Z (₺)"),
-            tooltip=["Saat:N", alt.Tooltip("Net K/Z:Q", format=",.2f")],
+            y=alt.Y("Net Kar/Zarar:Q", title="Net Kar/Zarar (₺)"),
+            tooltip=["Saat:N", alt.Tooltip("Net Kar/Zarar:Q", format=",.2f")],
         )
         .properties(height=180)
     )
-    st.altair_chart(chart, alt="15 dakikalık net K/Z eğrisi")
+    st.altair_chart(chart, alt="15 dakikalık net Kar/Zarar eğrisi")

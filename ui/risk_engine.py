@@ -228,7 +228,7 @@ def net_trade_returns(bt: dict[str, Any], risk: dict[str, Any] | None = None) ->
 
 def net_pnl_with_unrealized(bt: dict[str, Any], risk: dict[str, Any] | None = None,
                             unrealized: float = 0.0) -> float:
-    """NET gerçekleşen K/Z + gerçekleşmemiş K/Z (Bölüm 6).
+    """NET gerçekleşen Kar/Zarar + gerçekleşmemiş Kar/Zarar (Bölüm 6).
 
     Yalnızca `net_pnl_pct` / `net_pnl` alanları kazanç sayılır; brüt
     `pnl_pct` yalnızca maliyet düşülerek nete çevrilir, asla tek başına

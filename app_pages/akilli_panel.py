@@ -369,7 +369,7 @@ with st.container(border=True, key="hsc_pnl_panel"):
         "Portföy rakamları ne ifade ediyor?",
         [
             "**Açık pozisyon:** henüz kapatılmamış kurgusal işlem sayısı.",
-            "**Açık K/Z:** bu pozisyonların güncel fiyatla hesaplanan kâr/zararı.",
+            "**Açık Kar/Zarar:** bu pozisyonların güncel fiyatla hesaplanan Kar/Zararı.",
             "**Kapanan sinyal / Net R:** sonuç defterine işlenen işlem sayısı ve toplam R çarpanı.",
             "Detay ve veri sıfırlama için **Hesabım** sayfasını kullanın.",
         ],
@@ -385,7 +385,7 @@ with st.container(border=True, key="hsc_pnl_panel"):
     p1, p2, p3, p4 = st.columns(4)
     p1.metric("Açık pozisyon", len(open_positions))
     p2.metric(
-        "Açık K/Z",
+        "Açık Kar/Zarar",
         f"{sum(float(x.get('pnl_amount', 0) or 0) for x in open_positions):+,.0f} ₺",
     )
     p3.metric("Kapanan sinyal", summary["total"] if summary else 0)

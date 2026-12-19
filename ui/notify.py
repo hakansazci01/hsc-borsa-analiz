@@ -40,7 +40,7 @@ CONFIG_PATH = Path(__file__).resolve().parent.parent / "config.yaml"
 
 
 # ------------------------------------------------ Bölüm 7 — bildirim gizliliği
-# Dışarı çıkan her metinde bu alanlar YASAK: bakiye, K/Z, emir no, adet,
+# Dışarı çıkan her metinde bu alanlar YASAK: bakiye, Kar/Zarar, emir no, adet,
 # pozisyon, fiyat ve para birimi. Satır bazında ayıklanır; durum korunur.
 _FINANCIAL_RE = re.compile(
     r"(bakiye|kasa|sermaye|net\s*k\s*/\s*z|k\s*/\s*z|kâr|kârlı|karlı|zarar|"
@@ -340,7 +340,7 @@ def trade_alert(
     settings: dict[str, Any] | None = None,
     username: str | None = None,
 ) -> str:
-    """AL / BEKLE / SAT için net zamanlama + fiyat seviyeleri + 15 dk K/Z içeren bildirim metni."""
+    """AL / BEKLE / SAT için net zamanlama + fiyat seviyeleri + 15 dk Kar/Zarar içeren bildirim metni."""
     from ui.market_session import now
     from ui.market_session import status as session_status
 
@@ -378,14 +378,14 @@ def trade_alert(
 
             table = today_table(username)
             # GAP dilimlerinde değer yok; uydurulmuş sayı basmayız.
-            real = table[table["Net K/Z"].notna()] if not table.empty else table
+            real = table[table["Net Kar/Zarar"].notna()] if not table.empty else table
             if not real.empty:
                 last = real.iloc[-1]
-                lines += ["", "15-DK NET K/Z TABLOSU (son 4 gerçek dilim)"]
+                lines += ["", "15-DK NET Kar/Zarar TABLOSU (son 4 gerçek dilim)"]
                 for _, row in real.tail(4).iterrows():
                     lines.append(
-                        f"{row['Saat']}: net {float(row['Net K/Z']):+,.2f} ₺ "
-                        f"(gerç. {float(row['Gerçekleşen']):+,.2f} / açık {float(row['Açık K/Z']):+,.2f})"
+                        f"{row['Saat']}: net {float(row['Net Kar/Zarar']):+,.2f} ₺ "
+                        f"(gerç. {float(row['Gerçekleşen']):+,.2f} / açık {float(row['Açık Kar/Zarar']):+,.2f})"
                     )
                 lines.append(f"Sermaye: {float(last['Sermaye']):,.2f} ₺")
         except Exception:

@@ -127,7 +127,7 @@ TOOLTIPS: dict[str, str] = {
     "win_rate": "Kazanan işlemlerin tüm kapanmış işlemlere oranı. Tek başına yeterli değildir; kazanç/kayıp oranıyla birlikte okunmalıdır.",
     "max_drawdown": "Zirveden dibe görülen en büyük yüzde düşüş. Stratejinin dayanıklılığını gösterir.",
     "r_multiple": (
-        "R çarpanı, kâr/zararın alınan riske (stop mesafesine) oranıdır. "
+        "R çarpanı, Kar/Zararın alınan riske (stop mesafesine) oranıdır. "
         "Giriş 100 ₺, stop 95 ₺, çıkış 110 ₺ ise sonuç +2R'dır. Farklı fiyat ve "
         "oynaklıktaki hisseleri adil karşılaştırmak için kullanılır."
     ),
@@ -142,7 +142,7 @@ TOOLTIPS: dict[str, str] = {
         "Kapanan her kurgusal sinyalin giriş, stop, hedef, çıkış, R çarpanı ve gerekçesiyle "
         "kaydedildiği şeffaf defter. Kazananlar ve kaybedenler aynı yöntemle hesaplanır; "
         "sonuçlar sonradan seçilmez. Komisyon, spread ve kayma maliyetleri VARSAYILAN OLARAK "
-        "dahildir (net R / net K/Z sütunları); 'journal_costs' ayarı kapatılırsa brüt "
+        "dahildir (net R / net Kar/Zarar sütunları); 'journal_costs' ayarı kapatılırsa brüt "
         "sonuçlar da görünür ve maliyetler uygulanmaz."
     ),
     "recommendation": "O zaman dilimindeki teknik göstergelerin AL/SAT oyları. Çoklu dilimler birbirini onaylarsa sinyal güçlenir.",

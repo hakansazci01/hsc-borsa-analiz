@@ -1,7 +1,7 @@
 """
 AYLIK BACKTEST — her ayın 1'i 00:00'da son 90 günün gerçek verisiyle test.
 
-Metrikler: Toplam K/Z, Kazanma Oranı (%), Maksimum Drawdown (%).
+Metrikler: Toplam Kar/Zarar, Kazanma Oranı (%), Maksimum Drawdown (%).
 Uyarı: win rate <%40 VEYA max drawdown >%20 -> ntfy bildirimi.
 Sonuç: monthly_backtest.csv + panel.
 Limitler değişmez. Sahte veri YOK.

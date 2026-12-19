@@ -237,7 +237,7 @@ def weekly_metrics(
     now: datetime | None = None,
     equity_curve: list[Any] | None = None,
 ) -> dict[str, Any]:
-    """Kapı 9 ölçümleri — işlem/ret sayısı, net K/Z, komisyon, max düşüş.
+    """Kapı 9 ölçümleri — işlem/ret sayısı, net Kar/Zarar, komisyon, max düşüş.
 
     Tüm veri YERELdir: trades.csv + append-only denetim kaydı. Parametreler
     test/enjeksiyon içindir; hiçbiri ağ çağrısı yapmaz, emir üretmez.
@@ -426,7 +426,7 @@ def daily_summary(notify: bool = True) -> str:
         f"GÜNLÜK ÖZET / GÜNLÜK RAPOR — {d['day']}\n"
         f"Bugün işlem: {d['trades']} (kârlı {d['wins']} / zararlı {d['losses']})\n"
         f"Win rate: %{d['win_rate']}\n"
-        f"Bugün net K/Z: {d['today_net']:+.2f} TL\n"
+        f"Bugün net Kar/Zarar: {d['today_net']:+.2f} TL\n"
         f"Son 7 gün net: {d['week_net']:+.2f} TL\n"
         f"Güncel kasa / Bakiye: ₺{d['balance']:,.2f}\n"
         f"Açık pozisyon: {d['open_position']}\n"
@@ -518,7 +518,7 @@ def weekly_strategy_review() -> dict[str, Any]:
         "degraded": bad,
     }
     msg = (f"HAFTALIK STRATEJİ RAPORU\nSon 7 gün işlem: {len(rows)}\n"
-           f"Win rate: %{win_rate}\nNet K/Z: {total:+.2f} TL\n"
+           f"Win rate: %{win_rate}\nNet Kar/Zarar: {total:+.2f} TL\n"
            + ("STRATEJİ BOZULDU — yeni işlem durduruldu, kontrol et" if bad
               else "Strateji doğrulama aralığında"))
     _send("HSC HAFTALIK STRATEJİ", msg)

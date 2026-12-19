@@ -1,8 +1,8 @@
 """::DEV — GÜN SONU KÂR TAHMİNİ (gerçek defter + gerçek komisyon + olasılık).
 
 Tahmin UYDURMAZ:
-- gerçekleşen kâr/zarar: users/kullanici_emirler.jsonl dolum kayıtları,
-- açık pozisyon K/Z: gerçek pozisyonlar × canlı Binance TR fiyatı,
+- gerçekleşen Kar/Zarar: users/kullanici_emirler.jsonl dolum kayıtları,
+- açık pozisyon Kar/Zarar: gerçek pozisyonlar × canlı Binance TR fiyatı,
 - beklenti: gerçek kapanmış işlemlerin maliyet sonrası ortalaması,
 - maliyet: Binance TR canlı maker/taker oranları,
 - kalan emir: kullanıcının otonom onay kotası.
@@ -73,7 +73,7 @@ def canli_fiyat(symbol: str) -> float:
 
 
 def _islem_gecmisi() -> tuple[list[dict[str, Any]], dict[str, float]]:
-    """Dolumlardan ortalama maliyetli gerçekleşen K/Z + açık ortalama maliyet."""
+    """Dolumlardan ortalama maliyetli gerçekleşen Kar/Zarar + açık ortalama maliyet."""
     ucret = float(fee_guard.live_fees()["taker_pct"])
     acik: dict[str, dict[str, float]] = {}
     kapali: list[dict[str, Any]] = []
@@ -120,7 +120,7 @@ def tahmin(user: str = "hakancabuk") -> dict[str, Any]:
     bugun_kapali = [r for r in kapali if str(r["date"]).startswith(bugun)]
     gerceklesen = round(float(sum(r["net_try"] for r in bugun_kapali)), 2)
 
-    # Açık pozisyonların gerçek anlık K/Z'si (gerçek kayıt + canlı fiyat)
+    # Açık pozisyonların gerçek anlık Kar/Zarar'si (gerçek kayıt + canlı fiyat)
     poz = ke.real_positions(user)
     acik_kz = 0.0
     detay: list[dict[str, Any]] = []

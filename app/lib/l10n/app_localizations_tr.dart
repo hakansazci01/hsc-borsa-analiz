@@ -35,7 +35,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get paraBakiye => 'Bakiye';
 
   @override
-  String get paraKar => 'Kâr/Zarar';
+  String get paraKar => 'Kar/Zarar';
 
   @override
   String get emirGercekKapali => 'Gerçek alım-satım emri gönderilmez (NO-GO)';

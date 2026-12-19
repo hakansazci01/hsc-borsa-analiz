@@ -4,8 +4,8 @@ Borsadaki gerçek bakiyeler, gerçek dolum kayıtları ve canlı fiyatları tek 
 şemada birleştirir:
 - Ne aldık / ne sattık (zaman, adet, gerçek dolum fiyatı)
 - Varlığın ALINMIŞ değeri (maliyet) ve ŞU ANKİ Türk Lirası değeri
-- Gerçekleşen K/Z ve komisyon (canlı maker/taker oranlarıyla)
-- Açık pozisyonun anlık K/Z'si
+- Gerçekleşen Kar/Zarar ve komisyon (canlı maker/taker oranlarıyla)
+- Açık pozisyonun anlık Kar/Zarar'si
 
 Yalnızca OKUR/hesaplar; emir göndermez. fail-closed: veri yoksa boş döner.
 """

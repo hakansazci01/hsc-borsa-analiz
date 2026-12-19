@@ -82,7 +82,7 @@ def _panel():
     st.subheader(i18n.m('Gün sonu kâr tahmini'), divider="gray")
     t1, t2, t3, t4 = st.columns(4)
     t1.metric("Gerçekleşen (bugün)", f"{_kt_s['gerceklesen_try']:+.2f} ₺")
-    t2.metric("Açık pozisyon K/Z", f"{_kt_s['acik_kz_try']:+.2f} ₺")
+    t2.metric("Açık pozisyon Kar/Zarar", f"{_kt_s['acik_kz_try']:+.2f} ₺")
     t3.metric("Gün sonu TAHMİN", f"{_kt_s['tahmin_merkez']:+.2f} ₺",
               help=f"aralık {_kt_s['tahmin_alt']:+.2f} … {_kt_s['tahmin_ust']:+.2f} ₺")
     t4.metric("Güven", _kt_s["guven"],
@@ -327,28 +327,28 @@ def _panel():
                  help=f"%{age // 60} dk açık")
     else:
         k.metric("AÇIK POZİSYON", "Yok ✅")
-    col3.metric("BUGÜN İŞLEM / NET K/Z", f"{len(_today_rows)} / {_day_net:+.2f} ₺",
+    col3.metric("BUGÜN İŞLEM / NET Kar/Zarar", f"{len(_today_rows)} / {_day_net:+.2f} ₺",
              help="trades.csv — komisyon + slippage dahil gerçek net")
     _gun = strategy_mode._state()
     st.caption(
         i18n.m('**Bugün:** {p0} işlem, {p1} kârlı, {p2} zararlı, Net Kar: {p3:+.2f} TL — işlem/zararlı işlem sınırı YOK, sadece portföy %10 freni var', p0=len(_today_rows), p1=_day_kar, p2=_day_zarar, p3=_day_net)
     )
-    # KÂR / ZARAR İSTATİSTİĞİ — vaat değil, trades.csv'den gerçek rakam
+    # Kar/Zarar İSTATİSTİĞİ — vaat değil, trades.csv'den gerçek rakam
     from ui import trade_stats as _ts
 
     _ks = _ts.stats()
-    st.subheader(i18n.m('Kâr Zarar İstatistiği'), divider="gray")
+    st.subheader(i18n.m('Kar/Zarar İstatistiği'), divider="gray")
     k1, k2, k3, k4 = st.columns(4)
     k1.metric("Bugün İşlem", f"{_ks['today_trades']}",
               delta=f"{_ks['today_wins']} kârlı / {_ks['today_losses']} zararlı")
-    k2.metric("Bugün Net K/Z", f"{_ks['today_net']:+.2f} ₺")
+    k2.metric("Bugün Net Kar/Zarar", f"{_ks['today_net']:+.2f} ₺")
     k3.metric("Son 7 Gün Net", f"{_ks['week_net']:+.2f} ₺")
     k4.metric("Win Rate", f"%{_ks['win_rate']:.0f}",
               help=f"Tüm zamanlar: {_ks['all_trades']} kapamış işlem")
     st.caption(
         i18n.m('Ortalama kâr: **%{p0:+.2f}** · ortalama zarar: **%{p1:+.2f}** · en iyi coin: **{p2} ({p3:+.2f} ₺)** · en kötü coin: **{p4} ({p5:+.2f} ₺)** — komisyon ve slippage dahil gerçek net', p0=_ks['avg_win_pct'], p1=_ks['avg_loss_pct'], p2=_ks['best_coin'], p3=_ks['best_coin_net'], p4=_ks['worst_coin'], p5=_ks['worst_coin_net'])
     )
-    # PORTFÖY DURUMU — 5 pozisyon, açık K/Z, zararın karla kapatılması
+    # PORTFÖY DURUMU — 5 pozisyon, açık Kar/Zarar, zararın karla kapatılması
     _sc = tr_scalper._load()
     _poss = _sc.get("positions", [])
     _open_n = len(_poss) + (1 if _sc.get("position") else 0)
@@ -362,7 +362,7 @@ def _panel():
     _offset = "Evet" if _day_kar > 0 and _day_zarar > 0 else "Hayır"
     st.subheader(i18n.m('Portföy Durumu'), divider="gray")
     st.caption(
-        i18n.m('Açık Pozisyon **{p0}/5** · Toplam Açık K/Z **{p1:+.2f} TL** · Bugün Kapanan İşlem **{p2}** · Bugün Net **{p3:+.2f} TL** · Bir işlemin zararı diğer işlemin kârıyla kapatıldı mı? **{p4}**', p0=_open_n, p1=_open_pnl, p2=len(_today_rows), p3=_day_net, p4=_offset)
+        i18n.m('Açık Pozisyon **{p0}/5** · Toplam Açık Kar/Zarar **{p1:+.2f} TL** · Bugün Kapanan İşlem **{p2}** · Bugün Net **{p3:+.2f} TL** · Bir işlemin zararı diğer işlemin kârıyla kapatıldı mı? **{p4}**', p0=_open_n, p1=_open_pnl, p2=len(_today_rows), p3=_day_net, p4=_offset)
     )
     # EKONOMİK SAĞLIK — bot process değil, para üretiyor mu izler
     from ui import economic_health
@@ -603,7 +603,7 @@ def _panel():
     g1, g2, g3, g4 = st.columns(4)
     g1.metric("Bugün İşlem", f"{_dr['trades']}",
               delta=f"{_dr['wins']} kârlı / {_dr['losses']} zararlı")
-    g2.metric("Bugün Net K/Z", f"{_dr['today_net']:+.2f} ₺")
+    g2.metric("Bugün Net Kar/Zarar", f"{_dr['today_net']:+.2f} ₺")
     g3.metric("Win Rate", f"%{_dr['win_rate']:.0f}")
     g4.metric("Bakiye", f"₺{_dr['balance']:,.2f}")
     st.caption(
@@ -661,9 +661,9 @@ def _panel():
     o2.metric("Son Slippage", f"%{og.get('slippage_pct', 0):.2f}" if has_order else "---")
     st.caption(i18n.m('Gerçek emir gelene kadar slippage gösterilmez (test verisi kullanılmaz) · maksimum kayma %{p0:.0f}', p0=order_guard.MAX_SLIPPAGE * 100))
 
-    # AÇIK POZİSYON KÂR/ZARAR — sadece gösterge, alım/satım mantığına dokunmaz
+    # AÇIK POZİSYON Kar/Zarar — sadece gösterge, alım/satım mantığına dokunmaz
     st.divider()
-    st.subheader(i18n.m('Açık Pozisyon Kâr/Zarar'), divider="gray")
+    st.subheader(i18n.m('Açık Pozisyon Kar/Zarar'), divider="gray")
     _op = tr_scalper._load().get("position") or {}
     if _op:
         _sym = _op.get("symbol", "—")

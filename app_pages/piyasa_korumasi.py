@@ -84,13 +84,13 @@ if satirlar:
             "Prim %": r.get("prim_pct"),
             "Makas (bp)": r.get("spread_bps"),
             "Giriş": r.get("giris"),
-            "K/Z %": r.get("pl_pct"),
+            "Kar/Zarar %": r.get("pl_pct"),
             "Durum": r.get("verdict"),
         })
     st.dataframe(tablo, width="stretch", hide_index=True)
 else:
     st.info(i18n.m('Şu an okunabilen sembol yok. Fiyat kaynağı gelmediğinde alım yapılmaz (fail-closed).'))
-st.caption(i18n.m('Prim pozitifse borsa dünya fiyatından pahalıdır. K/Z, en iyi alış fiyatına göre hesaplanır; komisyon hariçtir.'))
+st.caption(i18n.m('Prim pozitifse borsa dünya fiyatından pahalıdır. Kar/Zarar, en iyi alış fiyatına göre hesaplanır; komisyon hariçtir.'))
 
 st.header(i18n.m('Bugün engellenen kararlar'), divider="gray")
 bugun = d.get("bugun") or {}

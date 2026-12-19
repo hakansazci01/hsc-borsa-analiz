@@ -13,7 +13,7 @@ import streamlit as st
 
 CONCEPTS: dict[str, dict[str, str]] = {
     "NET sonuç": {
-        "plain": "Komisyon ve spread düştükten sonra kalan gerçek kâr/zarar.",
+        "plain": "Komisyon ve spread düştükten sonra kalan gerçek Kar/Zarar.",
         "why": "Brüt kâr yanıltıcıdır; ücretler çıkarsa işlem zararda olabilir.",
         "next": "Bu sistemde yalnızca NET pozitif olan sonuçlar dikkate alınır.",
     },

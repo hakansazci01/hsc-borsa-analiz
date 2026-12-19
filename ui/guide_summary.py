@@ -29,7 +29,7 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
         "Veri kalitesi / gecikme", "Bağımsız kod denetimi", "Paper forward",
         "NO-GO izleme / uyarı", "Performans / önbellek",
         "Yedekleme / kurtarma", "Güvenlik / gizli bilgi", "Sağlamlık matrisi",
-        "Karar defteri izi", "Grid P&L ayrıştırma",
+        "Karar defteri izi", "Grid Kar/Zarar ayrıştırma",
     ),
     "5. Cihaz ve çalışma": (
         "Mobil ↔ PC ardışık kuyruk (seq, heartbeat)",

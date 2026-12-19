@@ -61,7 +61,7 @@ def transition(current: str, new: str) -> tuple[bool, str]:
 
 
 def record(intent: str, event: str, detail: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Append-only emir niyeti kaydı. Secret / bakiye / K/Z YAZILMAZ."""
+    """Append-only emir niyeti kaydı. Secret / bakiye / Kar/Zarar YAZILMAZ."""
     row = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "intent_id": intent, "event": event}
     if detail:
         row["detail"] = {k: v for k, v in detail.items()

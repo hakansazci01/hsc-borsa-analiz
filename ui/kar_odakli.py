@@ -4,7 +4,7 @@ Kullanıcı: "altın/döviz/kıymetli eşya/hisse için anlık alıp kâr edince
 satma stratejisini sisteme entegre et; boş durma."
 
 Araştırma bulgusu (2026): kâr odaklı botların geliri fiyat tahmininden
-değil **spread + maker komisyonu**ndan gelir; P&L =
+değil **spread + maker komisyonu**ndan gelir; Kar/Zarar =
 spread − ters seçim − envanter − komisyon + iade. Menkveld (2013) ve
 vaka analizleri gösteriyor ki spread kazancı, elde tutulan envanterin
 zararına yeniliyor. Bu yüzden girişte MALİYET TABANI, çıkışta

@@ -76,7 +76,7 @@ def render() -> None:
         st.dataframe(reason_rows, hide_index=True, width="stretch")
 
     st.caption(
-        i18n.m("Her kayıt 'ne oldu / neden oldu / ne yapıldı' üçlüsünü içerir; secret, bakiye, K/Z, emir no ve miktar kayda alınmaz.")
+        i18n.m("Her kayıt 'ne oldu / neden oldu / ne yapıldı' üçlüsünü içerir; secret, bakiye, Kar/Zarar, emir no ve miktar kayda alınmaz.")
     )
 
 

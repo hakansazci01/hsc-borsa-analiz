@@ -1,6 +1,6 @@
 """MOTOR BAZLI KÂR DEFTERİ — mikro ve fırsat sermayesini ayrı izler.
 
-Bir motor diğerinin sermayesini yemesin: kendi net K/Z'si takip edilir,
+Bir motor diğerinin sermayesini yemesin: kendi net Kar/Zarar'si takip edilir,
 günlük rapor ve panelde ayrı gösterilir. Limit değiştirmez, sadece ölçer.
 """
 

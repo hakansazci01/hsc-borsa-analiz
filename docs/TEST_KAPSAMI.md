@@ -282,7 +282,7 @@
 | `ui/health_report.py` | `tests\test_health_report_diagnostics.py`, `tests\test_live_guard.py` |
 | `ui/help_texts.py` | `tests\test_i18n.py` |
 | `ui/hyperopt.py` | `tests\test_hyperopt.py` |
-| `ui/i18n.py` | `tests\test_durum_metinleri.py`, `tests\test_global_context.py`, `tests\test_i18n.py`, `tests\test_i18n_butunluk.py`, `tests\test_i18n_serbest_metin.py` |
+| `ui/i18n.py` | `tests\test_durum_metinleri.py`, `tests\test_global_context.py`, `tests\test_i18n.py`, `tests\test_i18n_butunluk.py`, `tests\test_i18n_serbest_metin.py`, `tests\test_kar_zarar_yazim.py` |
 | `ui/independent_audit.py` | `tests\test_independent_audit.py` |
 | `ui/inference_client.py` | `tests\test_inference_client.py` |
 | `ui/insights.py` | `tests\test_evidence_engine.py` |

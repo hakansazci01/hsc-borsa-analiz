@@ -960,10 +960,10 @@ def sell(symbol: str, qty: float, reason: str, partial: bool = False,
 
 def _record_sell(symbol: str, qty: float, px: float, reason: str,
                  partial: bool, _dust: float) -> dict[str, Any]:
-    """Gerçekleşen satışın K/Z, state ve trades.csv kaydı (tek nokta)."""
+    """Gerçekleşen satışın Kar/Zarar, state ve trades.csv kaydı (tek nokta)."""
     st = _load()
     # Aktif pozisyon tekil alanda YA DA positions listesinde olabilir.
-    # İkisini de kontrol et — yoksa TP satışında K/Z sıfır kaydedilirdi.
+    # İkisini de kontrol et — yoksa TP satışında Kar/Zarar sıfır kaydedilirdi.
     in_list = False
     pos = st.get("position")
     if not pos:
@@ -973,7 +973,7 @@ def _record_sell(symbol: str, qty: float, px: float, reason: str,
     entry = float(pos.get("entry", 0) or 0) if pos else 0.0
     if entry <= 0:
         # ::DEV — otonom gerçek pozisyonlar kullanici_emir'de tutulur;
-        # burada state boşsa giriş=çıkış sanılır ve K/Z yalnızca komisyon
+        # burada state boşsa giriş=çıkış sanılır ve Kar/Zarar yalnızca komisyon
         # olarak kaydedilir (ölçüldü: 19 işlemde fiyat etkisi 0 yazıldı).
         try:
             from ui import kullanici_emir as _ke
@@ -1090,7 +1090,7 @@ def _record_sell(symbol: str, qty: float, px: float, reason: str,
 def confirm_limit_fill(order_id: int | str, symbol: str, qty: float,
                        reason: str, partial: bool = True) -> dict[str, Any]:
     """Bekleyen MAKER limit satışının dolup dolmadığını kontrol et.
-    Dolmuşsa K/Z kaydını yapar; hâlâ açıksa pending döner, çift kayıt olmaz.
+    Dolmuşsa Kar/Zarar kaydını yapar; hâlâ açıksa pending döner, çift kayıt olmaz.
     """
     q = order_status(order_id)
     if not q.get("ok"):

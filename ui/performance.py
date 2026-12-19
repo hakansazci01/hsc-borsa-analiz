@@ -3,10 +3,10 @@
 
 Arrowsticks'teki "her sonuç kayıt altında" yaklaşımını kurgusal (paper)
 sinyallerimize uyarlar: kapanan her pozisyon giriş, stop, hedef, çıkış,
-R çarpanı, yüzde K/Z, güven ve gerekçeyle kalıcı olarak kaydedilir.
+R çarpanı, yüzde Kar/Zarar, güven ve gerekçeyle kalıcı olarak kaydedilir.
 Kazananlar ve kaybedenler **aynı yöntemle** hesaplanır; seçici sunum yapılmaz.
 
-R çarpanı, K/Z'nin alınan riske (stop mesafesine) oranıdır:
+R çarpanı, Kar/Zarar'nin alınan riske (stop mesafesine) oranıdır:
     R = (çıkış - giriş) / (giriş - stop)        (uzun pozisyon)
 Stop yoksa ayarlardaki zarar-durdurma yüzdesi risk ölçüsü olarak kullanılır
 ve kayıtta `r_basis` alanıyla hangi yöntemin kullanıldığı belirtilir.

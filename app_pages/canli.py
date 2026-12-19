@@ -487,11 +487,11 @@ with st.expander(i18n.m('CANLI ANALİZ — anlık alım/satım, kâr, süre, zar
 
         k1, k2, k3, k4 = st.columns(4)
         k1.metric(
-            "Anlık K/Z (açık)",
+            "Anlık Kar/Zarar (açık)",
             f"{pos['pnl']:+.2f} ₺" if pos else "—",
             delta=f"{pos['pct']:+.2f}%" if pos else None,
         )
-        k2.metric("Gerçekleşen net K/Z", f"{s['net_pnl']:+.2f} ₺")
+        k2.metric("Gerçekleşen net Kar/Zarar", f"{s['net_pnl']:+.2f} ₺")
         k3.metric("Geçen süre", pos["elapsed"] if pos else "—")
         k4.metric("İşlem / Kazanma", f"{s['trades']} / %{s['win_rate']:.0f}")
 
@@ -545,7 +545,7 @@ with st.expander(i18n.m('CANLI ANALİZ — anlık alım/satım, kâr, süre, zar
             frame = frame[[c for c in cols if c in frame.columns]]
             frame = frame.rename(columns={
                 "symbol": "Çift", "qty": "Adet", "entry": "Alış", "exit": "Satış",
-                "gross_pnl": "Brüt K/Z", "fee": "Komisyon", "net_pnl": "Net K/Z",
+                "gross_pnl": "Brüt Kar/Zarar", "fee": "Komisyon", "net_pnl": "Net Kar/Zarar",
                 "duration_sec": "Süre (sn)", "reason": "Neden", "exit_time": "Zaman",
             })
             st.dataframe(frame.tail(8), width='stretch', hide_index=True)

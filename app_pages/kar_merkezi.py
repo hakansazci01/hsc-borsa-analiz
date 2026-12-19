@@ -715,10 +715,10 @@ try:
     from ui import config_changelog as ccl
     _ccl = ccl.audit()
     st.caption(i18n.m('Config değişim izi: {p0} anlık görüntü · hash **{p1}** · son aktör **{p2}** · {p3}', p0=_ccl['snapshots'], p1=_ccl['hash'] or '—', p2=_ccl['last_actor'] or '—', p3=_ccl['verdict']))
-    # GÜNLÜK P&L MUTABAKATI (Meta ::ONAY12)
+    # GÜNLÜK Kar/Zarar MUTABAKATI (Meta ::ONAY12)
     from ui import pnl_reconciliation as prc
     _prc = prc.audit()
-    st.caption(i18n.m('P&L mutabakatı ({p0}): paper ₺{p1} / defter ₺{p2} · fark ₺{p3} · tutarlı **{p4}** · {p5}', p0=_prc['day'], p1=_prc['paper_net'], p2=_prc['recorded_net'], p3=_prc['diff'], p4=_prc['consistent'], p5=_prc['verdict']))
+    st.caption(i18n.m('Kar/Zarar mutabakatı ({p0}): paper ₺{p1} / defter ₺{p2} · fark ₺{p3} · tutarlı **{p4}** · {p5}', p0=_prc['day'], p1=_prc['paper_net'], p2=_prc['recorded_net'], p3=_prc['diff'], p4=_prc['consistent'], p5=_prc['verdict']))
     # EMİR ZAMAN AŞIMI (Meta ::ONAY11) — bayat istek denetimi
     from ui import order_timeout as oto
     _oto = oto.audit()
@@ -762,7 +762,7 @@ try:
     from ui import capital_preservation as cpv
     _ca2 = cpv.audit(0.45, 1.0, 0.60, 506.0)  # edge yok: p*b − q < 0
     st.caption(i18n.m('Sermaye koruma / Kelly → **risk paneli**nde (Kelly {p0:+}) · {p1}', p0=_ca2['kelly'], p1=_ca2['verdict']))
-    # 13. kontrol (Meta ::ARASTIR10) — grid P&L rejim ayrıştırması
+    # 13. kontrol (Meta ::ARASTIR10) — grid Kar/Zarar rejim ayrıştırması
     from ui import grid_attribution as gra
     _er = gra.efficiency_ratio(_cl, 20)
     if _er["ok"]:
@@ -770,7 +770,7 @@ try:
         _sim = gra.simulate_grid(_cl, _f2["High"].tolist(), _f2["Low"].tolist(), _regs)
         if _sim["ok"]:
             _gaa = gra.audit(_sim["pnl"], _regs)
-            st.caption(i18n.m("Grid P&L ayrıştırma (₺506): toplam **₺{p0}** · en kötü rejim **{p1}** (kaybın %{p2:.1f}'i) · {p3} — trendde envanter birikiyor", p0=_gaa['total_pnl'], p1=_gaa['worst_regime'], p2=_gaa['worst_share'] * 100, p3=_gaa['verdict']))
+            st.caption(i18n.m("Grid Kar/Zarar ayrıştırma (₺506): toplam **₺{p0}** · en kötü rejim **{p1}** (kaybın %{p2:.1f}'i) · {p3} — trendde envanter birikiyor", p0=_gaa['total_pnl'], p1=_gaa['worst_regime'], p2=_gaa['worst_share'] * 100, p3=_gaa['verdict']))
 except Exception as _iso1:
     import traceback as _tb1
 
