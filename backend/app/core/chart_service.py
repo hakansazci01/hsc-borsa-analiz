@@ -1,6 +1,6 @@
 # HSC Borsa Analiz - Chart Service (Backend)
 # Minimal chart service for backend endpoints
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, List, Optional, Any
 from enum import Enum
 from dataclasses import dataclass

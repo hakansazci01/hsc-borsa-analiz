@@ -8,7 +8,7 @@ varsa istek host'u veya localhost ile eşleşmelidir.
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse

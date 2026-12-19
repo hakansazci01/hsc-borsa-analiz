@@ -2,7 +2,7 @@
 # Price alerts, indicator alerts, risk alerts with local notifications
 import asyncio
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any, List
 from dataclasses import dataclass, field
 from enum import Enum

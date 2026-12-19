@@ -1,6 +1,6 @@
 # HSC Borsa Analiz - Compliance & Data Protection
 # GDPR, KVKK, Financial regulations compliance
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any, List
 from dataclasses import dataclass, field
 from enum import Enum

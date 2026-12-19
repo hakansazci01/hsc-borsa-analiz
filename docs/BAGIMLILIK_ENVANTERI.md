@@ -9,6 +9,14 @@ Tarama yapılamadı: bu turda çevrimdışı kural geçerli (ağ çağrısı yok
 
 ## requirements.txt
 
+- `fastapi>=0.109.0`
+- `uvicorn[standard]>=0.27.0`
+- `sqlalchemy[asyncio]>=2.0.0`
+- `alembic>=1.13.0`
+- `pydantic-settings>=2.0.0`
+- `greenlet>=3.0.0`
+- `aiohttp>=3.9.0`
+- `aiosqlite>=0.19.0`
 - `yfinance>=0.2.48`
 - `pandas>=2.2.0`
 - `numpy>=1.24.0`

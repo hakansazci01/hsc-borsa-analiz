@@ -497,7 +497,7 @@ def _git_short_sha() -> str:
 
 #: Süreç başladığında bir kez hesaplanır (istek başına git çağrısı YOK).
 APP_VERSION = _git_short_sha()
-STARTED_AT = datetime.now(timezone.utc).isoformat() + "Z"
+STARTED_AT = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 @app.get("/health")

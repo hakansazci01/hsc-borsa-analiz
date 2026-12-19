@@ -1,6 +1,6 @@
 # HSC Borsa Analiz - Database Layer (SQLAlchemy + aiosqlite)
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import AsyncGenerator, Optional, List, Dict, Any
 import json
 import sqlalchemy as sa
