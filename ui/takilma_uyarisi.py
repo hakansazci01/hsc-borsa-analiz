@@ -52,7 +52,7 @@ def _kalp(sonuc: dict[str, Any], yol: Path, an: float) -> None:
 
 def durum(koruma: Path | str | None = None, esik_sn: float | None = None,
           simdi: float | None = None, kalp_yaz: bool = False,
-          kalp: Path | str | None = None) -> dict[str, Any]:
+          kalp: Path | str | None = None, bildir: bool = False) -> dict[str, Any]:
     """{'uyari','mesaj','tur','yas_sn','esik_sn'} döndür.
 
     ``esik_sn`` verilmezse config'ten okunur (varsayılan 120 sn).
@@ -89,6 +89,19 @@ def durum(koruma: Path | str | None = None, esik_sn: float | None = None,
     sonuc = {"uyari": uyari, "mesaj": mesaj, "tur": tur,
              "yas_sn": None if yas is None else round(yas, 1),
              "esik_sn": esik}
+    if uyari and bildir:
+        try:
+            from ui import bildirimler
+
+            kayit = bildirimler.ekle(
+                "koruma_surucusu", mesaj, onem="kritik",
+                anahtar="koruma_heartbeat", simdi=an,
+            )
+            sonuc["bildirim_id"] = kayit.get("id")
+            sonuc["bildirim_sayi"] = kayit.get("sayi")
+        except Exception:
+            # Bildirim kanalı yazamazsa alarm yine döner (sessiz yutma yok).
+            sonuc["bildirim_hata"] = True
     if kalp_yaz:
         _kalp(sonuc, Path(kalp) if kalp is not None else KALP, an)
     return sonuc

@@ -174,13 +174,14 @@ def _guard() -> str:
         if ks.is_active() or ks.is_halted()[0]:
             return "kill-switch/HALT aktif"
     except Exception:
-        pass
+        # Fail-closed: durum okunamazsa emir üretilmez.
+        return "kill-switch/HALT okunamadı"
     try:
         from ui import order_gate
 
         return str(order_gate.trip_reason() or "")
     except Exception:
-        return ""
+        return "order_gate okunamadı"
 
 
 def _niyet(symbol: str, side: str, qty: float, price: float,

@@ -334,7 +334,7 @@ with st.container(border=True, key="hsc_decision_card"):
         m3.metric(i18n.m("Hedef"), f"{_target:,.2f} ₺" if _target else "—", help=h("take_profit"))
         m4.metric(i18n.m("Önerilen pay"), f"%{rec['size_pct']}", help=h("position_size"))
 
-        data_freshness.freshness_badges(symbol)
+        data_freshness.freshness_badges(symbol, snap=snap)
 
         session = session_status()
         b1, b2 = st.columns([1.1, 1], gap="medium")

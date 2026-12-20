@@ -80,20 +80,35 @@ def snapshot(symbol: str = "BTC_TRY", interval: str = "15m") -> dict[str, Any]:
     except Exception:
         info = {}
     fresh = check(symbol=symbol)
+    age_sec = None
+    try:
+        from ui.trust_gate import age_minutes as _age_minutes
+
+        _age = _age_minutes(info.get("quote_time"))
+        age_sec = None if _age is None else round(_age * 60.0, 2)
+    except Exception:
+        age_sec = None
+    bayat = bool(fresh["stale"] or age_sec is None or age_sec > MAX_AGE_SEC)
     return {"ok": bool(info), "symbol": str(symbol).upper(),
             "info": info, "quote_source": source,
             "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-            "stale": fresh["stale"], "evidence": fresh["evidence"],
+            "age_sec": age_sec, "stale": bayat,
+            "evidence": "BAYAT" if bayat else "TAZE",
             "verdict": "NO-GO", "live_allowed": False}
 
 
-def freshness_badges(symbol: str = "BTC_TRY") -> dict[str, Any]:
+def freshness_badges(symbol: str = "BTC_TRY", snap: dict[str, Any] | None = None) -> dict[str, Any]:
     """Uyumluluk API'si — akilli_panel'deki rozet satırını çizer."""
     import streamlit as st
 
     c = check(symbol=symbol)
+    if snap is not None and snap.get("age_sec") is not None:
+        c = {**c, "age_sec": snap.get("age_sec"),
+             "stale": bool(c["stale"] or snap.get("stale")),
+             "evidence": "BAYAT" if (c["stale"] or snap.get("stale")) else "TAZE"}
     if c["stale"]:
-        st.warning(f"{symbol}: veri BAYAT — kanıtlar geçersiz, NO-GO")
+        yas = "—" if c["age_sec"] is None else f"{c['age_sec']} sn"
+        st.warning(f"{symbol}: veri BAYAT (yaş {yas}) — kanıtlar geçersiz, NO-GO")
     else:
         st.caption(f"{symbol}: veri TAZE ({c['age_sec']} sn) · NO-GO")
     return c

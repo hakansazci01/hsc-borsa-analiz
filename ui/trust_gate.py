@@ -63,7 +63,13 @@ def evaluate(
     change = info.get("change_pct")
     bid, ask = info.get("bid"), info.get("ask")
     source = str((snap or {}).get("quote_source") or "—")
-    age = age_minutes(info.get("quote_time") or (snap or {}).get("fetched_at"))
+    # Tek yaş hesabı: snapshot varsa onun yaşı, yoksa quote_time. `fetched_at`
+    # sunucunun şimdiki saati olduğu için bayat veriyi taze göstermez.
+    _snap_age = (snap or {}).get("age_sec")
+    if isinstance(_snap_age, (int, float)) and not isinstance(_snap_age, bool):
+        age = max(0.0, float(_snap_age) / 60.0)
+    else:
+        age = age_minutes(info.get("quote_time"))
 
     checks: list[dict[str, Any]] = []
 
@@ -115,13 +121,16 @@ def evaluate(
     )
 
     if age is None:
-        add("Veri tazeliği", None, "Zaman damgası yok — tazelik doğrulanamadı", blocking=False)
+        add("Veri tazeliği", False, "Zaman damgası yok — tazelik doğrulanamadı", blocking=True)
     else:
         add(
             "Veri tazeliği",
             age <= MAX_AGE_MIN,
             f"Veri {age:.0f} dk önce alındı (sınır {MAX_AGE_MIN} dk)",
+            blocking=True,
         )
+    if (snap or {}).get("stale") is True:
+        add("Veri akışı", False, "Fiyat akışı BAYAT — kanıt geçersiz", blocking=True)
 
     if st.session_state.get("signals_off"):
         add("Sinyel anahtarı", False, "Kullanıcı sinyalleri kapattı (kill switch)")

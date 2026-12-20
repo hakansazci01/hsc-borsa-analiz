@@ -64,7 +64,7 @@ for _kol, (_ad, _fn, _bf) in zip(_s_kolonlar, _saglik.TANIMLAR):
 # 4 — TAKILMA UYARISI: koruma turu ilerlemiyorsa açık uyarı + kalp atışı logu.
 from ui import takilma_uyarisi as _tak  # noqa: E402
 
-_tak_d = _tak.durum(kalp_yaz=True)
+_tak_d = _tak.durum(kalp_yaz=True, bildir=True)
 if _tak_d["uyari"]:
     st.warning(_tak_d["mesaj"], icon=":material/monitor_heart:")
 else:

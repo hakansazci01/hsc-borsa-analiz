@@ -86,3 +86,45 @@ def test_kalp_atisi_satiri_yazilir(tmp_path):
     satir = json.loads(kalp.read_text(encoding="utf-8").splitlines()[-1])
     assert satir["tur"] == 42 and satir["uyari"] is False
     assert set(satir) == {"ts", "at", "tur", "yas_sn", "uyari"}
+
+
+def test_bayat_heartbeat_bildirim_kanalina_yazilir_ve_tekillenir(tmp_path, monkeypatch):
+    from ui import bildirimler
+
+    monkeypatch.setattr(bildirimler, "FILE", tmp_path / "bildirim.jsonl")
+    p, an = _yaz(tmp_path, yas_sn=500)
+    d1 = tu.durum(p, simdi=an, esik_sn=120, bildir=True)
+    d2 = tu.durum(p, simdi=an + 5, esik_sn=120, bildir=True)
+    assert d1["uyari"] is True and d2["uyari"] is True
+    rows = bildirimler.liste(10)
+    assert len(rows) == 1
+    assert rows[0]["onem"] == "kritik" and rows[0]["kaynak"] == "koruma_surucusu"
+    assert rows[0]["sayi"] == 2 and rows[0]["anahtar"] == "koruma_heartbeat"
+    assert "500 sn" in rows[0]["mesaj"]
+
+
+def test_taze_heartbeat_bildirim_uretmez(tmp_path, monkeypatch):
+    from ui import bildirimler
+
+    monkeypatch.setattr(bildirimler, "FILE", tmp_path / "bildirim.jsonl")
+    p, an = _yaz(tmp_path, yas_sn=10)
+    d = tu.durum(p, simdi=an, esik_sn=120, bildir=True)
+    assert d["uyari"] is False and not (tmp_path / "bildirim.jsonl").exists()
+
+
+def test_heartbeat_yokken_de_bildirim_ve_esik_yapilandirilabilir(tmp_path, monkeypatch):
+    from ui import bildirimler
+
+    monkeypatch.setattr(bildirimler, "FILE", tmp_path / "bildirim.jsonl")
+    cfg = tmp_path / "c.yaml"
+    cfg.write_text("guards:\n  koruma_takilma_esik_sn: 55\n", encoding="utf-8")
+    monkeypatch.setattr(tu, "CONFIG", cfg)
+    p, an = _yaz(tmp_path, yas_sn=60)
+    d = tu.durum(p, simdi=an, bildir=True)
+    assert d["esik_sn"] == 55.0 and d["uyari"] is True
+    assert d.get("bildirim_id")
+    yok = tu.durum(tmp_path / "yok.json", simdi=an, bildir=True)
+    assert yok["uyari"] is True
+    rows = bildirimler.liste(10)
+    assert len(rows) == 1 and rows[0]["onem"] == "kritik"
+    assert rows[0]["sayi"] == 2  # aynı anahtar 5 dk içinde tekilleşir
