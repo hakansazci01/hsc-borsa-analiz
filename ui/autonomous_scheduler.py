@@ -76,6 +76,26 @@ def _due_hourly(key: str) -> str | bool:
     return period
 
 
+def _due_interval(key: str, seconds: int) -> str | bool:
+    """Aralıklı görev — süreç belleğinde değil kalıcı durumda tekilleşir."""
+    period = str(int(time.time() // max(int(seconds), 1)))
+    if _seen(key, period):
+        return False
+    return period
+
+
+def reconciliation_tick(interval_sec: int = 300) -> dict | None:
+    """Periyodik mutabakat: açılış + 5 dk arayla defter/borsa farkı denetimi."""
+    p = _due_interval("reconciliation", interval_sec)
+    if not p:
+        return None
+    from ui import reconciliation
+
+    sonuc = reconciliation.check_and_record()
+    _done("reconciliation", p)
+    return sonuc
+
+
 def _done(key: str, period: str | bool) -> None:
     """Görev başarıyla tamamlandıysa periyodu kalıcı olarak işaretler."""
     if period:
@@ -135,6 +155,10 @@ def run_forever(check_every: int = 30) -> None:
                 ops.alive_signal()
                 _done("alive", p)
             fast_maker_tick()
+            try:
+                reconciliation_tick()
+            except Exception as exc:
+                ops._log(f"mutabakat turu hatası: {type(exc).__name__}")
             p = _due("summary", "23:00")
             if p:
                 try:

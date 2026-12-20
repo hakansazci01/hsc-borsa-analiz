@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +21,9 @@ USERS = Path(auth.USERS_DIR)
 DECISIONS = USERS / "decision_ledger.jsonl"
 PAPER = USERS / "paper_forward.jsonl"
 OBSERVATIONS = USERS / "paper_observations.jsonl"
+STATE = USERS / "reconciliation_gate_state.json"
+STRIKE_LIMIT = 2
+NOTIFY_KEY = "reconciliation_drift"
 
 
 def _read(path: Path) -> list[dict[str, Any]]:
@@ -86,6 +90,98 @@ def startup_check(**kw: Any) -> dict[str, Any]:
 
 def eod_check(**kw: Any) -> dict[str, Any]:
     return reconcile(**kw)
+
+
+def _durum_oku() -> dict[str, Any]:
+    """Kalıcı iki-vuruş durumu; bozuk/eksik dosya fail-closed işaretlenir."""
+    try:
+        ham = json.loads(STATE.read_text(encoding="utf-8"))
+        if isinstance(ham, dict):
+            return ham
+        return {"bozuk": True, "blocked": True}
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, TypeError):
+        return {"bozuk": True, "blocked": True}
+
+
+def _durum_yaz(d: dict[str, Any]) -> None:
+    from ui import state_store
+
+    state_store.atomic_write_json(STATE, d)
+
+
+def _bildir(mesaj: str, onem: str = "kritik", anahtar: str = NOTIFY_KEY) -> dict[str, Any]:
+    try:
+        from ui import bildirimler
+
+        return bildirimler.gonder("mutabakat", mesaj, onem=onem, anahtar=anahtar)
+    except Exception:
+        return {}
+
+
+def check_and_record(**kw: Any) -> dict[str, Any]:
+    """Periyodik/açılış mutabakatı: iki ardışık farkta yeni giriş kilidi.
+
+    Tek kontrolde fark geçici sayılır; kilit yoktur. İkinci ardışık farkta
+    kilit kapanır ve bildirim üretilir. Temiz kontrol sayacı sıfırlar ve
+    kilidi açar. Durum okunamazsa fail-closed kilitli kalır.
+    """
+    onceki = _durum_oku()
+    try:
+        r = reconcile(**kw)
+        drift = not bool(r.get("clean"))
+        problems = list(r.get("problems") or [])
+    except Exception as exc:
+        r = {"clean": False, "problems": [f"reconcile_error:{type(exc).__name__}"],
+             "decisions": 0, "paper_trades": 0, "observations": 0,
+             "orphan_trades": 0}
+        drift, problems = True, list(r["problems"])
+    if drift:
+        strikes = min(int(onceki.get("strikes") or 0) + 1, STRIKE_LIMIT)
+        blocked = bool(onceki.get("blocked")) or strikes >= STRIKE_LIMIT
+        bildirim: dict[str, Any] = {}
+        if blocked:
+            bildirim = _bildir(
+                f"Mutabakat {strikes} ardışık kontrolde farklı: "
+                f"{', '.join(problems[:3]) or 'bilinmeyen'} — yeni giriş durdu.")
+        durum = {"ok": True, "clean": False, "drift": True,
+                 "strikes": strikes, "strike_limit": STRIKE_LIMIT,
+                 "blocked": blocked, "problems": problems,
+                 "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                 "live_allowed": False, "verdict": "NO-GO"}
+    else:
+        was_blocked = bool(onceki.get("blocked"))
+        durum = {"ok": True, "clean": True, "drift": False,
+                 "strikes": 0, "strike_limit": STRIKE_LIMIT,
+                 "blocked": False, "problems": [],
+                 "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                 "live_allowed": False, "verdict": "NO-GO"}
+        bildirim = {}
+        if was_blocked:
+            bildirim = _bildir("Mutabakat farkı geçti — yeni giriş kilidi açıldı.",
+                               onem="bilgi", anahtar="reconciliation_recovered")
+    _durum_yaz(durum)
+    sonuc = dict(r)
+    sonuc.update({k: durum[k] for k in ("clean", "drift", "strikes", "blocked",
+                                        "strike_limit", "problems", "at")})
+    sonuc["bildirim"] = bool(bildirim)
+    return sonuc
+
+
+def entry_gate() -> tuple[bool, str]:
+    """Yeni giriş için kilit durumu. Eksik dosya: henüz kontrol yok (serbest).
+
+    Bozuk/okunamayan durum fail-closed kilitlidir.
+    """
+    if not STATE.exists():
+        return True, "no_check_yet"
+    durum = _durum_oku()
+    if durum.get("bozuk"):
+        return False, "reconciliation_state_unreadable"
+    if durum.get("blocked") is True:
+        return False, "reconciliation_drift"
+    return True, "ok"
 
 
 def audit(**kw: Any) -> dict[str, Any]:

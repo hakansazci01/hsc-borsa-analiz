@@ -308,6 +308,8 @@ def isolate_live_state(tmp_path, monkeypatch):
         "ui.kill_switch": ["FILE", "HALT_FILE", "LOG"],
         "ui.order_guard": ["STATE"],
         "ui.risk_brakes": ["STATE"],
+        "ui.bildirimler": ["FILE"],
+        "ui.reconciliation": ["STATE"],
         "ui.strategy_mode": ["STATE", "CFG"],
         "ui.ws_feed": ["STATE"],
         "ui.engine": ["STATE"],

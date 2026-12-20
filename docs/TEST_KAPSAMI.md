@@ -148,7 +148,7 @@
 | `ui/batch_analysis.py` | — |
 | `ui/benchmark.py` | — |
 | `ui/bildirim_tercihleri.py` | `tests\test_bildirim_tercihleri.py` |
-| `ui/bildirimler.py` | `tests\test_bildirimler.py`, `tests\test_takilma_uyarisi.py` |
+| `ui/bildirimler.py` | `tests\test_bildirimler.py`, `tests\test_is3_bildirim_ozet.py`, `tests\test_is3_mutabakat.py`, `tests\test_is3_risk_limitleri.py`, `tests\test_takilma_uyarisi.py` |
 | `ui/binance_tr_bot.py` | `tests\test_alert_feed.py`, `tests\test_app_version.py`, `tests\test_btc_asistan.py`, `tests\test_bybit_endpoints.py`, `tests\test_bybit_venue.py`, `tests\test_cancel_clock.py`, `tests\test_cancel_emergency.py`, `tests\test_fee_guard.py`, `tests\test_gercek_veri_paper_test.py`, `tests\test_live_guard.py`, `tests\test_maker_iptal_izi.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_p0_19_signal_contract.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_22_gecikme.py`, `tests\test_p0_musthave.py`, `tests\test_p1_data.py`, `tests\test_p2_drills.py`, `tests\test_panel_cancel_gate.py`, `tests\test_profit_engine.py` |
 | `ui/bist_maliyet.py` | `tests\test_bist_maliyet.py` |
 | `ui/bist_tarama.py` | `tests\test_bist_tarama.py` |
@@ -303,7 +303,7 @@
 | `ui/kar_planlamasi.py` | `tests\test_kar_planlamasi.py`, `tests\test_olasilik_motor.py` |
 | `ui/kar_politikasi.py` | `tests\test_kar_politikasi.py` |
 | `ui/kar_tahmini.py` | `tests\test_kar_tahmini.py`, `tests\test_net_edge.py` |
-| `ui/kill_switch.py` | `tests\test_cancel_clock.py`, `tests\test_cancel_emergency.py`, `tests\test_event_blackout.py`, `tests\test_faz3_5.py`, `tests\test_haftalik_zarar.py`, `tests\test_is3_acil_durdurma.py`, `tests\test_kapi3_5.py`, `tests\test_p0_15_bist_kurallari.py`, `tests\test_p0_17_oco.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_51_oco_yoklama.py`, `tests\test_p0_66_mobil_onay.py`, `tests\test_p0_musthave.py`, `tests\test_p1_data.py`, `tests\test_p1_risk.py`, `tests\test_p2_drills.py`, `tests\test_p2_tests.py`, `tests\test_panel_cancel_gate.py` |
+| `ui/kill_switch.py` | `tests\test_cancel_clock.py`, `tests\test_cancel_emergency.py`, `tests\test_event_blackout.py`, `tests\test_faz3_5.py`, `tests\test_haftalik_zarar.py`, `tests\test_is3_acil_durdurma.py`, `tests\test_is3_bildirim_ozet.py`, `tests\test_is3_mutabakat.py`, `tests\test_is3_risk_limitleri.py`, `tests\test_kapi3_5.py`, `tests\test_p0_15_bist_kurallari.py`, `tests\test_p0_17_oco.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_51_oco_yoklama.py`, `tests\test_p0_66_mobil_onay.py`, `tests\test_p0_musthave.py`, `tests\test_p1_data.py`, `tests\test_p1_risk.py`, `tests\test_p2_drills.py`, `tests\test_p2_tests.py`, `tests\test_panel_cancel_gate.py` |
 | `ui/kill_switch_test.py` | `tests\test_kill_switch_test.py` |
 | `ui/kimlik_yonetimi.py` | `tests\test_kimlik_yonetimi.py` |
 | `ui/kiymetli_maden.py` | `tests\test_kiymetli_maden.py` |
@@ -399,7 +399,7 @@
 | `ui/net_profit_engine.py` | `tests\test_risk_cost_stats.py`, `tests\test_tr_book.py` |
 | `ui/nightly_hyperopt.py` | `tests\test_nightly_hyperopt.py` |
 | `ui/nightly_strategy_scan.py` | `tests\test_nightly_strategy_scan.py` |
-| `ui/notify.py` | `tests\test_alarm_drill.py`, `tests\test_meta_bridge.py`, `tests\test_p1_privacy.py` |
+| `ui/notify.py` | `tests\test_alarm_drill.py`, `tests\test_is3_bildirim_ozet.py`, `tests\test_meta_bridge.py`, `tests\test_p1_privacy.py` |
 | `ui/observed_signal_gate.py` | `tests\test_observed_signal_gate.py` |
 | `ui/oco.py` | `tests\test_oco_emir.py`, `tests\test_p0_17_oco.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_27_fiyat_kaynagi.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py` |
 | `ui/oco_emir.py` | `tests\test_oco_emir.py` |
@@ -408,10 +408,10 @@
 | `ui/opportunity_cost.py` | `tests\test_opportunity_cost.py` |
 | `ui/order_flow.py` | `tests\test_akilli_giris.py`, `tests\test_live_guard.py`, `tests\test_p1_data.py` |
 | `ui/order_gate.py` | `tests\test_basari_analizi.py`, `tests\test_btc_asistan.py`, `tests\test_cancel_clock.py`, `tests\test_cancel_emergency.py`, `tests\test_consent_guard.py`, `tests\test_cost_aware_strategy.py`, `tests\test_deploy_checklist.py`, `tests\test_derin_arastirma.py`, `tests\test_e2e_two_device_chain.py`, `tests\test_edge_gate_no_exemption.py`, `tests\test_edge_metrics.py`, `tests\test_edge_sign.py`, `tests\test_endpoint_safety_contract.py`, `tests\test_event_blackout.py`, `tests\test_fee_calibration.py`, `tests\test_grid_ve_arbitraj.py`, `tests\test_gunici_meanrev.py`, `tests\test_is3_acil_durdurma.py`, `tests\test_kanit_biriktirme.py`, `tests\test_kanit_ilerleme.py`, `tests\test_kapsamli_tarama.py`, `tests\test_kar_donus.py`, `tests\test_kar_odakli.py`, `tests\test_kiymetli_maden.py`, `tests\test_kullanici_emir.py`, `tests\test_kullanici_kurallari.py`, `tests\test_live_guard.py`, `tests\test_maker_emir.py`, `tests\test_maker_spread.py`, `tests\test_meta_bridge.py`, `tests\test_ml_filtre.py`, `tests\test_no_go_negative.py`, `tests\test_olasilik_motor.py`, `tests\test_olasilik_portfoy.py`, `tests\test_olasilik_portfoyu.py`, `tests\test_order_gate_kill_switch.py`, `tests\test_order_gate_yetki.py`, `tests\test_order_token_intent.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_otonom_yetki.py`, `tests\test_p0_12_tek_yetki.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_22_gecikme.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_p0_59_ledger_alanlari.py`, `tests\test_p0_66_mobil_onay.py`, `tests\test_p1_data.py`, `tests\test_p2_drills.py`, `tests\test_panel_cancel_gate.py`, `tests\test_profit_engine.py`, `tests\test_purged_validation.py`, `tests\test_regime_strategy.py`, `tests\test_sermaye_rotasyonu.py`, `tests\test_sistem_sagligi.py`, `tests\test_trailing_strategy.py`, `tests\test_truth_engine.py`, `tests\test_validation_stats.py`, `tests\test_yetki_imza.py`, `tests\test_yukselis_takibi.py` |
-| `ui/order_gateway.py` | `tests\test_bybit_endpoints.py`, `tests\test_bybit_venue.py`, `tests\test_cancel_clock.py`, `tests\test_cancel_emergency.py`, `tests\test_emir_kimligi_idempotent.py`, `tests\test_event_blackout.py`, `tests\test_kapi3_5.py`, `tests\test_kullanici_emir.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_p0_12_tek_yetki.py`, `tests\test_p0_15_bist_kurallari.py`, `tests\test_p0_16_idempotent_emir.py`, `tests\test_p0_17_oco.py`, `tests\test_p0_19_signal_contract.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_22_gecikme.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py`, `tests\test_p0_musthave.py`, `tests\test_p2_drills.py`, `tests\test_panel_cancel_gate.py`, `tests\test_profit_engine.py` |
+| `ui/order_gateway.py` | `tests\test_bybit_endpoints.py`, `tests\test_bybit_venue.py`, `tests\test_cancel_clock.py`, `tests\test_cancel_emergency.py`, `tests\test_emir_kimligi_idempotent.py`, `tests\test_event_blackout.py`, `tests\test_is3_mutabakat.py`, `tests\test_is3_risk_limitleri.py`, `tests\test_kapi3_5.py`, `tests\test_kullanici_emir.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_p0_12_tek_yetki.py`, `tests\test_p0_15_bist_kurallari.py`, `tests\test_p0_16_idempotent_emir.py`, `tests\test_p0_17_oco.py`, `tests\test_p0_19_signal_contract.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_22_gecikme.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py`, `tests\test_p0_musthave.py`, `tests\test_p2_drills.py`, `tests\test_panel_cancel_gate.py`, `tests\test_profit_engine.py` |
 | `ui/order_guard.py` | `tests\test_live_guard.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_66_mobil_onay.py` |
 | `ui/order_idempotency.py` | `tests\test_order_idempotency.py` |
-| `ui/order_integrity.py` | `tests\test_bybit_endpoints.py`, `tests\test_bybit_venue.py`, `tests\test_cancel_clock.py`, `tests\test_cancel_emergency.py`, `tests\test_kapi3_5.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_p0_15_bist_kurallari.py`, `tests\test_p0_17_oco.py`, `tests\test_p0_22_gecikme.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py`, `tests\test_p0_musthave.py`, `tests\test_p2_drills.py`, `tests\test_panel_cancel_gate.py` |
+| `ui/order_integrity.py` | `tests\test_bybit_endpoints.py`, `tests\test_bybit_venue.py`, `tests\test_cancel_clock.py`, `tests\test_cancel_emergency.py`, `tests\test_is3_mutabakat.py`, `tests\test_is3_risk_limitleri.py`, `tests\test_kapi3_5.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_p0_15_bist_kurallari.py`, `tests\test_p0_17_oco.py`, `tests\test_p0_22_gecikme.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py`, `tests\test_p0_musthave.py`, `tests\test_p2_drills.py`, `tests\test_panel_cancel_gate.py` |
 | `ui/order_rehearsal.py` | `tests\test_execution_algo.py`, `tests\test_order_rehearsal.py` |
 | `ui/order_ticket.py` | — |
 | `ui/order_timeout.py` | `tests\test_order_timeout.py` |
@@ -447,7 +447,7 @@
 | `ui/portfolio_diversification.py` | `tests\test_portfolio_diversification.py` |
 | `ui/portfolio_feed.py` | `tests\test_portfolio_feed.py` |
 | `ui/portfolio_risk.py` | — |
-| `ui/portfoy_riski.py` | `tests\test_portfoy_riski.py` |
+| `ui/portfoy_riski.py` | `tests\test_is3_risk_limitleri.py`, `tests\test_portfoy_riski.py` |
 | `ui/position_thesis.py` | `tests\test_olasilik_motor.py`, `tests\test_p0_59_ledger_alanlari.py`, `tests\test_position_thesis.py` |
 | `ui/post_merge_accessibility.py` | `tests\test_post_merge_accessibility.py` |
 | `ui/post_merge_backup.py` | `tests\test_post_merge_backup.py` |
@@ -478,7 +478,7 @@
 | `ui/quick_profit.py` | `tests\test_kapi_compliance.py`, `tests\test_live_guard.py`, `tests\test_p0_67_basabas_maliyet.py`, `tests\test_p0_71_maker_giris.py` |
 | `ui/quote_currency.py` | `tests\test_quote_currency.py` |
 | `ui/real_chart.py` | — |
-| `ui/reconciliation.py` | `tests\test_reconciliation.py` |
+| `ui/reconciliation.py` | `tests\test_is3_mutabakat.py`, `tests\test_reconciliation.py` |
 | `ui/regime_strategy.py` | `tests\test_regime_strategy.py` |
 | `ui/regime_transitions.py` | `tests\test_regime_transitions.py` |
 | `ui/regression_alerts.py` | `tests\test_regression_alerts.py` |
@@ -497,7 +497,7 @@
 | `ui/retirement_scan.py` | `tests\test_retirement_scan.py` |
 | `ui/retirement_second.py` | `tests\test_retirement_second.py` |
 | `ui/retirement_third.py` | `tests\test_retirement_third.py` |
-| `ui/risk_brakes.py` | `tests\test_bot_fail_closed_brakes.py`, `tests\test_daily_drawdown_cap.py`, `tests\test_haftalik_zarar.py`, `tests\test_live_guard.py`, `tests\test_otonom_yetki.py`, `tests\test_p1_risk.py`, `tests\test_risk_cost_stats.py` |
+| `ui/risk_brakes.py` | `tests\test_bot_fail_closed_brakes.py`, `tests\test_daily_drawdown_cap.py`, `tests\test_haftalik_zarar.py`, `tests\test_is3_mutabakat.py`, `tests\test_is3_risk_limitleri.py`, `tests\test_live_guard.py`, `tests\test_otonom_yetki.py`, `tests\test_p1_risk.py`, `tests\test_risk_cost_stats.py` |
 | `ui/risk_engine.py` | `tests\test_p1_risk.py`, `tests\test_risk_cost_stats.py` |
 | `ui/risk_metrics.py` | `tests\test_risk_metrics.py` |
 | `ui/risk_reward.py` | — |

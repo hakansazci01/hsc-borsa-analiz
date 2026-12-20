@@ -99,6 +99,16 @@ def _startup_reconciliation() -> None:
     """
     from ui import order_integrity as oi
 
+    try:
+        from ui import reconciliation as _rec
+
+        _rs = _rec.check_and_record()
+        _log(f"MUTABAKAT: {'temiz' if _rs.get('clean') else 'fark'} "
+             f"(vuruş {_rs.get('strikes')}/{_rec.STRIKE_LIMIT}, "
+             f"kilit={bool(_rs.get('blocked'))})")
+    except Exception as exc:
+        _log(f"MUTABAKAT: kontrol hatası ({type(exc).__name__})")
+
     if _live_requested():
         try:
             ok, reason = oi.require_reconciliation()

@@ -311,6 +311,8 @@ def guard_order(
     user_consent: dict[str, Any] | None = None,
     kapatma: bool | None = None,
     koruma: bool = False,
+    positions: list[dict[str, Any]] | None = None,
+    risk_ayar: dict[str, Any] | None = None,
 ) -> tuple[bool, str, dict[str, Any]]:
     """Sıralı P0 Kontrolleri. İlk başarısızlıkta RED + neden kodu.
 
@@ -402,6 +404,33 @@ def guard_order(
         except Exception as exc:
             return False, "risk_brakes_unreadable", {
                 "symbol": sym, "reason": type(exc).__name__}
+        # 3.5b) İş 3 — iki ardışık mutabakat farkı yeni girişi kilitler;
+        # kapatma/azaltma (SELL) muaf kalır.
+        if str(side).upper() in ("BUY", "AL"):
+            try:
+                from ui import reconciliation as _rec
+
+                _rec_ok, _rec_why = _rec.entry_gate()
+            except Exception:
+                _rec_ok, _rec_why = False, "reconciliation_gate_unreadable"
+            if not _rec_ok:
+                return False, "reconciliation_drift", {
+                    "symbol": sym, "reason": _rec_why}
+        # 3.5c) İş 3 — portföy risk sınırları (toplam/sembol/nominal) yalnız
+        # yeni girişte uygulanır; çağıran pozisyon listesi/ayar verdiyse.
+        if (str(side).upper() in ("BUY", "AL")
+                and (positions is not None or risk_ayar is not None)):
+            try:
+                from ui import portfoy_riski as _pr
+
+                _pk = _pr.kontrol(positions or [], yeni_sembol=sym,
+                                  yeni_nominal=notional, kasa=_bal_f,
+                                  ayar=risk_ayar)
+            except Exception as exc:
+                _pk = {"ok": False, "reason": f"risk_okunamadi:{type(exc).__name__}"}
+            if not _pk.get("ok"):
+                return False, "position_limit", {
+                    "symbol": sym, "reason": str(_pk.get("reason") or "")}
     # 3.6) P0-11 — OLAY BLACKOUT: yeni GİRİŞ emri olay penceresinde RED.
     # Risk AZALTAN işlemler (SATIŞ: pozisyon kapatma/azaltma) ve iptal MUAF.
     if str(side).upper() == "BUY":

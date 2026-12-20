@@ -407,6 +407,8 @@ def daily_loss_breached() -> tuple[bool, str]:
         state_store.audit("HALT", {"source": "risk_brakes",
                                    "reason": "günlük zarar limiti aşıldı",
                                    "drawdown_cap": cap_sonuc})
+        _durdurma_bildir("Günlük zarar limiti aşıldı — yeni giriş durdu.",
+                         "durdurma:gunluk_zarar")
         _halt_daily_loss()
         return True, (f"günlük zarar {pnl:+.2f} TL ≤ -{limit:.2f} TL "
                       f"(gün başı %{DAILY_LOSS_PCT*100:.1f}, config.yaml) — yarına kadar bekle")
@@ -561,6 +563,8 @@ def drawdown_breached(balance: float) -> tuple[bool, str]:
     if peak > 0 and loss >= stop_at:
         state_store.audit("HALT", {"source": "risk_brakes",
                                    "reason": "trailing drawdown HALT kademesi"})
+        _durdurma_bildir("Tepe-dip düşüş limiti aşıldı — yeni giriş durdu.",
+                         "durdurma:drawdown")
         return True, (f"trailing drawdown {loss:.2f} TL ≥ %{DRAWDOWN_HALT_PCT:.1f} "
                       f"({stop_at:.2f} TL) — zirve {peak:.2f} TL, şu an {balance_f:.2f} TL, TAM DUR")
     return False, ""
@@ -628,6 +632,63 @@ def crash_detected(symbol: str) -> CrashVerdict:
         return CrashVerdict(True, (f"{symbol} son 5 dk %{change*100:.1f} düştü — "
                                    f"30 dk yeni alım yok"), "crash_detected")
     return CrashVerdict(False, "", "ok")
+
+
+def _durdurma_bildir(mesaj: str, anahtar: str) -> None:
+    """TEK bildirim noktası (ui.bildirimler); hata alarmı yutmasın diye korumalı."""
+    try:
+        from ui import bildirimler
+
+        bildirimler.durdurma_bildir(mesaj, anahtar=anahtar)
+    except Exception:
+        pass
+
+
+def yeni_giris_kapisi(side: str = "BUY", *, kapatma: bool | None = None,
+                      pozisyonlar: Any = None, yeni_sembol: str = "",
+                      yeni_nominal: float = 0.0, kasa: float | None = None,
+                      balance: float | None = None,
+                      ayar: dict[str, Any] | None = None,
+                      brake_kontrol: bool = True) -> dict[str, Any]:
+    """Yeni giriş için tüm risk sınırları TEK kapı (fail-closed).
+
+    Günlük zarar + tepe-dip (drawdown) + toplam açık pozisyon + sembol başına
+    sınır + toplam nominal. Kapatma/azaltma (SELL/kapatma=True) MUAFTIR;
+    açık pozisyonların stop/hedef yönetimi sürer. Canlı emir üretmez.
+    """
+    if kapatma is None:
+        kapatma = str(side or "").strip().upper() == "SELL"
+    if kapatma or str(side or "").strip().upper() not in ("BUY", "AL", "0"):
+        return {"ok": True, "kod": "kapatma_muaf", "mesaj": "",
+                "yeni_giris": False, "live_allowed": False}
+    try:
+        bal = float(portfolio_balance() if balance is None else balance)
+        if brake_kontrol:
+            gunluk, gmsg = daily_loss_breached()
+            if gunluk:
+                return {"ok": False, "kod": "daily_loss", "mesaj": gmsg,
+                        "yeni_giris": True, "live_allowed": False}
+            dd, dmsg = drawdown_breached(bal)
+            if dd:
+                return {"ok": False, "kod": "drawdown", "mesaj": dmsg,
+                        "yeni_giris": True, "live_allowed": False}
+        from ui import portfoy_riski
+
+        k = bal if kasa is None else float(kasa)
+        pk = portfoy_riski.kontrol(pozisyonlar or [], yeni_sembol=yeni_sembol,
+                                   yeni_nominal=yeni_nominal, kasa=k, ayar=ayar)
+        if not pk.get("ok"):
+            _durdurma_bildir("Portföy risk sınırı aşıldı — yeni giriş durdu.",
+                             "durdurma:portfoy_limiti")
+            return {"ok": False, "kod": "portfoy_limiti",
+                    "mesaj": str(pk.get("reason") or ""),
+                    "detay": pk, "yeni_giris": True, "live_allowed": False}
+        return {"ok": True, "kod": "ok", "mesaj": "", "detay": pk,
+                "yeni_giris": True, "live_allowed": False}
+    except Exception as exc:
+        return {"ok": False, "kod": "risk_limits_unreadable",
+                "mesaj": type(exc).__name__, "yeni_giris": True,
+                "live_allowed": False}
 
 
 def status() -> dict[str, Any]:

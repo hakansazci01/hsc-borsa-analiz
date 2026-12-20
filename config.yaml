@@ -67,6 +67,11 @@ risk:
   initial_capital: 100000.0      # Baslangic sermayesi (TL/USD)
   position_size_pct: 0.10        # Her isleme sermaye %%10'u
   max_positions: 5               # Ayni anda acik en fazla pozisyon
+  # İş 3 — yeni giriş risk sınırları (muhafazakâr varsayılan; aşımda giriş durur,
+  # açık pozisyonların stop/hedef yönetimi sürer)
+  max_open_positions: 3          # Toplam açık pozisyon üst sınırı
+  max_same_symbol_positions: 1   # Sembol başına açık pozisyon üst sınırı
+  max_total_position_pct: 0.40   # Toplam açık nominal / kasa üst sınırı (%40)
   commission_pct: 0.0015         # Islem ucreti (taker) %%0.15
   maker_commission_pct: 0.0010   # P0-69: maker ucreti %%0.10 (gercek Binance TR; 0 = eski maker=taker)
   slippage_pct: 0.0010           # Gercekci kayma (yurume) payi %%0.1 - backtestte giris/cikisa uygulanir
@@ -138,6 +143,7 @@ compliance:
 # ==============================================================================
 trading:
   live: false                    # CANLI emir — varsayılan KAPALI
+  dry_run: true                  # İş 3: bildirim kuru çalışma — gerçek gönderim YOK
   armed: false                   # ikinci kilit; env BOT_LIVE_CONFIRM=1 de gerekir
   # Kullanıcı onaylı otonom modun izin verdiği TR çiftleriyle aynı liste.
   # '*' = tüm katalog TR çiftleri, ancak yalnızca gerçek taramada izinli

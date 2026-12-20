@@ -438,6 +438,12 @@ def daily_summary(notify: bool = True) -> str:
         state_store.atomic_write_json(DAILY_REPORT, d)
     # Bölüm 7: log yalnızca durum yazar; sayısal özet yerel JSON'da kalır.
     _log("günlük rapor hazırlandı")
+    # İş 3 — günlük Kar/Zarar özeti TEK bildirim noktasından, günde bir kez.
+    with contextlib.suppress(Exception):
+        from ui import bildirimler
+
+        bildirimler.gunluk_ozet_bildir(d["day"], net=d["today_net"],
+                                      islem=d["trades"])
     if notify:
         _send("HSC GÜNLÜK RAPOR", "GÜNLÜK RAPOR HAZIR")
     return msg

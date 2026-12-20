@@ -65,6 +65,16 @@ def _log(event: str, reason: str = "", extra: dict[str, Any] | None = None) -> N
         pass
 
 
+def _durdurma_bildir(mesaj: str, anahtar: str) -> None:
+    """Durdurma bildirimi tek noktadan (ui.bildirimler); hata akışı bozmaz."""
+    try:
+        from ui import bildirimler
+
+        bildirimler.durdurma_bildir(mesaj, anahtar=anahtar)
+    except Exception:
+        pass
+
+
 def _atomic_write(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), suffix=".tmp")
@@ -99,6 +109,8 @@ def engage(reason: str = "manual", actor: str = "operator") -> dict[str, Any]:
             encoding="utf-8",
         )
     _log("ENGAGE", reason, {"actor": actor})
+    _durdurma_bildir(f"Kill-switch açıldı: {REASONS.get(reason, reason)}",
+                     "durdurma:kill_switch")
     return {"active": True, "reason": reason, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
 
 
@@ -183,6 +195,7 @@ def halt(reason: str, hours: float = 24.0, extra: dict[str, Any] | None = None) 
         "detail": extra or {},
     })
     _log("HALT", reason, extra)
+    _durdurma_bildir(f"HALT açıldı: {reason}", f"durdurma:halt:{reason}")
     return {"halted": True, "reason": reason, "hours": hours}
 
 
