@@ -1,7 +1,7 @@
 # Test kapsamı raporu
 
-- Kaynak modül: 575
-- Testi olan: 511
+- Kaynak modül: 576
+- Testi olan: 512
 - Kaba kapsam: %88.9
 - Testi olmayan: 64
 
@@ -78,7 +78,7 @@
 | `backend/app/core/risk_metrics.py` | `tests\test_risk_metrics.py` |
 | `backend/app/core/run_history.py` | `app\test\run_history_test.dart`, `tests\test_run_history.py` |
 | `backend/app/core/security.py` | — |
-| `backend/app/core/services.py` | `tests\test_api_saglamlastirma.py`, `tests\test_data_feeds_bist.py`, `tests\test_emir_kimligi_idempotent.py`, `tests\test_fcm_push.py`, `tests\test_is3_acil_durdurma.py`, `tests\test_koruma_surucusu_atomic.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_p0_27_fiyat_kaynagi.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_27_surucu_dongu.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py`, `tests\test_paper_kismi_kar.py` |
+| `backend/app/core/services.py` | `tests\test_api_saglamlastirma.py`, `tests\test_data_feeds_bist.py`, `tests\test_emir_kimligi_idempotent.py`, `tests\test_fcm_push.py`, `tests\test_is3_acil_durdurma.py`, `tests\test_is3_backtest_parite.py`, `tests\test_koruma_surucusu_atomic.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_p0_27_fiyat_kaynagi.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_27_surucu_dongu.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py`, `tests\test_paper_kismi_kar.py` |
 | `backend/app/core/setup_code.py` | `app\test\setup_code_cross_test.dart`, `app\test\setup_code_test.dart`, `tests\test_kimlik_yonetimi.py`, `tests\test_setup_code.py` |
 | `backend/app/core/suggestions.py` | `app\test\suggestions_test.dart` |
 | `backend/app/core/system_overview.py` | `tests\test_system_overview.py` |
@@ -94,7 +94,7 @@
 | `backend/app/services/install_bridge.py` | `app\test\install_bridge_test.dart`, `tests\test_install_bridge.py`, `tests\test_install_download_flow.py`, `tests\test_mobile_install_wizard.py` |
 | `backend/app/services/koruma_surucusu.py` | `tests\test_koruma_surucusu_atomic.py`, `tests\test_p0_27_fiyat_kaynagi.py`, `tests\test_p0_27_server_stop.py`, `tests\test_p0_27_surucu_dongu.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p0_51_oco_yoklama.py` |
 | `backend/app/services/optimization.py` | — |
-| `backend/app/services/paper_engine.py` | `tests\test_emir_kimligi_idempotent.py`, `tests\test_is3_acil_durdurma.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_paper_kismi_kar.py` |
+| `backend/app/services/paper_engine.py` | `tests\test_emir_kimligi_idempotent.py`, `tests\test_is3_acil_durdurma.py`, `tests\test_is3_backtest_parite.py`, `tests\test_p0_23_paper_motoru.py`, `tests\test_paper_kismi_kar.py` |
 | `backend/app/services/portfolio.py` | `app\test\offline_cache_test.dart`, `app\test\portfolio_test.dart`, `tests\test_p0_19_signal_contract.py`, `tests\test_portfolio.py`, `tests\test_portfolio_feed.py` |
 | `backend/app/services/signal_engine.py` | — |
 | `backend/app/workers/outbox.py` | `tests\test_orchestrator_outbox.py`, `tests\test_real_integration.py` |
@@ -140,6 +140,7 @@
 | `ui/autonomous_runner.py` | — |
 | `ui/autonomous_scheduler.py` | `tests\test_faz2_audit.py`, `tests\test_islevsel_tur_2026_12_18.py`, `tests\test_scheduler_retry.py`, `tests\test_sistem_sagligi.py` |
 | `ui/aylik_ozet.py` | `tests\test_aylik_ozet.py` |
+| `ui/backtest_parite.py` | `tests\test_is3_backtest_parite.py` |
 | `ui/backtest_scorecard.py` | `tests\test_backtest_scorecard.py` |
 | `ui/backup_crypto.py` | `tests\test_geri_yukleme_dogrula.py`, `tests\test_p0_18_sifreli_yedek.py`, `tests\test_p0_68_anahtar_kasasi.py`, `tests\test_parola_degistir.py`, `tests\test_yedek_yeniden_paketle.py` |
 | `ui/backup_recovery.py` | `tests\test_backup_recovery.py`, `tests\test_p0_18_sifreli_yedek.py`, `tests\test_p0_54_parola_sayaci.py`, `tests\test_p0_68b_sir_izinleri.py`, `tests\test_yedek_otomasyonu.py`, `tests\test_yedek_yeniden_paketle.py` |
@@ -474,7 +475,7 @@
 | `ui/purged_validation.py` | `tests\test_purged_validation.py` |
 | `ui/python_launcher.py` | `tests\test_p0_73_python_launcher.py` |
 | `ui/qr_display.py` | `tests\test_qr_display.py` |
-| `ui/quant_lab.py` | `tests\test_contracts.py`, `tests\test_evidence_engine.py`, `tests\test_golden.py`, `tests\test_live_guard.py`, `tests\test_p1_data.py`, `tests\test_p2_backtest.py`, `tests\test_quant_lab_safe_params.py` |
+| `ui/quant_lab.py` | `tests\test_contracts.py`, `tests\test_evidence_engine.py`, `tests\test_golden.py`, `tests\test_is3_backtest_parite.py`, `tests\test_live_guard.py`, `tests\test_p1_data.py`, `tests\test_p2_backtest.py`, `tests\test_quant_lab_safe_params.py` |
 | `ui/queue_fill_model.py` | `tests\test_queue_fill_model.py` |
 | `ui/quick_profit.py` | `tests\test_kapi_compliance.py`, `tests\test_live_guard.py`, `tests\test_p0_67_basabas_maliyet.py`, `tests\test_p0_71_maker_giris.py` |
 | `ui/quote_currency.py` | `tests\test_quote_currency.py` |
@@ -566,7 +567,7 @@
 | `ui/tr_journal.py` | — |
 | `ui/tr_monitor.py` | `tests\test_live_guard.py`, `tests\test_p0_13_tek_pnl.py` |
 | `ui/tr_runner.py` | `tests\test_kapi3_5.py`, `tests\test_live_guard.py`, `tests\test_p0_61_app_alive.py`, `tests\test_sistem_sagligi.py` |
-| `ui/tr_scalper.py` | `tests\test_bot_fail_closed_brakes.py`, `tests\test_is3_gozlemlenebilirlik.py`, `tests\test_kapi_compliance.py`, `tests\test_kullanici_emir.py`, `tests\test_live_guard.py`, `tests\test_maker_cikis_muhafazakar.py`, `tests\test_maker_emir.py`, `tests\test_maker_iptal_izi.py`, `tests\test_olasilik_motor.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_66_mobil_onay.py`, `tests\test_p1_risk.py`, `tests\test_p2_state.py`, `tests\test_panel_cancel_gate.py` |
+| `ui/tr_scalper.py` | `tests\test_bot_fail_closed_brakes.py`, `tests\test_is3_backtest_parite.py`, `tests\test_is3_gozlemlenebilirlik.py`, `tests\test_kapi_compliance.py`, `tests\test_kullanici_emir.py`, `tests\test_live_guard.py`, `tests\test_maker_cikis_muhafazakar.py`, `tests\test_maker_emir.py`, `tests\test_maker_iptal_izi.py`, `tests\test_olasilik_motor.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_66_mobil_onay.py`, `tests\test_p1_risk.py`, `tests\test_p2_state.py`, `tests\test_panel_cancel_gate.py` |
 | `ui/tr_ui.py` | — |
 | `ui/trade_engine.py` | — |
 | `ui/trade_log_integrity.py` | `tests\test_trade_log_integrity.py` |

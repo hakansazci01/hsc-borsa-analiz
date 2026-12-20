@@ -166,6 +166,17 @@ def _sayi(deger: Any, alan: str) -> float:
     return sayi
 
 
+def _oran(deger: Any, alan: str) -> float:
+    """Komisyon/kayma/makas oranı: sonlu ve negatif olmayan."""
+    try:
+        oran = float(deger or 0.0)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{alan}_gecersiz") from exc
+    if not math.isfinite(oran) or oran < 0 or oran >= 1:
+        raise ValueError(f"{alan}_gecersiz")
+    return oran
+
+
 def _guard() -> str:
     """Kill-switch / HALT / trip nedeni (boş = geçti)."""
     try:
@@ -207,8 +218,10 @@ def ozet(username: str, prices: dict[str, float] | None = None) -> dict[str, Any
             fiyat if fiyat is not None else pos.get("entry_price") or 0)
     nakit = float(veri.get("nakit") or 0.0)
     return {"kullanici": ad, "nakit": round(nakit, 4),
+            "nakit_exact": nakit,
             "pozisyon_degeri": round(deger, 4),
             "equity": round(nakit + deger, 4),
+            "equity_exact": nakit + deger,
             "pozisyonlar": pozisyonlar,
             "dolum_sayisi": len(veri.get("dolumlar") or []),
             "sonraki_id": int(veri.get("sonraki_id") or 1)}
@@ -219,7 +232,9 @@ def calistir(username: Any, *, symbol: Any, side: Any, qty: Any, price: Any,
              strategy: str = "paper", stop: Any = None, target: Any = None,
              reason: str = "", confidence: Any = 0,
              simdi: float | None = None,
-             guard_atla: bool = False) -> dict[str, Any]:
+             guard_atla: bool = False,
+             commission_pct: Any = 0.0, slippage_pct: Any = 0.0,
+             spread_pct: Any = 0.0, initial_capital: Any = None) -> dict[str, Any]:
     """Paper emri yürüt: guard → bakiye/pozisyon → eşleşme → durum.
 
     Dönüş: ``ok, reason_code, mesaj, fill, durum``. Aynı niyet anahtarı
@@ -241,15 +256,28 @@ def calistir(username: Any, *, symbol: Any, side: Any, qty: Any, price: Any,
     try:
         adet = _sayi(qty, "qty")
         fiyat = _sayi(price, "price")
+        kom = _oran(commission_pct, "commission_pct")
+        slip = _oran(slippage_pct, "slippage_pct")
+        spread = _oran(spread_pct, "spread_pct")
     except ValueError as exc:
         return {"ok": False, "reason_code": str(exc),
                 "mesaj": "Miktar ve fiyat sonlu + pozitif olmalı", "fill": None}
+    # TEK dolum/maliyet kuralı: backtest motoruyla aynı ortak fonksiyonlar.
+    from borsa_bot.backtest import (commission_fee, entry_notional,
+                                   execution_price, exit_proceeds)
+    ham_fiyat = fiyat
+    uygulama_fiyat = execution_price(ham_fiyat, yon, slippage=slip,
+                                     spread=spread)
 
     an = float(simdi if simdi is not None else time.time())
     anahtar = niyet or _niyet(sembol, yon, adet, fiyat, strategy, bar_time, an)
 
     with _kilit(ad):
+        dosya_vardi = _yol(ad).exists()
         veri = _oku(ad)
+        if not dosya_vardi and initial_capital is not None:
+            bas = _sayi(initial_capital, "initial_capital")
+            veri["nakit"] = bas
         eski = next((f for f in veri["dolumlar"] if f.get("niyet") == anahtar), None)
         if eski is not None:
             return {"ok": True, "reason_code": "tekrar", "mesaj": "Aynı niyet: "
@@ -263,21 +291,24 @@ def calistir(username: Any, *, symbol: Any, side: Any, qty: Any, price: Any,
         nakit = float(veri.get("nakit") or 0.0)
         pozisyonlar = list(veri.get("pozisyonlar") or [])
         if yon == "BUY":
-            maliyet = adet * fiyat
+            maliyet = entry_notional(adet, uygulama_fiyat, kom)
             if maliyet > nakit + 1e-9:
                 return {"ok": False, "reason_code": "yetersiz_bakiye",
                         "mesaj": f"Yetersiz bakiye: {maliyet:.2f} > {nakit:.2f}",
                         "fill": None}
+            komisyon = commission_fee(adet, uygulama_fiyat, kom)
             pos_id = int(veri.get("sonraki_id") or 1)
             veri["sonraki_id"] = pos_id + 1
             pozisyon = {"id": f"{sembol}_{pos_id}", "symbol": sembol,
-                        "qty": adet, "entry_price": fiyat,
+                        "qty": adet, "entry_price": uygulama_fiyat,
+                        "entry_commission": komisyon, "entry_notional": maliyet,
+                        "entry_raw_price": ham_fiyat,
                         "stop": float(stop) if stop else None,
                         "target": float(target) if target else None,
                         "confidence": int(confidence or 0), "reason": str(reason),
                         "opened_at": time.strftime("%Y-%m-%dT%H:%M:%S",
                                                    time.localtime(an)),
-                        "peak_price": fiyat}
+                        "peak_price": uygulama_fiyat}
             pozisyonlar.append(pozisyon)
             veri["pozisyonlar"] = pozisyonlar
             veri["nakit"] = nakit - maliyet
@@ -299,12 +330,19 @@ def calistir(username: Any, *, symbol: Any, side: Any, qty: Any, price: Any,
                 pozisyonlar = [p for p in pozisyonlar if p is not pos]
             else:
                 pos["qty"] = round(kalan, 8)
+            komisyon = commission_fee(adet, uygulama_fiyat, kom)
+            net_satis = exit_proceeds(adet, uygulama_fiyat, kom)
             veri["pozisyonlar"] = pozisyonlar
-            veri["nakit"] = nakit + adet * fiyat
+            veri["nakit"] = nakit + net_satis
+            giris_toplam = float(pos.get("entry_notional") or entry_notional(adet, giris, kom))
             pozisyon = {"id": pos.get("id"), "symbol": sembol, "qty": adet,
-                        "entry_price": giris, "pnl": round((fiyat - giris) * adet, 4)}
+                        "entry_price": giris, "pnl": round(net_satis - giris_toplam, 4)}
         dolum = {"niyet": anahtar, "at": round(an, 3), "symbol": sembol,
-                 "side": yon, "qty": adet, "price": fiyat,
+                 "side": yon, "qty": adet, "price": uygulama_fiyat,
+                 "price_exact": uygulama_fiyat, "raw_price": ham_fiyat,
+                 "commission": komisyon, "commission_pct": kom,
+                 "slippage_pct": slip, "spread_pct": spread,
+                 "reason": str(reason), "bar_time": bar_time,
                  "strategy": str(strategy), "sonuc": "doldu"}
         veri.setdefault("dolumlar", []).append(dolum)
         _yaz(ad, veri)
@@ -389,6 +427,11 @@ def kismi_kapat(username: Any, position_id: Any, qty: Any, exit_price: Any,
 def portfoy(username: Any) -> list[dict[str, Any]]:
     """Panelin okuduğu pozisyon listesi (tek kaynak)."""
     return list(_oku(_kullanici(username)).get("pozisyonlar") or [])
+
+
+def dolumlar(username: Any) -> list[dict[str, Any]]:
+    """Paper dolum defteri (parite/denetim için tek kaynak)."""
+    return list(_oku(_kullanici(username)).get("dolumlar") or [])
 
 
 def portfoy_kaydet(username: Any, pozisyonlar: list[dict[str, Any]]) -> None:

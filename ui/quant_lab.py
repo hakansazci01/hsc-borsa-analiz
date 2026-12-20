@@ -111,6 +111,30 @@ def signals(frame: pd.DataFrame, kind: str, p: tuple[Any, ...]):
     raise ValueError(kind)
 
 
+def signal_series(frame: pd.DataFrame, kind: str, p: tuple[Any, ...]) -> list[str]:
+    """TEK sinyal serisi: backtest ve canlı/paper karar yolu bunu kullanır."""
+    ent, ex = signals(frame, kind, p)
+    out: list[str] = []
+    for i in range(len(frame)):
+        if bool(ent.iloc[i]):
+            out.append("BUY")
+        elif bool(ex.iloc[i]):
+            out.append("SELL")
+        else:
+            out.append("NEUTRAL")
+    return out
+
+
+def signal_at(frame: pd.DataFrame, kind: str, p: tuple[Any, ...],
+              index: int = -1) -> str:
+    """Tek bar sinyali (AL/SAT/BEKLE) — tr_scalper.signal ile aynı fonksiyon."""
+    seri = signal_series(frame, kind, p)
+    if not seri:
+        return "BEKLE"
+    token = seri[index]
+    return {"BUY": "AL", "SELL": "SAT"}.get(token, "BEKLE")
+
+
 def atr_series(frame: pd.DataFrame, period: int = ATR_PERIOD) -> pd.Series:
     """ATR(14) — ``ui/market_regime.py::_atr`` ile aynı formül (TR ortalaması)."""
     if frame is None or len(frame) == 0:
@@ -172,15 +196,7 @@ def backtest(frame: pd.DataFrame, kind: str, p: tuple[Any, ...],
         override = [_norm(x) for x in signals_override]
         override += ["NEUTRAL"] * max(n - len(override), 0)
     else:
-        ent, ex = signals(frame, kind, p)
-        override = []
-        for i in range(n):
-            if bool(ent.iloc[i]):
-                override.append("BUY")
-            elif bool(ex.iloc[i]):
-                override.append("SELL")
-            else:
-                override.append("NEUTRAL")
+        override = signal_series(frame, kind, p)
 
     # start_idx öncesi warm-up / walk-forward dışı sinyaller değerlendirilmez.
     sigs = ["NEUTRAL" if i < start else override[i] for i in range(n)]
@@ -241,8 +257,8 @@ def backtest(frame: pd.DataFrame, kind: str, p: tuple[Any, ...],
         # TEK motorun NET getirisi: komisyon + kayma + spread zaten dahil.
         # Yerel formül yalnızca motor NET alanı yayınlamazsa yedektir.
         engine_net = exit_trade.get("net_pnl_pct")
-        ret = (float(engine_net) / 100.0 if engine_net is not None
-               else (exit_px - entry_px) / entry_px - 2 * FEE)
+        # Tek motor net alanı zorunlu; ikinci maliyet formülü kopyası yok.
+        ret = float(engine_net) / 100.0 if engine_net is not None else 0.0
         out.append({
             "ret": ret,
             "i": signal_i,

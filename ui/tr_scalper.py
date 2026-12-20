@@ -348,15 +348,16 @@ def signal(symbol: str) -> dict[str, Any]:
     frame = quant_lab.fetch(symbol, "1d", 200)
     if frame is None or len(frame) < 60:
         return _audit_signal(symbol, {"decision": "BEKLE", "reason": "günlük veri yok"})
-    ent, ex = quant_lab.signals(frame, "pullback", (50,))
+    # TEK karar fonksiyonu: backtest ile aynı sinyal serisi (quant_lab.signal_at).
+    karar = quant_lab.signal_at(frame, "pullback", (50,))
     c = frame["Close"]
     m = quant_lab.ema(c, 50)
     px = float(c.iloc[-1])
     ma = float(m.iloc[-1])
-    if bool(ent.iloc[-1]):
+    if karar == "AL":
         return _audit_signal(symbol, {"decision": "AL", "price": px, "ema50": ma,
                 "reason": "günlük EMA50 pullback (Close>EMA50, Low<=EMA50, önceki Close<=EMA50)"})
-    if bool(ex.iloc[-1]):
+    if karar == "SAT":
         return _audit_signal(symbol, {"decision": "SAT", "price": px, "ema50": ma,
                 "reason": "günlük kapanış EMA50*0.97 altı"})
     return _audit_signal(symbol, {"decision": "BEKLE", "price": px, "ema50": ma,
@@ -986,7 +987,9 @@ def _record_sell(symbol: str, qty: float, px: float, reason: str,
         entry = px
     gross = (px - entry) * qty
     fee_rate = live_commission()   # API'den doğrulanmış gerçek oran
-    fee = (entry + px) * qty * fee_rate
+    from borsa_bot.backtest import commission_fee
+
+    fee = commission_fee(qty, entry, fee_rate) + commission_fee(qty, px, fee_rate)
     net = gross - fee
     duration_sec = round(time.time() - float(pos.get("entry_ts", time.time())), 0)
     _exit_at = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -1244,7 +1247,9 @@ def volatility_block(symbol: str) -> tuple[bool, str]:
 
 def commission_gate(symbol: str, expected_return_pct: float, qty: float, px: float) -> tuple[bool, str]:
     """Beklenen kâr, komisyonun en az 3 katı olmalı."""
-    fee = (px * qty) * live_commission() * 2  # alış + satış
+    from borsa_bot.backtest import commission_fee
+
+    fee = 2.0 * commission_fee(qty, px, live_commission())  # alış + satış
     expected = (px * qty) * expected_return_pct
     if expected < fee * MIN_EXPECTED_RR:
         return False, (f"komisyon filtresi: beklenen kâr {expected:.2f} TL < "

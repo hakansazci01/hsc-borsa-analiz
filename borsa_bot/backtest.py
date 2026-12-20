@@ -59,6 +59,38 @@ def _normalize_signal(value: Any) -> str:
     return "NEUTRAL"
 
 
+def execution_price(raw_price: float, side: str, *, slippage: float = 0.0,
+                    spread: float = 0.0) -> float:
+    """TEK dolum fiyatı kuralı: alışta maliyet eklenir, satışta düşülür."""
+    raw = float(raw_price)
+    cost = float(slippage) + float(spread) / 2.0
+    return raw * (1.0 + cost) if str(side).upper() == "BUY" else raw * (1.0 - cost)
+
+
+def commission_fee(qty: float, price: float, commission_pct: float) -> float:
+    """TEK komisyon kuralı: miktar * fiyat * tek yön oran."""
+    return float(qty) * float(price) * float(commission_pct)
+
+
+def entry_notional(qty: float, price: float, commission_pct: float) -> float:
+    """Alışta kasadan çıkan toplam (komisyon dahil)."""
+    return float(qty) * float(price) * (1.0 + float(commission_pct))
+
+
+def exit_proceeds(qty: float, price: float, commission_pct: float) -> float:
+    """Satışta kasaya giren net tutar (komisyon düşülmüş)."""
+    return float(qty) * float(price) * (1.0 - float(commission_pct))
+
+
+def position_qty(capital: float, fill_price: float, position_size_pct: float,
+                 multiplier: float = 1.0) -> float:
+    """TEK pozisyon büyüklüğü kuralı (2 hane kırpma)."""
+    if fill_price <= 0:
+        return 0.0
+    ham = float(capital) * float(position_size_pct) * float(multiplier) / float(fill_price)
+    return math.floor(ham * 100.0) / 100.0
+
+
 def _fingerprint(cfg: dict[str, Any]) -> str:
     """Parametrelerin parmak izi — OOS'te yeniden ayar yapılmadığını kanıtlar.
 
@@ -84,6 +116,7 @@ def run_backtest(
     walk_forward_folds: int = 0,
     oos_params_locked: bool = False,
     walk_forward_meta: dict[str, Any] | None = None,
+    paper: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Tek yürütme motoru.
 
@@ -202,6 +235,35 @@ def run_backtest(
     equity_curve: list[float] = []
     dates: list[Any] = []
     total_commission_fee = 0.0  # Bölüm 9: ödenen toplam komisyon (giriş + çıkış)
+    paper_sayac = 0
+
+    def _paper_fill(side: str, raw_price: float, qty: float, reason: str,
+                    date_value: str, bar_index: int, *,
+                    stop: float | None = None, target: float | None = None) -> None:
+        """Parite kancası: aynı olayı paper_engine'e gerçek dolum olarak yaz."""
+        nonlocal paper_sayac
+        if not paper:
+            return
+        try:
+            from app.services import paper_engine as pe
+        except Exception:
+            from backend.app.services import paper_engine as pe
+        paper_sayac += 1
+        username = str(paper.get("username") or "parite")
+        symbol = str(paper.get("symbol") or cfg.get("symbol") or "PARITE")
+        res = pe.calistir(
+            username, symbol=symbol, side=side, qty=qty, price=raw_price,
+            niyet=f"parite:{bar_index}:{side}:{paper_sayac}",
+            bar_time=date_value, strategy="backtest_parite",
+            stop=(stop if stop is not None and math.isfinite(stop) else None),
+            target=(target if target is not None and math.isfinite(target) else None),
+            reason=reason, commission_pct=commission, slippage_pct=slippage,
+            spread_pct=spread_pct, guard_atla=True,
+            initial_capital=paper.get("initial_capital"),
+            simdi=paper.get("simdi"),
+        )
+        if not res.get("ok"):
+            raise RuntimeError(f"paper parite dolumu reddedildi: {res.get('reason_code')} {res.get('mesaj')}")
 
     def _date(position_index: int) -> str:
         """Hizalı date_index'ten gerçek tarihi döndür (yoksa güvenli yedek)."""
@@ -214,25 +276,31 @@ def run_backtest(
     def _close_position(exit_price: float, reason: str, date_value: str, bar_index: int) -> None:
         nonlocal capital, position, entry_price, entry_index, hold_exit_bar, stop_price, target_price
         nonlocal total_commission_fee
+        kapanan = position
         pnl_pct = (exit_price - entry_price) / entry_price if entry_price else 0.0
         # Komisyon: girişte (1+c), çıkışta (1-c). Slippage ve spread zaten
         # dolum fiyatlarına yansıdığı için burada sadece komisyon düşülür.
-        entry_notional = position * entry_price * (1 + commission) if entry_price else 0.0
-        net_pnl = position * exit_price * (1 - commission) - entry_notional
-        net_pnl_pct = net_pnl / entry_notional if entry_notional else 0.0
-        gross = position * exit_price
-        capital += gross * (1 - commission)
-        total_commission_fee += position * exit_price * commission
+        entry_total = entry_notional(kapanan, entry_price, commission) if entry_price else 0.0
+        net_pnl = exit_proceeds(kapanan, exit_price, commission) - entry_total
+        net_pnl_pct = net_pnl / entry_total if entry_total else 0.0
+        capital += exit_proceeds(kapanan, exit_price, commission)
+        cikis_komisyon = commission_fee(kapanan, exit_price, commission)
+        total_commission_fee += cikis_komisyon
         if guards is not None:
             day = str(date_index[bar_index])[:10] if bar_index < len(date_index) else date_value[:10]
             guards.register_exit(bar_index, day, pnl_pct * 100, reason)
         trades.append(
             {
                 "type": "EXIT",
+                "side": "SELL",
+                "symbol": str(cfg.get("symbol") or ""),
                 "reason": reason,
                 "date": date_value,
                 "bar_index": bar_index,
                 "price": round(exit_price, 4),
+                "price_exact": exit_price,
+                "qty": round(kapanan, 4),
+                "commission": cikis_komisyon,
                 "pnl_pct": round(pnl_pct * 100, 2),
                 "net_pnl_pct": round(net_pnl_pct * 100, 2),
                 "net_pnl": round(net_pnl, 2),
@@ -273,15 +341,16 @@ def run_backtest(
             if math.isfinite(stop_price) and low_today <= stop_price:
                 # Gap-fill: open stop seviyesinin altında ise dolum open'dandır.
                 raw = min(stop_price, open_today)
-                exit_price = raw * (1 - slippage - half_spread)
+                exit_price = execution_price(raw, "SELL", slippage=slippage, spread=spread_pct)
                 reason = "Stop-Loss"
             elif math.isfinite(target_price) and high_today >= target_price:
                 # Simetri: open hedefin üstündeyse dolum open'dandır.
                 raw = max(target_price, open_today)
-                exit_price = raw * (1 - slippage - half_spread)
+                exit_price = execution_price(raw, "SELL", slippage=slippage, spread=spread_pct)
                 reason = "Take-Profit"
 
             if exit_price is not None:
+                _paper_fill("SELL", raw, position, reason, stop_bar_date, i)
                 # Koruma çıkışı tetiklendiği barın TARIHİNİ taşır (i+1 değil).
                 _close_position(exit_price, reason, stop_bar_date, i)
                 equity_curve.append(capital)
@@ -290,7 +359,9 @@ def run_backtest(
 
         # Zaman çıkışı (max_hold) — korumadan sonra, sinyalden önce.
         if position > 0 and hold_exit_bar is not None and i >= hold_exit_bar:
-            _close_position(exec_price * (1 - slippage - half_spread),
+            _paper_fill("SELL", exec_price, position, "MaxHold", exec_date, exec_index)
+            _close_position(execution_price(exec_price, "SELL", slippage=slippage,
+                                            spread=spread_pct),
                             "MaxHold", exec_date, exec_index)
             equity_curve.append(capital)
             dates.append(exec_date)
@@ -298,7 +369,9 @@ def run_backtest(
 
         # Açık pozisyonda SAT sinyali: ertesi gün kapanışında çık
         if position > 0 and sig in _SELL_SIGNALS:
-            _close_position(exec_price * (1 - slippage - half_spread),
+            _paper_fill("SELL", exec_price, position, "Sinyal", exec_date, exec_index)
+            _close_position(execution_price(exec_price, "SELL", slippage=slippage,
+                                            spread=spread_pct),
                             "Sinyal", exec_date, exec_index)
             equity_curve.append(capital)
             dates.append(exec_date)
@@ -309,15 +382,16 @@ def run_backtest(
             position == 0 and max_positions >= 1 and sig in _BUY_SIGNALS and scores[i] > 0
             and (guard_result is None or guard_result["allowed"])
         ):
-            fill_price = exec_price * (1 + slippage + half_spread)
+            fill_price = execution_price(exec_price, "BUY", slippage=slippage, spread=spread_pct)
             size_multiplier = 1.0 if guard_result is None else guard_result["size_multiplier"]
-            qty = capital * float(risk_cfg.get("position_size_pct", 0.10)) * size_multiplier / fill_price
-            qty = math.floor(qty * 100) / 100
+            qty = position_qty(capital, fill_price,
+                               float(risk_cfg.get("position_size_pct", 0.10)),
+                               size_multiplier)
             if qty > 0:
-                cost = qty * fill_price * (1 + commission)
+                cost = entry_notional(qty, fill_price, commission)
                 if cost <= capital:
                     capital -= cost
-                    total_commission_fee += qty * fill_price * commission
+                    total_commission_fee += commission_fee(qty, fill_price, commission)
                     position = qty
                     entry_price = fill_price
                     entry_index = exec_index
@@ -340,14 +414,20 @@ def run_backtest(
 
                     hold_exit_bar = (exec_index + int(max_hold)
                                      if max_hold is not None and int(max_hold) > 0 else None)
+                    _paper_fill("BUY", exec_price, qty, "Giris", exec_date,
+                                exec_index, stop=stop_price, target=target_price)
                     trades.append(
                         {
                             "type": "ENTRY",
+                            "side": "BUY",
+                            "symbol": str(cfg.get("symbol") or ""),
                             "date": exec_date,
                             "bar_index": exec_index,
                             "signal_index": i,
                             "price": round(fill_price, 4),
+                            "price_exact": fill_price,
                             "qty": round(qty, 4),
+                            "commission": commission_fee(qty, fill_price, commission),
                             "stop": round(stop_price, 4) if math.isfinite(stop_price) else None,
                             "target": round(target_price, 4) if math.isfinite(target_price) else None,
                             "capital": round(capital, 2),
@@ -363,7 +443,10 @@ def run_backtest(
     if position > 0:
         last_close = float(df.iloc[-1]["Close"])
         last_date = _date(n - 1)
-        _close_position(last_close * (1 - slippage - half_spread), "Son Gün", last_date, n - 1)
+        _paper_fill("SELL", last_close, position, "Son Gün", last_date, n - 1)
+        _close_position(execution_price(last_close, "SELL", slippage=slippage,
+                                        spread=spread_pct),
+                        "Son Gün", last_date, n - 1)
         # Zorunlu kapanışın da equity eğrisinde bir noktası olmalı; aksi halde
         # son pozisyonun kapanışı grafikte/metriklerde kaybolur.
         equity_curve.append(capital)
@@ -389,6 +472,8 @@ def run_backtest(
         "first_date": str(date_index[0]) if date_index else "",
         "last_date": str(date_index[-1]) if date_index else "",
         "total_commission": total_commission_fee,
+        "total_commission_exact": total_commission_fee,
+        "final_equity_exact": capital,
         "guard_snapshot": guards.snapshot() if guards is not None else None,
         "walk_forward_verified": walk_forward_verified,
         "walk_forward_folds": walk_forward_folds,
@@ -539,6 +624,7 @@ def _summarize(
         # --- backward-compatible anahtarlar (değişmedi) ---
         "initial_capital": round(initial_capital, 2),
         "final_equity": round(final_equity, 2),
+        "final_equity_exact": float(meta.get("final_equity_exact", final_equity)),
         "total_return_pct": round(net_return_pct, 2),
         "cagr_pct": round(cagr * 100, 2),
         "win_rate_pct": round(win_rate * 100, 2),
@@ -575,6 +661,7 @@ def _summarize(
         "net_expectancy_pct": round(net_expectancy_pct, 4),
         "net_expectancy": round(net_expectancy_amt, 2),
         "total_commission": round(float(meta.get("total_commission", 0)), 2),
+        "total_commission_exact": float(meta.get("total_commission_exact", meta.get("total_commission", 0))),
         "commission_pct": round(commission_pct * 100, 4),
         "slippage_pct": round(slippage_pct * 100, 4),
         "slippage_assumption_pct": round(slippage_pct * 100, 4),
