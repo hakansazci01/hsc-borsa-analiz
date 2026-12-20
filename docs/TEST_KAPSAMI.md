@@ -1,8 +1,8 @@
 # Test kapsamı raporu
 
-- Kaynak modül: 573
-- Testi olan: 509
-- Kaba kapsam: %88.8
+- Kaynak modül: 575
+- Testi olan: 511
+- Kaba kapsam: %88.9
 - Testi olmayan: 64
 
 ## Testi olmayan ilk 20 (önem: dosya boyutu)
@@ -45,7 +45,7 @@
 | `backend/app/core/config.py` | `tests\test_backend_step1.py`, `tests\test_bybit_endpoints.py`, `tests\test_bybit_venue.py`, `tests\test_contracts.py`, `tests\test_golden.py`, `tests\test_guvenlik_regresyon.py`, `tests\test_islevsel_tur_2026_12_18.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_49_emir_mutabakat.py`, `tests\test_p2_backtest.py`, `tests\test_p2_tests.py`, `tests\test_risk_cost_stats.py` |
 | `backend/app/core/container.py` | — |
 | `backend/app/core/daily_digest.py` | `app\test\daily_digest_test.dart`, `tests\test_daily_digest.py` |
-| `backend/app/core/data_freshness.py` | `tests\test_data_freshness.py`, `tests\test_data_reliability.py`, `tests\test_global_markets.py`, `tests\test_is3_veri_tazeligi.py` |
+| `backend/app/core/data_freshness.py` | `tests\test_data_freshness.py`, `tests\test_data_reliability.py`, `tests\test_global_markets.py`, `tests\test_is3_gozlemlenebilirlik.py`, `tests\test_is3_veri_tazeligi.py` |
 | `backend/app/core/database.py` | `tests\test_p0_14_trade_sql.py` |
 | `backend/app/core/decision_audit.py` | `tests\test_decision_audit.py`, `tests\test_health_panel.py`, `tests\test_p0_37_maliyet_esigi.py`, `tests\test_run_history.py`, `tests\test_weekly_summary.py` |
 | `backend/app/core/decision_journal.py` | `tests\test_decision_journal.py` |
@@ -189,7 +189,7 @@
 | `ui/crash_report.py` | `tests\test_crash_report.py` |
 | `ui/cycle_robustness.py` | `tests\test_cycle_robustness.py` |
 | `ui/daily_drawdown_cap.py` | `tests\test_daily_drawdown_cap.py` |
-| `ui/data_freshness.py` | `tests\test_data_freshness.py`, `tests\test_data_reliability.py`, `tests\test_global_markets.py`, `tests\test_is3_veri_tazeligi.py` |
+| `ui/data_freshness.py` | `tests\test_data_freshness.py`, `tests\test_data_reliability.py`, `tests\test_global_markets.py`, `tests\test_is3_gozlemlenebilirlik.py`, `tests\test_is3_veri_tazeligi.py` |
 | `ui/data_integrity.py` | `tests\test_data_integrity.py`, `tests\test_invariants.py`, `tests\test_risk_cost_stats.py` |
 | `ui/data_provider_comparison.py` | `tests\test_data_provider_comparison.py` |
 | `ui/data_quality.py` | `tests\test_data_quality.py`, `tests\test_validation_stats.py` |
@@ -228,7 +228,7 @@
 | `ui/error_budget.py` | `tests\test_error_budget.py` |
 | `ui/error_dashboard.py` | `tests\test_faz4_hata.py` |
 | `ui/error_isolation.py` | `tests\test_error_isolation.py` |
-| `ui/error_log.py` | `tests\test_faz4_hata.py` |
+| `ui/error_log.py` | `tests\test_faz4_hata.py`, `tests\test_is3_gozlemlenebilirlik.py` |
 | `ui/event_risk.py` | `tests\test_event_blackout.py` |
 | `ui/evidence.py` | `tests\test_evidence_engine.py` |
 | `ui/evidence_archive.py` | `tests\test_evidence_archive.py` |
@@ -266,6 +266,7 @@
 | `ui/glossary.py` | — |
 | `ui/go_gap.py` | `app\test\go_gap_test.dart`, `tests\test_go_gap.py` |
 | `ui/go_watchdog.py` | `tests\test_go_watchdog.py` |
+| `ui/gozlem.py` | `tests\test_is3_gozlemlenebilirlik.py` |
 | `ui/grid_attribution.py` | `tests\test_backtest_scorecard.py`, `tests\test_grid_attribution.py` |
 | `ui/grid_research.py` | `tests\test_grid_recenter.py`, `tests\test_profit_engine.py` |
 | `ui/grid_state_machine.py` | `tests\test_cost_deviation_guard.py`, `tests\test_grid_state_machine.py` |
@@ -497,7 +498,7 @@
 | `ui/retirement_scan.py` | `tests\test_retirement_scan.py` |
 | `ui/retirement_second.py` | `tests\test_retirement_second.py` |
 | `ui/retirement_third.py` | `tests\test_retirement_third.py` |
-| `ui/risk_brakes.py` | `tests\test_bot_fail_closed_brakes.py`, `tests\test_daily_drawdown_cap.py`, `tests\test_haftalik_zarar.py`, `tests\test_is3_mutabakat.py`, `tests\test_is3_risk_limitleri.py`, `tests\test_live_guard.py`, `tests\test_otonom_yetki.py`, `tests\test_p1_risk.py`, `tests\test_risk_cost_stats.py` |
+| `ui/risk_brakes.py` | `tests\test_bot_fail_closed_brakes.py`, `tests\test_daily_drawdown_cap.py`, `tests\test_haftalik_zarar.py`, `tests\test_is3_gozlemlenebilirlik.py`, `tests\test_is3_mutabakat.py`, `tests\test_is3_risk_limitleri.py`, `tests\test_live_guard.py`, `tests\test_otonom_yetki.py`, `tests\test_p1_risk.py`, `tests\test_risk_cost_stats.py` |
 | `ui/risk_engine.py` | `tests\test_p1_risk.py`, `tests\test_risk_cost_stats.py` |
 | `ui/risk_metrics.py` | `tests\test_risk_metrics.py` |
 | `ui/risk_reward.py` | — |
@@ -547,7 +548,7 @@
 | `ui/summary_report.py` | — |
 | `ui/support_tracking.py` | `tests\test_support_tracking.py` |
 | `ui/surum_bilgisi.py` | `tests\test_surum_bilgisi.py` |
-| `ui/takilma_uyarisi.py` | `tests\test_kaos.py`, `tests\test_takilma_uyarisi.py` |
+| `ui/takilma_uyarisi.py` | `tests\test_is3_gozlemlenebilirlik.py`, `tests\test_kaos.py`, `tests\test_takilma_uyarisi.py` |
 | `ui/tanilama.py` | `tests\test_tanilama.py` |
 | `ui/tax_accounting.py` | `tests\test_tax_accounting.py` |
 | `ui/tax_lot_export.py` | `tests\test_tax_lot_export.py` |
@@ -565,7 +566,7 @@
 | `ui/tr_journal.py` | — |
 | `ui/tr_monitor.py` | `tests\test_live_guard.py`, `tests\test_p0_13_tek_pnl.py` |
 | `ui/tr_runner.py` | `tests\test_kapi3_5.py`, `tests\test_live_guard.py`, `tests\test_p0_61_app_alive.py`, `tests\test_sistem_sagligi.py` |
-| `ui/tr_scalper.py` | `tests\test_bot_fail_closed_brakes.py`, `tests\test_kapi_compliance.py`, `tests\test_kullanici_emir.py`, `tests\test_live_guard.py`, `tests\test_maker_cikis_muhafazakar.py`, `tests\test_maker_emir.py`, `tests\test_maker_iptal_izi.py`, `tests\test_olasilik_motor.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_66_mobil_onay.py`, `tests\test_p1_risk.py`, `tests\test_p2_state.py`, `tests\test_panel_cancel_gate.py` |
+| `ui/tr_scalper.py` | `tests\test_bot_fail_closed_brakes.py`, `tests\test_is3_gozlemlenebilirlik.py`, `tests\test_kapi_compliance.py`, `tests\test_kullanici_emir.py`, `tests\test_live_guard.py`, `tests\test_maker_cikis_muhafazakar.py`, `tests\test_maker_emir.py`, `tests\test_maker_iptal_izi.py`, `tests\test_olasilik_motor.py`, `tests\test_otonom_durum_paneli.py`, `tests\test_p0_20_uretim_hatti.py`, `tests\test_p0_66_mobil_onay.py`, `tests\test_p1_risk.py`, `tests\test_p2_state.py`, `tests\test_panel_cancel_gate.py` |
 | `ui/tr_ui.py` | — |
 | `ui/trade_engine.py` | — |
 | `ui/trade_log_integrity.py` | `tests\test_trade_log_integrity.py` |
@@ -604,6 +605,7 @@
 | `ui/yardim_merkezi.py` | `tests\test_yardim_merkezi.py` |
 | `ui/yasal_sayfa.py` | `tests\test_yasal_sayfa.py` |
 | `ui/yedek_otomasyonu.py` | `tests\test_yedek_otomasyonu.py` |
+| `ui/yedek_provasi.py` | `tests\test_is3_yedek.py` |
 | `ui/yetki_sign.py` | `tests\test_kapi3_5.py`, `tests\test_yetki_imza.py` |
 | `ui/yol_guvenligi.py` | `tests\test_yol_guvenligi.py` |
 | `ui/yukselis_takibi.py` | `tests\test_yukselis_takibi.py` |

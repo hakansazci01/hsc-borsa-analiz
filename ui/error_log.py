@@ -256,6 +256,20 @@ def _window(rows: list[dict[str, Any]], seconds: float, now_ts: float) -> dict[s
     }
 
 
+def son_hata() -> dict[str, Any]:
+    """Son hata kaydı: zaman + maskeli kısa mesaj (yoksa 'bilinmiyor')."""
+    available, rows, _warning = _load_events()
+    if not available or not rows:
+        return {"var": False, "zaman": "bilinmiyor", "mesaj": "bilinmiyor",
+                "available": bool(available)}
+    row = rows[-1]
+    parca = [str(row.get("event_type") or "").strip(),
+             str(row.get("what") or "").strip()]
+    mesaj = _scrub(" · ".join(x for x in parca if x))[:160]
+    return {"var": True, "zaman": str(row.get("at") or "bilinmiyor"),
+            "mesaj": mesaj or "bilinmiyor", "available": True}
+
+
 def summary(hours: int = 24, days: int = 7) -> dict[str, Any]:
     """24 saat ve 7 günlük hata özeti (neden kırılımları + sıfır satırlar).
 

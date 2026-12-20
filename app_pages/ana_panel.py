@@ -71,6 +71,25 @@ else:
     st.caption(i18n.m("Koruma sürücüsü taze: tur {p0} · {p1} sn",
                       p0=_tak_d["tur"], p1=_tak_d["yas_sn"]))
 
+# İş 3/10 — GÖZLEMLENEBİLİRLİK: tek snapshot, eksik veri "bilinmiyor".
+from ui import gozlem as _goz  # noqa: E402
+
+_g = _goz.snapshot()
+st.subheader(i18n.m("Gözlemlenebilirlik"))
+_gk = st.columns(5)
+_d = _g["son_dongu"]
+_h = _g["son_hata"]
+_d_deger = (f"{_d['yas_sn']:.1f} sn" if _d["yas_sn"] is not None
+           else i18n.m("Bilinmiyor"))
+_h_deger = _h["zaman"][:10] if _h["var"] else i18n.m("Bilinmiyor")
+_gk[0].metric(i18n.m("Son döngü"), _d_deger)
+_gk[1].metric(i18n.m("Veri yaşı"), _g["veri_yasi"]["metin"])
+_gk[2].metric(i18n.m("Açık pozisyon"), _g["acik_pozisyon"]["metin"])
+_gk[3].metric(i18n.m("Günlük Kar/Zarar"), _g["gunluk_kar_zarar"]["metin"])
+_gk[4].metric(i18n.m("Son hata"), _h_deger)
+st.caption(i18n.m("Son döngü: {p0} · tur {p1}", p0=_d["zaman"], p1=_d["tur"]))
+st.caption(i18n.m("Son hata: {p0} · {p1}", p0=_h["zaman"], p1=_h["mesaj"]))
+
 # Kuyruk 2/4 — limit giriş ve kısmi dolum görünürlüğü (miktar, kalan, yaş, durum).
 from ui import entry_orders as _eo_limit  # noqa: E402
 

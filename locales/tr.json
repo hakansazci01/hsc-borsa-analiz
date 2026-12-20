@@ -2823,5 +2823,13 @@
   "🟢 **CANLI** — bakiye ve fiyatlar her **{p0}** yeniden Binance TR'den okunur. Son değer aşağıdaki 'Son güncelleme' alanında görünür.": "🟢 **CANLI** — bakiye ve fiyatlar her **{p0}** yeniden Binance TR'den okunur. Son değer aşağıdaki 'Son güncelleme' alanında görünür.",
   "🟢 ÇALIŞIYOR": "🟢 ÇALIŞIYOR",
   "🤝 Güven ölçümü — hangi kontrole güveniyorsunuz?": "🤝 Güven ölçümü — hangi kontrole güveniyorsunuz?",
-  "🧭 Kullanıcı yolculuğu — nerede takılıyorsunuz?": "🧭 Kullanıcı yolculuğu — nerede takılıyorsunuz?"
+  "🧭 Kullanıcı yolculuğu — nerede takılıyorsunuz?": "🧭 Kullanıcı yolculuğu — nerede takılıyorsunuz?",
+  "Gözlemlenebilirlik": "Gözlemlenebilirlik",
+  "Son döngü": "Son döngü",
+  "Veri yaşı": "Veri yaşı",
+  "Son hata": "Son hata",
+  "Son hata zamanı: {p0}": "Son hata zamanı: {p0}",
+  "Bilinmiyor": "Bilinmiyor",
+  "Son döngü: {p0} · tur {p1}": "Son döngü: {p0} · tur {p1}",
+  "Son hata: {p0} · {p1}": "Son hata: {p0} · {p1}"
 }

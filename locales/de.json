@@ -2823,5 +2823,13 @@
   "🟢 **CANLI** — bakiye ve fiyatlar her **{p0}** yeniden Binance TR'den okunur. Son değer aşağıdaki 'Son güncelleme' alanında görünür.": "🟢 **LIVE** – Kontostand und Preise werden alle **{p0}** von Binance TR gelesen. Der letzte Wert erscheint im Feld „Letzte Aktualisierung“ unten.",
   "🟢 ÇALIŞIYOR": "🟢 ES FUNKTIONIERT",
   "🤝 Güven ölçümü — hangi kontrole güveniyorsunuz?": "🤝 Vertrauensmessung – welcher Kontrolle vertrauen Sie?",
-  "🧭 Kullanıcı yolculuğu — nerede takılıyorsunuz?": "🧭 User Journey – wo stecken Sie fest?"
+  "🧭 Kullanıcı yolculuğu — nerede takılıyorsunuz?": "🧭 User Journey – wo stecken Sie fest?",
+  "Gözlemlenebilirlik": "Beobachtbarkeit",
+  "Son döngü": "Letzte Schleife",
+  "Veri yaşı": "Datenalter",
+  "Son hata": "Letzter Fehler",
+  "Son hata zamanı: {p0}": "Zeit des letzten Fehlers: {p0}",
+  "Bilinmiyor": "Unbekannt",
+  "Son döngü: {p0} · tur {p1}": "Letzte Schleife: {p0} · Runde {p1}",
+  "Son hata: {p0} · {p1}": "Letzter Fehler: {p0} · {p1}"
 }
