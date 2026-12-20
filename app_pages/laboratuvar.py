@@ -83,13 +83,13 @@ with st.container(border=True):
     )
     if wf:
         wf_df = pd.DataFrame(wf)
-        st.dataframe(wf_df, hide_index=True, alt="Eğitim ve test dönemlerinin karşılaştırması")
+        st.dataframe(wf_df, hide_index=True, alt=i18n.m("Eğitim ve test dönemlerinin karşılaştırması"))
         test_returns = [float(r["Test getiri %"]) for r in wf]
         positive = sum(1 for v in test_returns if v > 0)
         c1, c2, c3 = st.columns(3)
-        c1.metric("Pozitif test penceresi", f"{positive}/{len(wf)}", help="Kaç test döneminde kural pozitif getiri üretti.")
-        c2.metric("Ortalama test getiri", f"{sum(test_returns)/len(test_returns):+.2f}%")
-        c3.metric("En kötü test", f"{min(test_returns):+.2f}%")
+        c1.metric(i18n.m("Pozitif test penceresi"), f"{positive}/{len(wf)}", help=i18n.m("Kaç test döneminde kural pozitif getiri üretti."))
+        c2.metric(i18n.m("Ortalama test getiri"), f"{sum(test_returns)/len(test_returns):+.2f}%")
+        c3.metric(i18n.m("En kötü test"), f"{min(test_returns):+.2f}%")
         if positive == 0:
             st.warning(i18n.m('Hiçbir test penceresinde pozitif getiri yok. Kural bu hisse için görülmemiş dönemlere taşınamıyor.'), icon=":material/warning:")
     else:
@@ -107,7 +107,7 @@ with st.container(border=True):
     )
     if sens:
         sens_df = pd.DataFrame(sens)
-        st.dataframe(sens_df, hide_index=True, alt="Farklı eşik ve ağırlıklarda strateji sonuçları")
+        st.dataframe(sens_df, hide_index=True, alt=i18n.m("Farklı eşik ve ağırlıklarda strateji sonuçları"))
         pivot = sens_df.pivot(
             index="AL eşiği", columns="Ağırlık çarpanı", values="Getiri %"
         ).reset_index().melt(id_vars="AL eşiği", var_name="Ağırlık", value_name="Getiri")
@@ -204,12 +204,12 @@ with st.container(border=True):
         pbo = pbo_cscv(series, slices=8)
 
         c1, c2, c3 = st.columns(3)
-        c1.metric("Toplam deneme (defter)", ledger["total_trials"],
-                  help="Geçmişte denenmiş TÜM varyantlar — DSR cezası bu sayıya göre.")
-        c2.metric("Etkin deneme (korelasyon)", ledger["effective_trials"],
-                  help="Korelasyon tabanlı etkin rank; kopya varyantlar tek sayılır.")
-        c3.metric("DSR deneme sayısı", dsr.get("n_trials", n_full),
-                  help="Defterdeki toplam deneme sayısı (ızgaradaki 15 değil).")
+        c1.metric(i18n.m("Toplam deneme (defter)"), ledger["total_trials"],
+                  help=i18n.m("Geçmişte denenmiş TÜM varyantlar — DSR cezası bu sayıya göre."))
+        c2.metric(i18n.m("Etkin deneme (korelasyon)"), ledger["effective_trials"],
+                  help=i18n.m("Korelasyon tabanlı etkin rank; kopya varyantlar tek sayılır."))
+        c3.metric(i18n.m("DSR deneme sayısı"), dsr.get("n_trials", n_full),
+                  help=i18n.m("Defterdeki toplam deneme sayısı (ızgaradaki 15 değil)."))
 
         d1, d2 = st.columns(2)
         with d1:
@@ -246,18 +246,18 @@ with st.container(border=True):
             st.dataframe(
                 pd.DataFrame(purged),
                 hide_index=True,
-                alt="Purge ve embargo uygulanmış walk-forward sonuçları",
+                alt=i18n.m("Purge ve embargo uygulanmış walk-forward sonuçları"),
             )
             if all(bool(r.get("Yeterli veri", True)) for r in purged):
                 st.caption(i18n.m('Purge ≥ maxhold (90 bar) · Embargo: test başı 5 bar atlandı (etiket sızıntısı önlemi).'))
             else:
-                st.caption(purged[0].get("Uyarı", "Yetersiz veri — purge'lu fold üretilemedi."))
+                st.caption(purged[0].get(i18n.m("Uyarı"), i18n.m("Yetersiz veri — purge'lu fold üretilemedi.")))
 
         dq = data_quality(df)
         if dq["ok"]:
             st.success(i18n.m('Veri kalitesi geçerli ({p0} bar).', p0=dq['rows']), icon=":material/check_circle:")
         else:
-            st.warning("Veri kalitesi uyarıları: " + "; ".join(dq["issues"]), icon=":material/warning:")
+            st.warning(i18n.m("Veri kalitesi uyarıları: ") + "; ".join(dq["issues"]), icon=":material/warning:")
 
         # ---- OOS net metrikleri + EDGE KARARI (order_gate ile aynı şema) ----
         oos_rows = list(wf or ())
@@ -304,7 +304,7 @@ with st.container(border=True):
             write_edge_verdict({}, error=str(exc))
         st.error(i18n.m('Bilimsel doğrulama hesaplanamadı: {p0}', p0=exc), icon=":material/error:")
 
-    st.subheader("EDGE KAPISI KARARI", divider="gray")
+    st.subheader(i18n.m("EDGE KAPISI KARARI"), divider="gray")
     st.caption(
         i18n.m('GO yalnızca şu ŞARTLARIN HEPSİ geçilirse verilir: DSR ≥ 0,95 · PBO < 0,10 · OOS net expectancy > 0 · işlem ≥ 30 · maxDD ≤ %20. Ölçüm eksikse NO-GO (fail-closed).')
     )
@@ -320,7 +320,7 @@ with st.container(border=True):
         i18n.m('order_gate.edge_status(): **{p0}** · eşikler {p1}', p0='GO' if gate['go'] else 'NO-GO', p1=gate['thresholds'])
     )
     if gate["reasons"]:
-        st.caption("Kapı gerekçeleri: " + "; ".join(gate["reasons"]))
+        st.caption(i18n.m("Kapı gerekçeleri: ") + "; ".join(gate["reasons"]))
 
     # P0-8 — edge/Sharpe/win-rate yalnızca GERÇEK kapanmış işlemlerden;
     # her sayının yanında zaman penceresi + kaynak dosya yazar.

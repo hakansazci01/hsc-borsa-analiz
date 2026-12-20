@@ -15,9 +15,9 @@ st.caption(i18n.m('30 borsa, bölge → borsa → sembol iç içe. Veri Yahoo Fi
 
 s = gm.snapshot()
 c1, c2, c3 = st.columns(3)
-c1.metric("Borsa", s["exchange_count"])
-c2.metric("Sembol", s["symbol_count"])
-c3.metric("Bölge", len(s["regions"]))
+c1.metric(i18n.m("Borsa"), s["exchange_count"])
+c2.metric(i18n.m("Sembol"), s["symbol_count"])
+c3.metric(i18n.m("Bölge"), len(s["regions"]))
 
 v = gm.validate()
 st.caption(i18n.m('Sembol doğrulaması: {p0} sembol · {p1} benzersiz · {p2} sorun · {p3} yinelenen · NO-GO', p0=v['checked'], p1=v['unique'], p2=len(v['invalid']), p3=len(v['duplicates'])))
@@ -29,7 +29,7 @@ for region in s["regions"]:
                      expanded=False):
         for ex in region["exchanges"]:
             with st.expander(i18n.m('{p0} · {p1} ({p2} sembol · sonek {p3})', p0=ex['code'], p1=ex['name'], p2=ex['count'], p3=ex['suffix'])):
-                st.caption(_clean("Semboller: " + ", ".join(ex["symbols"])))
+                st.caption(_clean(i18n.m("Semboller: ") + ", ".join(ex["symbols"])))
                 st.caption(i18n.m('Fiyat okumak için backend /global/fetch kullanın; bu sayfa otomatik ağ çağrısı YAPMAZ.'))
 
 st.caption(s["reason"])

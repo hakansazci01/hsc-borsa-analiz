@@ -9,6 +9,7 @@ kısa animasyonlar sağlar. Analiz motorlarına dokunmaz; yalnızca arayüzdür.
 from __future__ import annotations
 
 import streamlit as st
+from ui import i18n
 
 CSS = """
 <style>
@@ -118,30 +119,31 @@ def tour(
             st.rerun()
     with c2:
         if st.button(
-            "İleri →", key=f"{key}_next", disabled=idx == len(steps) - 1,
+            i18n.m("İleri →"), key=f"{key}_next", disabled=idx == len(steps) - 1,
             width='stretch',
         ):
             st.session_state[state_key] = idx + 1
             st.rerun()
     with c3:
-        if st.button("Anladım, kapat", key=f"{key}_close", type="primary", width='stretch'):
+        if st.button(i18n.m("Anladım, kapat"), key=f"{key}_close", type="primary", width='stretch'):
             st.session_state[state_key] = 0
             if on_close is not None:
                 on_close()
-            st.toast("Rehber kapandı. İstediğiniz zaman tekrar açabilirsiniz.", icon=":material/check:")
+            st.toast(i18n.m("Rehber kapandı. İstediğiniz zaman tekrar açabilirsiniz."), icon=":material/check:")
             st.rerun()
 
 
-def guide_button(steps: list[tuple[str, str]], label: str = "Rehber", key: str = "hscg_guide") -> None:
+def guide_button(steps: list[tuple[str, str]], label: str | None = None, key: str = "hscg_guide") -> None:
     """Rehberi modal pencerede açan düğme (adımlar arasında açık kalır)."""
+    label = i18n.m(label or "Rehber")
     open_key = f"{key}_open"
 
     def _mark_closed() -> None:
         st.session_state[open_key] = False
 
-    @st.dialog("Adım adım rehber", width="large", on_dismiss=_mark_closed)
+    @st.dialog(i18n.m("Adım adım rehber"), width="large", on_dismiss=_mark_closed)
     def _dialog() -> None:
-        st.caption("Bu rehber hiçbir ayarı değiştirmez; sadece nereye ne gireceğinizi gösterir.")
+        st.caption(i18n.m("Bu rehber hiçbir ayarı değiştirmez; sadece nereye ne gireceğinizi gösterir."))
         tour(steps, key=f"{key}_tour", on_close=_mark_closed)
 
     if st.button(label, icon=":material/school:", key=key, type="primary"):
@@ -219,7 +221,7 @@ def render_global_guide() -> None:
     inject_guide_css()
     with st.container(horizontal=True, horizontal_alignment="right"):
         tip(
-            "Sağ üstteki menü nedir?",
+            i18n.m("Sağ üstteki menü nedir?"),
             [
                 "**Yeniden çalıştır (R):** sayfayı baştan çalıştırır, fiyat ve analiz verilerini tekrar çeker.",
                 "**Otomatik yenile:** açıkken kod değişirse sayfa kendiliğinden yenilenir (geliştirici ayarı).",
@@ -228,10 +230,10 @@ def render_global_guide() -> None:
                 "**Yayınla:** Streamlit Cloud'a yayınlama kısayolu; yerel kullanımda gerekli değildir.",
             ],
             key="streamlit_menu",
-            label="Menü nedir?",
+            label=i18n.m("Menü nedir?"),
         )
         tip(
-            "Kullanıcı bilgilerini nereye girmeli?",
+            i18n.m("Kullanıcı bilgilerini nereye girmeli?"),
             [
                 "**Kayıt ol:** Üstteki Kayıt ol sekmesinde kullanıcı adı (3-32 karakter) ve şifre (en az 10 karakter) yazın.",
                 "**Giriş yap:** Sonraki açılışlarda Giriş yap sekmesinden aynı kullanıcı adı ve şifreyi kullanın.",
@@ -239,6 +241,6 @@ def render_global_guide() -> None:
                 "**Verileriniz:** Ayarlar, kurgusal portföy ve sinyal geçmişi bu kullanıcıya özel saklanır; şifre düz metin tutulmaz.",
             ],
             key="global_userinfo",
-            label="Kullanıcı bilgileri",
+            label=i18n.m("Kullanıcı bilgileri"),
         )
         guide_button(guide_steps(), label="Rehber", key="global_guide")

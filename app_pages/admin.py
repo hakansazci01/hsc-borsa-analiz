@@ -18,9 +18,9 @@ st.caption(i18n.m('Kimin ne yaptığını ve hangi yetkileri olduğunu görürs�
 
 s = ap.snapshot()
 c1, c2, c3 = st.columns(3)
-c1.metric("Kullanıcı", s["totals"]["users"])
-c2.metric("Kayıtlı eylem", s["totals"]["actions"])
-c3.metric("Yönetici", s["totals"]["admins"])
+c1.metric(i18n.m("Kullanıcı"), s["totals"]["users"])
+c2.metric(i18n.m("Kayıtlı eylem"), s["totals"]["actions"])
+c3.metric(i18n.m("Yönetici"), s["totals"]["admins"])
 
 with st.expander(i18n.m('Kullanıcılar ve roller'), expanded=True):
     st.dataframe(s["users"], use_container_width=True, hide_index=True)

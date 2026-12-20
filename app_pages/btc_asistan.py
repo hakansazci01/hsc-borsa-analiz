@@ -29,11 +29,11 @@ def _panel() -> None:
         return "—" if v is None else f"{v}{suf}"
 
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric("BTC fiyatı (₺)", _fmt(a.get("price")))
-    col2.metric("Gözlem", a.get("decision") or "—")
-    col3.metric("RSI (15 dk)", _fmt(a.get("rsi")))
+    col1.metric(i18n.m("BTC fiyatı (₺)"), _fmt(a.get("price")))
+    col2.metric(i18n.m("Gözlem"), a.get("decision") or "—")
+    col3.metric(i18n.m("RSI (15 dk)"), _fmt(a.get("rsi")))
     col4.metric(
-        "Gidiş-dönüş maliyet",
+        i18n.m("Gidiş-dönüş maliyet"),
         _fmt(
             f"%{a['maliyet_pct']:.2f}" if a.get("maliyet_pct") is not None else None
         ),

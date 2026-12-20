@@ -19,19 +19,19 @@ b = snap["bilanco"]
 p = snap["plan"]
 
 c1, c2, c3 = st.columns(3)
-c1.metric("Toplam bakiye", f"₺{float(b.get('toplam_try', 0)):,.2f}")
-c2.metric("Okunan varlık", len(b.get("satirlar", [])))
-c3.metric("Gönderilen emir", 0)
+c1.metric(i18n.m("Toplam bakiye"), f"₺{float(b.get('toplam_try', 0)):,.2f}")
+c2.metric(i18n.m("Okunan varlık"), len(b.get("satirlar", [])))
+c3.metric(i18n.m("Gönderilen emir"), 0)
 if b.get("bilinmeyen_fiyat"):
-    st.warning("TRY karşılığı okunamayan varlıklar: " +
+    st.warning(i18n.m("TRY karşılığı okunamayan varlıklar: ") +
                ", ".join(b["bilinmeyen_fiyat"]) +
-               " — toplama dahil edilmedi.", icon=":material/info:")
+               i18n.m(" — toplama dahil edilmedi."), icon=":material/info:")
 
 st.subheader(i18n.m('1) Gerçek bilanço'), divider="gray")
 if b.get("satirlar"):
     st.dataframe([{
-        "Varlık": r["varlik"], "Serbest": r["serbest"], "Kilitli": r["kilitli"],
-        "Birim fiyat (₺)": r["birim_try"], "Değer (₺)": r["deger_try"],
+        i18n.m("Varlık"): r["varlik"], i18n.m("Serbest"): r["serbest"], i18n.m("Kilitli"): r["kilitli"],
+        i18n.m("Birim fiyat (₺)"): r["birim_try"], i18n.m("Değer (₺)"): r["deger_try"],
     } for r in b["satirlar"]], use_container_width=True, hide_index=True)
 else:
     st.warning(i18n.m('Hesaptan varlık okunamadı.'), icon=":material/warning:")
@@ -42,7 +42,7 @@ if p.get("ran"):
     st.dataframe(p["hedefler"], use_container_width=True, hide_index=True)
     st.caption(i18n.m('Her hedef için maliyet ve gerekli minimum fiyat hareketi gösterildi. Bu hareket sağlanmazsa geçiş zarar eder.'))
 else:
-    st.info(str(p.get("reason", "Plan üretilemedi")))
+    st.info(str(p.get("reason", i18n.m("Plan üretilemedi"))))
 
 st.error(i18n.m('Bu ekran yalnızca **gerçek veriyle hesaplanmış plandır**; emir gönderilmez. Gerçek emir için Kullanıcı Kararı sayfasındaki onaylı yol kullanılır. **NO-GO** · PAPER-ONLY varsayılandır.'),
          icon=":material/lock:")

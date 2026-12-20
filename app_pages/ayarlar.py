@@ -143,7 +143,7 @@ new_weights: dict[str, float] = {}
 for i, (key, default) in enumerate(weights.items()):
     col = st.columns(4)[i % 4]
     new_weights[key] = col.slider(
-        key.replace("_", " ").title().replace("Obv", "OBV").replace("Vwap", "VWAP").replace("Rsi", "RSI").replace("Macd", "MACD"),
+        key.replace("_", " ").title().replace(i18n.m("Obv"), "OBV").replace(i18n.m("Vwap"), "VWAP").replace(i18n.m("Rsi"), "RSI").replace(i18n.m("Macd"), "MACD"),
         min_value=0.0, max_value=3.0, value=float(default), step=0.1,
         key=f"set_w_{key}", help=h("weight"),
     )

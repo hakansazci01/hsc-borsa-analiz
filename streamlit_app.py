@@ -5,6 +5,7 @@ HSC Borsa Analiz — akıllı hisse sinyal paneli.
 """
 
 from __future__ import annotations
+from ui import i18n  # i18n kapsama
 
 from urllib.parse import urlparse
 
@@ -24,7 +25,7 @@ def _mobile_request() -> bool:
 _MOBILE = _mobile_request()
 
 st.set_page_config(
-    page_title="HSC Borsa Analiz",
+    page_title=i18n.m("HSC Borsa Analiz"),
     page_icon=":material/show_chart:",
     layout="centered" if _MOBILE else "wide",
     initial_sidebar_state="collapsed" if _MOBILE else "expanded",
@@ -64,7 +65,7 @@ if _MOBILE:
     _menu_col, _ = st.columns([1, 5])
     with _menu_col:
         if st.button("☰" if not st.session_state.get("mobile_menu_open") else "✕",
-                     key="mobile_menu_toggle", help="Menüyü aç / kapat",
+                     key="mobile_menu_toggle", help=i18n.m("Menüyü aç / kapat"),
                      use_container_width=True):
             st.session_state.mobile_menu_open = not st.session_state.get(
                 "mobile_menu_open", False)
@@ -74,21 +75,21 @@ if _MOBILE:
     _contrast = bool(st.session_state.get("mobile_contrast", False))
     _a_col, _b_col, _c_col, _ = st.columns([1, 1, 2, 4])
     with _a_col:
-        if st.button("A-", key="mobile_font_down", help="Yazıyı küçült"):
+        if st.button("A-", key="mobile_font_down", help=i18n.m("Yazıyı küçült")):
             st.session_state.mobile_scale = max(
                 _mlayout.TEXT_SCALES[0],
                 _mlayout.TEXT_SCALES[max(0, _mlayout.TEXT_SCALES.index(
                     min(_mlayout.TEXT_SCALES, key=lambda x: abs(x - _scale))) - 1)])
             st.rerun()
     with _b_col:
-        if st.button("A+", key="mobile_font_up", help="Yazıyı büyüt"):
+        if st.button("A+", key="mobile_font_up", help=i18n.m("Yazıyı büyüt")):
             _idx = _mlayout.TEXT_SCALES.index(
                 min(_mlayout.TEXT_SCALES, key=lambda x: abs(x - _scale)))
             st.session_state.mobile_scale = _mlayout.TEXT_SCALES[
                 min(len(_mlayout.TEXT_SCALES) - 1, _idx + 1)]
             st.rerun()
     with _c_col:
-        if st.button("Kontrast: AÇIK" if _contrast else "Kontrast: KAPALI",
+        if st.button(i18n.m("Kontrast: AÇIK") if _contrast else i18n.m("Kontrast: KAPALI"),
                      key="mobile_contrast_toggle", use_container_width=True):
             st.session_state.mobile_contrast = not _contrast
             st.rerun()
@@ -101,7 +102,7 @@ if not _MOBILE:
     _menu_col, _ = st.columns([1, 5])
     with _menu_col:
         if st.button("☰" if not st.session_state.get("mobile_menu_open") else "✕",
-                     key="mobile_menu_toggle_narrow", help="Menüyü aç / kapat",
+                     key="mobile_menu_toggle_narrow", help=i18n.m("Menüyü aç / kapat"),
                      use_container_width=True):
             st.session_state.mobile_menu_open = not st.session_state.get(
                 "mobile_menu_open", False)
@@ -184,10 +185,10 @@ def _render_auth() -> None:
         visual.brand_panel()
 
     with form_col:
-        st.title("HSC borsa analiz", icon=":material/show_chart:")
+        st.title(i18n.m("HSC borsa analiz"), icon=":material/show_chart:")
         st.caption(
-            "Kişisel ayarlarınız, kurgusal portföyünüz ve karar geçmişiniz kullanıcı adınıza saklanır. "
-            "Şifreler tuzlu PBKDF2 ile hash'lenir; düz metin tutulmaz."
+            i18n.m("Kişisel ayarlarınız, kurgusal portföyünüz ve karar geçmişiniz kullanıcı adınıza saklanır. "
+            "Şifreler tuzlu PBKDF2 ile hash'lenir; düz metin tutulmaz.")
         )
         guide_ui.inject_guide_css()
         guide_ui.tip(
@@ -201,17 +202,17 @@ def _render_auth() -> None:
             key="auth_userinfo",
             label="Bilgileri nereye gireceğim?",
         )
-        login_tab, register_tab = st.tabs(["Giriş yap", "Kayıt ol"])
+        login_tab, register_tab = st.tabs([i18n.m("Giriş yap"), i18n.m("Kayıt ol")])
 
         with login_tab:
             with st.form("login_form", border=False):
-                username = st.text_input("Kullanıcı adı", key="login_user")
-                password = st.text_input("Şifre", type="password", key="login_pass")
+                username = st.text_input(i18n.m("Kullanıcı adı"), key="login_user")
+                password = st.text_input(i18n.m("Şifre"), type="password", key="login_pass")
                 # P0-74: 2FA kapalıysa bu alan yok sayılır (eski giriş aynen).
                 iki_kod = st.text_input(
-                    "2FA kodu (2FA açıksa)", key="login_2fa",
-                    help="Authenticator uygulamasındaki 6 haneli kod veya kurtarma kodu.")
-                if st.form_submit_button("Giriş yap", type="primary", width="stretch"):
+                    i18n.m("2FA kodu (2FA açıksa)"), key="login_2fa",
+                    help=i18n.m("Authenticator uygulamasındaki 6 haneli kod veya kurtarma kodu."))
+                if st.form_submit_button(i18n.m("Giriş yap"), type="primary", width="stretch"):
                     try:
                         ad = auth.login(username, password)
                         iki = _t2fa.dogrula(ad, iki_kod)
@@ -224,8 +225,8 @@ def _render_auth() -> None:
                                     icon=":material/error:")
                             else:
                                 st.error(
-                                    "2FA kodu geçersiz veya süresi dolmuş — "
-                                    "giriş yapılmadı.",
+                                    i18n.m("2FA kodu geçersiz veya süresi dolmuş — "
+                                    "giriş yapılmadı."),
                                     icon=":material/error:")
                         else:
                             st.session_state.user = ad
@@ -236,55 +237,55 @@ def _render_auth() -> None:
 
         with register_tab:
             if st.button(
-                "Güçlü şifre öner", icon=":material/key:", key="suggest_password",
-                help="Kriptografik güvenli, rastgele bir şifre üretir.",
+                i18n.m("Güçlü şifre öner"), icon=":material/key:", key="suggest_password",
+                help=i18n.m("Kriptografik güvenli, rastgele bir şifre üretir."),
             ):
                 st.session_state.reg_pass = generate_password(16)
-                st.toast("Güçlü bir şifre önerildi. Şifre alanına yazıldı.", icon=":material/check:")
+                st.toast(i18n.m("Güçlü bir şifre önerildi. Şifre alanına yazıldı."), icon=":material/check:")
 
             with st.form("register_form", border=False):
-                new_user = st.text_input("Kullanıcı adı (3-32 karakter)", key="reg_user")
-                new_pass = st.text_input("Şifre (en az 10 karakter)", type="password", key="reg_pass")
+                new_user = st.text_input(i18n.m("Kullanıcı adı (3-32 karakter)"), key="reg_user")
+                new_pass = st.text_input(i18n.m("Şifre (en az 10 karakter)"), type="password", key="reg_pass")
                 pw = strength(st.session_state.get("reg_pass", ""))
                 st.progress(
                     pw["score"] / 4,
                     text=f"Şifre gücü: **{pw['label']}**",
                 )
                 st.caption(
-                    "Kontrol: " + " · ".join(
+                    i18n.m("Kontrol: ") + " · ".join(
                         f"{'✓' if ok else '✗'} {name}" for name, ok in pw["checks"].items()
                     )
                 )
-                with st.expander("Kullanım koşulları · Gizlilik · Risk uyarısı"):
+                with st.expander(i18n.m("Kullanım koşulları · Gizlilik · Risk uyarısı")):
                     st.markdown(
-                        "**Özet:** Bu uygulama analiz ve karar-destek aracıdır; "
+                        i18n.m("**Özet:** Bu uygulama analiz ve karar-destek aracıdır; "
                         "**yatırım tavsiyesi değildir**. Kripto varlıklar yüksek "
                         "oynaklık taşır ve sermayenin tamamı kaybedilebilir. "
                         "Gerçek emir yetkisi varsayılan olarak **kapalıdır (NO-GO)**. "
                         "Verileriniz üçüncü taraflarla paylaşılmaz; API anahtarları "
                         "yalnızca yerel şifreli kasada tutulur. 18 yaşından küçükler "
                         "için değildir. Bulunduğunuz ülkenin vergi ve düzenlemelerine "
-                        "uymak sizin sorumluluğunuzdadır."
+                        "uymak sizin sorumluluğunuzdadır.")
                     )
                     st.caption(f"Tam metin: {_legal.DOKUMAN} (TR/EN)")
                 onay = st.checkbox(
-                    "Kullanım koşullarını, gizlilik politikasını ve risk uyarısını "
-                    "okudum ve kabul ediyorum.", key="reg_legal")
-                if st.form_submit_button("Hesap oluştur", width="stretch"):
+                    i18n.m("Kullanım koşullarını, gizlilik politikasını ve risk uyarısını "
+                    "okudum ve kabul ediyorum."), key="reg_legal")
+                if st.form_submit_button(i18n.m("Hesap oluştur"), width="stretch"):
                     if not onay:
                         st.error(
-                            "Devam etmek için yasal metinleri kabul etmelisiniz.",
+                            i18n.m("Devam etmek için yasal metinleri kabul etmelisiniz."),
                             icon=":material/gavel:")
                     else:
                         try:
                             auth.register(new_user, new_pass)
                             _legal.kabul_et(new_user)
-                            st.success("Hesap oluşturuldu. Giriş yapabilirsiniz.", icon=":material/check:")
+                            st.success(i18n.m("Hesap oluşturuldu. Giriş yapabilirsiniz."), icon=":material/check:")
                         except ValueError as exc:
                             st.error(str(exc), icon=":material/error:")
 
         # Meta 17. parti — misafir girişi: salt okunur, yazma/emir YOK.
-        if st.button("Misafir olarak devam", key="guest_login",
+        if st.button(i18n.m("Misafir olarak devam"), key="guest_login",
                      icon=":material/visibility:", width="stretch"):
             from ui import meta_tasks_batch17 as mb17
             guest = mb17.guest_access()
@@ -295,8 +296,8 @@ def _render_auth() -> None:
                 st.rerun()
 
         st.caption(
-            "Yerel tek kullanıcı oturumudur. İnternet üzerinden yayınlama için "
-            "Streamlit `st.login()` + OIDC kullanılmalıdır."
+            i18n.m("Yerel tek kullanıcı oturumudur. İnternet üzerinden yayınlama için "
+            "Streamlit `st.login()` + OIDC kullanılmalıdır.")
         )
         visual.login_feature_panel()
 
@@ -315,22 +316,22 @@ _admin.ensure_admin()  # ::DEV88 — ilk yerel hesap yönetici olur
 if _legal.gerekli(user):
     with st.container(border=True):
         st.warning(
-            "Yasal onay gerekli: devam ederken kullanım koşulları, gizlilik "
-            "politikası ve risk uyarısı onayı kaydedilir.",
+            i18n.m("Yasal onay gerekli: devam ederken kullanım koşulları, gizlilik "
+            "politikası ve risk uyarısı onayı kaydedilir."),
             icon=":material/gavel:")
-        with st.expander("Kullanım koşulları · Gizlilik · Risk uyarısı"):
+        with st.expander(i18n.m("Kullanım koşulları · Gizlilik · Risk uyarısı")):
             st.markdown(
-                "**Özet:** Analiz/karar-destek aracıdır, **yatırım tavsiyesi "
+                i18n.m("**Özet:** Analiz/karar-destek aracıdır, **yatırım tavsiyesi "
                 "değildir**. Kripto varlıklar oynaktır; tüm sermaye kaybedilebilir. "
                 "Gerçek emir yetkisi varsayılan olarak **kapalıdır (NO-GO)**. "
                 "Veriler üçüncü taraflarla paylaşılmaz; API anahtarları yerel "
                 "şifreli kasada tutulur. 18+ · ülke vergi/düzenleme sorumluluğu "
-                "kullanıcıdadır."
+                "kullanıcıdadır.")
             )
             st.caption(f"Tam metin: {_legal.DOKUMAN} (TR/EN)")
-        _onay = st.checkbox("Okudum ve kabul ediyorum",
+        _onay = st.checkbox(i18n.m("Okudum ve kabul ediyorum"),
                             key=f"legal_onay_{user}")
-        if st.button("Onayla ve kaydet", key="legal_kaydet",
+        if st.button(i18n.m("Onayla ve kaydet"), key="legal_kaydet",
                      type="primary", disabled=not _onay):
             _legal.kabul_et(user)
             st.rerun()
@@ -412,7 +413,7 @@ def _global_scheduler_fragment() -> None:
 
             def _notify_effect(cmd: dict) -> dict:
                 # st.toast() None döndürür — apply_next açık onay bekler.
-                st.toast(str(cmd.get("payload") or "Fiyat alarmı")[:160],
+                st.toast(str(cmd.get("payload") or i18n.m("Fiyat alarmı"))[:160],
                          icon=":material/notifications:")
                 return {"ok": True, "note": "alarm_gosterildi"}
 
@@ -441,7 +442,7 @@ _global_pnl_fragment()
 st.logo("assets/logo.png", size="small", icon_image="assets/logo.png")
 if _is_main_page():
     # ::DEV85 — başlık, açıklama ve kurulum paneli YALNIZCA ana sayfada.
-    st.title("HSC borsa analiz", icon=":material/show_chart:")
+    st.title(i18n.m("HSC borsa analiz"), icon=":material/show_chart:")
     st.caption(
         f"**{user}** olarak giriş yapıldı · Teknik analiz, geriye dönük test ve akıllı sinyal yorumlaması. "
         "Yatırım tavsiyesi değildir."
@@ -457,19 +458,18 @@ if not _is_main_page():
 
 with st.sidebar:
     if st.session_state.get("mobile_menu_open"):
-        if st.button("✕ Menüyü kapat", key="mobile_menu_close",
+        if st.button(i18n.m("✕ Menüyü kapat"), key="mobile_menu_close",
                      use_container_width=True):
             st.session_state.mobile_menu_open = False
             st.rerun()
     st.caption(f"Oturum: **{user}**")
     # Dil seçici (F0/F1) — tercih kalıcı; çeviri kapsamı F1'de genişler.
     try:
-        from ui import i18n as _i18n
 
         _secili = st.selectbox(
             _i18n.cevir("dil.secim"), list(_i18n.DILLER),
             index=list(_i18n.DILLER).index(_i18n.dil()),
-            format_func=lambda k: {"tr": "Türkçe", "en": "English", "de": "Deutsch", "ar": "العربية"}.get(k, k),
+            format_func=lambda k: {"tr": i18n.m("Türkçe"), "en": i18n.m("English"), "de": i18n.m("Deutsch"), "ar": "العربية"}.get(k, k),
             key="dil_secici")
         if _secili != _i18n.dil():
             _i18n.dil_ayarla(_secili)
@@ -484,18 +484,18 @@ with st.sidebar:
     except Exception:
         pass
     st.toggle(
-        "Sinyalleri kapat (kill switch)",
+        i18n.m("Sinyalleri kapat (kill switch)"),
         key="signals_off",
-        help="Açıkken veri kapısı tüm AL/SAT sinyallerini BEKLE'ye çeker; mevcut veri korunur.",
+        help=i18n.m("Açıkken veri kapısı tüm AL/SAT sinyallerini BEKLE'ye çeker; mevcut veri korunur."),
     )
     if st.button(
-        "Ayarları dosyadan yeniden yükle", icon=":material/refresh:", key="reload_settings_button",
-        help="Kayıtlı ayarları diskten okur; oturumu kapatmadan uygular.",
+        i18n.m("Ayarları dosyadan yeniden yükle"), icon=":material/refresh:", key="reload_settings_button",
+        help=i18n.m("Kayıtlı ayarları diskten okur; oturumu kapatmadan uygular."),
     ):
         st.session_state.settings = load_settings(auth.settings_path(user))
         st.session_state.settings_owner = user
-        st.toast("Ayarlar yeniden yüklendi.", icon=":material/check:")
-    if st.button("Çıkış yap", icon=":material/logout:", key="logout_button", on_click=_logout):
+        st.toast(i18n.m("Ayarlar yeniden yüklendi."), icon=":material/check:")
+    if st.button(i18n.m("Çıkış yap"), icon=":material/logout:", key="logout_button", on_click=_logout):
         pass
 
 # Cihaz aynası: her oturum açılışında cihazı kaydet
@@ -519,7 +519,7 @@ try:
     from ui import trust_display as _tdisp
 
     st.sidebar.caption(_tdisp.device_badge(
-        st.session_state.get("mirror_device", "BİLİNMEYEN")))
+        st.session_state.get("mirror_device", i18n.m("BİLİNMEYEN"))))
     from ui import agent_status as _astat
 
     st.sidebar.caption(_astat.badge())
@@ -529,335 +529,335 @@ except Exception:
 nav_pages = [
         st.Page(
             "app_pages/akilli_panel.py",
-                title="Akıllı Panel",
+                title=i18n.m("Akıllı Panel"),
                 icon=":material/auto_awesome:",
-                help="Sade 3 adımda piyasa durumu, tek net karar ve kurgusal portföy; rejime göre yöntem önerisi.",
+                help=i18n.m("Sade 3 adımda piyasa durumu, tek net karar ve kurgusal portföy; rejime göre yöntem önerisi."),
             ),
         st.Page(
             "app_pages/varliklarim.py",
-                title="VARLIKLARIM",
+                title=i18n.m("VARLIKLARIM"),
                 icon=":material/account_balance_wallet:",
-                help="Gerçek alınmış/satılmış varlıklar, alınmış vs anlık TRY değeri ve komisyonlar — Windows ve Android aynı sayfa.",
+                help=i18n.m("Gerçek alınmış/satılmış varlıklar, alınmış vs anlık TRY değeri ve komisyonlar — Windows ve Android aynı sayfa."),
             ),
         st.Page(
             "app_pages/bot_durumu.py",
-                title="BOT DURUMU",
+                title=i18n.m("BOT DURUMU"),
                 icon=":material/traffic:",
-                help="Canlı durum: büyük AÇIK/KAPALI ışığı, kilitler, watchdog, bakiye, frenler — her saniye.",
+                help=i18n.m("Canlı durum: büyük AÇIK/KAPALI ışığı, kilitler, watchdog, bakiye, frenler — her saniye."),
             ),
         st.Page(
             "app_pages/yardim.py",
-            title="Yardım",
+            title=i18n.m("Yardım"),
             icon=":material/help:",
             url_path="yardim",
         ),
         st.Page(
             "app_pages/sistem_durumu.py",
-            title="SİSTEM DURUMU",
+            title=i18n.m("SİSTEM DURUMU"),
             icon=":material/fact_check:",
-            help="Sistem çalışıyor mu? Neler test edildi, neler edilmedi, her menü ne yapıyor — net bilgi.",
+            help=i18n.m("Sistem çalışıyor mu? Neler test edildi, neler edilmedi, her menü ne yapıyor — net bilgi."),
         ),
         st.Page(
             "app_pages/grid_ve_arbitraj.py",
-            title="Grid & Arbitraj",
+            title=i18n.m("Grid & Arbitraj"),
             icon=":material/grid_on:",
-            help="Izgara stratejisi ve borsalar arası fiyat farkı tarayıcısı (kağıt).",
+            help=i18n.m("Izgara stratejisi ve borsalar arası fiyat farkı tarayıcısı (kağıt)."),
         ),
         st.Page(
             "app_pages/acil_denetim.py",
-            title="Acil Denetim",
+            title=i18n.m("Acil Denetim"),
             icon=":material/emergency:",
-            help="Kar/Zarar panosu, 72 saatlik rapor ve HERŞEYİ SAT / TRY'YE GEÇ acil düğmesi.",
+            help=i18n.m("Kar/Zarar panosu, 72 saatlik rapor ve HERŞEYİ SAT / TRY'YE GEÇ acil düğmesi."),
         ),
         st.Page(
             "app_pages/kapsamli_tarama.py",
-            title="Kapsamlı Tarama",
+            title=i18n.m("Kapsamlı Tarama"),
             icon=":material/travel_explore:",
-            help="Tüm coinlerin gerçek verisiyle taranması; düşük hacimli adaylar dahil.",
+            help=i18n.m("Tüm coinlerin gerçek verisiyle taranması; düşük hacimli adaylar dahil."),
         ),
         st.Page(
             "app_pages/bar_replay.py",
-            title="Bar Replay",
+            title=i18n.m("Bar Replay"),
             icon=":material/replay:",
-            help="Geçmiş mumları adım adım oynat; RSI/SMA her adımda yeniden hesaplanır (salt okunur, NO-GO).",
+            help=i18n.m("Geçmiş mumları adım adım oynat; RSI/SMA her adımda yeniden hesaplanır (salt okunur, NO-GO)."),
         ),
         st.Page(
             "app_pages/grafik_studio.py",
-            title="Grafik Stüdyo",
+            title=i18n.m("Grafik Stüdyo"),
             icon=":material/draw:",
-            help="Mum grafiği üzerine yatay seviye, Fibonacci ve trend çizimi (salt okunur, NO-GO).",
+            help=i18n.m("Mum grafiği üzerine yatay seviye, Fibonacci ve trend çizimi (salt okunur, NO-GO)."),
         ),
         st.Page(
             "app_pages/viop.py",
-            title="VİOP",
+            title=i18n.m("VİOP"),
             icon=":material/candlestick_chart:",
-            help="Vadeli ve opsiyon sözleşmeleri (İş Yatırım, ~15 dk gecikmeli; salt okunur, NO-GO).",
+            help=i18n.m("Vadeli ve opsiyon sözleşmeleri (İş Yatırım, ~15 dk gecikmeli; salt okunur, NO-GO)."),
         ),
         st.Page(
             "app_pages/araclar.py",
-            title="Araçlar",
+            title=i18n.m("Araçlar"),
             icon=":material/apps:",
-            help="Mobilde tek dokunuşla tüm analiz sayfalarına erişim merkezi.",
+            help=i18n.m("Mobilde tek dokunuşla tüm analiz sayfalarına erişim merkezi."),
         ),
         st.Page(
             "app_pages/al_sat.py",
-            title="Al-Sat",
+            title=i18n.m("Al-Sat"),
             icon=":material/swap_vert:",
-            help="Kâğıt al-sat + gerçek emir fişi (sorumluluk onaylı; gerçek emir NO-GO).",
+            help=i18n.m("Kâğıt al-sat + gerçek emir fişi (sorumluluk onaylı; gerçek emir NO-GO)."),
         ),
         st.Page(
             "app_pages/bist_isi_haritasi.py",
-            title="BIST Isı Haritası",
+            title=i18n.m("BIST Isı Haritası"),
             icon=":material/grid_view:",
-            help="Hisseleri günlük değişime göre renkli ızgarada göster (gerçek veri, NO-GO).",
+            help=i18n.m("Hisseleri günlük değişime göre renkli ızgarada göster (gerçek veri, NO-GO)."),
         ),
         st.Page(
             "app_pages/sermaye_rotasyonu.py",
-            title="Sermaye Rotasyonu",
+            title=i18n.m("Sermaye Rotasyonu"),
             icon=":material/account_balance_wallet:",
-            help="Gerçek Binance TR bakiyesi ve gerçek fiyatlarla parçalı hedef dağılım planı.",
+            help=i18n.m("Gerçek Binance TR bakiyesi ve gerçek fiyatlarla parçalı hedef dağılım planı."),
         ),
         st.Page(
             "app_pages/kurallarim.py",
-            title="Kurallarım",
+            title=i18n.m("Kurallarım"),
             icon=":material/rule:",
-            help="Kendi koşullu al/sat/bekle kurallarınız, limitler ve tetiklenme hatırlatmaları.",
+            help=i18n.m("Kendi koşullu al/sat/bekle kurallarınız, limitler ve tetiklenme hatırlatmaları."),
         ),
         st.Page(
             "app_pages/akilli_yaptirim.py",
-            title="Akıllı Yaptırımlar",
+            title=i18n.m("Akıllı Yaptırımlar"),
             icon=":material/gavel:",
-            help="Kapanan kurgusal işlemlerin istatistiğiyle kademeli kısıt kararları ve eşikler.",
+            help=i18n.m("Kapanan kurgusal işlemlerin istatistiğiyle kademeli kısıt kararları ve eşikler."),
         ),
         st.Page(
             "app_pages/kullanici_karari.py",
-            title="Kullanıcı Kararı",
+            title=i18n.m("Kullanıcı Kararı"),
             icon=":material/gavel:",
-            help="Analizlere rağmen gerçek para işlemi isteyen kullanıcı için bilinçli, kayıtlı karar akışı.",
+            help=i18n.m("Analizlere rağmen gerçek para işlemi isteyen kullanıcı için bilinçli, kayıtlı karar akışı."),
         ),
         st.Page(
             "app_pages/cihaz_aynasi.py",
-            title="Cihaz aynası",
+            title=i18n.m("Cihaz aynası"),
             icon=":material/devices:",
-            help="Mobil ↔ masaüstü canlı oturum aynası ve karşılıklı kontrol (salt okunur).",
+            help=i18n.m("Mobil ↔ masaüstü canlı oturum aynası ve karşılıklı kontrol (salt okunur)."),
         ),
         st.Page(
             "app_pages/kar_stratejisi.py",
-            title="Kâr stratejisi",
+            title=i18n.m("Kâr stratejisi"),
             icon=":material/trending_up:",
-            help="Kâr odaklı taktik: geniş evren, maliyet farkındalığı, kâr kilidi ve rotasyon.",
+            help=i18n.m("Kâr odaklı taktik: geniş evren, maliyet farkındalığı, kâr kilidi ve rotasyon."),
         ),
         st.Page(
             "app_pages/piyasa_korumasi.py",
-            title="Piyasa koruması",
+            title=i18n.m("Piyasa koruması"),
             icon=":material/security:",
-            help="Sermaye erime kalkanı: TR primi, gerçek makas, derinlik, "
-                 "ölçülen kayma ve veri tazeliği — salt okunur.",
+            help=i18n.m("Sermaye erime kalkanı: TR primi, gerçek makas, derinlik, "
+                 "ölçülen kayma ve veri tazeliği — salt okunur."),
         ),
         st.Page(
             "app_pages/otonom_yetki.py",
-            title="Otonom yetki",
+            title=i18n.m("Otonom yetki"),
             icon=":material/self_improvement:",
-            help="Kanıt geçince gerçek ALIM otomatik açılır; insan onayı yok. "
-                 "Satış (stop/kâr) her zaman serbesttir — salt okunur pano.",
+            help=i18n.m("Kanıt geçince gerçek ALIM otomatik açılır; insan onayı yok. "
+                 "Satış (stop/kâr) her zaman serbesttir — salt okunur pano."),
         ),
         st.Page(
             "app_pages/yonetim_merkezi.py",
-            title="Yönetim merkezi",
+            title=i18n.m("Yönetim merkezi"),
             icon=":material/admin_panel_settings:",
-            help="Üst düzey yönetici: kullanıcılar, şifre kasası, aktivite ve yetki matrisi.",
+            help=i18n.m("Üst düzey yönetici: kullanıcılar, şifre kasası, aktivite ve yetki matrisi."),
         ),
         st.Page(
             "app_pages/kimlik_ve_erisim.py",
-            title="Kimlik ve erişim",
+            title=i18n.m("Kimlik ve erişim"),
             icon=":material/key:",
-            help="Kullanıcı adları, güvenli şifre sıfırlama, mobil yetkiler ve dışarıdan erişim rehberi.",
+            help=i18n.m("Kullanıcı adları, güvenli şifre sıfırlama, mobil yetkiler ve dışarıdan erişim rehberi."),
         ),
         st.Page(
             "app_pages/ana_panel.py",
-            title="ANA PANEL",
+            title=i18n.m("ANA PANEL"),
             icon=":material/dashboard:",
-            help="Tüm görsel eklentiler ve izleme verisi tek ekranda (salt okunur).",
+            help=i18n.m("Tüm görsel eklentiler ve izleme verisi tek ekranda (salt okunur)."),
         ),
         st.Page(
             "app_pages/karar_ekrani.py",
-            title="Karar Ekranı",
+            title=i18n.m("Karar Ekranı"),
             icon=":material/target:",
-            help="Tek ekranda karar, edge, risk ve koruma durumu.",
+            help=i18n.m("Tek ekranda karar, edge, risk ve koruma durumu."),
         ),
         st.Page(
             "app_pages/kar_merkezi.py",
-            title="KÂR MERKEZİ",
+            title=i18n.m("KÂR MERKEZİ"),
             icon=":material/insights:",
-            help="Edge kilidi, HODL karşılaştırması, maliyet modeli ve Meta işbirliği tek ekranda.",
+            help=i18n.m("Edge kilidi, HODL karşılaştırması, maliyet modeli ve Meta işbirliği tek ekranda."),
         ),
         st.Page(
             "app_pages/olasilik_portfoyu.py",
-            title="Olasılık Portföyü",
+            title=i18n.m("Olasılık Portföyü"),
             icon=":material/auto_awesome:",
-            help="Olasılığa göre parçalı dağıtım: yükselişte tut, düşüş öngörüsünde sat (kağıt mod).",
+            help=i18n.m("Olasılığa göre parçalı dağıtım: yükselişte tut, düşüş öngörüsünde sat (kağıt mod)."),
         ),
         st.Page(
             "app_pages/otonom_durum.py",
-                title="CANLI İŞLEM AKIŞI",
+                title=i18n.m("CANLI İŞLEM AKIŞI"),
                 icon=":material/stream:",
-                help="Ne aldım, ne sattım, Kar/Zarar, başarı oranları, işlem defteri — 10 sn'de bir yenilenen gerçek veri.",
+                help=i18n.m("Ne aldım, ne sattım, Kar/Zarar, başarı oranları, işlem defteri — 10 sn'de bir yenilenen gerçek veri."),
             ),
         st.Page(
             "app_pages/ajans.py",
-            title="İşlem ajansı",
+            title=i18n.m("İşlem ajansı"),
                 icon=":material/psychology:",
-                help="Rejime uyarlanmış çoklu zaman dilimi uyumu ile tam işlem planı ve ön kontrol üretir.",
+                help=i18n.m("Rejime uyarlanmış çoklu zaman dilimi uyumu ile tam işlem planı ve ön kontrol üretir."),
             ),
             st.Page(
                 "app_pages/anlik.py",
-                title="Anlık sinyal",
+                title=i18n.m("Anlık sinyal"),
                 icon=":material/flash_on:",
-                help="Canlı 1 dakikalık mumlardan 5m/15m tetikleyici koşullarıyla anlık AL/SAT sinyali üretir.",
+                help=i18n.m("Canlı 1 dakikalık mumlardan 5m/15m tetikleyici koşullarıyla anlık AL/SAT sinyali üretir."),
             ),
             st.Page(
                 "app_pages/terminal.py",
-                title="Sinyal terminali",
+                title=i18n.m("Sinyal terminali"),
                 icon=":material/monitoring:",
-                help="İzlenen hisseleri 15 saniyede bir değerlendirir; karar değişiminde anında bildirim gönderir.",
+                help=i18n.m("İzlenen hisseleri 15 saniyede bir değerlendirir; karar değişiminde anında bildirim gönderir."),
             ),
             st.Page(
                 "app_pages/hesabim.py",
-                title="Hesabım",
+                title=i18n.m("Hesabım"),
                 icon=":material/person:",
-                help="Kurgusal portföyünüzü, karar geçmişinizi ve verilerinizi yönetir.",
+                help=i18n.m("Kurgusal portföyünüzü, karar geçmişinizi ve verilerinizi yönetir."),
             ),
             st.Page(
                 "app_pages/performans.py",
-                title="Sinyal performansı",
+                title=i18n.m("Sinyal performansı"),
                 icon=":material/query_stats:",
-                help="Kapanan her kurgusal sinyali R çarpanıyla kaydeden şeffaf sonuç defteri ve performans KPI'ları.",
+                help=i18n.m("Kapanan her kurgusal sinyali R çarpanıyla kaydeden şeffaf sonuç defteri ve performans KPI'ları."),
             ),
             st.Page(
                 "app_pages/ayarlar.py",
-                title="Ayarlar",
+                title=i18n.m("Ayarlar"),
                 icon=":material/settings:",
-                help="İzleme listesi, eşikler, gösterge ağırlıkları ve risk parametrelerini düzenler.",
+                help=i18n.m("İzleme listesi, eşikler, gösterge ağırlıkları ve risk parametrelerini düzenler."),
             ),
         st.Page(
             "app_pages/tarayici.py",
-                title="BIST tarayıcı",
+                title=i18n.m("BIST tarayıcı"),
                 icon=":material/radar:",
-                help="BIST'te kayıtlı 804 hissenin tamamını teknik koşullarla tarar.",
+                help=i18n.m("BIST'te kayıtlı 804 hissenin tamamını teknik koşullarla tarar."),
             ),
             st.Page(
                 "app_pages/bot.py",
-                title="İşlem botu",
+                title=i18n.m("İşlem botu"),
                 icon=":material/smart_toy:",
-                help="BIST hissesini yazın; canlı fiyat, KAP ve teknik sinyallerle anında AL/BEKLE/SAT kararı verir.",
+                help=i18n.m("BIST hissesini yazın; canlı fiyat, KAP ve teknik sinyallerle anında AL/BEKLE/SAT kararı verir."),
             ),
             st.Page(
                 "app_pages/canli.py",
-                title="Canlı işlem",
+                title=i18n.m("Canlı işlem"),
                 icon=":material/bolt:",
-                help="Gerçek BIST fiyatları, KAP haberleri ve teknik sinyallerle anlık AL/BEKLE/SAT kararı üretir.",
+                help=i18n.m("Gerçek BIST fiyatları, KAP haberleri ve teknik sinyallerle anlık AL/BEKLE/SAT kararı üretir."),
             ),
             st.Page(
                 "app_pages/btc_asistan.py",
-                title="BTC Akıllı Asistan",
+                title=i18n.m("BTC Akıllı Asistan"),
                 icon=":material/currency_bitcoin:",
-                help="BTC_TRY için 15 dk EMA/RSI gözlem asistanı — yalnızca danışmanlık, emir yok, NO-GO.",
+                help=i18n.m("BTC_TRY için 15 dk EMA/RSI gözlem asistanı — yalnızca danışmanlık, emir yok, NO-GO."),
             ),
             st.Page(
                 "app_pages/emir_provasi.py",
-                title="Emir Provası",
+                title=i18n.m("Emir Provası"),
                 icon=":material/fact_check:",
-                help="Gerçek fiyat ve borsa filtreleriyle emir gövdesini doğrular — gönderim yok, NO-GO.",
+                help=i18n.m("Gerçek fiyat ve borsa filtreleriyle emir gövdesini doğrular — gönderim yok, NO-GO."),
             ),
             st.Page(
                 "app_pages/ilerleme.py",
-                title="Hedefe İlerleme",
+                title=i18n.m("Hedefe İlerleme"),
                 icon=":material/trending_up:",
-                help="Kanıt eşiklerine yakınlık barı (10 sn tazeleme) — yetki değil, NO-GO.",
+                help=i18n.m("Kanıt eşiklerine yakınlık barı (10 sn tazeleme) — yetki değil, NO-GO."),
             ),
             st.Page(
                 "app_pages/risk.py",
-                title="Akıllı risk merkezi",
+                title=i18n.m("Akıllı risk merkezi"),
                 icon=":material/shield:",
-                help="Piyasa rejimi, Kelly pozisyon boyutu, Monte Carlo zarar olasılığı ve portföy riskini analiz eder.",
+                help=i18n.m("Piyasa rejimi, Kelly pozisyon boyutu, Monte Carlo zarar olasılığı ve portföy riskini analiz eder."),
             ),
             st.Page(
                 "app_pages/laboratuvar.py",
-                title="Strateji laboratuvarı",
+                title=i18n.m("Strateji laboratuvarı"),
                 icon=":material/science:",
-                help="Walk-forward doğrulama, parametre duyarlılığı ve işlem koruma katmanını gösterir.",
+                help=i18n.m("Walk-forward doğrulama, parametre duyarlılığı ve işlem koruma katmanını gösterir."),
             ),
             st.Page(
                 "app_pages/denetim.py",
-                title="Denetim ve doğrulama",
+                title=i18n.m("Denetim ve doğrulama"),
                 icon=":material/fact_check:",
-                help="Hata kaynaklarını, istatistiksel güveni ve gerçek para öncesi zorunlu kontrolleri gösterir.",
+                help=i18n.m("Hata kaynaklarını, istatistiksel güveni ve gerçek para öncesi zorunlu kontrolleri gösterir."),
             ),
             st.Page(
                 "app_pages/hata_panosu.py",
-                title="Hata Panosu",
+                title=i18n.m("Hata Panosu"),
                 icon=":material/error:",
-                help="Ret, HALT, UNKNOWN, mutabakat uyuşmazlığı ve 429/5xx sayıları ile neden kırılımları — sıfırlar dahil, tek sayfada.",
+                help=i18n.m("Ret, HALT, UNKNOWN, mutabakat uyuşmazlığı ve 429/5xx sayıları ile neden kırılımları — sıfırlar dahil, tek sayfada."),
             ),
             st.Page(
                 "app_pages/paper_raporu.py",
-                title="Paper Raporu (14 gün)",
+                title=i18n.m("Paper Raporu (14 gün)"),
                 icon=":material/assignment_late:",
-                help="14 günlük paper-forward raporu: işlem sayısı, net Kar/Zarar, rejim kapsamı ve GO/NO-GO nedenleri.",
+                help=i18n.m("14 günlük paper-forward raporu: işlem sayısı, net Kar/Zarar, rejim kapsamı ve GO/NO-GO nedenleri."),
             ),
             st.Page(
                 "app_pages/dunya_izleme.py",
-                title="Dünya İzleme (salt okunur)",
+                title=i18n.m("Dünya İzleme (salt okunur)"),
                 icon=":material/public:",
-                help="Makro takvim ve piyasa bağlamı — yalnızca izleme; emir kaynağı DEĞİLDİR.",
+                help=i18n.m("Makro takvim ve piyasa bağlamı — yalnızca izleme; emir kaynağı DEĞİLDİR."),
             ),
             st.Page(
                 "app_pages/dunya_borsalari.py",
-                title="Dünya Borsaları (salt okunur)",
+                title=i18n.m("Dünya Borsaları (salt okunur)"),
                 icon=":material/public:",
-                help="30 borsa, bölge → borsa → sembol; API anahtarı YOK, emir YOK, NO-GO.",
+                help=i18n.m("30 borsa, bölge → borsa → sembol; API anahtarı YOK, emir YOK, NO-GO."),
             ),
             st.Page(
                 "app_pages/piyasa.py",
-                title="Piyasa analizi",
+                title=i18n.m("Piyasa analizi"),
                 icon=":material/dashboard:",
-                help="İzleme listesini tarar, AL/SAT sinyallerini ve güven skorlarını gösterir.",
+                help=i18n.m("İzleme listesini tarar, AL/SAT sinyallerini ve güven skorlarını gösterir."),
             ),
             st.Page(
                 "app_pages/hisse.py",
-                title="Hisse detayı",
+                title=i18n.m("Hisse detayı"),
                 icon=":material/analytics:",
-                help="Tek hissenin grafiklerini, gösterge gerekçelerini ve akıllı analist yorumunu gösterir.",
+                help=i18n.m("Tek hissenin grafiklerini, gösterge gerekçelerini ve akıllı analist yorumunu gösterir."),
             ),
             st.Page(
                 "app_pages/portfoy.py",
-                title="Portföy ve test",
+                title=i18n.m("Portföy ve test"),
                 icon=":material/account_balance_wallet:",
-                help="Risk profiline göre dağılım önerisi ve backtest getiri karşılaştırması sunar.",
+                help=i18n.m("Risk profiline göre dağılım önerisi ve backtest getiri karşılaştırması sunar."),
             ),
             st.Page(
                 "app_pages/meta_isbirligi.py",
-                title="Meta işbirliği",
+                title=i18n.m("Meta işbirliği"),
                 icon=":material/groups:",
-                help="Meta AI ↔ OpenCode hipotez-test-karar döngüsünün şeffaf kanıt kaydı (salt okunur).",
+                help=i18n.m("Meta AI ↔ OpenCode hipotez-test-karar döngüsünün şeffaf kanıt kaydı (salt okunur)."),
             ),
             st.Page(
                 "app_pages/sinyal_kalitesi.py",
-                title="Sinyal kalitesi",
+                title=i18n.m("Sinyal kalitesi"),
                 icon=":material/insights:",
-                help="Rank IC, isabet, bozunma ve turnover ile sinyalin bilgi taşıyıp taşımadığını ölçer.",
+                help=i18n.m("Rank IC, isabet, bozunma ve turnover ile sinyalin bilgi taşıyıp taşımadığını ölçer."),
             ),
             st.Page(
                 "app_pages/firsat_maliyeti.py",
-                title="Fırsat maliyeti",
+                title=i18n.m("Fırsat maliyeti"),
                 icon=":material/compare_arrows:",
-                help="Strateji net getirisini aynı dönemde BTC tutmak ve nakit/USD ile karşılaştırır.",
+                help=i18n.m("Strateji net getirisini aynı dönemde BTC tutmak ve nakit/USD ile karşılaştırır."),
             ),
             st.Page(
                 "app_pages/finansal_analiz.py",
-                title="Finansal analiz",
+                title=i18n.m("Finansal analiz"),
                 icon=":material/query_stats:",
-                help="Ulcer Index, drawdown süresi, net beklenti güven aralığı ve maliyet eşiği.",
+                help=i18n.m("Ulcer Index, drawdown süresi, net beklenti güven aralığı ve maliyet eşiği."),
             ),
 ]
 
@@ -866,9 +866,9 @@ if _admin.is_admin(user):
     nav_pages.append(
         st.Page(
             "app_pages/admin.py",
-            title="YÖNETİM (admin)",
+            title=i18n.m("YÖNETİM (admin)"),
             icon=":material/admin_panel_settings:",
-            help="Kullanıcılar, eylemler ve yetkiler — salt okunur, NO-GO.",
+            help=i18n.m("Kullanıcılar, eylemler ve yetkiler — salt okunur, NO-GO."),
         )
     )
 

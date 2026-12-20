@@ -9,6 +9,7 @@ from __future__ import annotations
 from urllib.parse import parse_qs, urlparse
 
 import streamlit as st
+from ui import i18n  # i18n kapsama
 
 SMS_STEPS = (
     "1) Aşağıdaki SMS metnini telefonunuza gönderin (veya 'SMS uygulamasında aç')",
@@ -51,20 +52,20 @@ def render(prefix: str = "entry") -> None:
         # etkileşim yok: bağlantıyı açınca APK doğrudan iner.
         dogrudan = ib.permanent_link()
         if dogrudan.get("ok"):
-            st.header("APK indir · sınırsız bağlantı", divider="gray")
-            st.caption("Bu bağlantının süresi yok, tek kullanımlık değil. "
+            st.header(i18n.m("APK indir · sınırsız bağlantı"), divider="gray")
+            st.caption(i18n.m("Bu bağlantının süresi yok, tek kullanımlık değil. "
                        "Telefonda açınca APK doğrudan iner — SMS, kod veya "
-                       "buton gerekmez. **PAPER-ONLY · NO-GO.**")
+                       "buton gerekmez. **PAPER-ONLY · NO-GO.**"))
             st.code(dogrudan["url"], language=None)
             dcol, qcol = st.columns([3, 1])
             with dcol:
-                if st.button("Süresiz bağlantıyı kopyala",
+                if st.button(i18n.m("Süresiz bağlantıyı kopyala"),
                              key=f"{prefix}_direct_copy",
                              use_container_width=True):
                     st.session_state[f"{prefix}_direct_copied"] = clip.copy_text(
                         dogrudan["url"])
                 if st.session_state.get(f"{prefix}_direct_copied") is True:
-                    st.caption("✅ Kopyalandı.")
+                    st.caption(i18n.m("✅ Kopyalandı."))
             with qcol:
                 img = qr.qr_for_link(dogrudan["url"])
                 if img:
@@ -74,28 +75,28 @@ def render(prefix: str = "entry") -> None:
                        f"SHA256 {str(dogrudan['sha256'])[:12]}…")
             st.markdown("---")
 
-        st.header("Telefona kurulum · 4 adımda", divider="gray")  # ::DEV101 h2
+        st.header(i18n.m("Telefona kurulum · 4 adımda"), divider="gray")  # ::DEV101 h2
         st.caption(
-            "PC IP'sini siz girmezsiniz — bilgisayar kendi adresini belirtir. "
+            i18n.m("PC IP'sini siz girmezsiniz — bilgisayar kendi adresini belirtir. "
             "SMS API anahtarı ve kamera izni YOK. "
-            "**PAPER-ONLY — gerçek emir gönderilmez, NO-GO korunur.**"
+            "**PAPER-ONLY — gerçek emir gönderilmez, NO-GO korunur.**")
         )
 
         mode = st.radio(
-            "Ne yapmak istiyorsunuz?",
-            ["Telefona uygulamayı kur", "Telefonu PC'den yönet (izinli komutlar)"],
+            i18n.m("Ne yapmak istiyorsunuz?"),
+            [i18n.m("Telefona uygulamayı kur"), i18n.m("Telefonu PC'den yönet (izinli komutlar)")],
             key=f"{prefix}_install_mode", horizontal=True,
         )
         install = str(mode).startswith("Telefona")
         phone = st.text_input(
-            "Android cep telefonu (ülke koduyla)", value="+90 ",
+            i18n.m("Android cep telefonu (ülke koduyla)"), value="+90 ",
             key=f"{prefix}_install_phone",
-            help="Yalnızca kurulum bağlantısını göndermek için kullanılır; "
-                 "hiçbir yere kaydedilmez.",
+            help=i18n.m("Yalnızca kurulum bağlantısını göndermek için kullanılır; "
+                 "hiçbir yere kaydedilmez."),
         )
 
         key = f"{prefix}_install_result"
-        if st.button("Bağlantıyı hazırla", key=f"{prefix}_install_create",
+        if st.button(i18n.m("Bağlantıyı hazırla"), key=f"{prefix}_install_create",
                      type="primary"):
             code = "mobile" if install else "windows"
             r = ib.issue(code, phone, 600)
@@ -111,45 +112,45 @@ def render(prefix: str = "entry") -> None:
 
             link_col, action_col = st.columns([3, 1])
             with link_col:
-                st.caption("Bağlantıyı telefonda açınca **'APK'yı indir'** "
+                st.caption(i18n.m("Bağlantıyı telefonda açınca **'APK'yı indir'** "
                            "düğmesine basın (elle kopyalamak için kutudaki "
-                           "simgeyi de kullanabilirsiniz):")
+                           "simgeyi de kullanabilirsiniz):"))
                 st.code(r["url"], language=None)
             with action_col:
                 # ::DEV76 — gerçek kopyala düğmesi (kutudaki ikona güvenilmez).
-                if st.button("Bağlantıyı kopyala",
+                if st.button(i18n.m("Bağlantıyı kopyala"),
                              key=f"{prefix}_install_copy",
                              use_container_width=True):
                     st.session_state[f"{prefix}_copied"] = clip.copy_text(r["url"])
                 copied = st.session_state.get(f"{prefix}_copied")
                 if copied is True:
-                    st.caption("✅ Bağlantı kopyalandı — SMS'e yapıştırabilirsiniz.")
+                    st.caption(i18n.m("✅ Bağlantı kopyalandı — SMS'e yapıştırabilirsiniz."))
                 elif copied is False:
-                    st.caption("Kopyalanamadı — bağlantıyı kutudan seçip kopyalayın.")
+                    st.caption(i18n.m("Kopyalanamadı — bağlantıyı kutudan seçip kopyalayın."))
                 if copied is not None:
                     af.render("install.copy", copied is True)
-                if st.link_button("SMS uygulamasında aç", r["sms_uri"],
+                if st.link_button(i18n.m("SMS uygulamasında aç"), r["sms_uri"],
                                   use_container_width=True):
                     st.session_state[f"{prefix}_sms_opened"] = True
                 if st.session_state.get(f"{prefix}_sms_opened"):
                     af.render("install.sms", True)
 
-            with st.expander("QR ile tarama (kamera izni gerekmez)"):
+            with st.expander(i18n.m("QR ile tarama (kamera izni gerekmez)")):
                 img = qr.qr_for_link(r["url"])
                 if img:
                     st.image(img, width=180)
-                    st.caption("Telefonun kendi kamera uygulamasıyla tarayın; "
-                               "uygulamamız kamera izni istemez.")
+                    st.caption(i18n.m("Telefonun kendi kamera uygulamasıyla tarayın; "
+                               "uygulamamız kamera izni istemez."))
                 else:
-                    st.caption("QR üretilemedi — bağlantıyı kopyalayabilirsiniz.")
+                    st.caption(i18n.m("QR üretilemedi — bağlantıyı kopyalayabilirsiniz."))
 
-            st.markdown("**Sıradaki adımlar**")
+            st.markdown(i18n.m("**Sıradaki adımlar**"))
             for i, step in enumerate(SMS_STEPS):
                 st.checkbox(step, key=f"{prefix}_step_{i}",
-                            help="Yalnızca takip işareti; durumu değiştirmez.")
-            st.caption("Kurulumdan sonra Windows'ta KÂR MERKEZİ → "
+                            help=i18n.m("Yalnızca takip işareti; durumu değiştirmez."))
+            st.caption(i18n.m("Kurulumdan sonra Windows'ta KÂR MERKEZİ → "
                        "Telefon kurulumu sayfasından cihazı doğrulayın. "
-                       "Tüm kanıtlar salt okunur, emir YOK.")
+                       "Tüm kanıtlar salt okunur, emir YOK."))
 
         elif r and not r.get("ok"):
             st.error(f"Bağlantı hazırlanamadı: {r.get('reason')} · NO-GO")
@@ -160,7 +161,7 @@ def render(prefix: str = "entry") -> None:
             f"Durum: {counts['geçerli']} geçerli · {counts['kullanıldı']} "
             f"kullanıldı · {counts['süresi doldu']} süresi doldu · NO-GO"
         )
-        if st.button("Yeni bağlantı oluştur", key=f"{prefix}_install_reset"):
+        if st.button(i18n.m("Yeni bağlantı oluştur"), key=f"{prefix}_install_reset"):
             st.session_state.pop(key, None)
             st.session_state.pop(f"{prefix}_copied", None)
             st.session_state.pop(f"{prefix}_sms_opened", None)

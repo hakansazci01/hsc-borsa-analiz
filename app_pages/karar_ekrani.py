@@ -44,14 +44,14 @@ if isinstance(positions, dict) and positions:
             giris = f"{float(giris):.6g}"
         except (TypeError, ValueError):
             giris = giris if giris not in (None, "") else "—"
-        st.write(f"- {sym}: giriş {giris}, strateji {pos.get('strategy', '—')}")
+        st.write(i18n.m("- {p0}: giriş {p1}, strateji {p2}", p0=sym, p1=giris, p2=pos.get('strategy', '—')))
 else:
     st.write(i18n.m("Açık pozisyon yok → BEKLE"))
 
 st.subheader(i18n.m("Edge"))
 min_edge = _cfg_get("min_edge_pct", None)
-st.write("min_edge_pct (config):", min_edge if min_edge is not None else "—")
-st.write("Maliyet eşiği geçti mi: " + ("—" if min_edge is None else "kaynak yok (sinyal akışı gerekli)"))
+st.write(i18n.m("min_edge_pct (config):"), min_edge if min_edge is not None else "—")
+st.write(i18n.m("Maliyet eşiği geçti mi: ") + ("—" if min_edge is None else i18n.m("kaynak yok (sinyal akışı gerekli)")))
 st.caption(i18n.m("beklenen kazanç < min_edge_pct → geçmedi"))
 
 st.subheader(i18n.m("Risk"))
@@ -61,12 +61,12 @@ st.write(i18n.m("Kümülatif net (%):"), round(float(net_cum), 2) if net_cum is 
 st.write(i18n.m("Başlangıç kasa:"), baslangic if baslangic is not None else "—")
 if paper:
     nakit = paper.get("nakit")
-    st.write("Paper nakit:", nakit if nakit is not None else "—")
+    st.write(i18n.m("Paper nakit:"), nakit if nakit is not None else "—")
 else:
-    st.write("Paper engine: —")
+    st.write(i18n.m("Paper engine: —"))
 
 st.subheader(i18n.m("Koruma"))
 st.write(i18n.m("Veri tazeliği: kaynak yoksa —"))
-st.write("Kill-switch: —")
-st.write("Borsadaki stop: —")
+st.write(i18n.m("Kill-switch: —"))
+st.write(i18n.m("Borsadaki stop: —"))
 

@@ -29,9 +29,10 @@ def _veri(kaynak: str):
     return vv.temizle(df)
 
 
-secim = st.radio(i18n.m('Piyasa'), ["Vadeli", "Opsiyon"], horizontal=True)
+secim = st.radio(i18n.m('Piyasa'), [i18n.m("Vadeli"), i18n.m("Opsiyon")], horizontal=True)
+secim_kod = "Vadeli" if secim == i18n.m("Vadeli") else "Opsiyon"
 try:
-    df = _veri(secim)
+    df = _veri(secim_kod)
 except Exception as exc:
     st.error(i18n.m('VİOP verisi alınamadı: {p0}', p0=f"{type(exc).__name__}: {exc}"))
     st.stop()
@@ -60,13 +61,13 @@ f = vv.filtre(df, None if kategori == i18n.m('Tümü') else kategori, arama)
 st.caption(i18n.m('{p0} sözleşme listeleniyor.', p0=len(f)))
 st.dataframe(f, use_container_width=True, height=320)
 
-if secim == "Opsiyon":
+if secim_kod == "Opsiyon":
     _oz = vv.opsiyon_ozet(df)
     if _oz:
         st.subheader(i18n.m('Opsiyon zinciri özeti'), divider="gray")
         _o1, _o2, _o3 = st.columns(3)
-        _o1.metric("Call", _oz["call"])
-        _o2.metric("Put", _oz["put"])
+        _o1.metric(i18n.m("Call"), _oz["call"])
+        _o2.metric(i18n.m("Put"), _oz["put"])
         _o3.metric(i18n.m('Kullanım fiyatı bilinen'), _oz["kullanim_olan"])
         if _oz["en_hacimli_dayanaklar"]:
             st.caption(i18n.m('En hacimli dayanaklar') + ": " + ", ".join(

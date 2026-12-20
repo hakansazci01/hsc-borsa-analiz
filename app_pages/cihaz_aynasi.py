@@ -72,7 +72,7 @@ def _apply_effect(cmd: dict[str, Any], dev: str) -> dict[str, Any]:
         return ms.write_reply(cmd.get("from", ""), cmd.get("seq", ""), summary)
     if action == "alert_notify":
         # ::DEV103 — yalnızca ekran bildirimi; para/emir/işlem YOK.
-        st.toast(str(cmd.get("payload") or "Fiyat alarmı")[:160],
+        st.toast(str(cmd.get("payload") or i18n.m("Fiyat alarmı"))[:160],
                  icon=":material/notifications:")
         return {"ok": True, "note": "alarm_gosterildi"}
     if action == "pause_monitor":
@@ -92,21 +92,21 @@ with col1:
         ms.persist_device(st.session_state.get("user", ""), selected)
         st.rerun()
     st.caption(i18n.m('**Karşı cihaz:** {p0} · APK `?device=mobil`, EXE `?device=masaustu`', p0=other))
-    nav_target = st.text_input(i18n.m('Yönlendirilecek sayfa'), value="ANA PANEL", key="nav_target")
+    nav_target = st.text_input(i18n.m('Yönlendirilecek sayfa'), value=i18n.m("ANA PANEL"), key="nav_target")
 
 with col2:
     st.subheader(i18n.m('Karşılıklı kontrol (sıralı)'), divider="gray")
     a, b, c, d = st.columns(4)
-    if a.button("Sayfaya yönlendir", key="cmd_nav"):
+    if a.button(i18n.m("Sayfaya yönlendir"), key="cmd_nav"):
         ms.enqueue(device, other, "navigate", nav_target, user=_user)
         st.rerun()
-    if b.button("Durum iste", key="cmd_status"):
+    if b.button(i18n.m("Durum iste"), key="cmd_status"):
         ms.enqueue(device, other, "status_request", "durum/net/NO-GO", user=_user)
         st.rerun()
-    if c.button("Odakla", key="cmd_focus"):
+    if c.button(i18n.m("Odakla"), key="cmd_focus"):
         ms.enqueue(device, other, "focus_page", "cihaz_aynasi", user=_user)
         st.rerun()
-    if d.button("İzlemeyi duraklat", key="cmd_pause"):
+    if d.button(i18n.m("İzlemeyi duraklat"), key="cmd_pause"):
         ms.enqueue(device, other, "pause_monitor", "kullanıcı istedi", user=_user)
         st.rerun()
 
@@ -133,9 +133,9 @@ def _mirror_live(dev: str) -> None:
     st.subheader(i18n.m('Komut durumu'), divider="gray")
     state = ms.state_of(dev, _user)
     k1, k2, k3 = st.columns(3)
-    k1.metric("Aktif", state["active"])
-    k2.metric("Tamamlanan", state["done"])
-    k3.metric("Sıradaki seq", state["next_seq"] if state["next_seq"] is not None else "—")
+    k1.metric(i18n.m("Aktif"), state["active"])
+    k2.metric(i18n.m("Tamamlanan"), state["done"])
+    k3.metric(i18n.m("Sıradaki seq"), state["next_seq"] if state["next_seq"] is not None else "—")
 
     h1, h2 = st.columns(2)
     for col, who in ((h1, dev), (h2, other)):
@@ -154,7 +154,7 @@ def _mirror_live(dev: str) -> None:
 
     replies = ms.read_replies(dev, limit=3)
     if replies:
-        st.caption("Gelen durum yanıtları: " + " · ".join(
+        st.caption(i18n.m("Gelen durum yanıtları: ") + " · ".join(
             f"#{r['seq']} {r['summary']}" for r in replies))
 
     st.subheader(i18n.m('Canlı olay akışı (2 sn)'), divider="gray")
@@ -166,7 +166,7 @@ def _mirror_live(dev: str) -> None:
     else:
         st.info(i18n.m('Henüz olay yok.'))
 
-    st.caption("Otomatik yenileme açık · her 2 sn · son kontrol: "
+    st.caption(i18n.m("Otomatik yenileme açık · her 2 sn · son kontrol: ")
                + st.session_state.get("mirror_tick_stamp", ""))
 
 
@@ -176,5 +176,5 @@ if st.session_state.get("mirror_logged") != f"{device}|cihaz_aynasi":
     sm.log_event(device, "navigate", "cihaz_aynasi", user=st.session_state.get("user", ""))
     st.session_state.mirror_logged = f"{device}|cihaz_aynasi"
 
-st.caption(_ul.clean("Kod: ui/mirror_sequence.py (ardışık) · Canlı emir YOK · "
-                     "NO-GO onaylı."))
+st.caption(_ul.clean(i18n.m("Kod: ui/mirror_sequence.py (ardışık) · Canlı emir YOK · "
+                     "NO-GO onaylı.")))

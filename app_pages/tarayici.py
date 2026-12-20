@@ -24,7 +24,7 @@ preset = st.segmented_control(
     help=i18n.m('Kayıtlı tüm BIST hisseleri üzerinde çalışan teknik filtreler.'),
 )
 condition = st.text_input(
-    i18n.m('Özel koşul'), value=PRESETS.get(preset or "Aşırı satım adayları (RSI<35)", "rsi < 35"),
+    i18n.m('Özel koşul'), value=PRESETS.get(preset or i18n.m("Aşırı satım adayları (RSI<35)"), i18n.m("rsi < 35")),
     key="screener_condition", help=HELP_TEXT,
 )
 
@@ -35,9 +35,9 @@ if df.empty:
     st.info(i18n.m('Bu koşulla eşleşen hisse bulunamadı. Filtreyi gevşetmeyi deneyin.'), icon=":material/info:")
 else:
     c1, c2, c3 = st.columns(3)
-    c1.metric("Eşleşen hisse", len(df), icon=":material/leaderboard:")
-    c2.metric("Ortalama değişim", f"{df['Değişim %'].mean():+.2f}%", icon=":material/show_chart:")
-    c3.metric("Ortalama RSI", f"{df['RSI'].dropna().mean():.1f}", icon=":material/equalizer:")
+    c1.metric(i18n.m("Eşleşen hisse"), len(df), icon=":material/leaderboard:")
+    c2.metric(i18n.m("Ortalama değişim"), f"{df['Değişim %'].mean():+.2f}%", icon=":material/show_chart:")
+    c3.metric(i18n.m("Ortalama RSI"), f"{df['RSI'].dropna().mean():.1f}", icon=":material/equalizer:")
 
     def _color_change(value: float) -> str:
         if pd.isna(value):
@@ -46,22 +46,22 @@ else:
         return f"background-color: {color}; color: white; font-weight: 600;"
 
     st.dataframe(
-        df.style.map(_color_change, subset=["Değişim %"]),
+        df.style.map(_color_change, subset=[i18n.m("Değişim %")]),
         hide_index=True,
         column_config={
-            "Fiyat": st.column_config.NumberColumn("Fiyat", format="%.2f"),
-            "Değişim %": st.column_config.NumberColumn("Değişim %", format="%+.2f"),
+            i18n.m("Fiyat"): st.column_config.NumberColumn(i18n.m("Fiyat"), format="%.2f"),
+            i18n.m("Değişim %"): st.column_config.NumberColumn(i18n.m("Değişim %"), format="%+.2f"),
             "RSI": st.column_config.NumberColumn("RSI", format="%.1f"),
-            "Hacim": st.column_config.NumberColumn("Hacim", format="%,.0f"),
+            i18n.m("Hacim"): st.column_config.NumberColumn(i18n.m("Hacim"), format="%,.0f"),
         },
-        alt="Tüm BIST hisseleri için filtre sonuçları",
+        alt=i18n.m("Tüm BIST hisseleri için filtre sonuçları"),
     )
 
     if st.button(i18n.m('İlk 10 hisse için teknik sinyal ekle'), icon=":material/analytics:", key="enrich_signals"):
         with st.spinner(i18n.m('Teknik sinyaller alınıyor...')):
             top = df.head(10).copy()
             top["Teknik Sinyal"] = [symbol_signal(sym) or "—" for sym in top["Sembol"]]
-        st.dataframe(top, hide_index=True, alt="İlk 10 hisse için teknik sinyaller")
+        st.dataframe(top, hide_index=True, alt=i18n.m("İlk 10 hisse için teknik sinyaller"))
 
     # Önceden seçilmiş hisseler filtre değişse de listede kalır (kalıcı seçim)
     options = list(dict.fromkeys(

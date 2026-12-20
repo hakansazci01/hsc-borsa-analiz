@@ -148,13 +148,13 @@ def _render_panel(symbol: str, strategy: str, news_weight: int, risk: dict) -> N
         if d in ("AL", "SAT"):
             st.divider()
             c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Giriş fiyatı", f"{decision['price']:,.2f}",
+            c1.metric(i18n.m("Giriş fiyatı"), f"{decision['price']:,.2f}",
                       icon=":material/login:", help=h("last_close"))
-            c2.metric("Stop", f"{decision['stop']:,.2f}",
+            c2.metric(i18n.m("Stop"), f"{decision['stop']:,.2f}",
                       icon=":material/shield:", help=h("stop_loss"))
-            c3.metric("Hedef", f"{decision['target']:,.2f}",
+            c3.metric(i18n.m("Hedef"), f"{decision['target']:,.2f}",
                       icon=":material/flag:", help=h("take_profit"))
-            c4.metric("Önerilen pozisyon", f"%{decision['position_pct']}",
+            c4.metric(i18n.m("Önerilen pozisyon"), f"%{decision['position_pct']}",
                       icon=":material/pie_chart:", help=h("position_size"))
 
     # ---- Özet metrikler ----
@@ -167,17 +167,17 @@ def _render_panel(symbol: str, strategy: str, news_weight: int, risk: dict) -> N
         )
         k1, k2, k3, k4 = st.columns(4)
         k1.metric(
-            "Son fiyat", f"{info.get('price') or 0:,.2f} ₺",
+            i18n.m("Son fiyat"), f"{info.get('price') or 0:,.2f} ₺",
             delta=f"{decision['change_pct']:+.2f}%",
             icon=":material/show_chart:", chart_data=price_spark or None,
             chart_type="line", help=h("last_close"),
         )
         vol = info.get("volume")
-        k2.metric("Hacim", f"{vol:,.0f}" if vol else "—",
+        k2.metric(i18n.m("Hacim"), f"{vol:,.0f}" if vol else "—",
                   icon=":material/bar_chart:", help=h("volume"))
-        k3.metric("Gün aralığı", f"{info.get('low') or 0:,.2f} - {info.get('high') or 0:,.2f}",
+        k3.metric(i18n.m("Gün aralığı"), f"{info.get('low') or 0:,.2f} - {info.get('high') or 0:,.2f}",
                   icon=":material/swap_vert:", help=h("last_close"))
-        k4.metric("5 dk oynaklık", f"%{decision['volatility_pct']}" if decision["volatility_pct"] else "—",
+        k4.metric(i18n.m("5 dk oynaklık"), f"%{decision['volatility_pct']}" if decision["volatility_pct"] else "—",
                   icon=":material/bolt:", help=h("volatility"))
 
     # ---- Grafik / sinyaller / haberler ----
@@ -221,14 +221,14 @@ def _render_panel(symbol: str, strategy: str, news_weight: int, risk: dict) -> N
                     tf.style.map(_tf_color, subset=["recommendation"]),
                     hide_index=True,
                     column_config={
-                        "timeframe": st.column_config.TextColumn("Zaman", help=h("timeframe")),
-                        "recommendation": st.column_config.TextColumn("Sinyal", help=h("recommendation")),
-                        "buy": st.column_config.NumberColumn("AL", help="Bu zaman dilimindeki AL yönlü gösterge sayısı."),
-                        "sell": st.column_config.NumberColumn("SAT", help="Bu zaman dilimindeki SAT yönlü gösterge sayısı."),
-                        "neutral": st.column_config.NumberColumn("Nötr", help="Yön vermeyen gösterge sayısı."),
-                        "weight": st.column_config.NumberColumn("Ağırlık", help=h("weight")),
+                        "timeframe": st.column_config.TextColumn(i18n.m("Zaman"), help=h("timeframe")),
+                        "recommendation": st.column_config.TextColumn(i18n.m("Sinyal"), help=h("recommendation")),
+                        "buy": st.column_config.NumberColumn("AL", help=i18n.m("Bu zaman dilimindeki AL yönlü gösterge sayısı.")),
+                        "sell": st.column_config.NumberColumn("SAT", help=i18n.m("Bu zaman dilimindeki SAT yönlü gösterge sayısı.")),
+                        "neutral": st.column_config.NumberColumn(i18n.m("Nötr"), help=i18n.m("Yön vermeyen gösterge sayısı.")),
+                        "weight": st.column_config.NumberColumn(i18n.m("Ağırlık"), help=h("weight")),
                     },
-                    alt="Zaman dilimlerine göre teknik alım satım sinyalleri",
+                    alt=i18n.m("Zaman dilimlerine göre teknik alım satım sinyalleri"),
                 )
     with right:
         with st.container(border=True):
@@ -236,7 +236,7 @@ def _render_panel(symbol: str, strategy: str, news_weight: int, risk: dict) -> N
             news_items = decision["news"]["items"]
             if news_items:
                 news_df = pd.DataFrame(news_items)[["date", "title", "tone"]]
-                news_df = news_df.rename(columns={"date": "Tarih", "title": "Başlık", "tone": "Etki"})
+                news_df = news_df.rename(columns={"date": "Tarih", "title": i18n.m("Başlık"), "tone": "Etki"})
                 news_df["Etki"] = news_df["Etki"].map(
                     {"positive": "OLUMLU", "negative": "OLUMSUZ", "neutral": "NÖTR"}
                 )
@@ -244,12 +244,12 @@ def _render_panel(symbol: str, strategy: str, news_weight: int, risk: dict) -> N
                     news_df,
                     hide_index=True,
                     column_config={
-                        "Başlık": st.column_config.TextColumn(width="large", help=h("news")),
-                        "Etki": st.column_config.TextColumn(help=h("news_impact")),
-                        "Tarih": st.column_config.TextColumn(help="KAP bildiriminin yayın tarihi."),
+                        i18n.m("Başlık"): st.column_config.TextColumn(width="large", help=h("news")),
+                        i18n.m("Etki"): st.column_config.TextColumn(help=h("news_impact")),
+                        i18n.m("Tarih"): st.column_config.TextColumn(help=i18n.m("KAP bildiriminin yayın tarihi.")),
                     },
                     height=310,
-                    alt="KAP ve şirket haberleri ile duyarım etkileri",
+                    alt=i18n.m("KAP ve şirket haberleri ile duyarım etkileri"),
                 )
                 links = [i for i in news_items if i["url"]][:5]
                 if links:
@@ -308,7 +308,7 @@ def _render_panel(symbol: str, strategy: str, news_weight: int, risk: dict) -> N
             [{k: v for k, v in h.items() if k != "time"} for h in reversed(st.session_state.live_decisions)]
         )
         if not log.empty:
-            st.dataframe(log, hide_index=True, alt="Oturum boyunca üretilen AL SAT kararları")
+            st.dataframe(log, hide_index=True, alt=i18n.m("Oturum boyunca üretilen AL SAT kararları"))
 
 
 if auto_refresh:
@@ -328,14 +328,14 @@ with st.expander(i18n.m('GERÇEK PARA emir (varsayılan KAPALI)'), icon=":materi
     )
     cfg_live = live_guard.config(settings)
     st.caption(
-        "Kilit durumu: "
-        + ("✅ açık" if cfg_live.get("enabled") else "❌ config.yaml live_trading.enabled = false")
+        i18n.m("Kilit durumu: ")
+        + (i18n.m("✅ açık") if cfg_live.get("enabled") else i18n.m("❌ config.yaml live_trading.enabled = false"))
         + " · "
-        + ("✅ HSC_LIVE_ARMED=YES" if os.environ.get("HSC_LIVE_ARMED") == "YES"
-           else "❌ HSC_LIVE_ARMED ortam değişkeni yok")
+        + (i18n.m("✅ HSC_LIVE_ARMED=YES") if os.environ.get("HSC_LIVE_ARMED") == "YES"
+           else i18n.m("❌ HSC_LIVE_ARMED ortam değişkeni yok"))
         + " · "
-        + ("✅ canlı broker anahtarı var" if broker.live_configured()
-           else "❌ canlı broker anahtarı yok")
+        + (i18n.m("✅ canlı broker anahtarı var") if broker.live_configured()
+           else i18n.m("❌ canlı broker anahtarı yok"))
     )
     phrase = st.text_input(i18n.m('Onay ifadesi'), key="live_phrase", type="password")
     armed = st.checkbox(i18n.m('Oturumu gerçek emir için onaylıyorum'), key="live_armed_session")
@@ -351,7 +351,7 @@ with st.expander(i18n.m('GERÇEK PARA emir (varsayılan KAPALI)'), icon=":materi
         phrase=phrase, session_armed=armed, settings=settings,
     )
     if reasons_live:
-        st.caption("Eksik kilitler: " + " · ".join(reasons_live))
+        st.caption(i18n.m("Eksik kilitler: ") + " · ".join(reasons_live))
     if st.button(
         i18n.m('GERÇEK EMİR GÖNDER'), icon=":material/send:", key="live_send",
         disabled=not ok_live, type="primary",
@@ -364,7 +364,7 @@ with st.expander(i18n.m('GERÇEK PARA emir (varsayılan KAPALI)'), icon=":materi
         if result.get("ok"):
             st.success(i18n.m('Emir iletildi · broker ID {p0}', p0=result.get('id')), icon=":material/check:")
         else:
-            st.warning(result.get("reason", "Emir gönderilmedi."), icon=":material/warning:")
+            st.warning(result.get("reason", i18n.m("Emir gönderilmedi.")), icon=":material/warning:")
         st.rerun()
 
     orders = live_bot.recent_orders(st.session_state.user, 10)
@@ -373,7 +373,7 @@ with st.expander(i18n.m('GERÇEK PARA emir (varsayılan KAPALI)'), icon=":materi
             [{"time": "—", "symbol": "—", "decision": "—", "ok": "—", "status": "—"}]
         ),
         hide_index=True,
-        alt="Gerçek emir denemelerinin yerel kaydı (anahtar veya hassas veri içermez)",
+        alt=i18n.m("Gerçek emir denemelerinin yerel kaydı (anahtar veya hassas veri içermez)"),
     )
 
 # Kullanılmayan global Binance / Gate.io adapter panelleri kaldırıldı.
@@ -389,10 +389,10 @@ with st.expander(i18n.m('Binance TR botu (gerçek borsa — emirler kilitli)'), 
         i18n.m("Binance TR, global Binance'den **ayrı borsadır** (`www.binance.tr`). Anahtarınız imzalı hesap sorgusunda **doğrulandı** (code 0). Fiyatlar ve mumlar **gerçek**; bakiye sizin hesabınızın gerçek bakiyesidir. Emir göndermek için aşağıdaki tüm kilitleri açmanız gerekir.")
     )
     st.caption(
-        "Durum: "
-        + ("✅ açık" if trcfg.get("enabled") else "❌ kapalı (binance_tr.enabled)")
-        + " · " + ("✅ anahtar var" if binance_tr_bot.configured() else "❌ anahtar yok")
-        + " · " + ("✅ hesap doğrulandı" if binance_tr_bot.account_status().get("ok") else "❌ hesap sorgusu başarısız")
+        i18n.m("Durum: ")
+        + (i18n.m("✅ açık") if trcfg.get("enabled") else i18n.m("❌ kapalı (binance_tr.enabled)"))
+        + " · " + (i18n.m("✅ anahtar var") if binance_tr_bot.configured() else i18n.m("❌ anahtar yok"))
+        + " · " + (i18n.m("✅ hesap doğrulandı") if binance_tr_bot.account_status().get("ok") else i18n.m("❌ hesap sorgusu başarısız"))
     )
     if st.button(i18n.m('Hesap durumunu sorgula (salt okunur)'), key="btr_account"):
         status = binance_tr_bot.account_status()
@@ -400,7 +400,7 @@ with st.expander(i18n.m('Binance TR botu (gerçek borsa — emirler kilitli)'), 
             st.success(i18n.m('Hesap bağlantısı OK. Gerçek bakiye bilgisi panelde gösterilmez.'), icon=":material/check:")
             st.caption(i18n.m('Hesap alanları: {p0}', p0=', '.join(status.get('fields', []))))
         else:
-            st.warning(status.get("reason", "Sorgu başarısız."), icon=":material/warning:")
+            st.warning(status.get("reason", i18n.m("Sorgu başarısız.")), icon=":material/warning:")
     tr_symbol = st.selectbox(
         i18n.m('Sembol'), [str(s).upper() for s in trcfg.get("allowed_symbols", ["BTC_USDT"])],
         key="btr_symbol",
@@ -429,10 +429,10 @@ with st.expander(i18n.m('Binance TR botu (gerçek borsa — emirler kilitli)'), 
         tr_symbol, tr_qty, tr_price, tr_phrase, tr_session, settings
     )
     if tr_reasons:
-        st.caption("Eksik kilitler: " + " · ".join(tr_reasons))
+        st.caption(i18n.m("Eksik kilitler: ") + " · ".join(tr_reasons))
     tr_side = "buy" if (trsig or {}).get("decision") == "AL" else "sell"
     if st.button(
-        "BINANCE TR EMIR GONDER", icon=":material/send:", key="btr_send",
+        i18n.m("BINANCE TR EMIR GONDER"), icon=":material/send:", key="btr_send",
         disabled=not tr_ok or not trsig or trsig.get("decision") == "BEKLE", type="primary",
     ):
         result = binance_tr_bot.execute(
@@ -442,7 +442,7 @@ with st.expander(i18n.m('Binance TR botu (gerçek borsa — emirler kilitli)'), 
         if result.get("ok"):
             st.success(i18n.m('Emir iletildi (GERÇEK borsa, gerçek bakiye).'), icon=":material/check:")
         else:
-            st.warning(result.get("reason", "Emir gönderilmedi."), icon=":material/warning:")
+            st.warning(result.get("reason", i18n.m("Emir gönderilmedi.")), icon=":material/warning:")
         st.rerun()
 
 # ---- BINANCE TR mikro-alsat motoru (PAPER-ONLY ANALİZ) ----
@@ -455,11 +455,11 @@ with st.expander(i18n.m('CANLI ANALİZ — anlık alım/satım, kâr, süre, zar
     )
     _gate_status = _gate.status()
     st.caption(
-        "Emir kapısı (`ui.order_gate.status()`): **"
-        + ("PAPER-ONLY / KAPALI ✅" if _gate_status.get("paper_only")
-           else "⚠️ DİKKAT — GERÇEK EMİR YOLU AÇIK")
-        + "** · config_flag=" + str(_gate_status.get("config_flag"))
-        + " · env_flag=" + str(_gate_status.get("env_flag"))
+        i18n.m("Emir kapısı (`ui.order_gate.status()`): **")
+        + (i18n.m("PAPER-ONLY / KAPALI ✅") if _gate_status.get("paper_only")
+           else i18n.m("⚠️ DİKKAT — GERÇEK EMİR YOLU AÇIK"))
+        + i18n.m("** · config_flag=") + str(_gate_status.get("config_flag"))
+        + i18n.m(" · env_flag=") + str(_gate_status.get("env_flag"))
     )
     _analysis_mods = (
         "ui.tr_runner", "ui.autonomous", "ui.autonomous_scheduler", "ui.watchdog_runner",
@@ -471,9 +471,9 @@ with st.expander(i18n.m('CANLI ANALİZ — anlık alım/satım, kâr, süre, zar
     _process_txt = ("aktif analiz/otomasyon süreçleri: " + ", ".join(_alive)) if _alive else \
         "analiz süreçleri şu an tespit edilemedi"
     st.caption(
-        "Süreç durumu: " + _process_txt
-        + ". Bu süreçler **yalnızca analiz/arayüz** çalıştırır; **gerçek emir "
-        "gönderilmez** (STOP_FILE varlığı 'çalışıyor' anlamına gelmez)."
+        i18n.m("Süreç durumu: ") + _process_txt
+        + i18n.m(". Bu süreçler **yalnızca analiz/arayüz** çalıştırır; **gerçek emir "
+        "gönderilmez** (STOP_FILE varlığı 'çalışıyor' anlamına gelmez).")
     )
     st.caption(
         i18n.m("Teknik koşullar yalnızca referans/analiz amaçlıdır (uygulanmaz): hedef %0,80 · %0,40 üzerinde trailing stop · komisyonu kurtaran kilit stop · kârla büyüen pozisyon (₺20'ye kadar) · 15 dk'dan uzun durgun pozisyon serbest bırakılır · azami ₺15 zarar · bakiyeye göre ₺50–100 pozisyon. Panel **5 saniyede bir yenilenir**; fiyatlar gerçek Binance TR API'sinden gelir, sinyal/hesaplamalar yatırım tavsiyesi değildir.")
@@ -487,21 +487,21 @@ with st.expander(i18n.m('CANLI ANALİZ — anlık alım/satım, kâr, süre, zar
 
         k1, k2, k3, k4 = st.columns(4)
         k1.metric(
-            "Anlık Kar/Zarar (açık)",
+            i18n.m("Anlık Kar/Zarar (açık)"),
             f"{pos['pnl']:+.2f} ₺" if pos else "—",
             delta=f"{pos['pct']:+.2f}%" if pos else None,
         )
-        k2.metric("Gerçekleşen net Kar/Zarar", f"{s['net_pnl']:+.2f} ₺")
-        k3.metric("Geçen süre", pos["elapsed"] if pos else "—")
-        k4.metric("İşlem / Kazanma", f"{s['trades']} / %{s['win_rate']:.0f}")
+        k2.metric(i18n.m("Gerçekleşen net Kar/Zarar"), f"{s['net_pnl']:+.2f} ₺")
+        k3.metric(i18n.m("Geçen süre"), pos["elapsed"] if pos else "—")
+        k4.metric(i18n.m("İşlem / Kazanma"), f"{s['trades']} / %{s['win_rate']:.0f}")
 
         if pos:
             st.markdown(i18n.m('#### {p0} · açık pozisyon', p0=pos['symbol']))
             a, b, c, d = st.columns(4)
-            a.metric("Alınan miktar", f"{pos['qty']}")
-            b.metric("Alış fiyatı", f"{pos['entry']:,.4f} ₺")
-            c.metric("Anlık fiyat", f"{pos['price']:,.4f} ₺" if pos["price"] else "—")
-            d.metric("Maliyet / Değer", f"{pos['cost']:.2f} → {pos['value']:.2f} ₺")
+            a.metric(i18n.m("Alınan miktar"), f"{pos['qty']}")
+            b.metric(i18n.m("Alış fiyatı"), f"{pos['entry']:,.4f} ₺")
+            c.metric(i18n.m("Anlık fiyat"), f"{pos['price']:,.4f} ₺" if pos["price"] else "—")
+            d.metric(i18n.m("Maliyet / Değer"), f"{pos['cost']:.2f} → {pos['value']:.2f} ₺")
             st.caption(
                 i18n.m('Emir ID **{p0}** · başlangıç {p1} · tahmini komisyon {p2:.3f} ₺', p0=pos['order_id'], p1=pos['entry_time'], p2=pos['fee_est'])
             )
@@ -544,17 +544,17 @@ with st.expander(i18n.m('CANLI ANALİZ — anlık alım/satım, kâr, süre, zar
             frame = pd.DataFrame(m["history"])
             frame = frame[[c for c in cols if c in frame.columns]]
             frame = frame.rename(columns={
-                "symbol": "Çift", "qty": "Adet", "entry": "Alış", "exit": "Satış",
-                "gross_pnl": "Brüt Kar/Zarar", "fee": "Komisyon", "net_pnl": "Net Kar/Zarar",
-                "duration_sec": "Süre (sn)", "reason": "Neden", "exit_time": "Zaman",
+                "symbol": i18n.m("Çift"), "qty": "Adet", "entry": i18n.m("Alış"), "exit": i18n.m("Satış"),
+                "gross_pnl": i18n.m("Brüt Kar/Zarar"), "fee": "Komisyon", "net_pnl": "Net Kar/Zarar",
+                "duration_sec": i18n.m("Süre (sn)"), "reason": "Neden", "exit_time": "Zaman",
             })
             st.dataframe(frame.tail(8), width='stretch', hide_index=True)
 
         g1, g2, g3, g4 = st.columns(4)
-        g1.metric("Kazanan", s["wins"])
-        g2.metric("Kaybeden", s["losses"])
-        g3.metric("Toplam komisyon", f"{s['fees']:.3f} ₺")
-        g4.metric("Ort. süre", f"{s['avg_seconds']:.0f} sn")
+        g1.metric(i18n.m("Kazanan"), s["wins"])
+        g2.metric(i18n.m("Kaybeden"), s["losses"])
+        g3.metric(i18n.m("Toplam komisyon"), f"{s['fees']:.3f} ₺")
+        g4.metric(i18n.m("Ort. süre"), f"{s['avg_seconds']:.0f} sn")
         st.caption(
             i18n.m('En iyi işlem **{p0:+.2f} ₺** · en kötü işlem **{p1:+.2f} ₺** · azami zarar sınırı ₺15, işlem sayısı sınırı yok (sürekli çalışır).', p0=s['best'], p1=s['worst'])
         )
@@ -571,10 +571,10 @@ with st.expander(i18n.m('CANLI ANALİZ — anlık alım/satım, kâr, süre, zar
         _ok, _msg = tr_scalper.set_confirmed_phrase(_phrase)
         (st.success if _ok else st.error)(_msg)
         st.rerun()
-    st.caption("Durum: " + ("✅ Onaylandı" if tr_scalper.is_phrase_confirmed() else "❌ Onay bekleniyor"))
+    st.caption(i18n.m("Durum: ") + (i18n.m("✅ Onaylandı") if tr_scalper.is_phrase_confirmed() else i18n.m("❌ Onay bekleniyor")))
 
     ctrl1, ctrl2 = st.columns(2)
-    if ctrl1.button("MOTORU BAŞLAT (kalıcı)", icon=":material/play_arrow:", key="scalper_start",
+    if ctrl1.button(i18n.m("MOTORU BAŞLAT (kalıcı)"), icon=":material/play_arrow:", key="scalper_start",
                     disabled=tr_scalper.STOP_FILE.exists() is False and
                     (tr_scalper.STOP_FILE.parent / "TR_SCALPER_RUN").exists()):
         import subprocess
@@ -594,7 +594,7 @@ with st.expander(i18n.m('CANLI ANALİZ — anlık alım/satım, kâr, süre, zar
         st.success(i18n.m('Kalıcı motor başlatıldı. Bilgisayar açık olduğu sürece çalışır.'),
                    icon=":material/check:")
         st.rerun()
-    if ctrl2.button("MOTORU DURDUR", icon=":material/stop:", key="scalper_stop",
+    if ctrl2.button(i18n.m("MOTORU DURDUR"), icon=":material/stop:", key="scalper_stop",
                     type="primary", disabled=tr_scalper.STOP_FILE.exists()):
         tr_scalper.STOP_FILE.parent.mkdir(parents=True, exist_ok=True)
         tr_scalper.STOP_FILE.write_text("stopped", encoding="utf-8")
@@ -626,7 +626,7 @@ with st.expander(i18n.m('İŞLEM DEFTERİ — ne alındı / ne satıldı / neden
         if order_rows:
             st.markdown(i18n.m('##### Gerçek emirler'))
             st.dataframe(pd.DataFrame([
-                {"Zaman": r.get("at"), "Kayıtlar": " | ".join(r.get("events", []))}
+                {i18n.m("Zaman"): r.get("at"), i18n.m("Kayıtlar"): " | ".join(r.get("events", []))}
                 for r in reversed(order_rows[-10:])
             ]), width='stretch', hide_index=True)
         st.caption(i18n.m('Ham kayıt: `users/tr_decision_journal.jsonl`'))
@@ -647,17 +647,17 @@ with st.expander(i18n.m('OTONOM YÖNETİCİ — sürekli analiz, kendini test ed
 
     _gov_alive = _gov_ops.process_state("ui.autonomous")[0]
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Yönetici", "ÇALIŞIYOR ♻️" if _gov_alive else "DURDU ⏹")
-    m2.metric("Son karar", _last.get("decision", "—"))
-    m3.metric("Öngörü isabeti", f"%{_acc['rate']}" if _acc["rate"] is not None else "—",
+    m1.metric(i18n.m("Yönetici"), i18n.m("ÇALIŞIYOR ♻️") if _gov_alive else i18n.m("DURDU ⏹"))
+    m2.metric(i18n.m("Son karar"), _last.get("decision", "—"))
+    m3.metric(i18n.m("Öngörü isabeti"), f"%{_acc['rate']}" if _acc["rate"] is not None else "—",
               help=f"{_acc['n']} test")
     try:
         _hb = json.loads(autonomous.HEARTBEAT.read_text(encoding="utf-8"))
         _age = int(time.time() - float(_hb.get("ts", 0)))
     except Exception:
         _hb, _age = {}, 999999
-    m4.metric("Son nabız", f"{_age} sn önce",
-              help="Sistem her 60 saniyede nabız atar; 300 sn üstü = sorun")
+    m4.metric(i18n.m("Son nabız"), f"{_age} sn önce",
+              help=i18n.m("Sistem her 60 saniyede nabız atar; 300 sn üstü = sorun"))
     if _age > 300:
         st.error(i18n.m('⚠️ Yönetici nabzı 5 dakikadan eski — sistem çalışmıyor olabilir. Paneldeki **YÖNETİCİYİ BAŞLAT** düğmesine basın.'), icon=":material/error:")
     else:
@@ -667,7 +667,7 @@ with st.expander(i18n.m('OTONOM YÖNETİCİ — sürekli analiz, kendini test ed
             i18n.m('Son analiz **{p0}** · rejim **{p1}** · doğrulanmış edge **{p2}**', p0=_last.get('at', '—'), p1=_last.get('regime', '—'), p2=_last.get('robust', 0))
         )
         if _last.get("reasons"):
-            st.caption("Kapalı kalma nedenleri: " + " · ".join(_last["reasons"]))
+            st.caption(i18n.m("Kapalı kalma nedenleri: ") + " · ".join(_last["reasons"]))
     tests = _as.get("prediction_tests", [])
     if tests:
         st.markdown(i18n.m('##### Öngörü self-test (gerçekleşen fiyata göre)'))
@@ -676,7 +676,7 @@ with st.expander(i18n.m('OTONOM YÖNETİCİ — sürekli analiz, kendini test ed
     if hgit:
         st.caption(i18n.m('Toplam {p0} otonom karar kaydedildi.', p0=len(hgit)))
     gc1, gc2 = st.columns(2)
-    if gc1.button("YÖNETİCİYİ BAŞLAT", key="autonomous_start", icon=":material/play_arrow:"):
+    if gc1.button(i18n.m("YÖNETİCİYİ BAŞLAT"), key="autonomous_start", icon=":material/play_arrow:"):
         import subprocess
 
         root = Path(__file__).resolve().parent.parent
@@ -692,7 +692,7 @@ with st.expander(i18n.m('OTONOM YÖNETİCİ — sürekli analiz, kendini test ed
         )
         st.success(i18n.m('Otonom yönetici başlatıldı.'), icon=":material/check:")
         st.rerun()
-    if gc2.button("YÖNETİCİYİ DURDUR", key="autonomous_stop", icon=":material/stop:"):
+    if gc2.button(i18n.m("YÖNETİCİYİ DURDUR"), key="autonomous_stop", icon=":material/stop:"):
         from pathlib import Path as _P2
 
         lk = _P2(autonomous.LOCK)
@@ -711,7 +711,7 @@ with st.expander(i18n.m('OTONOM YÖNETİCİ — sürekli analiz, kendini test ed
     if st.button(i18n.m('ŞİMDİ ANALİZ ET'), key="autonomous_now", icon=":material/refresh:"):
         with st.spinner(i18n.m('Gerçek veriler analiz ediliyor...')):
             d = autonomous.run_once()
-        st.caption(f"Karar: **{d['decision']}** — " + ("; ".join(d["reasons"]) or "edge doğrulandı"))
+        st.caption(f"Karar: **{d['decision']}** — " + ("; ".join(d["reasons"]) or i18n.m("edge doğrulandı")))
         st.rerun()
 
 # ---- KANTİTATİF ARAŞTIRMA ----
@@ -729,23 +729,23 @@ with st.expander(i18n.m('Kantitatif doğrulama — gerçek veride edge var mı?'
         st.info(i18n.m('Henüz çalıştırılmadı. Yukarıdaki düğmeyle gerçek verileri tarayın.'),
                 icon=":material/info:")
     elif not q.get("ok"):
-        st.warning(q.get("reason", "Veri yok"), icon=":material/warning:")
+        st.warning(q.get("reason", i18n.m("Veri yok")), icon=":material/warning:")
     else:
         r = q["regime"]
         st.metric(i18n.m('Piyasa rejimi (BTC 4s)'), r.get("name", "—"),
                   delta=f"{r.get('dist_pct', 0):+.1f}% EMA100'den" if r.get("price") else None)
         a, b, c = st.columns(3)
-        a.metric("Gerçek seri", q["series"])
-        b.metric("Test edilen kombinasyon", q["combinations"])
-        c.metric("Doğrulanmış kârlı", q["robust_count"])
+        a.metric(i18n.m("Gerçek seri"), q["series"])
+        b.metric(i18n.m("Test edilen kombinasyon"), q["combinations"])
+        c.metric(i18n.m("Doğrulanmış kârlı"), q["robust_count"])
         best = q["best_train"]
         st.caption(
             i18n.m('Eğitimde en iyi: **{p0}** → eğitim **%{p1:+.2f}**, dış örneklem **%{p2:+.2f}**', p0=best['key'], p1=best['train'], p2=best['test'])
         )
         if q["robust_count"] == 0:
-            st.error("**Karar: " + q["verdict"] + ".** Motor kapalı kalır.", icon=":material/block:")
+            st.error("**Karar: " + q["verdict"] + i18n.m(".** Motor kapalı kalır."), icon=":material/block:")
         else:
-            st.warning("Karar: " + q["verdict"], icon=":material/warning:")
+            st.warning(i18n.m("Karar: ") + q["verdict"], icon=":material/warning:")
 
 # ---- BIST hızlı tarama ----
 with st.expander(i18n.m('BIST hızlı tarama (günlük teknik sinyal)'), icon=":material/radar:"):
@@ -762,7 +762,7 @@ with st.expander(i18n.m('BIST hızlı tarama (günlük teknik sinyal)'), icon=":
         st.dataframe(
             scan_df,
             hide_index=True,
-            alt="BIST hisselerinin günlük teknik sinyal taraması",
+            alt=i18n.m("BIST hisselerinin günlük teknik sinyal taraması"),
         )
         st.caption(i18n.m('Anlık fiyat ve ayrıntılı karar için yukarıdan bir sembol seçin.'))
     else:

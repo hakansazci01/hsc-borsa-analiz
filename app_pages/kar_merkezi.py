@@ -147,7 +147,7 @@ with st.container(border=True):
     st.subheader(i18n.m('Kurulum köprüsü · kendini hazırla'))
     st.caption(i18n.m('Windows ↔ mobil yönetimi. Bağlantı, süre ve SMS metni otomatik hazırlanır; SMS gönderimi ve Android kurulum onayı SİZDE. SMS API anahtarı YOK, gerçek emir YOK, NO-GO korunur.'))
     _ib_dir = st.radio(i18n.m('Yön seçin'),
-        ["Windows → Telefon", "Telefon → Windows (izinli komutlar)"],
+        [i18n.m("Windows → Telefon"), i18n.m("Telefon → Windows (izinli komutlar)")],
         horizontal=True, key="ib_dir")
     with st.form(i18n.m('install_bridge_form')):
         _ib_phone = st.text_input(i18n.m('Android cep telefonu'), value="+90 ",
@@ -157,7 +157,7 @@ with st.container(border=True):
         if st.form_submit_button(i18n.m("Bağlantı oluştur ve SMS'e hazırla")):
             try:
                 from ui import install_bridge as _ib
-                _tgt = "mobile" if str(_ib_dir).startswith("Windows") else "windows"
+                _tgt = "mobile" if str(_ib_dir) == i18n.m("Windows → Telefon") else "windows"
                 _r = _ib.issue(_tgt, _ib_phone, int(_ib_ttl))
                 if _r["ok"]:
                     st.caption(i18n.m('Tek kullanımlık bağlantı ({p0} sn):', p0=_r['expires_in']))
@@ -166,10 +166,10 @@ with st.container(border=True):
                     _img = _qr.qr_for_link(_r["url"])
                     if _img:
                         st.image(_img, width=180,
-                            caption="Telefonun kamera uygulamasıyla tarayın "
-                                    "(uygulama izni YOK)")
+                            caption=i18n.m("Telefonun kamera uygulamasıyla tarayın "
+                                    "(uygulama izni YOK)"))
                     st.caption(i18n.m('SMS devir (anahtar YOK): `{p0}`', p0=_r['sms_uri']))
-                    st.caption("Adımlar: " + " | ".join(_r["steps"]) + " · NO-GO")
+                    st.caption(i18n.m("Adımlar: ") + " | ".join(_r["steps"]) + i18n.m(" · NO-GO"))
                 else:
                     st.caption(i18n.m('Bağlantı oluşturulamadı: {p0} · NO-GO', p0=_r['reason']))
             except Exception as _exc:
@@ -286,7 +286,7 @@ try:
         _code_img = _qr.qr_for_setup_code(_scd["code"])
         if _code_img:
             st.image(_code_img, width=160,
-                caption="Kurulum kodu QR — kamera izni YOK, metin yapıştırma da olur")
+                caption=i18n.m("Kurulum kodu QR — kamera izni YOK, metin yapıştırma da olur"))
     else:
         st.caption(i18n.m('Telefon kurulum kodu: LAN IP bulunamadı — elle girin.'))
 except Exception as _exc:
@@ -330,13 +330,13 @@ if SNAP.is_file():
         h = snap.get("hodl_check") or {}
         if h:
             c1, c2, c3, c4 = st.columns(4)
-            c1.metric("Strateji NET", f"{h.get('strategy_net_pct'):.3f}%"
+            c1.metric(i18n.m("Strateji NET"), f"{h.get('strategy_net_pct'):.3f}%"
                       if h.get("strategy_net_pct") is not None else "—")
-            c2.metric("BTC Tut", f"{h.get('hodl_pct'):.3f}%"
+            c2.metric(i18n.m("BTC Tut"), f"{h.get('hodl_pct'):.3f}%"
                       if h.get("hodl_pct") is not None else "—")
-            c3.metric("Nakit", f"{h.get('cash_pct'):.3f}%"
+            c3.metric(i18n.m("Nakit"), f"{h.get('cash_pct'):.3f}%"
                       if h.get('cash_pct') is not None else "—")
-            c4.metric("Fark", f"{h.get('excess_vs_hodl_pct'):+.2f} puan"
+            c4.metric(i18n.m("Fark"), f"{h.get('excess_vs_hodl_pct'):+.2f} puan"
                       if h.get('excess_vs_hodl_pct') is not None else "—")
             verdict = h.get("verdict", "NO-GO")
             (st.error if verdict == "NO-GO" else st.success)(
@@ -353,13 +353,13 @@ else:
 st.subheader(i18n.m('2. Tek maliyet kaynağı'), divider="gray")
 cost = fee_model.from_config(None)
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Komisyon (taker)", f"{cost['commission_pct']*100:.2f}%")
-c2.metric("Maker", f"{cost['maker_commission_pct']*100:.2f}%")
-c3.metric("Gidiş-dönüş", f"{cost['round_trip_taker_pct']*100:.2f}%")
-c4.metric("Grid tabanı", f"{fee_model.gap_floor_pct()*100:.2f}%")
-st.caption(_ul.clean("Tüm maliyetler `ui/fee_model.py` üzerinden config.yaml "
+c1.metric(i18n.m("Komisyon (taker)"), f"{cost['commission_pct']*100:.2f}%")
+c2.metric(i18n.m("Maker"), f"{cost['maker_commission_pct']*100:.2f}%")
+c3.metric(i18n.m("Gidiş-dönüş"), f"{cost['round_trip_taker_pct']*100:.2f}%")
+c4.metric(i18n.m("Grid tabanı"), f"{fee_model.gap_floor_pct()*100:.2f}%")
+st.caption(_ul.clean(i18n.m("Tüm maliyetler `ui/fee_model.py` üzerinden config.yaml "
                      "risk bloğundan türetilir; kod içinde dağınık komisyon "
-                     "sabiti yoktur."))
+                     "sabiti yoktur.")))
 
 # ---- 4) META İŞBİRLİĞİ ------------------------------------------------------
 st.subheader(i18n.m('3. Meta AI ↔ OpenCode protokolü'), divider="gray")
@@ -367,10 +367,10 @@ if LOOP.is_file():
     try:
         loop = json.loads(LOOP.read_text(encoding="utf-8"))
         c1, c2, c3 = st.columns(3)
-        c1.metric("Toplam red", f"{loop.get('total_rejects',0)} / 5")
-        c2.metric("Durum", "DURDU" if loop.get("stopped") else "AKTİF")
-        c3.metric("Canlı izin", "YOK")
-        st.caption("Hipotezler: " + ", ".join(
+        c1.metric(i18n.m("Toplam red"), f"{loop.get('total_rejects',0)} / 5")
+        c2.metric(i18n.m("Durum"), "DURDU" if loop.get("stopped") else i18n.m("AKTİF"))
+        c3.metric(i18n.m("Canlı izin"), "YOK")
+        st.caption(i18n.m("Hipotezler: ") + ", ".join(
             f"{r.get('id')}={r.get('decision')}" for r in loop.get("rounds", [])))
     except (OSError, ValueError) as exc:
         st.warning(i18n.m('Döngü durumu okunamadı: {p0}', p0=type(exc).__name__))
@@ -378,11 +378,11 @@ else:
     st.info(i18n.m('Döngü kaydı yok.'))
 
 p = meta_loop.protocol()
-st.caption("Protokol: " + " → ".join(f"{s['n']}.{s['actor']}" for s in p["steps"]))
+st.caption(i18n.m("Protokol: ") + " → ".join(f"{s['n']}.{s['actor']}" for s in p["steps"]))
 
 # ---- 5) TANISAL MODÜLLER ----------------------------------------------------
 st.subheader(i18n.m('4. Karar destek modülleri'), divider="gray")
-st.markdown(_ul.clean("""
+st.markdown(_ul.clean(i18n.m("""
 | Modül | Ne yapar | Kâr iddiası |
 |---|---|---|
 | `ui/signal_quality.py` | Rank IC, isabet, bozunma, turnover | ❌ yalnızca tanı |
@@ -390,7 +390,7 @@ st.markdown(_ul.clean("""
 | `ui/opportunity_cost.py` | Strateji vs HODL vs nakit | ❌ NO-GO üretir |
 | `ui/fee_model.py` | Tek maliyet kaynağı | ❌ hesap yapar |
 | `ui/meta_loop.py` | 5 redde duran hipotez döngüsü | ❌ live asla True |
-"""))
+""")))
 st.subheader(i18n.m('5. Meta ↔ OpenCode ortak durum makinesi'), divider="gray")
 try:
     from ui import grid_state_machine as gsm
@@ -398,9 +398,9 @@ try:
     v = gsm.evaluate(demo, balance_try=506.0, peak_balance_try=506.0,
                      adx_4h=18.0, data_age_min=15.0, in_band=True)
     c1, c2, c3 = st.columns(3)
-    c1.metric("Varsayılan durum", v["state"])
-    c2.metric("Gölge döngü (DURAKLAT)", "etkin")
-    c3.metric("Canlı izin", "YOK")
+    c1.metric(i18n.m("Varsayılan durum"), v["state"])
+    c2.metric(i18n.m("Gölge döngü (DURAKLAT)"), "etkin")
+    c3.metric(i18n.m("Canlı izin"), "YOK")
     st.caption(i18n.m("Meta 2 mantık hatası yakaladı: (1) DURAKLAT'ta 'son net' hiç güncellenmediği için sonsuz kilitlenme → gölge paper döngü; (2) 1 gölge net gürültüydü → 3 ardışık pozitif veya 10 gölgede net>0. 10 test geçti, KAPAT terminal, gerçek emir sayısı 0."))
 except Exception as exc:
     st.warning(i18n.m('Durum makinesi yüklenemedi: {p0}', p0=type(exc).__name__))
@@ -591,7 +591,7 @@ try:
         from ui import timeframe_analysis as tfa
         _tf = tfa.analyze("BTC_TRY")
         if _tf["ok"]:
-            st.caption("Zaman aralıkları: " + " · ".join(
+            st.caption(i18n.m("Zaman aralıkları: ") + " · ".join(
                 f"{r['interval']} ₺{r['net']}" for r in _tf["rows"]
                 if r["ok"]) + f" · en iyi {_tf['best_interval']} · NO-GO")
         else:
@@ -1027,7 +1027,7 @@ try:
     with st.expander(i18n.m('🕘 Sürüm zaman çizelgesi'), expanded=False):
         for _e in clg.timeline()["entries"]:
             st.markdown(i18n.m('**{p0}** · {p1} — {p2}', p0=_e['version'], p1=_e.get('date', '—'), p2=_e.get('notes', '')))
-            st.caption("Kontroller: " + ", ".join(_e.get("added", [])))
+            st.caption(i18n.m("Kontroller: ") + ", ".join(_e.get("added", [])))
     # 48. kontrol (Meta ::HATIRLAT39) — bağımlılık denetimi
     from ui import dependency_audit as dpa
     _dpa = dpa.audit()
@@ -1158,7 +1158,7 @@ try:
         _q = st.text_input(i18n.m('Sorunuz'), key="support_q")
         if st.button(i18n.m('Sor'), key="support_send") and _q:
             _a = sup.ask(st.session_state.get("user", "anon"), _q)
-            st.caption(_a.get("answer") or "Bu soruya yerel yanıt yok; GENEL NO-GO kuralı geçerli.")
+            st.caption(_a.get("answer") or i18n.m("Bu soruya yerel yanıt yok; GENEL NO-GO kuralı geçerli."))
         _sup = sup.audit()
         st.caption(i18n.m('Destek talebi **{p0}** · FAQ **{p1}** · {p2}', p0=_sup['requests'], p1=_sup['faq_entries'], p2=_sup['verdict']))
     # 70. kontrol (Meta ::HATIRLAT61) — toplam sahip olma maliyeti
@@ -1259,10 +1259,10 @@ except Exception as exc:
                          f"{str(exc)[:140]} · "
                          f"{_loc[-1] if _loc else 'satır bilinmiyor'}"))
 
-st.caption(_ul.clean("Detaylar: **Meta işbirliği**, **Sinyal kalitesi**, "
+st.caption(_ul.clean(i18n.m("Detaylar: **Meta işbirliği**, **Sinyal kalitesi**, "
                      "**Fırsat maliyeti**, **Finansal analiz** sayfaları · "
                      "Kanıt: `reports/META_OPENCODE_ORTAK_CALISMA_RAPORU.md`, "
-                     "`reports/META_ORTAK_DONGU_RAPORU.md`"))
+                     "`reports/META_ORTAK_DONGU_RAPORU.md`")))
 
 # Kâr atfı: kayıpların çıkış nedeni / strateji / sembol ayrıştırması (salt okunur)
 try:

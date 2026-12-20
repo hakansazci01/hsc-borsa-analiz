@@ -9,6 +9,7 @@ sınırlıdır; analiz motorlarına ve diğer sayfalara etkisi yoktur.
 from __future__ import annotations
 
 import streamlit as st
+from ui import i18n  # i18n kapsama
 
 CSS = """
 <style>
@@ -197,7 +198,7 @@ def market_chart_card() -> None:
 def praise_block() -> None:
     """Ürünün güçlü yönlerini dürüst ve sakin bir dille anlatır."""
     st.html(
-        """
+        i18n.html("""
 <div class="hv-praise">
   <div class="hv-praise-head">Neden HSC Borsa Analiz?</div>
   <div class="hv-praise-item"><span>✦</span><div><b>Derin analiz, sade karar.</b><small>9 zaman dilimi ve KAP verisi tek bir kartta özetlenir.</small></div></div>
@@ -205,14 +206,14 @@ def praise_block() -> None:
   <div class="hv-praise-item"><span>✦</span><div><b>Risk önce, kâr sonra.</b><small>ATR stop, rejim ve Kelly boyutuyla disiplinli plan sunar.</small></div></div>
   <div class="hv-praise-item"><span>✦</span><div><b>Karar yine sizde.</b><small>Gerçek emir gönderilmez; yalnızca kurgusal işlem yapılır.</small></div></div>
 </div>
-"""
+""")
     )
 
 
 def brand_panel() -> None:
     """Giriş ekranının solunda marka/istatistik paneli."""
     st.html(
-        """
+        i18n.html("""
 <div class="hv-hero">
   <div class="hv-orb"></div>
   <div class="hv-banknote" style="right:170px;top:64px">₺</div>
@@ -222,43 +223,43 @@ def brand_panel() -> None:
   <p class="hv-desc">Gerçek BIST verisi, 9 zaman dilimi uyumu, şeffaf performans defteri ve risk odaklı karar desteği — tek panelde.</p>
   <div class="hv-shine"></div>
 </div>
-"""
+""")
     )
     market_chart_card()
     stat_strip()
     praise_block()
-    st.html('<div class="hv-live" style="margin:2px 0 8px"><span class="hv-dot"></span> Kurgusal işlem sistemi hazır · gerçek emir gönderilmez</div>')
+    st.html(i18n.html('<div class="hv-live" style="margin:2px 0 8px"><span class="hv-dot"></span> Kurgusal işlem sistemi hazır · gerçek emir gönderilmez</div>'))
     trust_row()
 
 
 def stat_strip() -> None:
     """Dört animasyonlu istatistik kartı."""
     st.html(
-        """
+        i18n.html("""
 <div class="hv-stats">
   <div class="hv-stat"><div class="hv-num">804</div><div class="hv-lbl">BIST hissesi taranır</div></div>
   <div class="hv-stat"><div class="hv-num">16</div><div class="hv-lbl">analiz aracı</div></div>
   <div class="hv-stat"><div class="hv-num">1<small> dk</small></div><div class="hv-lbl">canlı mum verisi</div></div>
   <div class="hv-stat"><div class="hv-num">0</div><div class="hv-lbl">gerçek emir gönderimi</div></div>
 </div>
-"""
+""")
     )
 
 
 def trust_row() -> None:
     """Fintech güven sinyalleri (Material ikonlu rozetler)."""
-    st.caption("Güven ve analiz")
+    st.caption(i18n.m("Güven ve analiz"))
     with st.container(horizontal=True):
-        st.badge("Şifre korumalı", icon=":material/lock:", color="green")
-        st.badge("Canlı veri", icon=":material/sensors:", color="blue")
-        st.badge("Rejim analizi", icon=":material/psychology:", color="violet")
-        st.badge("Paper-only", icon=":material/security:", color="orange")
+        st.badge(i18n.m("Şifre korumalı"), icon=":material/lock:", color="green")
+        st.badge(i18n.m("Canlı veri"), icon=":material/sensors:", color="blue")
+        st.badge(i18n.m("Rejim analizi"), icon=":material/psychology:", color="violet")
+        st.badge(i18n.m("Paper-only"), icon=":material/security:", color="orange")
 
 
 def login_feature_panel() -> None:
     """Formun altındaki boşluğu adım rehberi ve özellik kartlarıyla doldurur."""
     st.container(height=1, border=False)
-    st.markdown("**3 adımda başlayın**")
+    st.markdown(i18n.m("**3 adımda başlayın**"))
     c1, c2, c3 = st.columns(3, gap="small")
     steps = [
         ("1", "Kayıt ol", "Güvenli giriş oluştur"),
@@ -273,7 +274,7 @@ def login_feature_panel() -> None:
             )
 
     st.container(height=1, border=False)
-    st.markdown("**Panelde neler var?**")
+    st.markdown(i18n.m("**Panelde neler var?**"))
     features = [
         ("⚡", "Anlık sinyal", "1 dk mumlarla AL/SAT tetikleyici"),
         ("◈", "İşlem ajansı", "Tam plan: giriş, stop, hedef, boyut"),
@@ -295,7 +296,7 @@ def login_feature_panel() -> None:
 def auth_footer() -> None:
     """Giriş sayfasının altındaki geniş şeffaflık şeridi."""
     st.html(
-        """
+        i18n.html("""
 <div class="hv-footer-band hv-money-field">
   <div class="hv-coin" style="left:24px;top:6px">₺</div>
   <div class="hv-banknote" style="right:120px;top:0">₺</div>
@@ -309,5 +310,5 @@ def auth_footer() -> None:
   </div>
   <div class="hv-footer-note">Yatırım tavsiyesi değildir · Geçmiş performans gelecek getiriyi garanti etmez · Tüm işlemler kurgusaldır</div>
 </div>
-"""
+""")
     )

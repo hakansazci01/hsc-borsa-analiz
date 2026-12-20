@@ -28,7 +28,7 @@ from ui.market_session import status as session_status
 from ui import i18n
 
 st.html(
-    """
+    i18n.html("""
 <style>
 .hsc-hero {
   background: linear-gradient(125deg, #0b1220 0%, #152238 55%, #1d3a5f 100%);
@@ -57,17 +57,17 @@ st.html(
 .hsc-big { font-size: 25px; font-weight: 800; line-height: 1.25; }
 .hsc-note { font-size: 13px; color: #94A3B8; }
 </style>
-"""
+""")
 )
 
 st.html(
-    """
+    i18n.html("""
 <div class="hsc-hero">
   <div class="hsc-hero-tag">HSC BORSA ANALİZ</div>
   <h2>Akıllı Panel</h2>
   <p>Önce ne yapacağınızı bilin. Piyasa durumu, tek net karar ve kurgusal portföyünüz — tek ekranda, sade dille.</p>
 </div>
-"""
+""")
 )
 
 # Hızlı erişim: mobilde 2 sütun (dokunma hedefi büyük), dar ekranda dikey yığılır.
@@ -305,7 +305,7 @@ with st.container(border=True, key="hsc_decision_card"):
                         st.markdown(i18n.m('- {p0}', p0=_c))
         _reason_codes = rec.get("reason_codes") or []
         if _reason_codes:
-            st.caption("Gerekçe kodları: " + ", ".join(str(x) for x in _reason_codes[:8]))
+            st.caption(i18n.m("Gerekçe kodları: ") + ", ".join(str(x) for x in _reason_codes[:8]))
         try:
             _gate_checks = gate.get("checks") or []
             _failed = gate.get("failed") or [c for c in _gate_checks if c.get("Geçti") is False]
@@ -327,12 +327,12 @@ with st.container(border=True, key="hsc_decision_card"):
             pass
 
         m1, m2, m3, m4 = st.columns(4)
-        m1.metric("Giriş", f"{rec['entry']:,.2f} ₺", help="Son analiz fiyatı.")
+        m1.metric(i18n.m("Giriş"), f"{rec['entry']:,.2f} ₺", help=i18n.m("Son analiz fiyatı."))
         _stop = rec.get("stop")
         _target = rec.get("target")
-        m2.metric("Stop", f"{_stop:,.2f} ₺" if _stop else "—", help=h("stop_loss"))
-        m3.metric("Hedef", f"{_target:,.2f} ₺" if _target else "—", help=h("take_profit"))
-        m4.metric("Önerilen pay", f"%{rec['size_pct']}", help=h("position_size"))
+        m2.metric(i18n.m("Stop"), f"{_stop:,.2f} ₺" if _stop else "—", help=h("stop_loss"))
+        m3.metric(i18n.m("Hedef"), f"{_target:,.2f} ₺" if _target else "—", help=h("take_profit"))
+        m4.metric(i18n.m("Önerilen pay"), f"%{rec['size_pct']}", help=h("position_size"))
 
         data_freshness.freshness_badges(symbol)
 
@@ -383,13 +383,13 @@ with st.container(border=True, key="hsc_pnl_panel"):
         open_positions = []
     summary = performance.summarize(performance.read_records(user))
     p1, p2, p3, p4 = st.columns(4)
-    p1.metric("Açık pozisyon", len(open_positions))
+    p1.metric(i18n.m("Açık pozisyon"), len(open_positions))
     p2.metric(
-        "Açık Kar/Zarar",
+        i18n.m("Açık Kar/Zarar"),
         f"{sum(float(x.get('pnl_amount', 0) or 0) for x in open_positions):+,.0f} ₺",
     )
-    p3.metric("Kapanan sinyal", summary["total"] if summary else 0)
-    p4.metric("Net R", f"{summary['net_r']:+.2f}R" if summary else "—")
+    p3.metric(i18n.m("Kapanan sinyal"), summary["total"] if summary else 0)
+    p4.metric(i18n.m("Net R"), f"{summary['net_r']:+.2f}R" if summary else "—")
     c1, c2 = st.columns(2)
     with c1:
         if st.button(i18n.m('Hesabımı aç'), icon=":material/person:", key="hsc_account"):

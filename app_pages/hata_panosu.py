@@ -42,15 +42,15 @@ def render() -> None:
         st.dataframe(
             [
                 {
-                    "Kategori": error_dashboard.CATEGORY_LABELS[name],
-                    "Adet": int(window_counts.get(name, 0)),
+                    i18n.m("Kategori"): error_dashboard.CATEGORY_LABELS[name],
+                    i18n.m("Adet"): int(window_counts.get(name, 0)),
                 }
                 for name in error_dashboard.CATEGORIES
             ]
             + [
-                {"Kategori": "Diğer / sınıflandırılmamış",
-                 "Adet": int(window.get("uncategorized", 0))},
-                {"Kategori": "Toplam", "Adet": int(window.get("total", 0))},
+                {i18n.m("Kategori"): i18n.m("Diğer / sınıflandırılmamış"),
+                 i18n.m("Adet"): int(window.get("uncategorized", 0))},
+                {i18n.m("Kategori"): i18n.m("Toplam"), i18n.m("Adet"): int(window.get("total", 0))},
             ],
             hide_index=True,
             width="stretch",

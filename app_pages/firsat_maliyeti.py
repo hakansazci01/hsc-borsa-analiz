@@ -37,23 +37,23 @@ else:
         st.info(i18n.m('Bu snapshot HODL karşılaştırması içermiyor (eski sürüm). Yeni bir grid araştırması çalıştırın.'))
     else:
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Strateji NET", f"{h.get('strategy_net_pct'):.3f}%"
+        c1.metric(i18n.m("Strateji NET"), f"{h.get('strategy_net_pct'):.3f}%"
                   if h.get("strategy_net_pct") is not None else "—")
-        c2.metric("Sadece Tut (HODL)", f"{h.get('hodl_pct'):.3f}%"
+        c2.metric(i18n.m("Sadece Tut (HODL)"), f"{h.get('hodl_pct'):.3f}%"
                   if h.get("hodl_pct") is not None else "—")
-        c3.metric("Nakit / USD", f"{h.get('cash_pct'):.3f}%"
+        c3.metric(i18n.m("Nakit / USD"), f"{h.get('cash_pct'):.3f}%"
                   if h.get('cash_pct') is not None else "—")
-        c4.metric("Fark (vs HODL)", f"{h.get('excess_vs_hodl_pct'):+.3f} puan"
+        c4.metric(i18n.m("Fark (vs HODL)"), f"{h.get('excess_vs_hodl_pct'):+.3f} puan"
                   if h.get('excess_vs_hodl_pct') is not None else "—")
         verdict = h.get("verdict", "NO-GO")
         if verdict == "NO-GO":
-            st.error("**NO-GO** — " + ", ".join(h.get("reasons", [])),
+            st.error(i18n.m("**NO-GO** — ") + ", ".join(h.get("reasons", [])),
                      icon=":material/block:")
         else:
             st.success(i18n.m('**GO-ADAYI** — yine de DSR/PBO/walk-forward kapıları zorunlu.'))
         st.caption(i18n.m('Kayıt: {p0} · {p1} {p2} · edge_found={p3}', p0=snap.get('at'), p1=snap.get('symbol'), p2=snap.get('interval'), p3=snap.get('edge_found')))
-        st.caption("Not: " + str(h.get("note", "")))
+        st.caption(i18n.m("Not: ") + str(h.get("note", "")))
         from ui import user_labels as _ul
-        st.caption(_ul.clean("Kod: ui/opportunity_cost.py · "
+        st.caption(_ul.clean(i18n.m("Kod: ui/opportunity_cost.py · "
                              "Testler: tests/test_opportunity_cost.py · "
-                             "Entegrasyon: ui/grid_research.py::research"))
+                             "Entegrasyon: ui/grid_research.py::research")))

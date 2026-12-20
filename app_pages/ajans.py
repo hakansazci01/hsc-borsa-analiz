@@ -53,7 +53,7 @@ else:
             i18n.m('Confluence skoru {p0:+.2f} · zaman dilimi {p1:+.2f} · haber {p2:+.2f} · göreli güç {p3:+.2f} ({p4:+.2f}%)', p0=plan['score'], p1=plan['confluence']['tf_score'], p2=plan['confluence']['news_score'], p3=plan['confluence']['relative_score'], p4=plan['confluence']['relative_pct'])
         )
         st.caption(plan["calibration_note"])
-        st.progress(plan["confidence"] / 100, text="Kalibre edilmiş güven")
+        st.progress(plan["confidence"] / 100, text=i18n.m("Kalibre edilmiş güven"))
 
     c1, c2 = st.columns([1.2, 1], gap="medium")
     with c1:
@@ -70,7 +70,7 @@ else:
                 {"Alan": "Yatay ufuk", "Değer": f"{plan['horizon']} gün"},
                 {"Alan": "Geçersizleme", "Değer": plan["invalidation"]},
             ])
-            st.dataframe(plan_df, hide_index=True, alt="Ajan tarafından üretilen işlem planı")
+            st.dataframe(plan_df, hide_index=True, alt=i18n.m("Ajan tarafından üretilen işlem planı"))
     with c2, st.container(border=True):
         st.subheader(i18n.m('Zaman dilimi katkıları'), divider="gray")
         if plan["confluence"]["contributions"]:
@@ -78,11 +78,11 @@ else:
                 pd.DataFrame(plan["confluence"]["contributions"]),
                 hide_index=True,
                 column_config={
-                    "Katkı": st.column_config.NumberColumn(format="%+.2f"),
-                    "AL": st.column_config.NumberColumn("AL oyu"),
-                    "SAT": st.column_config.NumberColumn("SAT oyu"),
+                    i18n.m("Katkı"): st.column_config.NumberColumn(format="%+.2f"),
+                    "AL": st.column_config.NumberColumn(i18n.m("AL oyu")),
+                    "SAT": st.column_config.NumberColumn(i18n.m("SAT oyu")),
                 },
-                alt="Zaman dilimlerinin karara katkısı",
+                alt=i18n.m("Zaman dilimlerinin karara katkısı"),
             )
         else:
             st.caption(i18n.m('Yönlü zaman dilimi katkısı yok.'))
@@ -124,16 +124,16 @@ with st.container(border=True):
     cal = calibration_report(outcomes)
     if cal.get("available"):
         c1, c2, c3 = st.columns(3)
-        c1.metric("Brier skoru", cal["brier"], help="Olasılık tahmininin ortalama kare hatası; düşük iyidir.")
-        c2.metric("Brier skill", cal["brier_skill"], help="Taban orana göre iyileşme; pozitif iyidir.")
-        c3.metric("Örnek", cal["samples"], icon=":material/format_list_numbered:")
+        c1.metric(i18n.m("Brier skoru"), cal["brier"], help=i18n.m("Olasılık tahmininin ortalama kare hatası; düşük iyidir."))
+        c2.metric(i18n.m("Brier skill"), cal["brier_skill"], help=i18n.m("Taban orana göre iyileşme; pozitif iyidir."))
+        c3.metric(i18n.m("Örnek"), cal["samples"], icon=":material/format_list_numbered:")
         st.dataframe(
             pd.DataFrame(cal["buckets"]), hide_index=True,
-            alt="Güven kovalarına göre tahmin ve gerçek kazanma oranları",
+            alt=i18n.m("Güven kovalarına göre tahmin ve gerçek kazanma oranları"),
         )
         st.caption(cal["verdict"])
     else:
-        st.caption(cal.get("reason", "Henüz yeterli gerçekleşmiş işlem yok."))
+        st.caption(cal.get("reason", i18n.m("Henüz yeterli gerçekleşmiş işlem yok.")))
 
 # ---- Açık pozisyonlar ----
 with st.container(border=True):

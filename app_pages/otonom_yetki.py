@@ -43,21 +43,21 @@ st.markdown(
 )
 
 k1, k2, k3, k4 = st.columns(4)
-k1.metric("Gerçek emir kapısı", verdict,
-          help="Açıkken yeni GERÇEK ALIM mümkün; satış her zaman serbesttir.")
-k2.metric("Yetki kaynağı", str(durum.get("kaynak") or "—"))
-k3.metric("Kod sürümü", str(durum.get("code_version") or "—"))
+k1.metric(i18n.m("Gerçek emir kapısı"), verdict,
+          help=i18n.m("Açıkken yeni GERÇEK ALIM mümkün; satış her zaman serbesttir."))
+k2.metric(i18n.m("Yetki kaynağı"), str(durum.get("kaynak") or "—"))
+k3.metric(i18n.m("Kod sürümü"), str(durum.get("code_version") or "—"))
 denetim = durum.get("portfoy_denetimi") or {}
-k4.metric("Portföy kanıtı (Kademe A)",
-          "GEÇTİ ✅" if denetim.get("ok") else "GEÇMEDİ ❌",
+k4.metric(i18n.m("Portföy kanıtı (Kademe A)"),
+          i18n.m("GEÇTİ ✅") if denetim.get("ok") else i18n.m("GEÇMEDİ ❌"),
           help=f"Son denetim: {denetim.get('checked_at') or '—'} · "
                f"ihlal: {', '.join(denetim.get('ihlaller') or []) or 'yok'}")
 
 if durum.get("nedenler"):
-    st.warning("Kanıt geçmediği için yetki kapalı: "
+    st.warning(i18n.m("Kanıt geçmediği için yetki kapalı: ")
                + "; ".join(str(n) for n in durum["nedenler"])[:400])
 elif durum.get("kapama_nedeni"):
-    st.caption("Son kapanma nedeni: " + str(durum["kapama_nedeni"])[:300])
+    st.caption(i18n.m("Son kapanma nedeni: ") + str(durum["kapama_nedeni"])[:300])
 
 st.subheader(i18n.m('Kriterler (son değerlendirme)'))
 krit = durum.get("kriterler") or []
@@ -108,7 +108,7 @@ _kilit = og.canli_bayraklar()
 st.caption(
     i18n.m('Tek yetki kararı: **{p0}** · kaynak: **{p1}** · insan kilidi: **{p2}** · gateway kilidi: **{p3}**', p0='AÇIK' if _yetki.get('acik') else 'KAPALI', p1=_yetki.get('kaynak') or '—', p2='açık' if _kilit.get('insan') else 'kapalı', p3='açık' if _kilit.get('gateway') else 'kapalı'))
 if _kilit.get("celiskiler"):
-    st.warning("Bayrak çelişkisi (kapalı kazanır): "
+    st.warning(i18n.m("Bayrak çelişkisi (kapalı kazanır): ")
                + "; ".join(_kilit["celiskiler"])[:300])
 _oneri = durum.get("oneri") or {}
 if _oneri:

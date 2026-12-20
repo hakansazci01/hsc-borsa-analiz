@@ -31,11 +31,11 @@ post_only = st.checkbox(i18n.m('Post-only (maker, tip 7) — komisyon %0,1'),
                         value=False,
                         help=i18n.m('Alışta en iyi alışın altına, satışta en iyi satışın üstüne fiyat koyar; taker olmaz.'))
 _algo_secim = st.selectbox(
-    i18n.m('İcra yöntemi'), ["Tek emir", "TWAP (5 dilim / 30 dk)",
-                       "Iceberg (görünen ≈ çeyrek)"],
+    i18n.m('İcra yöntemi'), [i18n.m("Tek emir"), i18n.m("TWAP (5 dilim / 30 dk)"),
+                       i18n.m("Iceberg (görünen ≈ çeyrek)")],
     help=i18n.m('Büyük emri dilimlemek piyasa etkisini azaltır; yalnızca PLAN üretilir.'))
-_algo = {"Tek emir": "", "TWAP (5 dilim / 30 dk)": "twap",
-         "Iceberg (görünen ≈ çeyrek)": "iceberg"}[_algo_secim]
+_algo = {i18n.m("Tek emir"): "", i18n.m("TWAP (5 dilim / 30 dk)"): "twap",
+         i18n.m("Iceberg (görünen ≈ çeyrek)"): "iceberg"}[_algo_secim]
 
 sonuc = prova.rehearse(symbol, side, notional, post_only=post_only, algo=_algo)
 hazir = bool(sonuc.get("hazir"))
@@ -55,11 +55,11 @@ def _kisa_sayi(v) -> str:
 
 
 m1, m2, m3, m4 = st.columns(4)
-m1.metric("Canlı fiyat", _kisa_sayi(sonuc.get("price")))
-m2.metric("Emir fiyatı / tick",
+m1.metric(i18n.m("Canlı fiyat"), _kisa_sayi(sonuc.get("price")))
+m2.metric(i18n.m("Emir fiyatı / tick"),
           f"{_kisa_sayi(sonuc.get('price_tick'))} / {_kisa_sayi(sonuc.get('tick'))}")
-m3.metric("Miktar", _kisa_sayi(sonuc.get("quantity")))
-m4.metric("Gerçek notional", f"₺{sonuc.get('actual_notional_try', 0):,.2f}")
+m3.metric(i18n.m("Miktar"), _kisa_sayi(sonuc.get("quantity")))
+m4.metric(i18n.m("Gerçek notional"), f"₺{sonuc.get('actual_notional_try', 0):,.2f}")
 if post_only:
     st.caption(i18n.m('Maker fiyatı: {p0} · emir tipi {p1} (post-only)', p0=sonuc.get('maker_price'), p1=sonuc.get('order_type')))
 

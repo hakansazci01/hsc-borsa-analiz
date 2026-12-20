@@ -52,25 +52,25 @@ def _dashboard():
     _pos = tr_monitor.live_metrics()["position"]
     _bal = tr_scalper.available_try()
     n1, n2, n3, n4 = st.columns(4)
-    n1.metric("ALDIĞIM (açık)", _pos["symbol"] if _pos else "YOK",
-              help=f"{_pos['qty']} adet @ {_pos['entry']:,.4f} ₺" if _pos else "Açık pozisyon yok")
-    n2.metric("SATIŞ (tamamlanan)", f"{_trades['trades']} işlem",
+    n1.metric(i18n.m("ALDIĞIM (açık)"), _pos["symbol"] if _pos else "YOK",
+              help=f"{_pos['qty']} adet @ {_pos['entry']:,.4f} ₺" if _pos else i18n.m("Açık pozisyon yok"))
+    n2.metric(i18n.m("SATIŞ (tamamlanan)"), f"{_trades['trades']} işlem",
               help=f"Kazanan {_trades['wins']} · Kaybeden {_trades['losses']}")
-    n3.metric("NET Kar/Zarar", f"{_trades['net_pnl']:+.2f} ₺",
+    n3.metric(i18n.m("NET Kar/Zarar"), f"{_trades['net_pnl']:+.2f} ₺",
               delta=f"{_trades['win_rate']:.0f}% kazanma", delta_color="normal")
-    n4.metric("BAKİYE", f"₺{_bal:,.2f}")
+    n4.metric(i18n.m("BAKİYE"), f"₺{_bal:,.2f}")
     if _trades["trades"] == 0:
         st.info(i18n.m('**Henüz hiç alım-satım yapılmadı.** Sistem yalnızca doğrulanmış edge + yukarı rejimde işlem açar; şu an ayı rejimi. Bu bir arıza değil, kasıtlı koruma.'),
                 icon=":material/info:")
     st.divider()
 
     a, b, c, d = st.columns(4)
-    a.metric("YÖNETİCİ", "🟢 ÇALIŞIYOR" if alive else "🔴 DURDU",
+    a.metric(i18n.m("YÖNETİCİ"), i18n.m("🟢 ÇALIŞIYOR") if alive else i18n.m("🔴 DURDU"),
              help=f"Son nabız {age} sn önce")
-    b.metric("SON KARAR", decision.get("decision", "—"))
-    c.metric("DOĞRULANMIŞ EDGE", decision.get("robust", 0),
-             help="Eğitim ve dış örneklemde pozitif çıkan strateji sayısı")
-    d.metric("ÖNGÖRÜ İSABETİ", f"%{acc['rate']}" if acc["rate"] is not None else "—",
+    b.metric(i18n.m("SON KARAR"), decision.get("decision", "—"))
+    c.metric(i18n.m("DOĞRULANMIŞ EDGE"), decision.get("robust", 0),
+             help=i18n.m("Eğitim ve dış örneklemde pozitif çıkan strateji sayısı"))
+    d.metric(i18n.m("ÖNGÖRÜ İSABETİ"), f"%{acc['rate']}" if acc["rate"] is not None else "—",
              help=f"{acc['n']} gerçek fiyat testi")
 
     if not alive:
@@ -86,9 +86,9 @@ def _dashboard():
     pos = tr_monitor.live_metrics()["position"]
     summary = tr_monitor.summary()
     e, f, g = st.columns(3)
-    e.metric("KULLANILABİLİR TRY", f"₺{bal:,.2f}")
-    f.metric("AÇIK POZİSYON", pos["symbol"] if pos else "Yok")
-    g.metric("GERÇEKLEŞEN Kar/Zarar", f"{summary['net_pnl']:+.2f} ₺")
+    e.metric(i18n.m("KULLANILABİLİR TRY"), f"₺{bal:,.2f}")
+    f.metric(i18n.m("AÇIK POZİSYON"), pos["symbol"] if pos else i18n.m("Yok"))
+    g.metric(i18n.m("GERÇEKLEŞEN Kar/Zarar"), f"{summary['net_pnl']:+.2f} ₺")
 
     if pos:
         st.success(
@@ -102,10 +102,10 @@ def _dashboard():
     else:
         reasons = decision.get("reasons", [])
         st.info(
-            "**Açık işlem yok.** "
-            + ("Neden: " + " · ".join(reasons) if reasons else "Giriş sinyali bekleniyor.")
-            + " Bu, sistemin doğru çalıştığı anlamına gelir: edge/rejim uygun olmadan "
-              "para riske atılmaz.",
+            i18n.m("**Açık işlem yok.** ")
+            + (i18n.m("Neden: ") + " · ".join(reasons) if reasons else i18n.m("Giriş sinyali bekleniyor."))
+            + i18n.m(" Bu, sistemin doğru çalıştığı anlamına gelir: edge/rejim uygun olmadan "
+              "para riske atılmaz."),
             icon=":material/info:",
         )
 
@@ -114,15 +114,15 @@ def _dashboard():
     st.subheader(i18n.m('Başarı özeti — tek bakışta'), divider="gray")
     rep = summary_report.build()
     q1, q2, q3, q4 = st.columns(4)
-    q1.metric("Toplam karar", rep["decisions"])
-    q2.metric("Öngörü testi", rep["prediction_tests"])
-    q3.metric("Doğru / Yanlış", f"{rep['prediction_correct']} / {rep['prediction_wrong']}")
-    q4.metric("İsabet", f"%{rep['accuracy']}" if rep["accuracy"] is not None else "—")
+    q1.metric(i18n.m("Toplam karar"), rep["decisions"])
+    q2.metric(i18n.m("Öngörü testi"), rep["prediction_tests"])
+    q3.metric(i18n.m("Doğru / Yanlış"), f"{rep['prediction_correct']} / {rep['prediction_wrong']}")
+    q4.metric(i18n.m("İsabet"), f"%{rep['accuracy']}" if rep["accuracy"] is not None else "—")
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Emir kaydı", rep["orders"])
-    c2.metric("İşlem", rep["trades"])
-    c3.metric("Net Kar/Zarar", f"{rep['net_pnl']:+.2f} ₺")
-    c4.metric("Bakiye", f"₺{rep['balance']:,.0f}")
+    c1.metric(i18n.m("Emir kaydı"), rep["orders"])
+    c2.metric(i18n.m("İşlem"), rep["trades"])
+    c3.metric(i18n.m("Net Kar/Zarar"), f"{rep['net_pnl']:+.2f} ₺")
+    c4.metric(i18n.m("Bakiye"), f"₺{rep['balance']:,.0f}")
     with st.expander(i18n.m('Tam özet raporunu oku'), icon=":material/description:"):
         st.markdown(_ul.clean(summary_report.to_markdown(rep)))
         if st.button(i18n.m('Raporu dosyaya yaz (GitHub için)'), key="write_report"):
@@ -135,21 +135,21 @@ def _dashboard():
     st.subheader(i18n.m('Frenler — sermaye koruma (gerçek veri)'), divider="gray")
     br = risk_brakes.status()
     f1, f2, f3, f4 = st.columns(4)
-    f1.metric("Günlük Kar/Zarar", f"{br['day_realized_pnl']:+.2f} ₺",
+    f1.metric(i18n.m("Günlük Kar/Zarar"), f"{br['day_realized_pnl']:+.2f} ₺",
               help=f"gün açılışı {br['day_open_balance']:.2f} ₺")
-    f2.metric("Günlük limit", f"-{br['daily_limit_try']:.0f} ₺",
-              delta="AŞILDI" if br["daily_breached"] else "SAĞLIKLI",
+    f2.metric(i18n.m("Günlük limit"), f"-{br['daily_limit_try']:.0f} ₺",
+              delta=i18n.m("AŞILDI") if br["daily_breached"] else i18n.m("SAĞLIKLI"),
               delta_color="inverse")
-    f3.metric("Başlangıç kasası", f"₺{br['start_balance']:,.2f}")
-    f4.metric("Drawdown limiti", f"%{br['dd_limit_pct']:.0f}",
-              delta="AŞILDI" if br["dd_breached"] else "SAĞLIKLI",
+    f3.metric(i18n.m("Başlangıç kasası"), f"₺{br['start_balance']:,.2f}")
+    f4.metric(i18n.m("Drawdown limiti"), f"%{br['dd_limit_pct']:.0f}",
+              delta=i18n.m("AŞILDI") if br["dd_breached"] else i18n.m("SAĞLIKLI"),
               delta_color="inverse")
     st.caption(_ul.clean(
         f"Ani çöküş: son 5 dk **%{br['crash_limit_pct']:.0f}** düşüş → "
         f"**{br['crash_cooldown_min']} dk** alım yok"
         + (f" · kalan {br['crash_remaining']//60} dk" if br["crash_remaining"] else "")
-        + (" · ⚠️ " + str(br["daily_msg"]) if br["daily_msg"] else "")
-        + (" · ⚠️ " + str(br["dd_msg"]) if br["dd_msg"] else "")
+        + (i18n.m(" · ⚠️ ") + str(br["daily_msg"]) if br["daily_msg"] else "")
+        + (i18n.m(" · ⚠️ ") + str(br["dd_msg"]) if br["dd_msg"] else "")
     ))
 
     # --- TAM TETİKLEYİCİ: ne zaman alır / satar ---
@@ -239,7 +239,7 @@ def _dashboard():
             d = autonomous.run_once()
         st.caption(_ul.clean(f"Karar: **{d['decision']}** — " +
                              ("; ".join(str(x) for x in d["reasons"])
-                              or "edge doğrulandı")))
+                              or i18n.m("edge doğrulandı"))))
         st.rerun()
 
 

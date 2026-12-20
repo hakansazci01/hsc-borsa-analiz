@@ -19,10 +19,10 @@ kullanici = st.session_state.get("user", "misafir")
 kz = ad.kar_zarar(kullanici)
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Gerçek emir", kz["gercek_emir"])
-c2.metric("Acil satış", kz["acil_emir"])
-c3.metric("Kağıt net", f"%{kz['kagit_net_pct']:.2f}")
-c4.metric("Kill-switch", "AÇIK 🛑" if kz["kill_switch"] else "PASİF ✅")
+c1.metric(i18n.m("Gerçek emir"), kz["gercek_emir"])
+c2.metric(i18n.m("Acil satış"), kz["acil_emir"])
+c3.metric(i18n.m("Kağıt net"), f"%{kz['kagit_net_pct']:.2f}")
+c4.metric(i18n.m("Kill-switch"), i18n.m("AÇIK 🛑") if kz["kill_switch"] else i18n.m("PASİF ✅"))
 
 st.subheader(i18n.m('72 saatlik inceleme raporu'), divider="gray")
 if st.button(i18n.m('72 SAATLİK RAPORU OLUŞTUR'), icon=":material/assessment:",
@@ -32,8 +32,8 @@ if st.button(i18n.m('72 SAATLİK RAPORU OLUŞTUR'), icon=":material/assessment:"
 if st.session_state.get("ad_rapor"):
     r = st.session_state["ad_rapor"]
     st.json({k: v for k, v in r.items() if k != "olusturma"})
-    st.caption("Oluşturulma: " + time.strftime(
-        "%d.%m.%Y %H:%M:%S", time.localtime(r["olusturma"])))
+    st.caption(i18n.m("Oluşturulma: ") + time.strftime(
+        i18n.m("%d.%m.%Y %H:%M:%S"), time.localtime(r["olusturma"])))
 
 st.subheader(i18n.m("ACİL: HERŞEYİ SAT, TRY'YE GEÇ"), divider="gray")
 st.error(i18n.m('Bu düğme gerçek emir gönderir ve ardından **tüm yolları kilitler**. Yalnızca gerçekten istediğinizde kullanın. İşlem sonuçları deftere yazılır; hiçbir coin kalıcı olarak saklanmaz.'), icon=":material/warning:")
@@ -57,7 +57,7 @@ st.caption(i18n.m('Acil düğmeyi kullandıysanız kill-switch açık kalır. Ka
 ks_ifade = st.text_input(i18n.m('Kaldırma ifadesi: CANLI-EMIR-ONAYLIYORUM'),
                          key="ks_ifade", type="password")
 if st.button(i18n.m("KILL-SWITCH'İ KALDIR"), icon=":material/lock_open:",
-             key="ks_kaldır"):
+             key=i18n.m("ks_kaldır")):
     eski = os.environ.get("BOT_LIVE_CONFIRM")
     try:
         os.environ["BOT_LIVE_CONFIRM"] = "1"
@@ -72,7 +72,7 @@ if st.button(i18n.m("KILL-SWITCH'İ KALDIR"), icon=":material/lock_open:",
         st.rerun()
     else:
         st.error("RED: " + str(r.get("reason")) +
-                 " — ifade tam olarak CANLI-EMIR-ONAYLIYORUM olmalı.",
+                 i18n.m(" — ifade tam olarak CANLI-EMIR-ONAYLIYORUM olmalı."),
                  icon=":material/error:")
 
 # ::DEV — HALT (reject_burst / 429) ayrı bir güvenlik durumudur; kill-switch
@@ -80,7 +80,7 @@ if st.button(i18n.m("KILL-SWITCH'İ KALDIR"), icon=":material/lock_open:",
 _halt_now, _halt_reason = kill_switch.is_halted()
 if _halt_now:
     st.warning(i18n.m('**HALT AKTİF:** {p0} — gerçek emirler durdu. Aşağıdaki düğmeyle kaldırabilirsiniz.', p0=_halt_reason), icon=":material/warning:")
-if st.button(i18n.m("HALT'I KALDIR"), icon=":material/lock_open:", key="halt_kaldır"):
+if st.button(i18n.m("HALT'I KALDIR"), icon=":material/lock_open:", key=i18n.m("halt_kaldır")):
     eski = os.environ.get("BOT_LIVE_CONFIRM")
     try:
         os.environ["BOT_LIVE_CONFIRM"] = "1"
@@ -96,7 +96,7 @@ if st.button(i18n.m("HALT'I KALDIR"), icon=":material/lock_open:", key="halt_kal
         st.rerun()
     else:
         st.error("RED: " + str(r.get("reason")) +
-                 " — ifade tam olarak CANLI-EMIR-ONAYLIYORUM olmalı.",
+                 i18n.m(" — ifade tam olarak CANLI-EMIR-ONAYLIYORUM olmalı."),
                  icon=":material/error:")
 
 st.caption(i18n.m('"not_armed" hatası Binance TR yerel armanın kapalı olduğunu gösterir. Aşağıdan açabilirsiniz.'))

@@ -244,7 +244,7 @@ def test_streamlit_app_registers_hata_panosu_and_keeps_all_pages() -> None:
     """Yeni sayfa listeye ekli; hiçbir mevcut sayfa kaldırılmadı."""
     text = (ROOT / "streamlit_app.py").read_text(encoding="utf-8")
     assert '"app_pages/hata_panosu.py"' in text
-    assert 'title="Hata Panosu"' in text
+    assert 'title=i18n.m("Hata Panosu")' in text or 'title="Hata Panosu"' in text
     for name in EXISTING_PAGES:
         assert f'"app_pages/{name}.py"' in text, name
     assert text.count("st.Page(") >= len(EXISTING_PAGES) + 1

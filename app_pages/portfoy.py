@@ -50,19 +50,19 @@ if plan:
         if equity_series else []
     )
     c1, c2, c3 = st.columns(3)
-    c1.metric("Önerilen pozisyon", len(plan), border=True,
-              icon=":material/leaderboard:", help="Güven eşiğini geçen ve profil limitlerine uyan hisse sayısı.")
-    c2.metric("Toplam tahsis", f"{sum(c['allocated'] for c in plan):,.0f}", border=True,
+    c1.metric(i18n.m("Önerilen pozisyon"), len(plan), border=True,
+              icon=":material/leaderboard:", help=i18n.m("Güven eşiğini geçen ve profil limitlerine uyan hisse sayısı."))
+    c2.metric(i18n.m("Toplam tahsis"), f"{sum(c['allocated'] for c in plan):,.0f}", border=True,
               icon=":material/account_balance:", chart_data=equity_spark or None,
-              chart_type="area", help="Önerilen hisselere ayrılan toplam kurgusal tutar.")
-    c3.metric("Sermaye", f"{float(settings['risk']['initial_capital']):,.0f}", border=True,
+              chart_type="area", help=i18n.m("Önerilen hisselere ayrılan toplam kurgusal tutar."))
+    c3.metric(i18n.m("Sermaye"), f"{float(settings['risk']['initial_capital']):,.0f}", border=True,
               icon=":material/savings:", help=h("capital"))
 
     plan_df = pd.DataFrame(plan).rename(
         columns={
-            "symbol": "Hisse", "signal": "Sinyal", "confidence": "Güven",
-            "allocated": "Tahsis", "weight_pct": "Ağırlık %",
-            "stop": "Stop", "target": "Hedef", "amount": "Pozisyon tutarı",
+            "symbol": "Hisse", "signal": "Sinyal", "confidence": i18n.m("Güven"),
+            "allocated": "Tahsis", "weight_pct": i18n.m("Ağırlık %"),
+            "stop": "Stop", "target": "Hedef", "amount": i18n.m("Pozisyon tutarı"),
         }
     )
     plan_df = plan_df[["Hisse", "Sinyal", "Güven", "Ağırlık %", "Tahsis", "Stop", "Hedef"]]
@@ -73,13 +73,13 @@ if plan:
             plan_df,
             hide_index=True,
             column_config={
-                "Güven": st.column_config.ProgressColumn("Güven", min_value=0, max_value=100, format="%d", help=h("confidence")),
-                "Ağırlık %": st.column_config.NumberColumn("Ağırlık %", format="%.1f", help="Güven skoruna göre hesaplanan portföy ağırlığı."),
-                "Tahsis": st.column_config.NumberColumn("Tahsis", format="%,.0f", help="Bu hisseye ayrılan kurgusal tutar."),
-                "Stop": st.column_config.NumberColumn("Stop", format="%.2f", help=h("stop_loss")),
-                "Hedef": st.column_config.NumberColumn("Hedef", format="%.2f", help=h("take_profit")),
+                i18n.m("Güven"): st.column_config.ProgressColumn(i18n.m("Güven"), min_value=0, max_value=100, format="%d", help=h("confidence")),
+                i18n.m("Ağırlık %"): st.column_config.NumberColumn(i18n.m("Ağırlık %"), format="%.1f", help=i18n.m("Güven skoruna göre hesaplanan portföy ağırlığı.")),
+                i18n.m("Tahsis"): st.column_config.NumberColumn(i18n.m("Tahsis"), format="%,.0f", help=i18n.m("Bu hisseye ayrılan kurgusal tutar.")),
+                i18n.m("Stop"): st.column_config.NumberColumn(i18n.m("Stop"), format="%.2f", help=h("stop_loss")),
+                i18n.m("Hedef"): st.column_config.NumberColumn(i18n.m("Hedef"), format="%.2f", help=h("take_profit")),
             },
-            alt="Risk profiline göre önerilen hisse ağırlıkları ve işlem seviyeleri",
+            alt=i18n.m("Risk profiline göre önerilen hisse ağırlıkları ve işlem seviyeleri"),
         )
     with pie_col:
         st.echarts_chart(
@@ -127,12 +127,12 @@ if rows:
         pd.DataFrame(rows),
         hide_index=True,
         column_config={
-            "Toplam getiri %": st.column_config.NumberColumn(format="%.2f", help="Backtest boyunca toplam kurgusal getiri."),
-            "Yıllık getiri %": st.column_config.NumberColumn(format="%.2f", help="Yıllıklandırılmış bileşik getiri (CAGR)."),
-            "Kazanma %": st.column_config.NumberColumn(format="%.2f", help=h("win_rate")),
-            "Maks. düşüş %": st.column_config.NumberColumn(format="%.2f", help=h("max_drawdown")),
+            i18n.m("Toplam getiri %"): st.column_config.NumberColumn(format="%.2f", help=i18n.m("Backtest boyunca toplam kurgusal getiri.")),
+            i18n.m("Yıllık getiri %"): st.column_config.NumberColumn(format="%.2f", help=i18n.m("Yıllıklandırılmış bileşik getiri (CAGR).")),
+            i18n.m("Kazanma %"): st.column_config.NumberColumn(format="%.2f", help=h("win_rate")),
+            i18n.m("Maks. düşüş %"): st.column_config.NumberColumn(format="%.2f", help=h("max_drawdown")),
         },
-        alt="Hisselerin backtest performans metrikleri",
+        alt=i18n.m("Hisselerin backtest performans metrikleri"),
     )
 
 # ---- İşlem geçmişi ----

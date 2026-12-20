@@ -74,18 +74,18 @@ def _terminal() -> None:
         with columns[index % len(columns)]:
             color = {"AL": "green", "BEKLE": "orange", "SAT": "red"}.get(row["Karar"], "gray")
             with st.container(border=True):
-                st.badge(row["Sembol"], color="blue")
-                st.badge(row["Karar"], color=color)
+                st.badge(row[i18n.m("Sembol")], color="blue")
+                st.badge(row[i18n.m("Karar")], color=color)
                 st.metric(
                     i18n.m('Fiyat'), i18n.m('{p0:,.2f} ₺', p0=row['Fiyat']),
                     delta=f"{row['Değişim %']:+.2f}%",
                 )
-                st.progress(row["Güven"] / 100, text=f"Güven %{row['Güven']}")
-                st.caption(row["Gerekçe"][:90])
+                st.progress(row[i18n.m("Güven")] / 100, text=f"Güven %{row['Güven']}")
+                st.caption(row[i18n.m("Gerekçe")][:90])
 
     st.divider()
     focus = st.selectbox(
-        i18n.m('Odak hisse'), [r["Sembol"] for r in results], key="terminal_focus",
+        i18n.m('Odak hisse'), [r[i18n.m("Sembol")] for r in results], key="terminal_focus",
         help=i18n.m('Bu hissenin işlem seviyeleri ve gerekçesi aşağıda gösterilir.'),
     )
     focused = next(r for r in results if r["Sembol"] == focus)
@@ -100,7 +100,7 @@ def _terminal() -> None:
             return f"{float(v):,.2f}" if isinstance(v, (int, float)) else "—"
         st.caption(i18n.m('Stop {p0} · Hedef {p1}', p0=_price(focused['Stop']), p1=_price(focused['Hedef'])))
     with c3:
-        st.caption(focused["Gerekçe"])
+        st.caption(focused[i18n.m("Gerekçe")])
         if st.button(i18n.m('Detaylı analize git'), icon=":material/analytics:", key="terminal_detail"):
             st.session_state.bot_pending_symbol = focus
             st.session_state.bot_batch = []
@@ -108,7 +108,7 @@ def _terminal() -> None:
 
         if st.button(
             i18n.m('Kurgusal pozisyon aç'), icon=":material/add_circle:", key="terminal_open",
-            disabled=not session["in_session"] or focused["Karar"] != "AL",
+            disabled=not session["in_session"] or focused[i18n.m("Karar")] != "AL",
             help=i18n.m('Yalnızca seans içinde ve AL sinyalinde; gerçek emir gönderilmez.'),
         ):
             risk = settings["risk"]
@@ -140,18 +140,18 @@ def _terminal() -> None:
     if events:
         feed = pd.DataFrame(events)
         feed = feed.rename(columns={
-            "time": "Saat", "symbol": "Hisse", "from": "Önceki", "to": "Yeni",
-            "price": "Fiyat", "change": "Değişim %", "confidence": "Güven", "reason": "Gerekçe",
+            "time": "Saat", "symbol": "Hisse", "from": i18n.m("Önceki"), "to": "Yeni",
+            "price": "Fiyat", "change": i18n.m("Değişim %"), "confidence": i18n.m("Güven"), "reason": i18n.m("Gerekçe"),
             "session": "Seans",
         })
         st.dataframe(
-            feed[["Saat", "Hisse", "Önceki", "Yeni", "Fiyat", "Değişim %", "Güven", "Gerekçe"]],
+            feed[[i18n.m("Saat"), i18n.m("Hisse"), i18n.m("Önceki"), i18n.m("Yeni"), i18n.m("Fiyat"), i18n.m("Değişim %"), i18n.m("Güven"), i18n.m("Gerekçe")]],
             hide_index=True,
             column_config={
-                "Fiyat": st.column_config.NumberColumn(format="%.2f"),
-                "Değişim %": st.column_config.NumberColumn(format="%+.2f"),
+                i18n.m("Fiyat"): st.column_config.NumberColumn(format="%.2f"),
+                i18n.m("Değişim %"): st.column_config.NumberColumn(format="%+.2f"),
             },
-            alt="Sinyal değişimlerinin zaman damgalı akışı",
+            alt=i18n.m("Sinyal değişimlerinin zaman damgalı akışı"),
         )
     else:
         st.caption(i18n.m('Henüz sinyal değişimi yok. İlk değişimde burada görünür ve bildirim gönderilir.'))

@@ -616,6 +616,33 @@ def sozluk(dil: str) -> dict[str, str]:
     return {**_SOZLUK.get(dil, {}), **_ozel_sozluk(dil)}
 
 
+def html(metin: str) -> str:
+    """HTML/CSS isaretlemesini koruyarak yalnızca metin düğümlerini çevir."""
+    import re as _re
+
+    if not isinstance(metin, str):
+        return metin
+    parcalar = _re.split(r"(<[^>]*>)", metin)
+    iceride = False
+    out: list[str] = []
+    for p in parcalar:
+        if p.startswith("<"):
+            low = p.lower()
+            if low.startswith(("<style", "<script")):
+                iceride = True
+            elif low.startswith(("</style", "</script")):
+                iceride = False
+            out.append(p)
+            continue
+        if iceride or not p.strip():
+            out.append(p)
+            continue
+        bas = p[:len(p) - len(p.lstrip())]
+        son = p[len(p.rstrip()):]
+        out.append(bas + cevir(p.strip()) + son)
+    return "".join(out)
+
+
 def dil() -> str:
     """Etkin dil (users/dil.json > varsayılan)."""
     try:

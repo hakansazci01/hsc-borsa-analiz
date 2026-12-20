@@ -106,7 +106,7 @@ with st.container(border=True):
     st.subheader(i18n.m('Karar geçmişim'), divider="gray")
     history = auth.read_history(user, limit=100)
     if history:
-        st.dataframe(pd.DataFrame(history), hide_index=True, alt="Kullanıcının karar ve kurgusal işlem geçmişi")
+        st.dataframe(pd.DataFrame(history), hide_index=True, alt=i18n.m("Kullanıcının karar ve kurgusal işlem geçmişi"))
     else:
         st.caption(i18n.m('Henüz kayıtlı karar yok.'))
 
@@ -126,14 +126,14 @@ with st.container(border=True):
     st.subheader(i18n.m('Kayıtlı ayarlarım'), divider="gray")
     settings = st.session_state.settings
     st.table({
-        "İzleme listesi": ", ".join(settings.get("symbols", [])),
-        "Profil": settings.get("profile", "—"),
-        "Periyot": f"{settings.get('period')} / {settings.get('interval')}",
-        "Sermaye": f"{float(settings.get('risk', {}).get('initial_capital', 0)):,.0f}",
-        "Pozisyon": f"%{float(settings.get('risk', {}).get('position_size_pct', 0))*100:.0f}",
-        "Koruma": "Açık" if settings.get("guards") else "Kapalı",
+        i18n.m("İzleme listesi"): ", ".join(settings.get("symbols", [])),
+        i18n.m("Profil"): settings.get("profile", "—"),
+        i18n.m("Periyot"): f"{settings.get('period')} / {settings.get('interval')}",
+        i18n.m("Sermaye"): f"{float(settings.get('risk', {}).get('initial_capital', 0)):,.0f}",
+        i18n.m("Pozisyon"): f"%{float(settings.get('risk', {}).get('position_size_pct', 0))*100:.0f}",
+        i18n.m("Koruma"): i18n.m("Açık") if settings.get("guards") else i18n.m("Kapalı"),
     }, border="horizontal", width="content",
-       alt="Kayıtlı kullanıcı ayarları: izleme listesi, risk profili, veri periyodu, kurgusal sermaye, işlem başına pozisyon yüzdesi ve koruma durumu.")
+       alt=i18n.m("Kayıtlı kullanıcı ayarları: izleme listesi, risk profili, veri periyodu, kurgusal sermaye, işlem başına pozisyon yüzdesi ve koruma durumu."))
     st.caption(i18n.m('Ayarları değiştirmek için **Ayarlar** sayfasını kullanın.'))
 
 # ---- Veri dönüştürücüler ----
@@ -168,7 +168,7 @@ with st.container(border=True):
                 icon=":material/download:", key="dl_portfolio_json",
             )
     st.caption(i18n.m('JSON görünümü (tablo):'))
-    st.dataframe(pd.DataFrame(current_positions), hide_index=True, alt="Kurgusal portföy JSON verisi")
+    st.dataframe(pd.DataFrame(current_positions), hide_index=True, alt=i18n.m("Kurgusal portföy JSON verisi"))
 
     uploaded = st.file_uploader(
         i18n.m("Kurgusal pozisyon CSV'si yükle"),
@@ -182,7 +182,7 @@ with st.container(border=True):
             if not required.issubset(incoming.columns):
                 st.error(i18n.m('Eksik sütunlar: {p0}', p0=', '.join(required - set(incoming.columns))), icon=":material/error:")
             else:
-                st.dataframe(incoming, hide_index=True, alt="Yüklenecek kurgusal pozisyonlar")
+                st.dataframe(incoming, hide_index=True, alt=i18n.m("Yüklenecek kurgusal pozisyonlar"))
                 if st.button(i18n.m('Pozisyonları içe aktar'), key="import_positions", icon=":material/upload:"):
                     added = 0
                     for _, row in incoming.iterrows():

@@ -74,10 +74,10 @@ if section == "Rejim analizi":
         )
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Trend skoru", f"{regime['trend_score']:+.2f}", icon=":material/trending_up:", help=h("trend_score"))
-    m2.metric("20 günlük momentum", f"%{regime['momentum_20d_pct']:+.2f}", icon=":material/bolt:", help="Son 20 günlük getiri. Pozitif değer kısa vadeli yükseliş eğilimini gösterir.")
-    m3.metric("50 günlük eğim", f"%{regime['slope_50d_pct']:+.2f}", icon=":material/show_chart:", help="50 günlük hareketli ortalamanın son 20 gündeki değişimi. Ana eğilimin yönünü gösterir.")
-    m4.metric("Yıllık oynaklık", f"%{regime['volatility_annual_pct']}", icon=":material/equalizer:", help=h("volatility"))
+    m1.metric(i18n.m("Trend skoru"), f"{regime['trend_score']:+.2f}", icon=":material/trending_up:", help=h("trend_score"))
+    m2.metric(i18n.m("20 günlük momentum"), f"%{regime['momentum_20d_pct']:+.2f}", icon=":material/bolt:", help=i18n.m("Son 20 günlük getiri. Pozitif değer kısa vadeli yükseliş eğilimini gösterir."))
+    m3.metric(i18n.m("50 günlük eğim"), f"%{regime['slope_50d_pct']:+.2f}", icon=":material/show_chart:", help=i18n.m("50 günlük hareketli ortalamanın son 20 gündeki değişimi. Ana eğilimin yönünü gösterir."))
+    m4.metric(i18n.m("Yıllık oynaklık"), f"%{regime['volatility_annual_pct']}", icon=":material/equalizer:", help=h("volatility"))
     st.caption(
         i18n.m('Oynaklık kümeleri — düşük: %{p0} · yüksek: %{p1} · mevcut: %{p2}', p0=regime['vol_low_center'], p1=regime['vol_high_center'], p2=regime['volatility_annual_pct'])
     )
@@ -148,29 +148,29 @@ elif section == "Kelly pozisyon":
                 for t in res["backtest"].get("trades", [])
                 if str(t.get("type", "")).startswith("EXIT") and "pnl_pct" in t
             ]
-            m1.metric("Kazanma oranı", f"%{k['win_rate_pct']}",
+            m1.metric(i18n.m("Kazanma oranı"), f"%{k['win_rate_pct']}",
                       icon=":material/verified:", help=h("win_rate"))
-            m2.metric("Ödeme oranı (R)", f"{k['payoff_ratio']:.2f}",
-                      icon=":material/compare_arrows:", help="Ortalama kazancın ortalama kayba oranı. 2,0 kazançların kayıpların iki katı olduğunu gösterir.")
-            m3.metric("Beklenti / işlem", f"%{k['expectancy_pct']:+.2f}",
+            m2.metric(i18n.m("Ödeme oranı (R)"), f"{k['payoff_ratio']:.2f}",
+                      icon=":material/compare_arrows:", help=i18n.m("Ortalama kazancın ortalama kayba oranı. 2,0 kazançların kayıpların iki katı olduğunu gösterir."))
+            m3.metric(i18n.m("Beklenti / işlem"), f"%{k['expectancy_pct']:+.2f}",
                       icon=":material/calculate:", chart_data=trade_pnl or None,
-                      chart_type="bar", help="Her işlemde beklenen ortalama getiri. Negatifse strateji uzun vadede zarar eder.")
-            m4.metric("İşlem sayısı", k["trades"],
-                      icon=":material/format_list_numbered:", help="Kelly hesabında kullanılan kapanmış backtest işleminin sayısı.")
+                      chart_type="bar", help=i18n.m("Her işlemde beklenen ortalama getiri. Negatifse strateji uzun vadede zarar eder."))
+            m4.metric(i18n.m("İşlem sayısı"), k["trades"],
+                      icon=":material/format_list_numbered:", help=i18n.m("Kelly hesabında kullanılan kapanmış backtest işleminin sayısı."))
 
             c1, c2 = st.columns([1, 1.2], gap="medium")
             with c1:
                 st.dataframe(
                     pd.DataFrame([
-                        {"Ölçü": "Ham Kelly", "Değer": f"%{k['kelly_pct']}"},
-                        {"Ölçü": "Yarım Kelly", "Değer": f"%{k['half_kelly_pct']}"},
-                        {"Ölçü": "Sert tavan", "Değer": f"%{k['hard_cap_pct']:.0f}"},
-                        {"Ölçü": "Önerilen risk", "Değer": f"%{k['suggested_risk_pct']}"},
-                        {"Ölçü": "Önerilen pozisyon", "Değer": f"%{k['suggested_position_pct']}"},
-                        {"Ölçü": "Mevcut sabit pozisyon", "Değer": f"%{k['current_position_pct']}"},
-                        {"Ölçü": "Önerilen tutar", "Değer": f"{k['suggested_amount']:,.0f}"},
+                        {i18n.m("Ölçü"): i18n.m("Ham Kelly"), i18n.m("Değer"): f"%{k['kelly_pct']}"},
+                        {i18n.m("Ölçü"): i18n.m("Yarım Kelly"), i18n.m("Değer"): f"%{k['half_kelly_pct']}"},
+                        {i18n.m("Ölçü"): i18n.m("Sert tavan"), i18n.m("Değer"): f"%{k['hard_cap_pct']:.0f}"},
+                        {i18n.m("Ölçü"): i18n.m("Önerilen risk"), i18n.m("Değer"): f"%{k['suggested_risk_pct']}"},
+                        {i18n.m("Ölçü"): i18n.m("Önerilen pozisyon"), i18n.m("Değer"): f"%{k['suggested_position_pct']}"},
+                        {i18n.m("Ölçü"): i18n.m("Mevcut sabit pozisyon"), i18n.m("Değer"): f"%{k['current_position_pct']}"},
+                        {i18n.m("Ölçü"): i18n.m("Önerilen tutar"), i18n.m("Değer"): f"{k['suggested_amount']:,.0f}"},
                     ]),
-                    hide_index=True, alt="Kelly kriteri pozisyon boyutlandırma sonuçları",
+                    hide_index=True, alt=i18n.m("Kelly kriteri pozisyon boyutlandırma sonuçları"),
                 )
             with c2:
                 comp = pd.DataFrame({
@@ -218,15 +218,15 @@ elif section == "Monte Carlo":
                 "Geçmiş işlem dağılımı geleceği garanti etmez; kuyruk riski ve veri gecikmesi ayrıca değerlendirilmelidir.",
             )
             m1, m2, m3, m4 = st.columns(4)
-            m1.metric("Zarar olasılığı", f"%{mc['prob_loss_pct']}", icon=":material/warning:", help=h("monte_carlo"))
-            m2.metric("VaR %95", f"%{mc['var95_pct']}", icon=":material/shield:", help=h("var95"))
-            m3.metric("CVaR %95", f"%{mc['cvar95_pct']}", icon=":material/gpp_maybe:", help=h("cvar95"))
-            m4.metric("Medyan getiri", f"%{mc['median_return_pct']:+.2f}", icon=":material/percent:", help="Tüm senaryoların ortanca getirisi. Yarısı daha iyi, yarısı daha kötü sonuçlandı demektir.")
+            m1.metric(i18n.m("Zarar olasılığı"), f"%{mc['prob_loss_pct']}", icon=":material/warning:", help=h("monte_carlo"))
+            m2.metric(i18n.m("VaR %95"), f"%{mc['var95_pct']}", icon=":material/shield:", help=h("var95"))
+            m3.metric(i18n.m("CVaR %95"), f"%{mc['cvar95_pct']}", icon=":material/gpp_maybe:", help=h("cvar95"))
+            m4.metric(i18n.m("Medyan getiri"), f"%{mc['median_return_pct']:+.2f}", icon=":material/percent:", help=i18n.m("Tüm senaryoların ortanca getirisi. Yarısı daha iyi, yarısı daha kötü sonuçlandı demektir."))
 
             m5, m6, m7 = st.columns(3)
-            m5.metric("En iyi senaryo", f"%{mc['best_pct']:+.1f}", icon=":material/arrow_upward:", help="Simülasyonlar içindeki en yüksek getiri; tek bir iyimser senaryodur.")
-            m6.metric("En kötü senaryo", f"%{mc['worst_pct']:+.1f}", icon=":material/arrow_downward:", help="Simülasyonlar içindeki en kötü getiri; kuyruk riskini gösterir.")
-            m7.metric("Medyan maks. düşüş", f"%{mc['median_max_dd_pct']}", icon=":material/trending_down:", help=h("max_drawdown"))
+            m5.metric(i18n.m("En iyi senaryo"), f"%{mc['best_pct']:+.1f}", icon=":material/arrow_upward:", help=i18n.m("Simülasyonlar içindeki en yüksek getiri; tek bir iyimser senaryodur."))
+            m6.metric(i18n.m("En kötü senaryo"), f"%{mc['worst_pct']:+.1f}", icon=":material/arrow_downward:", help=i18n.m("Simülasyonlar içindeki en kötü getiri; kuyruk riskini gösterir."))
+            m7.metric(i18n.m("Medyan maks. düşüş"), f"%{mc['median_max_dd_pct']}", icon=":material/trending_down:", help=h("max_drawdown"))
 
             dist = pd.cut(pd.Series(mc["distribution"]), bins=36)
             hist = pd.DataFrame({
@@ -260,9 +260,9 @@ else:
             st.info(i18n.m('Korelasyon için en az 2 hisse ve 30 günlük ortak veri gerekir.'), icon=":material/info:")
         else:
             m1, m2, m3 = st.columns(3)
-            m1.metric("Portföy yıllık oynaklık", f"%{pr['portfolio_vol_pct']}", help=h("volatility"))
-            m2.metric("Çeşitlendirme skoru", f"%{pr['diversification_score']}", help=h("diversification"))
-            m3.metric("Ortalama korelasyon", f"{pr['avg_correlation']:.2f}", help=h("correlation"))
+            m1.metric(i18n.m("Portföy yıllık oynaklık"), f"%{pr['portfolio_vol_pct']}", help=h("volatility"))
+            m2.metric(i18n.m("Çeşitlendirme skoru"), f"%{pr['diversification_score']}", help=h("diversification"))
+            m3.metric(i18n.m("Ortalama korelasyon"), f"{pr['avg_correlation']:.2f}", help=h("correlation"))
 
             c1, c2 = st.columns([1, 1], gap="medium")
             with c1:
@@ -292,8 +292,8 @@ else:
                     [{"Hisse": k, "Risk katkısı %": v} for k, v in pr["risk_contributions"].items()]
                 ).sort_values("Risk katkısı %", ascending=False)
                 st.dataframe(
-                    contrib, hide_index=True, alt="Hisselerin portföy riskine katkısı",
-                    column_config={"Risk katkısı %": st.column_config.NumberColumn(help=h("risk_contribution"))},
+                    contrib, hide_index=True, alt=i18n.m("Hisselerin portföy riskine katkısı"),
+                    column_config={i18n.m("Risk katkısı %"): st.column_config.NumberColumn(help=h("risk_contribution"))},
                 )
                 st.caption(i18n.m('Eşit ağırlık varsayılır. Yüksek korelasyon, çeşitlendirme faydasını azaltır.'))
 
@@ -302,13 +302,13 @@ with st.container(border=True):
     st.subheader(i18n.m('Risk kuralları ve devre kesici'), divider="gray")
     risk = settings["risk"]
     st.table({
-        ":material/rule: İşlem başına azami risk": f"%{risk['stop_loss_pct']*100:.0f} stop-loss",
-        ":material/pie_chart: Pozisyon büyüklüğü": f"%{risk['position_size_pct']*100:.0f} sermaye",
-        ":material/groups: Azami açık pozisyon": str(risk["max_positions"]),
-        ":material/savings: Başlangıç sermayesi": f"{risk['initial_capital']:,.0f}",
-        ":material/health_and_safety: Uygulanan tavan": "%2 sermaye / işlem (Kelly + sert cap)",
+        i18n.m("İşlem başına azami risk"): f"%{risk['stop_loss_pct']*100:.0f} stop-loss",
+        i18n.m("Pozisyon büyüklüğü"): f"%{risk['position_size_pct']*100:.0f} sermaye",
+        i18n.m("Azami açık pozisyon"): str(risk["max_positions"]),
+        i18n.m("Başlangıç sermayesi"): f"{risk['initial_capital']:,.0f}",
+        i18n.m("Uygulanan tavan"): i18n.m("%2 sermaye / işlem (Kelly + sert cap)"),
     }, border="horizontal", width="content",
-       alt="Risk kuralları: işlem başına stop-loss yüzdesi, pozisyon büyüklüğü, azami açık pozisyon sayısı, başlangıç sermayesi ve Kelly sonrası sert tavan.")
+       alt=i18n.m("Risk kuralları: işlem başına stop-loss yüzdesi, pozisyon büyüklüğü, azami açık pozisyon sayısı, başlangıç sermayesi ve Kelly sonrası sert tavan."))
     st.caption(
         i18n.m("Rejim motoru yüksek oynaklık veya düşüş rejiminde pozisyon önerisini otomatik azaltır; güven eşiği altındaki AL sinyallerini BEKLE'ye çevirir. Ayarlar sayfasından limitleri değiştirebilirsiniz.")
     )

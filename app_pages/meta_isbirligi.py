@@ -37,11 +37,11 @@ with st.container(border=True):
     st.subheader(i18n.m('Kabul / red kuralları'), divider="gray")
     g = p["gates"]
     c1, c2, c3 = st.columns(3)
-    c1.metric("Min. döngü", g["min_cycles"])
-    c2.metric("Net eşik", f"> {g['net_profit_try_gt']:.0f} ₺")
-    c3.metric("Aile / toplam red", f"{g['max_rejects_per_family']} / {g['max_total_rejects']}")
-    st.caption("Zorunlu maliyet alanları: " + ", ".join(g["costs_required"]) +
-               " · log zorunlu · brüt kâr iddiası geçersiz.")
+    c1.metric(i18n.m("Min. döngü"), g["min_cycles"])
+    c2.metric(i18n.m("Net eşik"), f"> {g['net_profit_try_gt']:.0f} ₺")
+    c3.metric(i18n.m("Aile / toplam red"), f"{g['max_rejects_per_family']} / {g['max_total_rejects']}")
+    st.caption(i18n.m("Zorunlu maliyet alanları: ") + ", ".join(g["costs_required"]) +
+               i18n.m(" · log zorunlu · brüt kâr iddiası geçersiz."))
 
 with st.container(border=True):
     st.subheader(i18n.m('Döngü kaydı'), divider="gray")
@@ -51,17 +51,17 @@ with st.container(border=True):
             rows = state.get("rounds", [])
             if rows:
                 st.dataframe(
-                    [{"ID": r.get("id"), "Karar": r.get("decision"),
-                      "Net %": r.get("net"), "Döngü": r.get("cycles"),
-                      "Tıkanıklık": r.get("bottleneck")} for r in rows],
+                    [{"ID": r.get("id"), i18n.m("Karar"): r.get("decision"),
+                      i18n.m("Net %"): r.get("net"), i18n.m("Döngü"): r.get("cycles"),
+                      i18n.m("Tıkanıklık"): r.get("bottleneck")} for r in rows],
                     width="stretch", hide_index=True,
                 )
             else:
                 st.info(i18n.m('Henüz kaydedilmiş tur yok.'))
             c1, c2, c3 = st.columns(3)
-            c1.metric("Toplam red", state.get("total_rejects", 0))
-            c2.metric("Durum", "DURDU" if state.get("stopped") else "AKTİF")
-            c3.metric("Canlı izin", "YOK")
+            c1.metric(i18n.m("Toplam red"), state.get("total_rejects", 0))
+            c2.metric(i18n.m("Durum"), "DURDU" if state.get("stopped") else i18n.m("AKTİF"))
+            c3.metric(i18n.m("Canlı izin"), "YOK")
         except (OSError, ValueError, TypeError) as exc:
             st.warning(i18n.m('Durum dosyası okunamadı: {p0}', p0=type(exc).__name__))
     else:
@@ -82,14 +82,14 @@ with st.container(border=True):
                                parameter="gap=3%", expected_net_pct=1.0,
                                falsifier="net<=0 ise RED", fingerprint=fp)
         c1, c2 = st.columns(2)
-        c1.metric("İlk kayıt", "KİLİTLİ" if added["ok"] else "RED")
-        c2.metric("Aynı veri 2. kullanım", "ENGEL" if not again["ok"] else "İZİN")
+        c1.metric(i18n.m("İlk kayıt"), i18n.m("KİLİTLİ") if added["ok"] else "RED")
+        c2.metric(i18n.m("Aynı veri 2. kullanım"), "ENGEL" if not again["ok"] else i18n.m("İZİN"))
         st.caption(i18n.m('Gerçek H6 ölçümü bu kont role sokulsaydı: net -%1,70, 3 işlem, DSR 0,326 → çürütme koşuluyla NO-GO.'))
     except Exception as exc:
         st.warning(i18n.m('Kontrol yüklenemedi: {p0}', p0=type(exc).__name__))
 
-st.caption(_ul.clean("Kanıt: `reports/META_ISBIRLIGI_PROTOKOLU.md`, "
+st.caption(_ul.clean(i18n.m("Kanıt: `reports/META_ISBIRLIGI_PROTOKOLU.md`, "
                      "`META_TUR2_RECENTER.md`, `META_TUR2_TEST_SONUCU.md`, "
                      "`META_TUR3_H3_SONUCU.md`, `META_TUR8_KONTROL.md` · "
                      "Kod: `ui/meta_loop.py`, `ui/meta_bridge.py`, "
-                     "`ui/preregistration.py`."))
+                     "`ui/preregistration.py`.")))

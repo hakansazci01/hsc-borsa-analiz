@@ -13,7 +13,7 @@ from typing import Any
 
 import streamlit as st
 
-from ui import auth
+from ui import auth, i18n
 from ui.live_data import get_live_snapshot
 from ui.stream import live_quote
 from ui.trade_engine import build_decision
@@ -233,20 +233,16 @@ def evaluate(username: str, settings: dict[str, Any] | None = None) -> list[dict
 
         if stop and price <= float(stop):
             action = "SAT"
-            reasons.append(f"Stop-loss seviyesi ({float(stop):,.2f}) tetiklendi.")
+            reasons.append(i18n.m("Stop-loss seviyesi ({p0}) tetiklendi.", p0=f"{float(stop):,.2f}"))
         elif breakeven_active and price <= breakeven_price:
             action = "SAT"
-            reasons.append(
-                f"Başabaş stop tetiklendi (maliyet dahil {breakeven_price:,.2f} ₺)."
-            )
+            reasons.append(i18n.m("Başabaş stop tetiklendi (maliyet dahil {p0} ₺).", p0=f"{breakeven_price:,.2f}"))
         elif target and price >= float(target):
             action = "SAT"
-            reasons.append(f"Hedef fiyata ({float(target):,.2f}) ulaşıldı.")
+            reasons.append(i18n.m("Hedef fiyata ({p0}) ulaşıldı.", p0=f"{float(target):,.2f}"))
         elif trailing_stop and price <= trailing_stop:
             action = "SAT"
-            reasons.append(
-                f"Takip stop tetiklendi ({trailing_stop:,.2f} ₺ · tepe {peak:,.2f} ₺)."
-            )
+            reasons.append(i18n.m("Takip stop tetiklendi ({p0} ₺ · tepe {p1} ₺).", p0=f"{trailing_stop:,.2f}", p1=f"{peak:,.2f}"))
 
         # Kısmi kâr: hedefin yarısı (hedef yoksa %5) kısmi kâr bölgesidir.
         partial_price = None
@@ -260,10 +256,7 @@ def evaluate(username: str, settings: dict[str, Any] | None = None) -> list[dict
             partial_price is not None and not p.get("partial_taken")
             and price >= partial_price)
         if partial_take and action == "TUT":
-            reasons.append(
-                f"Kısmi kâr bölgesi ({partial_price:,.2f} ₺) aşıldı; yarısını "
-                f"({float(p['qty']) / 2:g} adet) kapatmayı değerlendirin."
-            )
+            reasons.append(i18n.m("Kısmi kâr bölgesi ({p0} ₺) aşıldı; yarısını ({p1} adet) kapatmayı değerlendirin.", p0=f"{partial_price:,.2f}", p1=f"{float(p['qty']) / 2:g}"))
 
         if action == "TUT":
             try:
@@ -274,18 +267,18 @@ def evaluate(username: str, settings: dict[str, Any] | None = None) -> list[dict
                 decision = adjust_decision_for_regime(decision, detect_regime(p["symbol"]))
                 if decision["decision"] == "SAT":
                     action = "SAT"
-                    reasons.append("Teknik sinyal SAT yönüne döndü.")
+                    reasons.append(i18n.m("Teknik sinyal SAT yönüne döndü."))
                 elif decision["decision"] == "BEKLE":
-                    reasons.append("Sinyal zayıfladı (BEKLE); pozisyonu yakından izleyin.")
+                    reasons.append(i18n.m("Sinyal zayıfladı (BEKLE); pozisyonu yakından izleyin."))
                 if decision.get("regime") in ("Düşüş", "Yüksek oynaklık"):
-                    reasons.append(f"Rejim riski: {decision['regime']}.")
+                    reasons.append(i18n.m("Rejim riski: {p0}.", p0=decision['regime']))
             except Exception:
-                reasons.append("Canlı sinyale ulaşılamadı; fiyat ve KAP'ı manuel kontrol edin.")
+                reasons.append(i18n.m("Canlı sinyale ulaşılamadı; fiyat ve KAP'ı manuel kontrol edin."))
 
         if pnl_pct > 0 and action == "TUT":
-            reasons.append(f"Kâr %{pnl_pct:+.2f}; hedefe ulaşıldığında satışı değerlendirin.")
+            reasons.append(i18n.m("Kâr %{p0}; hedefe ulaşıldığında satışı değerlendirin.", p0=f"{pnl_pct:+.2f}"))
         elif pnl_pct < 0 and action == "TUT":
-            reasons.append(f"Zarar %{pnl_pct:+.2f}; stop disiplinini koruyun.")
+            reasons.append(i18n.m("Zarar %{p0}; stop disiplinini koruyun.", p0=f"{pnl_pct:+.2f}"))
 
         results.append({
             **p,
@@ -301,7 +294,8 @@ def evaluate(username: str, settings: dict[str, Any] | None = None) -> list[dict
                                if breakeven_active else None),
             "partial_price": partial_price,
             "partial_take": partial_take,
-            "partial_qty": round(float(p["qty"]) / 2, 8) if partial_take else 0.0,
+            "partial_qty": (round(float(p["qty"]) / 2, 8) if partial_take
+                            else float(p.get("partial_qty") or 0.0)),
             "source": quote.get("source", "—") if quote else "—",
             "session": quote.get("session", "—") if quote else "—",
         })

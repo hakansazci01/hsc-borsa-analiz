@@ -55,16 +55,16 @@ if st.button(i18n.m('ANALİZ ET'), icon=":material/analytics:", type="primary"):
         st.subheader(i18n.m('{p0} — sonuçlar', p0=symbol))
         a, b, c = st.columns(3)
         ic = report["ic"]
-        a.metric("Rank IC", f"{ic['ic']:.4f}" if ic.get("ic") is not None else "—",
+        a.metric(i18n.m("Rank IC"), f"{ic['ic']:.4f}" if ic.get("ic") is not None else "—",
                  help=f"n={ic.get('n')}, p={ic.get('p_value')}")
-        b.metric("Güvenilir", "EVET" if ic.get("reliable") else "HAYIR")
-        c.metric("Turnover", f"{report['turnover']['turnover']:.3f}"
+        b.metric(i18n.m("Güvenilir"), "EVET" if ic.get("reliable") else "HAYIR")
+        c.metric(i18n.m("Turnover"), f"{report['turnover']['turnover']:.3f}"
                  if report["turnover"].get("turnover") is not None else "—")
-        st.caption("Sinyal bozunumu (IC eğrisi): " +
+        st.caption(i18n.m("Sinyal bozunumu (IC eğrisi): ") +
                    ", ".join(f"{k}bar={v}" for k, v in report["decay"]["ic_curve"].items()))
         st.json(report["hit_rate"])
         with contextlib.suppress(Exception):
-            st.caption("Veri tazeliği: " + str(data_freshness.snapshot(symbol))[:300])
+            st.caption(i18n.m("Veri tazeliği: ") + str(data_freshness.snapshot(symbol))[:300])
     else:
         st.info(i18n.m('Yeterli mum verisi yok (en az {p0} bar gerekli).', p0=max(horizons) + 6))
 else:
@@ -86,7 +86,7 @@ try:
         _k1, _k2, _k3, _k4 = st.columns(4)
         _k1.metric(i18n.m('OOS pozitif'), _oz["oos"]["pozitif"])
         _k2.metric("PBO", str(_oz["gunluk"]["pbo"]))
-        _k3.metric("DSR (günlük)", str(_oz["gunluk"]["dsr"]))
+        _k3.metric(i18n.m("DSR (günlük)"), str(_oz["gunluk"]["dsr"]))
         _k4.metric(i18n.m('p=0,3 dolumda pozitif'), _oz["dolum"]["0.3"])
         _tf = _pd.DataFrame(
             [{"aralik": k, "dsr": v}
@@ -117,8 +117,8 @@ try:
 except Exception:
     pass
 
-st.caption(_ul.clean("Kod: ui/signal_quality.py · Testler: tests/test_signal_quality.py · "
-                     "Maliyet: ui/fee_model.py (tek kaynak)"))
+st.caption(_ul.clean(i18n.m("Kod: ui/signal_quality.py · Testler: tests/test_signal_quality.py · "
+                     "Maliyet: ui/fee_model.py (tek kaynak)")))
 
 st.subheader(i18n.m('HAC / Newey-West doğrulaması'), divider="gray")
 st.caption(i18n.m("Örtüşen forward return'ler naive t-stat'ı şişirir. HAC standart hata, ICIR, blok bootstrap ve Holm düzeltmesiyle **gerçek** anlamlılık ölçülür. Kaynak: ML4T Diagnostic, Hansen-Hodrick 1980."))

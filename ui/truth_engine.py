@@ -9,6 +9,7 @@ Kural: hiçbir arayüz metni "GERÇEK EMİR YOK" ifadesini sabit tutmaz; mod bu
 fonksiyondan türetilir.
 """
 from __future__ import annotations
+from ui import i18n
 
 import json
 import time
@@ -157,14 +158,13 @@ def banner_text(snap: dict[str, Any] | None = None) -> str:
     s = snap if snap is not None else snapshot()
     mode = str(s.get("mode") or "PAPER")
     if mode == "PAPER":
-        return _LABELS["PAPER"]
+        return i18n.m(_LABELS["PAPER"])
     if mode == "HALTED":
-        return (f"GÜVENLİK FRENİ ({s.get('kill_reason') or 'HALT/KILL'}) · "
-                "GERÇEK EMİRLER DURDURULDU · kağıt analiz sürüyor")
-    return (
-        f"ONAYLI GERÇEK MOD AÇIK ({mode}) · "
-        f"kalan {s.get('remaining_orders', 0)} emir / "
-        f"₺{float(s.get('remaining_try', 0.0)):,.0f} · "
-        f"bitiş {s.get('expires_at', '—')} · "
-        f"EDGE {'GO' if s.get('edge_go') else 'NO-GO'} · kill-switch hazır"
+        return i18n.m("GÜVENLİK FRENİ ({p0}) · GERÇEK EMİRLER DURDURULDU · kağıt analiz sürüyor",
+                      p0=s.get('kill_reason') or 'HALT/KILL')
+    return i18n.m(
+        "ONAYLI GERÇEK MOD AÇIK ({p0}) · kalan {p1} emir / ₺{p2} · bitiş {p3} · EDGE {p4} · kill-switch hazır",
+        p0=mode, p1=s.get('remaining_orders', 0),
+        p2=f"{float(s.get('remaining_try', 0.0)):,.0f}",
+        p3=s.get('expires_at', '—'), p4='GO' if s.get('edge_go') else 'NO-GO',
     )

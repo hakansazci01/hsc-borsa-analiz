@@ -35,7 +35,7 @@ def render() -> None:
         if data["macro_events"]:
             st.dataframe(
                 data["macro_events"], hide_index=True,
-                alt="Yüksek/orta önemli günün makro olayları (salt okunur bağlam)",
+                alt=ui.i18n.m("Yüksek/orta önemli günün makro olayları (salt okunur bağlam)"),
             )
         else:
             st.caption(ui.i18n.m('Yüksek/orta önemli makro olay bulunamadı.'))
@@ -44,7 +44,7 @@ def render() -> None:
         if data["market_snapshot"]:
             st.dataframe(
                 data["market_snapshot"], hide_index=True,
-                alt="Küresel piyasa göstergeleri (emir kaynağı değil)",
+                alt=ui.i18n.m("Küresel piyasa göstergeleri (emir kaynağı değil)"),
             )
         else:
             st.caption(ui.i18n.m('Piyasa göstergesi alınamadı.'))
@@ -56,7 +56,7 @@ def render() -> None:
     with st.expander(ui.i18n.m('Sınırlamalar ve güvenlik notu'), icon=":material/info:"):
         for item in data["limitations"]:
             st.markdown(ui.i18n.m('- {p0}', p0=item))
-        st.caption("Kaynaklar: " + ", ".join(data["sources"]))
+        st.caption(ui.i18n.m("Kaynaklar: ") + ", ".join(data["sources"]))
 
 
 render()

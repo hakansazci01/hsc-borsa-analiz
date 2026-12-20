@@ -123,12 +123,12 @@ def _canli_motor() -> None:
         mstate = durum.get("state") or {}
         acik = mstate.get("positions") or {}
         d1, d2, d3, d4 = st.columns(4)
-        d1.metric("Motor", "AÇIK" if mcfg.get("enabled") else "KAPALI")
-        d2.metric("Açık kurgusal pozisyon", len(acik))
-        d3.metric("Kümülatif net", f"%{float(mstate.get('net_pct_cum', 0)):.2f}")
-        d4.metric("Kapanan işlem", mstate.get("closed", 0))
+        d1.metric(i18n.m("Motor"), i18n.m("AÇIK") if mcfg.get("enabled") else "KAPALI")
+        d2.metric(i18n.m("Açık kurgusal pozisyon"), len(acik))
+        d3.metric(i18n.m("Kümülatif net"), f"%{float(mstate.get('net_pct_cum', 0)):.2f}")
+        d4.metric(i18n.m("Kapanan işlem"), mstate.get("closed", 0))
         if acik:
-            st.write("Açık parçalar: " + ", ".join(
+            st.write(i18n.m("Açık parçalar: ") + ", ".join(
                 s[:3] + "/TRY" for s in acik))
         # Motor döngüsü 5 dk (poll_sec=300); durum dosyası son işlemde yazılır.
         _yas = None
@@ -141,11 +141,11 @@ def _canli_motor() -> None:
         _mod = mcfg.get("mode", "—")
         _risk = mcfg.get("risk", "—")
         st.caption(
-            "🟢 **CANLI** · her 5 sn'de okunur · mod **" + str(_mod) +
-            "** · risk **" + str(_risk) + "**" +
+            i18n.m("🟢 **CANLI** · her 5 sn'de okunur · mod **") + str(_mod) +
+            i18n.m("** · risk **") + str(_risk) + "**" +
             (f" · son durum yazımı {_yas} sn önce" if _yas is not None else "") +
-            " · Motor yalnızca kurgusal deftere yazar; gerçek emir, çekme "
-            "ve transfer kapalıdır. **NO-GO** · CANLI İŞLEM KAPALI.")
+            i18n.m(" · Motor yalnızca kurgusal deftere yazar; gerçek emir, çekme "
+            "ve transfer kapalıdır. **NO-GO** · CANLI İŞLEM KAPALI."))
     except Exception:
         st.caption(i18n.m('Motor durumu okunamadı; gerçek emir kapalı. **NO-GO**.'))
 
@@ -156,9 +156,9 @@ st.subheader(i18n.m('Maker / spread gerçeği'), divider="gray")
 try:
     ms = maker_spread.summary()
     m1, m2, m3 = st.columns(3)
-    m1.metric("Gerçek makas (ort.)", f"%{float(ms.get('spread_avg_pct', 0)):.5f}")
-    m2.metric("Gönderilen emir", ms.get("order_sent", 0))
-    m3.metric("Kayıtlı tur", ms.get("records", 0))
+    m1.metric(i18n.m("Gerçek makas (ort.)"), f"%{float(ms.get('spread_avg_pct', 0)):.5f}")
+    m2.metric(i18n.m("Gönderilen emir"), ms.get("order_sent", 0))
+    m3.metric(i18n.m("Kayıtlı tur"), ms.get("records", 0))
     st.caption(i18n.m('Gözlenen makas, maker komisyon tabanının çok altında; kotasyon açılmıyor. **NO-GO** · CANLI İŞLEM KAPALI.'))
 except Exception:
     st.caption(i18n.m('Maker/spread durumu okunamadı; gerçek emir kapalı. **NO-GO**.'))
@@ -172,8 +172,8 @@ par = RISK.get(str(risk), RISK["Dengeli"])
 maliyet = float(fee_model.from_config().get(
     "round_trip_taker_pct", 0)) * 100.0
 
-st.success("Özellik **ETKİN** · yöntem: " + str(yontem) +
-           " · risk: " + str(risk) + " · tur maliyeti: %" +
+st.success(i18n.m("Özellik **ETKİN** · yöntem: ") + str(yontem) +
+           i18n.m(" · risk: ") + str(risk) + i18n.m(" · tur maliyeti: %") +
            f"{maliyet:.2f}", icon=":material/check:")
 
 veri = _veri(1500)
@@ -193,14 +193,14 @@ try:
             veri, cost_pct=maliyet, top_k=par["top_k"],
             slices=par["slices"], entry_p=par["entry_p"])
 except Exception as exc:
-    st.warning("Hesaplama tamamlanamadı (" + type(exc).__name__ +
-               "). Gerçek emir kapalı.", icon=":material/warning:")
+    st.warning(i18n.m("Hesaplama tamamlanamadı (") + type(exc).__name__ +
+               i18n.m("). Gerçek emir kapalı."), icon=":material/warning:")
     st.caption(i18n.m('NO-GO · gerçek emir kapalı · hesaplama yok.'))
     st.stop()
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Net (maliyet sonrası)", f"%{float(sonuc.get('net_pct') or 0):.2f}")
-c2.metric("Kurgusal işlem", sonuc.get("trades", 0))
+c1.metric(i18n.m("Net (maliyet sonrası)"), f"%{float(sonuc.get('net_pct') or 0):.2f}")
+c2.metric(i18n.m("Kurgusal işlem"), sonuc.get("trades", 0))
 c3.metric("DSR", (sonuc.get("dsr") or {}).get("dsr", "yok"))
 c4.metric("PBO", (sonuc.get("pbo") or {}).get("pbo", "yok"))
 

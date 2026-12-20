@@ -13,14 +13,14 @@ st.title(i18n.m('Kapsamlı Tarama — Tüm Coinler'))
 st.caption(i18n.m('Katalogdaki **tüm coinlerin** gerçek fiyat, oynaklık, hacim ve olasılık verisi taranır; popüler olmayan/düşük hacimli adaylar da değerlendirilir. **NO-GO** · emir gönderilmez.'))
 
 c1, c2 = st.columns(2)
-c1.metric("Katalogdaki coin", len(sk.semboller()))
-c2.metric("Tur maliyeti", "%0,5")
+c1.metric(i18n.m("Katalogdaki coin"), len(sk.semboller()))
+c2.metric(i18n.m("Tur maliyeti"), "%0,5")
 st.caption(i18n.m('Tarama 1 dakikalık/günlük mumlardan gerçek veri okur; her aday için maliyeti aşacak hareket ve likidite kontrol edilir.'))
 
-piyasa = st.radio(i18n.m('Piyasa'), ["Kripto", "BIST hisse"],
+piyasa = st.radio(i18n.m('Piyasa'), [i18n.m("Kripto"), i18n.m("BIST hisse")],
                   horizontal=True, key="kt_piyasa")
 
-if piyasa == "BIST hisse":
+if piyasa == i18n.m("BIST hisse"):
     from ui import bist_tarama as bst
 
     st.caption(i18n.m(
@@ -121,37 +121,37 @@ sonuc = st.session_state.get("kt_sonuc")
 if not sonuc:
     st.info(i18n.m('Tarama için düğmeye basın. Önbellek yok, her seferinde gerçek veri okunur.'))
 elif not sonuc.get("ran"):
-    st.warning(str(sonuc.get("reason", "taranamadı")))
+    st.warning(str(sonuc.get("reason", i18n.m("taranamadı"))))
 else:
     a, b, c = st.columns(3)
-    a.metric("Taranan", sonuc["taranan"])
-    b.metric("Okunan", sonuc["okunan"])
-    c.metric("Uygun aday", len(sonuc["uygun"]))
+    a.metric(i18n.m("Taranan"), sonuc["taranan"])
+    b.metric(i18n.m("Okunan"), sonuc["okunan"])
+    c.metric(i18n.m("Uygun aday"), len(sonuc["uygun"]))
     uygun = sonuc["uygun"]
     if uygun:
         st.subheader(i18n.m('Alınabilirlik ilkesi — ilk 10 aday'), divider="gray")
         st.caption(i18n.m('Puan: olasılık üstünlüğü + maliyeti aşan hareket + likidite + trend uyumu − aşırı kovalama cezası. Kâr vaadi değildir.'))
         st.dataframe([{
-            "Coin": r["sembol"], "Alınabilirlik": r["alinabilirlik"],
-            "Olasılık %": r["olasilik_pct"],
-            "Fiyat": r["fiyat"], "24s %": r["degisim24"],
-            "Oynaklık %": r["oynaklik_pct"],
-            "Likidite $": r["likidite_usd"],
-            "Düşük hacim": r["dusuk_hacim"],
+            i18n.m("Coin"): r["sembol"], i18n.m("Alınabilirlik"): r["alinabilirlik"],
+            i18n.m("Olasılık %"): r["olasilik_pct"],
+            i18n.m("Fiyat"): r["fiyat"], i18n.m("24s %"): r["degisim24"],
+            i18n.m("Oynaklık %"): r["oynaklik_pct"],
+            i18n.m("Likidite $"): r["likidite_usd"],
+            i18n.m("Düşük hacim"): r["dusuk_hacim"],
         } for r in uygun[:10]], use_container_width=True, hide_index=True)
         st.caption(i18n.m('Diğer uygun adaylar (11–40):'))
         st.dataframe([{
-            "Coin": r["sembol"], "Alınabilirlik": r["alinabilirlik"],
-            "Olasılık %": r["olasilik_pct"], "Fiyat": r["fiyat"],
-            "24s %": r["degisim24"], "Likidite $": r["likidite_usd"],
-            "Düşük hacim": r["dusuk_hacim"],
+            i18n.m("Coin"): r["sembol"], i18n.m("Alınabilirlik"): r["alinabilirlik"],
+            i18n.m("Olasılık %"): r["olasilik_pct"], i18n.m("Fiyat"): r["fiyat"],
+            i18n.m("24s %"): r["degisim24"], i18n.m("Likidite $"): r["likidite_usd"],
+            i18n.m("Düşük hacim"): r["dusuk_hacim"],
         } for r in uygun[10:40]], use_container_width=True, hide_index=True)
         alt = sonuc["dusuk_hacimli"]
         st.subheader(i18n.m('Popüler olmayan / düşük hacimli adaylar'), divider="gray")
         if alt:
             st.dataframe([{
-                "Coin": r["sembol"], "Olasılık %": r["olasilik_pct"],
-                "Likidite $": r["likidite_usd"], "Oynaklık %": r["oynaklik_pct"],
+                i18n.m("Coin"): r["sembol"], i18n.m("Olasılık %"): r["olasilik_pct"],
+                i18n.m("Likidite $"): r["likidite_usd"], i18n.m("Oynaklık %"): r["oynaklik_pct"],
             } for r in alt[:40]], use_container_width=True, hide_index=True)
             st.warning(i18n.m('Düşük hacimli coinlerde spread ve kayma yüksek olabilir; liste bulgudur, alım önerisi değildir. **NO-GO**'),
                        icon=":material/warning:")

@@ -39,10 +39,10 @@ def render() -> None:
         st.write(i18n.m('Başarısız kriter yok (kayıtlarla doğrulandı).'))
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Tamamlanan işlem", int(data["completed_trades"]))
-    c2.metric("Net Kar/Zarar", f"{totals['net_pnl']:+.2f}")
-    c3.metric("Wilson alt sınır", f"%{data['wilson_lower_pct']:.2f}")
-    c4.metric("Maksimum düşüş", f"{data['max_drawdown']:.2f}")
+    c1.metric(i18n.m("Tamamlanan işlem"), int(data["completed_trades"]))
+    c2.metric(i18n.m("Net Kar/Zarar"), f"{totals['net_pnl']:+.2f}")
+    c3.metric(i18n.m("Wilson alt sınır"), f"%{data['wilson_lower_pct']:.2f}")
+    c4.metric(i18n.m("Maksimum düşüş"), f"{data['max_drawdown']:.2f}")
 
     st.subheader(i18n.m('Günlük kayıtlar'), divider="gray")
     st.caption(i18n.m('Kayıt olmayan günler sıfır olarak gösterilir; eksik gün uydurulmaz.'))

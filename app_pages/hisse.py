@@ -89,12 +89,12 @@ with insight_col:
 
         st.markdown(i18n.m('**Profil bazlı işlem planı**'))
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Pozisyon", f"%{rec['size_pct']}", help=h("position_size"))
-        c2.metric("Tahsis", f"{rec['amount']:,.0f}", help="Seçilen risk profiline göre bu işleme ayrılan kurgusal tutar.")
+        c1.metric(i18n.m("Pozisyon"), f"%{rec['size_pct']}", help=h("position_size"))
+        c2.metric(i18n.m("Tahsis"), f"{rec['amount']:,.0f}", help=i18n.m("Seçilen risk profiline göre bu işleme ayrılan kurgusal tutar."))
         _hisse_stop = rec.get("stop")
         _hisse_target = rec.get("target")
-        c3.metric("Stop", f"{_hisse_stop:,.2f}" if _hisse_stop else "—", help=h("stop_loss"))
-        c4.metric("Hedef", f"{_hisse_target:,.2f}" if _hisse_target else "—", help=h("take_profit"))
+        c3.metric(i18n.m("Stop"), f"{_hisse_stop:,.2f}" if _hisse_stop else "—", help=h("stop_loss"))
+        c4.metric(i18n.m("Hedef"), f"{_hisse_target:,.2f}" if _hisse_target else "—", help=h("take_profit"))
 
     with st.container(border=True):
         st.subheader(i18n.m('Gösterge detayları'), divider="gray")
@@ -106,8 +106,8 @@ with insight_col:
             detail_df,
             hide_index=True,
             column_config={
-                "Gösterge": st.column_config.TextColumn(width="small", help=h("score")),
-                "Yorum": st.column_config.TextColumn(help="Göstergenin son değerinin nasıl yorumlandığı."),
+                i18n.m("Gösterge"): st.column_config.TextColumn(width="small", help=h("score")),
+                i18n.m("Yorum"): st.column_config.TextColumn(help=i18n.m("Göstergenin son değerinin nasıl yorumlandığı.")),
             },
             alt=f"{symbol} göstergelerinin ayrıntılı yorumları",
         )
@@ -116,43 +116,43 @@ st.container(height=1, border=False)
 st.subheader(i18n.m('Geriye dönük test özeti'), divider="gray")
 m1, m2, m3, m4, m5 = st.columns(5)
 equity_spark = [float(v) for v in bt.get("equity_curve", [])]
-m1.metric("Toplam getiri", f"%{bt.get('total_return_pct', 0)}",
+m1.metric(i18n.m("Toplam getiri"), f"%{bt.get('total_return_pct', 0)}",
           icon=":material/percent:", chart_data=equity_spark or None,
-          chart_type="area", help="Backtest boyunca kurgusal sermayenin toplam değişimi.")
-m2.metric("Yıllık getiri", f"%{bt.get('cagr_pct', 0)}", icon=":material/calendar_month:",
-          help="Yıllıklandırılmış bileşik getiri (CAGR). Farklı süreleri karşılaştırmak için kullanılır.")
-m3.metric("Kazanma oranı", f"%{bt.get('win_rate_pct', 0)}",
+          chart_type="area", help=i18n.m("Backtest boyunca kurgusal sermayenin toplam değişimi."))
+m2.metric(i18n.m("Yıllık getiri"), f"%{bt.get('cagr_pct', 0)}", icon=":material/calendar_month:",
+          help=i18n.m("Yıllıklandırılmış bileşik getiri (CAGR). Farklı süreleri karşılaştırmak için kullanılır."))
+m3.metric(i18n.m("Kazanma oranı"), f"%{bt.get('win_rate_pct', 0)}",
           icon=":material/verified:", help=h("win_rate"))
-m4.metric("İşlem sayısı", bt.get("total_trades", 0),
+m4.metric(i18n.m("İşlem sayısı"), bt.get("total_trades", 0),
           icon=":material/format_list_numbered:", help=h("trades"))
-m5.metric("Maks. düşüş", f"%{bt.get('max_drawdown_pct', 0)}",
+m5.metric(i18n.m("Maks. düşüş"), f"%{bt.get('max_drawdown_pct', 0)}",
           icon=":material/trending_down:", help=h("max_drawdown"))
 
 r1, r2, r3, r4 = st.columns(4)
-r1.metric("Sharpe", f"{bt.get('sharpe_ratio', 0):.2f}", icon=":material/equalizer:", help=h("sharpe"))
-r2.metric("Sortino", f"{bt.get('sortino_ratio', 0):.2f}", icon=":material/equalizer:", help=h("sortino"))
-r3.metric("Calmar", f"{bt.get('calmar_ratio', 0):.2f}", icon=":material/equalizer:", help=h("calmar"))
+r1.metric(i18n.m("Sharpe"), f"{bt.get('sharpe_ratio', 0):.2f}", icon=":material/equalizer:", help=h("sharpe"))
+r2.metric(i18n.m("Sortino"), f"{bt.get('sortino_ratio', 0):.2f}", icon=":material/equalizer:", help=h("sortino"))
+r3.metric(i18n.m("Calmar"), f"{bt.get('calmar_ratio', 0):.2f}", icon=":material/equalizer:", help=h("calmar"))
 exit_trades = [t for t in bt.get("trades", []) if str(t.get("type", "")).startswith("EXIT")]
 gross_win = sum(t.get("pnl_pct", 0) for t in exit_trades if t.get("pnl_pct", 0) > 0)
 gross_loss = abs(sum(t.get("pnl_pct", 0) for t in exit_trades if t.get("pnl_pct", 0) < 0))
 profit_factor = gross_win / gross_loss if gross_loss else 0.0
-r4.metric("Kâr faktörü", f"{profit_factor:.2f}", icon=":material/scale:", help=h("profit_factor"))
+r4.metric(i18n.m("Kâr faktörü"), f"{profit_factor:.2f}", icon=":material/scale:", help=h("profit_factor"))
 
 benchmark = bist100_benchmark()
 if benchmark:
     alpha = float(bt.get("total_return_pct", 0)) - benchmark["total_return_pct"]
     b1, b2, b3 = st.columns(3)
     b1.metric(
-        "BIST 100 getirisi", f"%{benchmark['total_return_pct']:+.2f}",
+        i18n.m("BIST 100 getirisi"), f"%{benchmark['total_return_pct']:+.2f}",
         icon=":material/show_chart:", help=h("benchmark"),
     )
     b2.metric(
-        "Strateji farkı (alpha)", f"%{alpha:+.2f}",
+        i18n.m("Strateji farkı (alpha)"), f"%{alpha:+.2f}",
         icon=":material/trending_up:" if alpha >= 0 else ":material/trending_down:",
-        help="Strateji getirisi eksi BIST 100 getirisi. Pozitif değer endeksi yendiği anlamına gelir.",
+        help=i18n.m("Strateji getirisi eksi BIST 100 getirisi. Pozitif değer endeksi yendiği anlamına gelir."),
     )
     b3.metric(
-        "Endeks son değer", f"{benchmark['last']:,.2f}",
+        i18n.m("Endeks son değer"), f"{benchmark['last']:,.2f}",
         delta=f"%{benchmark['cagr_pct']:+.2f}/yıl",
         icon=":material/leaderboard:", help=h("benchmark"),
     )
@@ -170,16 +170,16 @@ if is_us_symbol(symbol):
         quote = us_quote(symbol)
         if quote:
             q1, q2, q3 = st.columns(3)
-            q1.metric("Finnhub fiyat", f"{quote['price']:,.2f}", help="Finnhub ücretsiz kotasyonu (ABD hisseleri).")
-            q2.metric("Değişim", f"{quote['change_pct']:+.2f}%", help="Günlük yüzde değişim.")
-            q3.metric("Önceki kapanış", f"{quote['prev_close']:,.2f}")
+            q1.metric(i18n.m("Finnhub fiyat"), f"{quote['price']:,.2f}", help=i18n.m("Finnhub ücretsiz kotasyonu (ABD hisseleri)."))
+            q2.metric(i18n.m("Değişim"), f"{quote['change_pct']:+.2f}%", help=i18n.m("Günlük yüzde değişim."))
+            q3.metric(i18n.m("Önceki kapanış"), f"{quote['prev_close']:,.2f}")
         else:
             st.caption(i18n.m("Finnhub bu sembol için veri dönmedi (ücretsiz plan BIST'i kapsamıyor)."))
         news = us_news(symbol)
         if news:
             st.dataframe(
-                [{"Başlık": n.get("headline", ""), "Kaynak": n.get("source", "")} for n in news],
-                hide_index=True, alt="Finnhub ABD haberleri",
+                [{i18n.m("Başlık"): n.get("headline", ""), i18n.m("Kaynak"): n.get("source", "")} for n in news],
+                hide_index=True, alt=i18n.m("Finnhub ABD haberleri"),
             )
 
 st.caption(

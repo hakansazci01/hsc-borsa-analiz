@@ -63,7 +63,7 @@ st.subheader(i18n.m('Yeni kural'), divider="gray")
 k1, k2 = st.columns(2)
 _katalog = sk.semboller()
 st.caption(i18n.m('Katalog: **{p0} coin** · fiyat 60 saniyede bir yenilenir (1 dakikalık gerçek mum). Listede arama yapmak için kutuya yazın.', p0=len(_katalog)))
-sembol = k1.selectbox("Coin", _katalog, key="kk_sembol")
+sembol = k1.selectbox(i18n.m("Coin"), _katalog, key="kk_sembol")
 
 with st.popover(i18n.m('Bu coinin gerçek verisi'), icon=":material/insights:",
                 use_container_width=True):
@@ -75,12 +75,12 @@ with st.popover(i18n.m('Bu coinin gerçek verisi'), icon=":material/insights:",
     if _v.get("sembol") == sembol and _v.get("veri"):
         d = _v["veri"]
         v1, v2, v3 = st.columns(3)
-        v1.metric("Gerçek fiyat", f"₺{d['fiyat']:,.2f}")
-        v2.metric("Yükseliş olasılığı",
+        v1.metric(i18n.m("Gerçek fiyat"), f"₺{d['fiyat']:,.2f}")
+        v2.metric(i18n.m("Yükseliş olasılığı"),
                   f"%{d['olasilik']*100:.1f}" if d["olasilik"] is not None else "—")
-        v3.metric("Son 24s", f"%{d['degisim_24']:.2f}")
+        v3.metric(i18n.m("Son 24s"), f"%{d['degisim_24']:.2f}")
         if d.get("ts"):
-            st.caption("Son güncelleme: " +
+            st.caption(i18n.m("Son güncelleme: ") +
                        time.strftime("%H:%M:%S", time.localtime(d["ts"])))
         st.caption(i18n.m('Model önerisi: **{p0}** · {p1} kapanan işlem · net %{p2:.2f} · kazanma %{p3:.1f}', p0=d['oneri'], p1=d['islem'], p2=d['net'], p3=d['kazanma']))
         st.caption(i18n.m('Güven aralığı: {p0} … {p1} · yaptırım seviyesi: {p2}', p0=d['ga_alt'], p1=d['ga_ust'], p2=d['seviye']))
@@ -95,33 +95,33 @@ if _v.get("sembol") == sembol and _v.get("veri"):
     st.caption(i18n.m('**{p0}** · gerçek fiyat ₺{p1:,.2f} · olasılık %{p2:.1f} · öneri **{p3}** — eşikleri buna göre yazabilirsiniz.', p0=sembol, p1=_d['fiyat'], p2=_d['olasilik'] * 100, p3=_d['oneri']))
 
 kosul_etiket = k2.selectbox(
-    "Koşul", ["Fiyat şu değerin altına inerse",
-              "Fiyat şu değerin üstüne çıkarsa",
-              "Yükseliş olasılığı şu % değerin üstündeyse",
-              "Yükseliş olasılığı şu % değerin altındaysa",
-              "Öngörü AL (50) / SAT (49) / BEKLE"],
+    i18n.m("Koşul"), [i18n.m("Fiyat şu değerin altına inerse"),
+              i18n.m("Fiyat şu değerin üstüne çıkarsa"),
+              i18n.m("Yükseliş olasılığı şu % değerin üstündeyse"),
+              i18n.m("Yükseliş olasılığı şu % değerin altındaysa"),
+              i18n.m("Öngörü AL (50) / SAT (49) / BEKLE")],
     key="kk_kosul")
-TIPLER = {"Fiyat şu değerin altına inerse": "price_below",
-          "Fiyat şu değerin üstüne çıkarsa": "price_above",
-          "Yükseliş olasılığı şu % değerin üstündeyse": "prob_above",
-          "Yükseliş olasılığı şu % değerin altındaysa": "prob_below",
-          "Öngörü AL (50) / SAT (49) / BEKLE": "forecast"}
+TIPLER = {i18n.m("Fiyat şu değerin altına inerse"): "price_below",
+          i18n.m("Fiyat şu değerin üstüne çıkarsa"): "price_above",
+          i18n.m("Yükseliş olasılığı şu % değerin üstündeyse"): "prob_above",
+          i18n.m("Yükseliş olasılığı şu % değerin altındaysa"): "prob_below",
+          i18n.m("Öngörü AL (50) / SAT (49) / BEKLE"): "forecast"}
 deger = st.number_input(i18n.m('Eşik değer'), min_value=0.0, value=0.0, step=0.01,
                         key="kk_deger",
                         help=i18n.m('Fiyat ₺ veya olasılık % cinsinden; öngörü için 50/49/0'))
 a1, a2, a3 = st.columns(3)
-aksiyon = a1.selectbox("Ne yapsın?", list(kk.AKSİYONLAR), key="kk_aksiyon")
-limit = a2.number_input("Limit sapması %", min_value=0.0, value=0.0,
+aksiyon = a1.selectbox(i18n.m("Ne yapsın?"), list(kk.AKSİYONLAR), key="kk_aksiyon")
+limit = a2.number_input(i18n.m("Limit sapması %"), min_value=0.0, value=0.0,
                         step=0.1, key="kk_limit",
-                        help="AL/SAT için mevcut fiyata göre limit farkı")
-miktar = a3.number_input("Adet", min_value=0.0, value=0.0, step=0.000001,
+                        help=i18n.m("AL/SAT için mevcut fiyata göre limit farkı"))
+miktar = a3.number_input(i18n.m("Adet"), min_value=0.0, value=0.0, step=0.000001,
                          format="%.8f", key="kk_miktar")
 b1, b2 = st.columns(2)
-tek_sefer = b1.checkbox("Tek seferlik", value=True, key="kk_tek")
-bildirim = b2.checkbox("Tetiklenince bildirim gönder", value=True,
+tek_sefer = b1.checkbox(i18n.m("Tek seferlik"), value=True, key="kk_tek")
+bildirim = b2.checkbox(i18n.m("Tetiklenince bildirim gönder"), value=True,
                        key="kk_bildir")
 
-if st.button("KURAL EKLE", type="primary", icon=":material/add:", key="kk_ekle"):
+if st.button(i18n.m("KURAL EKLE"), type="primary", icon=":material/add:", key="kk_ekle"):
     r = kk.ekle(kullanici, symbol=sembol, condition_type=TIPLER[kosul_etiket],
                 value=deger, action=aksiyon, limit_pct=limit, qty=miktar,
                 one_shot=tek_sefer, notify=bildirim)
@@ -141,13 +141,13 @@ if kurallar:
                  f"≥/≤ {r['condition']['value']} → **{r['action']}** · "
                  f"limit %{r.get('limit_pct', 0)} · tetik "
                  f"{r.get('trigger_count', 0)}")
-        if c2.button("AÇ" if r.get("enabled") else "KAPALI",
+        if c2.button(i18n.m("AÇ") if r.get("enabled") else "KAPALI",
                      key=f"kk_tog_{r['id']}"):
             kk.guncelle(kullanici, r["id"], enabled=not r.get("enabled"))
             st.rerun()
-        if c3.button("SİNYAL GÖSTER", key=f"kk_gos_{r['id']}"):
+        if c3.button(i18n.m("SİNYAL GÖSTER"), key=f"kk_gos_{r['id']}"):
             st.info(i18n.m('Bu kural için son sinyaller aşağıdaki geçmişte listelenir.'))
-        if c4.button("SİL", key=f"kk_sil_{r['id']}"):
+        if c4.button(i18n.m("SİL"), key=f"kk_sil_{r['id']}"):
             kk.sil(kullanici, r["id"])
             st.rerun()
 else:
@@ -157,12 +157,12 @@ st.subheader(i18n.m('Son tetiklenen sinyaller'), divider="gray")
 gecmis = kk.gecmis(kullanici)
 if gecmis:
     st.dataframe([{
-        "Zaman": time.strftime("%H:%M:%S", time.localtime(g["ts"])),
-        "Coin": g["symbol"], "Aksiyon": g["action"],
-        "Fiyat": round(float(g["price"]), 4),
-        "Olasılık": g.get("probability"),
-        "Öngörü": g.get("forecast"),
-        "Gerçek emir": str(g.get("order_sent")),
+        i18n.m("Zaman"): time.strftime("%H:%M:%S", time.localtime(g["ts"])),
+        i18n.m("Coin"): g["symbol"], i18n.m("Aksiyon"): g["action"],
+        i18n.m("Fiyat"): round(float(g["price"]), 4),
+        i18n.m("Olasılık"): g.get("probability"),
+        i18n.m("Öngörü"): g.get("forecast"),
+        i18n.m("Gerçek emir"): str(g.get("order_sent")),
     } for g in gecmis[-20:]], use_container_width=True, hide_index=True)
 else:
     st.caption(i18n.m('Henüz tetiklenen sinyal yok.'))

@@ -34,33 +34,33 @@ def _canli_varliklar() -> None:
     _o = _s["ozet"]
 
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Nakit TRY", f"₺{_o['nakit_try']:,.2f}")
-    c2.metric("Varlık değeri (şu an)", f"₺{_o['varlik_degeri_try']:,.2f}")
-    c3.metric("Alınmış maliyet", f"₺{_o['alis_maliyeti_try']:,.2f}")
-    c4.metric("Açık Kar/Zarar", f"{_o['acik_kz_try']:+,.2f} ₺")
+    c1.metric(i18n.m("Nakit TRY"), f"₺{_o['nakit_try']:,.2f}")
+    c2.metric(i18n.m("Varlık değeri (şu an)"), f"₺{_o['varlik_degeri_try']:,.2f}")
+    c3.metric(i18n.m("Alınmış maliyet"), f"₺{_o['alis_maliyeti_try']:,.2f}")
+    c4.metric(i18n.m("Açık Kar/Zarar"), f"{_o['acik_kz_try']:+,.2f} ₺")
 
     c5, c6, c7 = st.columns(3)
-    c5.metric("Gerçekleşen Kar/Zarar", f"{_o['gerceklesen_kz_try']:+,.2f} ₺",
-              help="Dolum defterindeki alım/satım eşleştirmesi")
-    c6.metric("Ödenen komisyon", f"₺{_o['odenen_komisyon_try']:,.2f}",
+    c5.metric(i18n.m("Gerçekleşen Kar/Zarar"), f"{_o['gerceklesen_kz_try']:+,.2f} ₺",
+              help=i18n.m("Dolum defterindeki alım/satım eşleştirmesi"))
+    c6.metric(i18n.m("Ödenen komisyon"), f"₺{_o['odenen_komisyon_try']:,.2f}",
               help=f"maker %{_o['maker']*100:.3f} · taker %{_o['taker']*100:.3f}")
     _zaman = str(_s.get("zaman") or "")
     _saat = _zaman.split()[-1] if " " in _zaman else _zaman
-    c7.metric("Son güncelleme", _saat,
+    c7.metric(i18n.m("Son güncelleme"), _saat,
               help=f"{_zaman} · {_o['komisyon_kaynagi']}")
 
     st.subheader(i18n.m('Açık varlıklar — alınmış ↔ şu an'), divider="gray")
     if _s["varliklar"]:
         df = pd.DataFrame(_s["varliklar"]).rename(columns={
-            "sembol": "Varlık", "adet": "Adet",
-            "birim_alis": "Alınmış birim ₺", "birim_suan": "Şu anki birim ₺",
-            "alis_degeri_try": "ALINMIŞ DEĞER ₺", "anlik_degeri_try": "ŞU ANKİ DEĞER ₺",
-            "kz_try": "Kar/Zarar ₺", "kz_yuzde": "Kar/Zarar %",
+            "sembol": i18n.m("Varlık"), "adet": i18n.m("Adet"),
+            "birim_alis": i18n.m("Alınmış birim ₺"), "birim_suan": i18n.m("Şu anki birim ₺"),
+            "alis_degeri_try": i18n.m("ALINMIŞ DEĞER ₺"), "anlik_degeri_try": i18n.m("ŞU ANKİ DEĞER ₺"),
+            "kz_try": i18n.m("Kar/Zarar ₺"), "kz_yuzde": i18n.m("Kar/Zarar %"),
         })
         st.dataframe(
-            df.style.highlight_max(subset=["ALINMIŞ DEĞER ₺", "ŞU ANKİ DEĞER ₺"],
+            df.style.highlight_max(subset=[i18n.m("ALINMIŞ DEĞER ₺"), i18n.m("ŞU ANKİ DEĞER ₺")],
                                    color="#1d4ed8")
-                  .highlight_max(subset=["ŞU ANKİ DEĞER ₺"], color="#166534"),
+                  .highlight_max(subset=[i18n.m("ŞU ANKİ DEĞER ₺")], color="#166534"),
             width="stretch", hide_index=True,
         )
         for v in _s["varliklar"]:
@@ -73,11 +73,11 @@ def _canli_varliklar() -> None:
     st.subheader(i18n.m('Alım / satım defteri'), divider="gray")
     if _s["islemler"]:
         df2 = pd.DataFrame(_s["islemler"]).rename(columns={
-            "saat": "Zaman", "sembol": "Varlık", "islem": "İşlem",
-            "adet": "Adet", "dolum_fiyati": "Dolum fiyatı ₺",
-            "tutar_try": "Tutar ₺", "komisyon_try": "Komisyon ₺",
-            "komisyon_turu": "Komisyon türü", "emir_no": "Emir no",
-            "net_try": "Net ₺",
+            "saat": i18n.m("Zaman"), "sembol": i18n.m("Varlık"), "islem": i18n.m("İşlem"),
+            "adet": i18n.m("Adet"), "dolum_fiyati": i18n.m("Dolum fiyatı ₺"),
+            "tutar_try": i18n.m("Tutar ₺"), "komisyon_try": i18n.m("Komisyon ₺"),
+            "komisyon_turu": i18n.m("Komisyon türü"), "emir_no": i18n.m("Emir no"),
+            "net_try": i18n.m("Net ₺"),
         })
         st.dataframe(df2, width="stretch", hide_index=True)
         st.caption(i18n.m('Her satır gerçek borsa dolumudur. Komisyon, hesabın canlı maker/taker oranıyla hesaplanır; AL emirlerinde negatif, SAT emirlerinde tutar−komisyon olarak gösterilir.'))

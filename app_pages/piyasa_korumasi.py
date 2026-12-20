@@ -34,17 +34,17 @@ esik = d.get("esikler") or {}
 c1, c2, c3, c4 = st.columns(4)
 n_ornek = int(kayma.get("n") or 0)
 medyan = kayma.get("medyan_pct")
-c1.metric("Ölçülen kayma (medyan)",
+c1.metric(i18n.m("Ölçülen kayma (medyan)"),
           ("—" if medyan is None else f"%{float(medyan):+.3f}"),
-          help="Gerçekleşen dolum fiyatlarından ölçülür; lehine kayma "
-               "maliyete eklenmez.")
-c2.metric("Tur maliyeti",
+          help=i18n.m("Gerçekleşen dolum fiyatlarından ölçülür; lehine kayma "
+               "maliyete eklenmez."))
+c2.metric(i18n.m("Tur maliyeti"),
           (f"%{float(maliyet.get('toplam_pct') or 0):.3f}"
            if maliyet else "—"),
-          help="2×komisyon + ölçülen kayma + güvenlik marjı.")
-c3.metric("Kayma örneği", f"{n_ornek} dolum",
-          help="Yeterli örnek yoksa temkinli varsayım kullanılır.")
-c4.metric("Kaynak", str(kayma.get("kaynak") or "—"))
+          help=i18n.m("2×komisyon + ölçülen kayma + güvenlik marjı."))
+c3.metric(i18n.m("Kayma örneği"), f"{n_ornek} dolum",
+          help=i18n.m("Yeterli örnek yoksa temkinli varsayım kullanılır."))
+c4.metric(i18n.m("Kaynak"), str(kayma.get("kaynak") or "—"))
 
 st.caption(i18n.m('Komisyon tarafı: {p0}% · kayma: {p1}% · marj: {p2}% · kaynak: {p3}', p0=maliyet.get('komisyon_pct', '—'), p1=maliyet.get('kayma_pct', '—'), p2=maliyet.get('marj_pct', '—'), p3=maliyet.get('komisyon_kaynagi', '—')))
 
@@ -95,15 +95,15 @@ st.caption(i18n.m('Prim pozitifse borsa dünya fiyatından pahalıdır. Kar/Zara
 st.header(i18n.m('Bugün engellenen kararlar'), divider="gray")
 bugun = d.get("bugun") or {}
 b1, b2 = st.columns(2)
-b1.metric("Bugün engellenen", int(bugun.get("toplam") or 0))
+b1.metric(i18n.m("Bugün engellenen"), int(bugun.get("toplam") or 0))
 dagilim = bugun.get("dagilim") or {}
-b2.write("**Sebep dağılımı:** " +
-         (", ".join(f"{k}: {v}" for k, v in dagilim.items()) or "kayıt yok"))
+b2.write(i18n.m("**Sebep dağılımı:** ") +
+         (", ".join(f"{k}: {v}" for k, v in dagilim.items()) or i18n.m("kayıt yok")))
 engeller = d.get("engeller") or []
 if engeller:
     st.dataframe([
-        {"Zaman": e.get("tarih"), "Karar": e.get("karar"),
-         "Sembol": e.get("sembol"), "Neden": e.get("neden")}
+        {i18n.m("Zaman"): e.get("tarih"), i18n.m("Karar"): e.get("karar"),
+         i18n.m("Sembol"): e.get("sembol"), i18n.m("Neden"): e.get("neden")}
         for e in reversed(engeller[-15:])
     ], width="stretch", hide_index=True)
 else:

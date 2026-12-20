@@ -13,8 +13,8 @@ st.caption(i18n.m('Izgara (grid) ve borsalar arası fiyat farkı tarayıcısı. 
 
 st.subheader(i18n.m('1) Izgara (Grid) stratejisi'), divider="gray")
 g1, g2 = st.columns(2)
-grid_pct = g1.slider("Izgara aralığı %", 0.2, 3.0, 0.5, 0.1, key="gr_aralik")
-seviye = g2.slider("Seviye sayısı", 2, 10, 5, 1, key="gr_seviye")
+grid_pct = g1.slider(i18n.m("Izgara aralığı %"), 0.2, 3.0, 0.5, 0.1, key="gr_aralik")
+seviye = g2.slider(i18n.m("Seviye sayısı"), 2, 10, 5, 1, key="gr_seviye")
 maliyet = st.number_input(i18n.m('Tur maliyeti %'), min_value=0.0, value=0.6,
                           step=0.1, key="gr_maliyet")
 
@@ -27,13 +27,13 @@ if st.button(i18n.m('GERÇEK BTC VERİSİNDE TEST ET'), icon=":material/play_arr
         r = grid_strateji.evaluate(fiyatlar, cost_pct=maliyet,
                                    grid_pct=grid_pct, levels=seviye)
         if not r.get("ran"):
-            st.warning(str(r.get("reason", "hesaplanamadı")))
+            st.warning(str(r.get("reason", i18n.m("hesaplanamadı"))))
         else:
             a, b, c, d = st.columns(4)
-            a.metric("Net %", r["net_pct"])
-            b.metric("Alış", r["alis"])
-            c.metric("Satış", r["satis"])
-            d.metric("Açık envanter", r["acik_envanter"])
+            a.metric(i18n.m("Net %"), r["net_pct"])
+            b.metric(i18n.m("Alış"), r["alis"])
+            c.metric(i18n.m("Satış"), r["satis"])
+            d.metric(i18n.m("Açık envanter"), r["acik_envanter"])
             st.caption(i18n.m('Uyarı: sert tek yönlü trendlerde grid envanter biriktirir; bu sonuç maliyet sonrasıdır.'))
     except Exception as exc:
         st.warning(i18n.m('Test yapılamadı: {p0}', p0=type(exc).__name__),
@@ -44,7 +44,7 @@ st.caption(i18n.m("Binance, Coinbase ve Kraken'in kamuya açık BTC/USD fiyatlar
 if st.button(i18n.m('CANLI FİYATLARI TARA'), icon=":material/search:", key="arb_tara"):
     r = arbitraj.tara()
     if not r.get("ran"):
-        st.warning(str(r.get("reason", "taranamadı")))
+        st.warning(str(r.get("reason", i18n.m("taranamadı"))))
     else:
         st.metric(i18n.m('Okunan borsa'), r["quotes"])
         st.dataframe(r["rows"], use_container_width=True, hide_index=True)

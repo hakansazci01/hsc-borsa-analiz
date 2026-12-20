@@ -161,10 +161,10 @@ def _render() -> None:
     })
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Fiyat", ftr.money(price))
-    m2.metric("Stop", ftr.money(result["stop"]) if result["stop"] else "—")
-    m3.metric("Hedef", ftr.money(result["target"]) if result["target"] else "—")
-    m4.metric("Güven", f"%{confidence}")
+    m1.metric(i18n.m("Fiyat"), ftr.money(price))
+    m2.metric(i18n.m("Stop"), ftr.money(result["stop"]) if result["stop"] else "—")
+    m3.metric(i18n.m("Hedef"), ftr.money(result["target"]) if result["target"] else "—")
+    m4.metric(i18n.m("Güven"), f"%{confidence}")
 
     # Fiyat seviyesi alarmları (gecikmeli veri, bilgilendirme amaçlı)
     quotes = {symbol: price}
@@ -226,7 +226,7 @@ def _render() -> None:
                 i18n.m('Kurgusal pozisyon aç'),
                 icon=":material/add_circle:",
                 key="intraday_open",
-                disabled=decision != "AL" or result["session"] != "Seans açık",
+                disabled=decision != "AL" or result["session"] != i18n.m("Seans açık"),
                 help=i18n.m('Yalnızca seans içinde ve AL sinyalinde; gerçek emir gönderilmez.'),
             ):
                 risk = settings["risk"]

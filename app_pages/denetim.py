@@ -1,6 +1,7 @@
 """Denetim ve doğrulama: hata kaynakları, istatistiksel güven ve gerçek para kontrol listesi."""
 
 from __future__ import annotations
+from ui import i18n  # i18n kapsama
 
 import contextlib
 
@@ -50,9 +51,9 @@ with st.container(border=True):
     doctor_rows = doctor_run(st.session_state.user)
     doctor_counts = doctor_summary(doctor_rows)
     c1, c2, c3 = st.columns(3)
-    c1.metric("Geçerli", doctor_counts["ok"], icon=":material/check_circle:")
-    c2.metric("Uyarı", doctor_counts["warn"], icon=":material/warning:")
-    c3.metric("Hata", doctor_counts["error"], icon=":material/error:")
+    c1.metric(i18n.m("Geçerli"), doctor_counts["ok"], icon=":material/check_circle:")
+    c2.metric(i18n.m("Uyarı"), doctor_counts["warn"], icon=":material/warning:")
+    c3.metric(i18n.m("Hata"), doctor_counts["error"], icon=":material/error:")
     for row in doctor_rows:
         with st.container(horizontal=True, vertical_alignment="bottom"):
             st.badge(STATUS_LABEL[row["status"]], color=STATUS_COLOR[row["status"]])
@@ -105,41 +106,41 @@ with st.container(border=True):
     st.subheader(i18n.m('Hata kaynakları ve alınan önlemler'), divider="gray")
     st.dataframe(
         pd.DataFrame([
-            {"Hata kaynağı": "Backtest'te giriş gününün High/Low ile stop kontrolü (look-ahead)",
-             "Etki": "Getiri ve kazanma oranını yapay yükseltiyordu",
-             "Durum": "DÜZELTİLDİ", "Açıklama": "Giriş günü kontrolü atlanıyor; işlem ertesi gün kapanışta açılıyor."},
-            {"Hata kaynağı": "Kayma (slippage) ve komisyon eksikliği",
-             "Etki": "Gerçek işlem maliyeti olduğundan düşük hesaplanıyordu",
-             "Durum": "DÜZELTİLDİ", "Açıklama": "Giriş/çıkışta %0.1 kayma + komisyon uygulanıyor; duyarlılık tablosu eklendi."},
-            {"Hata kaynağı": "2 yıllık kümülatif VWAP (güncel adil fiyat değil)",
-             "Etki": "Fiyat/VWAP sinyali gecikmeli ve anlamsız olabiliyordu",
-             "Durum": "DÜZELTİLDİ", "Açıklama": "20 günlük kaydırılmalı VWAP kullanılıyor."},
-            {"Hata kaynağı": "Ücretsiz BIST verisinde ~15 dk gecikme",
-             "Etki": "Anlık al/sat kararı güncel fiyatı yansıtmayabilir",
-             "Durum": "KALIYOR", "Açıklama": "Lisanslı gerçek zamanlı veri / aracı kurum API'si gerekir."},
-            {"Hata kaynağı": "Küçük backtest örneklemi",
-             "Etki": "Kazanma oranı istatistiksel olarak güvenilmez",
-             "Durum": "ÖLÇÜLDÜ", "Açıklama": f"{bt_report['trades']} işlem; %95 güven aralığı %{bt_report['ci_low']}-{bt_report['ci_high']}."},
-            {"Hata kaynağı": "Haber duyarımı sözlük tabanlı",
-             "Etki": "KAP başlıkları yanlış yorumlanabilir",
-             "Durum": "KISMI", "Açıklama": "Yönlü başlık oranı gösterilir; LLM tabanlı yorumlama değildir."},
-            {"Hata kaynağı": "Walk-forward / out-of-sample doğrulama",
-             "Etki": "Parametreler değişen rejimlere uyum sağlamayabilir",
-             "Durum": "VAR", "Açıklama": "Purged/embargo WF + DSR/PBO + parametre duyarlılığı laboratuvar modülünde çalışıyor; fold içi WF optimizasyonu henüz yok."},
+            {i18n.m("Hata kaynağı"): i18n.m("Backtest'te giriş gününün High/Low ile stop kontrolü (look-ahead)"),
+             i18n.m("Etki"): i18n.m("Getiri ve kazanma oranını yapay yükseltiyordu"),
+             i18n.m("Durum"): i18n.m("DÜZELTİLDİ"), i18n.m("Açıklama"): i18n.m("Giriş günü kontrolü atlanıyor; işlem ertesi gün kapanışta açılıyor.")},
+            {i18n.m("Hata kaynağı"): i18n.m("Kayma (slippage) ve komisyon eksikliği"),
+             i18n.m("Etki"): i18n.m("Gerçek işlem maliyeti olduğundan düşük hesaplanıyordu"),
+             i18n.m("Durum"): i18n.m("DÜZELTİLDİ"), i18n.m("Açıklama"): i18n.m("Giriş/çıkışta %0.1 kayma + komisyon uygulanıyor; duyarlılık tablosu eklendi.")},
+            {i18n.m("Hata kaynağı"): i18n.m("2 yıllık kümülatif VWAP (güncel adil fiyat değil)"),
+             i18n.m("Etki"): i18n.m("Fiyat/VWAP sinyali gecikmeli ve anlamsız olabiliyordu"),
+             i18n.m("Durum"): i18n.m("DÜZELTİLDİ"), i18n.m("Açıklama"): i18n.m("20 günlük kaydırılmalı VWAP kullanılıyor.")},
+            {i18n.m("Hata kaynağı"): i18n.m("Ücretsiz BIST verisinde ~15 dk gecikme"),
+             i18n.m("Etki"): i18n.m("Anlık al/sat kararı güncel fiyatı yansıtmayabilir"),
+             i18n.m("Durum"): "KALIYOR", i18n.m("Açıklama"): i18n.m("Lisanslı gerçek zamanlı veri / aracı kurum API'si gerekir.")},
+            {i18n.m("Hata kaynağı"): i18n.m("Küçük backtest örneklemi"),
+             i18n.m("Etki"): i18n.m("Kazanma oranı istatistiksel olarak güvenilmez"),
+             i18n.m("Durum"): i18n.m("ÖLÇÜLDÜ"), i18n.m("Açıklama"): f"{bt_report['trades']} işlem; %95 güven aralığı %{bt_report['ci_low']}-{bt_report['ci_high']}."},
+            {i18n.m("Hata kaynağı"): i18n.m("Haber duyarımı sözlük tabanlı"),
+             i18n.m("Etki"): i18n.m("KAP başlıkları yanlış yorumlanabilir"),
+             i18n.m("Durum"): "KISMI", i18n.m("Açıklama"): i18n.m("Yönlü başlık oranı gösterilir; LLM tabanlı yorumlama değildir.")},
+            {i18n.m("Hata kaynağı"): i18n.m("Walk-forward / out-of-sample doğrulama"),
+             i18n.m("Etki"): i18n.m("Parametreler değişen rejimlere uyum sağlamayabilir"),
+             i18n.m("Durum"): "VAR", i18n.m("Açıklama"): i18n.m("Purged/embargo WF + DSR/PBO + parametre duyarlılığı laboratuvar modülünde çalışıyor; fold içi WF optimizasyonu henüz yok.")},
         ]),
         hide_index=True,
-        alt="Sinyal sisteminin hata kaynakları ve düzeltilme durumları",
+        alt=i18n.m("Sinyal sisteminin hata kaynakları ve düzeltilme durumları"),
     )
 
 # ---- Backtest güvenilirliği ----
 with st.container(border=True):
     st.subheader(i18n.m('Backtest istatistiksel güvenilirliği'), divider="gray")
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Kapanmış işlem", bt_report["trades"], help=h("trades"))
-    m2.metric("Kazanma oranı", f"%{bt_report['win_rate_pct']}", help=h("win_rate"))
-    m3.metric("Kâr faktörü", bt_report["profit_factor"] if bt_report["profit_factor"] else "—",
-              help="Toplam kazancın toplam kayba oranı. 1'in altında strateji kayıp üretiyor demektir.")
-    m4.metric("Beklenti / işlem", f"{bt_report['expectancy_pct']:+.3f}%", help="İşlem başına ortalama getiri (maliyetler sonrası).")
+    m1.metric(i18n.m("Kapanmış işlem"), bt_report["trades"], help=h("trades"))
+    m2.metric(i18n.m("Kazanma oranı"), f"%{bt_report['win_rate_pct']}", help=h("win_rate"))
+    m3.metric(i18n.m("Kâr faktörü"), bt_report["profit_factor"] if bt_report["profit_factor"] else "—",
+              help=i18n.m("Toplam kazancın toplam kayba oranı. 1'in altında strateji kayıp üretiyor demektir."))
+    m4.metric(i18n.m("Beklenti / işlem"), f"{bt_report['expectancy_pct']:+.3f}%", help=i18n.m("İşlem başına ortalama getiri (maliyetler sonrası)."))
 
     st.caption(
         i18n.m('Kazanma oranı %95 güven aralığı: **%{p0} – %{p1}** · Örneklem: **{p2}**', p0=bt_report['ci_low'], p1=bt_report['ci_high'], p2=bt_report['sample_verdict'])
@@ -148,7 +149,7 @@ with st.container(border=True):
 
     st.markdown(i18n.m('**Kayma duyarlılığı**'))
     sens = pd.DataFrame(bt_report["sensitivity"])
-    st.dataframe(sens, hide_index=True, alt="Farklı kayma oranlarında işlem beklentisi")
+    st.dataframe(sens, hide_index=True, alt=i18n.m("Farklı kayma oranlarında işlem beklentisi"))
     st.caption(
         i18n.m('Mevcut ayarda kayma %{p0:.2f}. Kayma arttıkça beklenti negatife dönüyorsa gerçek işlemde kâr etmek zordur.', p0=bt_report['base_slippage_pct'])
     )
@@ -191,7 +192,7 @@ with st.container(border=True):
     st.dataframe(
         pd.DataFrame(ready["items"]),
         hide_index=True,
-        alt="Gerçek para ile işlem öncesi zorunlu kontrollerin durumu",
+        alt=i18n.m("Gerçek para ile işlem öncesi zorunlu kontrollerin durumu"),
     )
 
     st.markdown(i18n.m('**Gerçek para öncesi yapılması gerekenler**'))
@@ -221,18 +222,18 @@ with st.container(border=True):
     with t1:
         ok = bool(us_quote("AAPL"))
         st.badge(i18n.m('Finnhub'), color="green" if ok else "orange")
-        st.caption("AAPL kotasyonu alındı" if ok else "BIST kapsamı yok veya anahtar geçersiz")
+        st.caption(i18n.m("AAPL kotasyonu alındı") if ok else i18n.m("BIST kapsamı yok veya anahtar geçersiz"))
     with t2:
         alpaca = account_status()
         st.badge(i18n.m('Alpaca paper'), color="green" if alpaca.get("ok") else "orange")
-        st.caption("Bağlı" if alpaca.get("ok") else alpaca.get("reason", "Kullanılamıyor"))
+        st.caption(i18n.m("Bağlı") if alpaca.get("ok") else alpaca.get("reason", i18n.m("Kullanılamıyor")))
 
 st.caption(i18n.m('Bu denetim bir garanti değildir. Geçmiş performans gelecek getiriyi göstermez.'))
 
 
 # Bildirimler (Kuyruk 10/3) - sirlar maskelenir, ham hata yazilmaz.
 import streamlit as st
-from ui import i18n, bildirimler as _bild
+from ui import bildirimler as _bild
 
 _krit = _bild.kritik_okunmamis()
 if _krit:

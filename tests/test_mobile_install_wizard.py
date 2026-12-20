@@ -93,8 +93,8 @@ def test_panel_initial_render(tmp_path, monkeypatch):
 
 def test_panel_heading_level_is_h2(tmp_path, monkeypatch):
     source = (ROOT / "ui" / "mobile_install_panel.py").read_text(encoding="utf-8")
-    assert 'st.header("Telefona kurulum' in source
-    assert 'st.subheader("Telefona kurulum' not in source  # Lighthouse heading-order
+    assert 'st.header(i18n.m("Telefona kurulum' in source
+    assert 'st.subheader(i18n.m("Telefona kurulum' not in source  # Lighthouse heading-order
 
 
 def test_panel_result_step_renders_readable_sms_and_copyable_url(tmp_path, monkeypatch):

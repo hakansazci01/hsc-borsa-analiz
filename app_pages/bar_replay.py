@@ -22,7 +22,7 @@ st.caption(i18n.m(
 
 @st.cache_data(ttl=120, show_spinner=False)
 def _veri_yukle(kaynak: str, sembol: str, aralik: str) -> pd.DataFrame:
-    if kaynak == "BIST hisse (borsapy)":
+    if kaynak == i18n.m("BIST hisse (borsapy)"):
         import borsapy as bp
 
         periyot = "6mo" if aralik == "1d" else "1mo"
@@ -37,7 +37,7 @@ def _veri_yukle(kaynak: str, sembol: str, aralik: str) -> pd.DataFrame:
 
 
 c1, c2, c3 = st.columns(3)
-kaynak = c1.selectbox(i18n.m('Kaynak'), ["BIST hisse (borsapy)", "Kripto (BTCTurk)"])
+kaynak = c1.selectbox(i18n.m('Kaynak'), [i18n.m("BIST hisse (borsapy)"), i18n.m("Kripto (BTCTurk)")])
 sembol = c2.text_input(i18n.m('Sembol'), "THYAO" if kaynak.startswith("BIST") else "BTC_TRY")
 aralik = c3.selectbox(i18n.m('Aralık'), ["1d", "1h", "15m"])
 
@@ -89,10 +89,10 @@ def _ciz(konum: int) -> None:
     sma = br.sma(kapanis, 20)
 
     m1, m2, m3, m4, m5 = st.columns(5)
-    m1.metric("Açılış", f"{float(son['Open']):,.2f}")
-    m2.metric("Yüksek", f"{float(son['High']):,.2f}")
-    m3.metric("Düşük", f"{float(son['Low']):,.2f}")
-    m4.metric("Kapanış", f"{float(son['Close']):,.2f}")
+    m1.metric(i18n.m("Açılış"), f"{float(son['Open']):,.2f}")
+    m2.metric(i18n.m("Yüksek"), f"{float(son['High']):,.2f}")
+    m3.metric(i18n.m("Düşük"), f"{float(son['Low']):,.2f}")
+    m4.metric(i18n.m("Kapanış"), f"{float(son['Close']):,.2f}")
     m5.metric("RSI(14)", "-" if rsi is None else rsi)
 
     if sma is not None:
@@ -100,9 +100,9 @@ def _ciz(konum: int) -> None:
                           p0=f"{sma:,.2f}", p1=konum + 1, p2=ust + 1))
 
     st.line_chart(p[["Close"]], height=260)
-    st.dataframe(p.tail(6)[["Open", "High", "Low", "Close", "Volume"]]
-                 if "Volume" in p.columns
-                 else p.tail(6)[["Open", "High", "Low", "Close"]],
+    st.dataframe(p.tail(6)[[i18n.m("Open"), i18n.m("High"), i18n.m("Low"), i18n.m("Close"), i18n.m("Volume")]]
+                 if i18n.m("Volume") in p.columns
+                 else p.tail(6)[[i18n.m("Open"), i18n.m("High"), i18n.m("Low"), i18n.m("Close")]],
                  use_container_width=True)
 
 

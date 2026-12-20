@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import os
 import re
 import secrets
 from pathlib import Path
@@ -21,7 +22,8 @@ from typing import Any
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent
-USERS_DIR = ROOT / "users"
+# HSC_USERS_DIR: yalnızca geçici test profili/izole demo için kullanıcı kökü.
+USERS_DIR = Path(os.environ.get("HSC_USERS_DIR") or (ROOT / "users"))
 ACCOUNTS_FILE = USERS_DIR / "accounts.json"
 ITERATIONS = 240_000
 

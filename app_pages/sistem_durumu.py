@@ -130,16 +130,16 @@ try:
 except OSError:
     _kayit_sayisi = 0
 c1, c2, c3 = st.columns(3)
-c1.metric("Defter kaydı", _kayit_sayisi)
-c2.metric("Kapanan işlem", motor_state.get("closed", 0))
-c3.metric("Maliyet sonrası net", f"%{float(motor_state.get('net_pct_cum', 0)):.2f}")
+c1.metric(i18n.m("Defter kaydı"), _kayit_sayisi)
+c2.metric(i18n.m("Kapanan işlem"), motor_state.get("closed", 0))
+c3.metric(i18n.m("Maliyet sonrası net"), f"%{float(motor_state.get('net_pct_cum', 0)):.2f}")
 
 st.subheader(i18n.m('2) Neler test edildi?'), divider="gray")
 if durum:
     a1, a2, a3 = st.columns(3)
-    a1.metric("Doğrulama", f"{durum.get('passed')}/{durum.get('passed', 0) + durum.get('failed', 0)}")
-    a2.metric("Başarısız kontrol", durum.get("failed", 0))
-    a3.metric("Son çalışma", str(durum.get("at", "—"))[:16])
+    a1.metric(i18n.m("Doğrulama"), f"{durum.get('passed')}/{durum.get('passed', 0) + durum.get('failed', 0)}")
+    a2.metric(i18n.m("Başarısız kontrol"), durum.get("failed", 0))
+    a3.metric(i18n.m("Son çalışma"), str(durum.get("at", "—"))[:16])
     st.caption(i18n.m('Doğrulama 14 kontrolü kapsar: kod derleme, tüm testler, kapı, config, kanıt, süreçler, arayüz sağlığı ve izolasyon.'))
     with st.expander(i18n.m('14 kontrolün ayrıntısı'), icon=":material/list:"):
         for row in durum.get("checks", []):
@@ -152,7 +152,7 @@ try:
     metin = qa.read_text(encoding="utf-8")
     sayfa = [x for x in metin.splitlines() if x.startswith("Sayfa:")]
     endpoint = [x for x in metin.splitlines() if x.startswith("Endpoint:")]
-    st.caption("Arayüz taraması: " + (sayfa[0] if sayfa else "bilinmiyor") +
+    st.caption(i18n.m("Arayüz taraması: ") + (sayfa[0] if sayfa else "bilinmiyor") +
                " · " + (endpoint[0] if endpoint else "bilinmiyor"))
 except OSError:
     st.caption(i18n.m('Arayüz taraması sonucu okunamadı.'))
@@ -164,9 +164,9 @@ st.markdown(
 st.subheader(i18n.m('4) Bu menüdeki seçenekler ne yapıyor?'), divider="gray")
 st.caption(i18n.m('Aşağıdaki tablo, sol menüde gördüğünüz her seçeneğin tek cümlelik açıklamasıdır.'))
 st.dataframe(
-    [{"Menü": k, "Ne yapar?": v}
+    [{i18n.m("Menü"): k, i18n.m("Ne yapar?"): v}
      for k, v in (dict(MENU) | {
-         "SİSTEM DURUMU": "Bu sayfayı açar: çalışma, test ve bilinmeyenler."
+         i18n.m("SİSTEM DURUMU"): i18n.m("Bu sayfayı açar: çalışma, test ve bilinmeyenler.")
      }).items()],
     use_container_width=True, hide_index=True)
 
@@ -177,10 +177,10 @@ try:
                 .read_text(encoding="utf-8").splitlines() if x.strip()]
     son = kayitlar[-5:]
     st.dataframe(
-        [{"Zaman": str(r.get("ts", ""))[:19], "Coin": r.get("symbol", "—"),
-          "İşlem": r.get("side", "—"),
-          "Olasılık": r.get("probability", "—"),
-          "Net %": r.get("net_pct", "—")} for r in son],
+        [{i18n.m("Zaman"): str(r.get("ts", ""))[:19], i18n.m("Coin"): r.get("symbol", "—"),
+          i18n.m("İşlem"): r.get("side", "—"),
+          i18n.m("Olasılık"): r.get("probability", "—"),
+          i18n.m("Net %"): r.get("net_pct", "—")} for r in son],
         use_container_width=True, hide_index=True)
 except (OSError, ValueError):
     st.caption(i18n.m('Kurgusal işlem defteri henüz yok.'))
@@ -191,8 +191,8 @@ else:
     st.warning(
         i18n.m('**Mod: {p0}** · gerçek emir kaydı: {p1} · kalan {p2} emir / ₺{p3:,.0f} · bitiş {p4} · EDGE: {p5}', p0=_mod_snapshot['mode'], p1=_gercek_emir_sayisi, p2=_mod_snapshot['remaining_orders'], p3=_mod_snapshot['remaining_try'], p4=_mod_snapshot['expires_at'], p5='GO' if _mod_snapshot['edge_go'] else 'NO-GO'),
         icon=":material/warning:")
-st.caption("Maker/spread gözlemi: " + str(maker_spread.summary().get("records", 0)) +
-           " tur kaydı. Sistem boş durmuyor; strateji kanıtı **NO-GO**.")
+st.caption(i18n.m("Maker/spread gözlemi: ") + str(maker_spread.summary().get("records", 0)) +
+           i18n.m(" tur kaydı. Sistem boş durmuyor; strateji kanıtı **NO-GO**."))
 
 st.subheader(i18n.m('6) Webhook ve gece taraması'), divider="gray")
 try:
@@ -210,18 +210,18 @@ try:
     _ho = _nh.last_report()
     _ho_best = _ho.get("best") or {}
     _w1, _w2, _w3, _w4 = st.columns(4)
-    _w1.metric("Webhook dinliyor", "EVET ✅" if _wh_canli else "HAYIR ❌",
-               help="127.0.0.1:8787 — TradingView sinyalleri buraya düşer (kayıt, emir yok).")
-    _w2.metric("Kabul edilen sinyal", int(_wh_state.get("accepted") or 0),
+    _w1.metric(i18n.m("Webhook dinliyor"), i18n.m("EVET ✅") if _wh_canli else i18n.m("HAYIR ❌"),
+               help=i18n.m("127.0.0.1:8787 — TradingView sinyalleri buraya düşer (kayıt, emir yok)."))
+    _w2.metric(i18n.m("Kabul edilen sinyal"), int(_wh_state.get("accepted") or 0),
                help=f"Reddedilen (yanlış sır): {int(_wh_state.get('rejected') or 0)}")
-    _w3.metric("Son webhook sinyali", str(_wh_state.get("last_at") or "—"))
-    _w4.metric("Gece taraması en iyisi",
+    _w3.metric(i18n.m("Son webhook sinyali"), str(_wh_state.get("last_at") or "—"))
+    _w4.metric(i18n.m("Gece taraması en iyisi"),
                f"{_ho_best.get('ad') or '—'} · %{float(_ho_best.get('net_pct') or 0):.2f}",
-               help="03:00 taraması önerisi; config'e uygulanmadı. NO-GO.")
-    st.caption("Webhook sinyali **emir göndermez**; tarama önerisi **uygulanmaz** — "
-               "ikisi de merkezi kapıya (NO-GO) bağlıdır. Telegram kontrolü: " +
-               ("yapılandırılmış (yalnızca izinli sohbet: /bakiye /durum /durdur)"
-                if _tgc.configured() else "kapalı (token/izin listesi yok)") + ".")
+               help=i18n.m("03:00 taraması önerisi; config'e uygulanmadı. NO-GO."))
+    st.caption(i18n.m("Webhook sinyali **emir göndermez**; tarama önerisi **uygulanmaz** — "
+               "ikisi de merkezi kapıya (NO-GO) bağlıdır. Telegram kontrolü: ") +
+               (i18n.m("yapılandırılmış (yalnızca izinli sohbet: /bakiye /durum /durdur)")
+                if _tgc.configured() else i18n.m("kapalı (token/izin listesi yok)")) + ".")
 except Exception:
     st.caption(i18n.m('Webhook/gece taraması durumu okunamadı.'))
 
@@ -249,13 +249,13 @@ try:
     _py = _om.get("python", {})
     _dk = _om.get("disk", {})
     _st = _om.get("saat", {})
-    _oc1.metric(i18n.m("Python sürümü"), _py.get("deger") or "ölçülemedi",
+    _oc1.metric(i18n.m("Python sürümü"), _py.get("deger") or i18n.m("ölçülemedi"),
                 delta=None if _py.get("ok") else i18n.m("desteklenmiyor"),
                 delta_color="off" if _py.get("ok") else "inverse")
     _oc2.metric(i18n.m("Boş disk oranı"),
-                "ölçülemedi" if _dk.get("deger") is None else f"%{float(_dk['deger']) * 100:.1f}")
+                i18n.m("ölçülemedi") if _dk.get("deger") is None else f"%{float(_dk['deger']) * 100:.1f}")
     _oc3.metric(i18n.m("Saat sapması"),
-                "ölçülemedi" if _st.get("deger") is None else f"{float(_st['deger']):.1f} sn")
+                i18n.m("ölçülemedi") if _st.get("deger") is None else f"{float(_st['deger']):.1f} sn")
     for _k in _ok["kartlar"]:
         if not _k.get("ok"):
             st.warning(_k.get("mesaj") or i18n.m("ölçülemedi"),
@@ -272,11 +272,11 @@ try:
     _smr = _sm.canli()
     _sc1, _sc2, _sc3, _sc4 = st.columns(4)
     _sc1.metric(i18n.m("Son tur süresi"),
-                "ölçülemedi" if _smr["son_tur_suresi"] is None else f"{_smr['son_tur_suresi']:.2f} sn")
+                i18n.m("ölçülemedi") if _smr["son_tur_suresi"] is None else f"{_smr['son_tur_suresi']:.2f} sn")
     _sc2.metric(i18n.m("Son 100 tur ort."),
-                "ölçülemedi" if _smr["son_100_ort"] is None else f"{_smr['son_100_ort']:.2f} sn")
+                i18n.m("ölçülemedi") if _smr["son_100_ort"] is None else f"{_smr['son_100_ort']:.2f} sn")
     _sc3.metric(i18n.m("Son 100 tur en uzun"),
-                "ölçülemedi" if _smr["son_100_en_uzun"] is None else f"{_smr['son_100_en_uzun']:.2f} sn")
+                i18n.m("ölçülemedi") if _smr["son_100_en_uzun"] is None else f"{_smr['son_100_en_uzun']:.2f} sn")
     _sc4.metric(i18n.m("Son 24 saat tur"), int(_smr["son_24_saat_tur"]))
     if _smr.get("son_tur_no") is not None:
         st.caption(i18n.m("Son koruma turu: {p0}", p0=_smr["son_tur_no"]))

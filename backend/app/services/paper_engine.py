@@ -28,7 +28,11 @@ from pathlib import Path
 from typing import Any, Iterator
 
 #: Durum kökü. Testler bu sabiti geçici dizine yönlendirir.
-STATE_DIR = Path(__file__).resolve().parents[3] / "users"
+# HSC_PAPER_STATE_DIR: geçici test profili için izole paper dizini.
+STATE_DIR = Path(
+    os.environ.get("HSC_PAPER_STATE_DIR")
+    or (Path(__file__).resolve().parents[3] / "users")
+)
 DOSYA_ADI = "paper_engine.json"
 KILIT_ADI = "paper_engine.lock"
 MAKS_DOLUM = 500                 # dolum defteri sınırı (dosya büyümesin)

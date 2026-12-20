@@ -98,3 +98,9 @@ def test_panel_auto_partial_takes_gercek_motorla_bir_kez_satar(ortam, monkeypatc
     # Sonraki turda ikinci kez satılmaz.
     assert paper.auto_partial_takes("hakan", settings) == []
     assert len(hist) == 1 and pe.portfoy("hakan")[0]["qty"] == 5.0
+
+    # Panel sonrası değerlendirmede alınan kısmi miktar/kâr kaybolmaz.
+    son_rows = paper.evaluate("hakan", settings)
+    assert son_rows[0]["partial_taken"] is True
+    assert son_rows[0]["partial_qty"] == 5.0
+    assert son_rows[0]["partial_profit"] == 150.0

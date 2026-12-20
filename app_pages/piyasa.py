@@ -133,17 +133,17 @@ with left:
         styled,
         hide_index=True,
         column_config={
-            "Sinyal": st.column_config.TextColumn("Sinyal", width="small", help=h("signal")),
-            "Puan": st.column_config.NumberColumn("Puan", format="%.2f", help=h("score")),
-            "Fiyat": st.column_config.NumberColumn("Fiyat", format="%.2f", help=h("last_close")),
+            i18n.m("Sinyal"): st.column_config.TextColumn(i18n.m("Sinyal"), width="small", help=h("signal")),
+            i18n.m("Puan"): st.column_config.NumberColumn(i18n.m("Puan"), format="%.2f", help=h("score")),
+            i18n.m("Fiyat"): st.column_config.NumberColumn(i18n.m("Fiyat"), format="%.2f", help=h("last_close")),
             "RSI": st.column_config.NumberColumn("RSI", format="%.1f", help=h("rsi")),
-            "Güven": st.column_config.ProgressColumn("Güven", min_value=0, max_value=100, format="%d", help=h("confidence")),
-            "Getiri %": st.column_config.NumberColumn("Getiri %", format="%.1f", help="Backtest boyunca kurgusal sermayenin toplam yüzde değişimi."),
-            "Kazanma %": st.column_config.NumberColumn("Kazanma %", format="%.1f", help=h("win_rate")),
-            "Maks. düşüş %": st.column_config.NumberColumn("Maks. düşüş %", format="%.1f", help=h("max_drawdown")),
-            "Detay": st.column_config.ButtonColumn("Detay", on_click=_set_detail, key="row_action", type="secondary", help="Bu hissenin detay sayfasına gider."),
+            i18n.m("Güven"): st.column_config.ProgressColumn(i18n.m("Güven"), min_value=0, max_value=100, format="%d", help=h("confidence")),
+            i18n.m("Getiri %"): st.column_config.NumberColumn(i18n.m("Getiri %"), format="%.1f", help=i18n.m("Backtest boyunca kurgusal sermayenin toplam yüzde değişimi.")),
+            i18n.m("Kazanma %"): st.column_config.NumberColumn(i18n.m("Kazanma %"), format="%.1f", help=h("win_rate")),
+            i18n.m("Maks. düşüş %"): st.column_config.NumberColumn(i18n.m("Maks. düşüş %"), format="%.1f", help=h("max_drawdown")),
+            i18n.m("Detay"): st.column_config.ButtonColumn(i18n.m("Detay"), on_click=_set_detail, key="row_action", type="secondary", help=i18n.m("Bu hissenin detay sayfasına gider.")),
         },
-        alt="Hisse sinyalleri, puanlar ve backtest özet metrikleri",
+        alt=i18n.m("Hisse sinyalleri, puanlar ve backtest özet metrikleri"),
     )
     if st.session_state.pop("detail_requested", False):
         st.switch_page(i18n.m('app_pages/hisse.py'))
@@ -175,7 +175,7 @@ with st.expander(i18n.m('Ekonomik takvim (bugün)'), icon=":material/calendar_mo
     events = today_events()
     if events:
         st.caption(i18n.m('Türkiye ve yüksek/orta önemli olaylar üstte. Veri: borsapy EconomicCalendar.'))
-        st.dataframe(events, hide_index=True, alt="Bugünün ekonomik olay takvimi")
+        st.dataframe(events, hide_index=True, alt=i18n.m("Bugünün ekonomik olay takvimi"))
     else:
         st.caption(i18n.m('Bugün için ekonomik olay bulunamadı.'))
 

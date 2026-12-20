@@ -10,6 +10,7 @@ from __future__ import annotations
 import streamlit as st
 
 from ui import truth_engine
+from ui import i18n  # i18n kapsama
 
 
 def render() -> None:
@@ -31,10 +32,10 @@ def render() -> None:
 
     import html as _html
 
-    safe = _html.escape(str(text), quote=True).replace("\n", " ")
+    safe = _html.escape(i18n.m(str(text)), quote=True).replace("\n", " ")
     st.markdown(
-        '<div style="background:' + color + ';color:#ffffff;padding:6px 10px;'
+        '<div style="background:' + color + i18n.m(';color:#ffffff;padding:6px 10px;'
         'border-radius:6px;text-align:center;font-weight:700;font-size:12px;'
-        'margin-bottom:8px;">' + safe + '</div>',
+        'margin-bottom:8px;">') + safe + '</div>',
         unsafe_allow_html=True,
     )

@@ -190,7 +190,7 @@ else:
     _mc1, _mc2 = st.columns([1, 2])
     _mc1.metric(i18n.m("Son iptal sayısı"), _me_ozet["sayi"])
     with _mc2:
-        st.dataframe([{"Neden": k, "Sayı": v}
+        st.dataframe([{i18n.m("Neden"): k, i18n.m("Sayı"): v}
                       for k, v in sorted(_me_ozet["dagilim"].items())],
                      use_container_width=True, hide_index=True)
 
@@ -391,20 +391,20 @@ except Exception:
 try:
     from ui import meta_tasks_batch22 as mb22
     _tips = mb22.card_tips(list(mb22.CARD_TIPS.keys()))
-    st.caption("Kart ipuçları: " + "; ".join(f"{k} → {v}" for k, v in _tips["tips"].items()))
+    st.caption(i18n.m("Kart ipuçları: ") + "; ".join(f"{k} → {v}" for k, v in _tips["tips"].items()))
     from ui import meta_tasks_batch24 as mb24
     _desc = mb24.plugin_descriptions(list(mb24.PLUGIN_DESCRIPTIONS.keys()))
-    st.caption("Eklentiler: " + "; ".join(f"{k} → {v}" for k, v in _desc["descriptions"].items()))
+    st.caption(i18n.m("Eklentiler: ") + "; ".join(f"{k} → {v}" for k, v in _desc["descriptions"].items()))
     from ui import meta_tasks_batch25 as mb25
-    st.caption("İzleme: " + mb25.DESCRIPTIONS["izleme"] + " · Sağlık: " +
-               mb25.DESCRIPTIONS["saglik"] + " · Log: " + mb25.DESCRIPTIONS["log"])
+    st.caption(i18n.m("İzleme: ") + mb25.DESCRIPTIONS["izleme"] + i18n.m(" · Sağlık: ") +
+               mb25.DESCRIPTIONS["saglik"] + i18n.m(" · Log: ") + mb25.DESCRIPTIONS["log"])
     from ui import meta_tasks_batch26 as mb26
-    st.caption("Haftalık: " + mb26.DESCRIPTIONS["haftalik"] + " · Ayarlar: " +
-               mb26.DESCRIPTIONS["ayarlar"] + " · Dışa aktarma: " +
+    st.caption(i18n.m("Haftalık: ") + mb26.DESCRIPTIONS["haftalik"] + i18n.m(" · Ayarlar: ") +
+               mb26.DESCRIPTIONS["ayarlar"] + i18n.m(" · Dışa aktarma: ") +
                mb26.DESCRIPTIONS["disa_aktarma"])
     from ui import meta_tasks_batch27 as mb27
-    st.caption("Misafir: " + mb27.DESCRIPTIONS["misafir"] + " · Arama: " +
-               mb27.DESCRIPTIONS["arama"] + " · Yedek: " + mb27.DESCRIPTIONS["yedek"])
+    st.caption(i18n.m("Misafir: ") + mb27.DESCRIPTIONS["misafir"] + i18n.m(" · Arama: ") +
+               mb27.DESCRIPTIONS["arama"] + i18n.m(" · Yedek: ") + mb27.DESCRIPTIONS["yedek"])
     from ui import meta_tasks_batch28 as mb28
     _cat = mb28.catalog()
     st.caption(f"Eklenti kataloğü ({_cat['count']}): " +
@@ -427,7 +427,7 @@ try:
     ap = ai.maker_edge_panel(True)
     from ui import user_labels as _ul
     st.caption(_ul.clean(ap["text"] +
-                         " · kaynak: reports/ADVERSE_SELECTION_ARASTIRMA.md"))
+                         i18n.m(" · kaynak: reports/ADVERSE_SELECTION_ARASTIRMA.md")))
     from ui import advanced_market as am
     from ui import tr_candles
     _f = tr_candles.fetch("BTC_TRY", "4h", 300)
@@ -461,8 +461,8 @@ if MONITOR.is_file():
         hourly = data.get("hourly", {})
         fc, fs = hourly.get("fee_pct"), hourly.get("spread_pct")
         a, b = st.columns(2)
-        a.metric("Fee", f"{fc:.2f}%" if fc is not None else "—")
-        b.metric("Spread", f"{fs:.2f}%" if fs is not None else "—")
+        a.metric(i18n.m("Fee"), f"{fc:.2f}%" if fc is not None else "—")
+        b.metric(i18n.m("Spread"), f"{fs:.2f}%" if fs is not None else "—")
         st.caption(i18n.m("Emir: {emir} · canlı izin: {izin}",
                           emir=hourly.get("orders", 0),
                           izin=hourly.get("live_allowed", False)))
@@ -481,7 +481,7 @@ try:
     from ui import meta_tasks_batch18 as mb18
     card = mb18.daily_report_card(_net_deger if _net_deger is not None else 0.0, -18.162, "net<=0 ve DSR<0.5")
     a, b, c = st.columns(3)
-    a.metric("Net", f"{card['net_pct']:.3f}%")
+    a.metric(i18n.m("Net"), f"{card['net_pct']:.3f}%")
     b.metric("HODL", f"{card['hodl_pct']:.3f}%")
     c.metric(i18n.m("Karar"), card["verdict"])
     st.caption(i18n.m("Neden: ") + card["duraklatma_nedeni"])

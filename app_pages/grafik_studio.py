@@ -23,7 +23,7 @@ st.caption(i18n.m(
 
 @st.cache_data(ttl=120, show_spinner=False)
 def _veri_yukle(kaynak: str, sembol: str, aralik: str) -> pd.DataFrame:
-    if kaynak == "BIST hisse (borsapy)":
+    if kaynak == i18n.m("BIST hisse (borsapy)"):
         import borsapy as bp
 
         periyot = "6mo" if aralik == "1d" else "1mo"
@@ -38,7 +38,7 @@ def _veri_yukle(kaynak: str, sembol: str, aralik: str) -> pd.DataFrame:
 
 
 c1, c2, c3 = st.columns(3)
-kaynak = c1.selectbox(i18n.m('Kaynak'), ["BIST hisse (borsapy)", "Kripto (BTCTurk)"])
+kaynak = c1.selectbox(i18n.m('Kaynak'), [i18n.m("BIST hisse (borsapy)"), i18n.m("Kripto (BTCTurk)")])
 sembol = c2.text_input(i18n.m('Sembol'), "THYAO" if kaynak.startswith("BIST") else "BTC_TRY")
 aralik = c3.selectbox(i18n.m('Aralık'), ["1d", "1h", "15m"])
 
@@ -85,9 +85,9 @@ with st.expander(i18n.m('Çizim araçları'), expanded=True):
     with b:
         st.markdown(i18n.m('**Fibonacci**'))
         fb1 = st.number_input(i18n.m('Başlangıç'), min_value=0.0,
-                              value=float(df["Low"].min()), key="gs_fb1")
+                              value=float(df[i18n.m("Low")].min()), key="gs_fb1")
         fb2 = st.number_input(i18n.m('Bitiş'), min_value=0.0,
-                              value=float(df["High"].max()), key="gs_fb2")
+                              value=float(df[i18n.m("High")].max()), key="gs_fb2")
         if st.button(i18n.m('Fibonacci çiz'), icon=":material/straighten:"):
             try:
                 st.session_state["gs_fib"] = cd.fib_seviyeleri(fb1, fb2)
@@ -98,7 +98,7 @@ with st.expander(i18n.m('Çizim araçları'), expanded=True):
         tarihler = [str(x)[:19] for x in df.index]
         t1 = st.selectbox(i18n.m('Başlangıç tarihi'), tarihler, index=0, key="gs_t1")
         p1 = st.number_input(i18n.m('Başlangıç fiyatı'), min_value=0.0,
-                             value=float(df["Close"].iloc[0]), key="gs_p1")
+                             value=float(df[i18n.m("Close")].iloc[0]), key="gs_p1")
         t2 = st.selectbox(i18n.m('Bitiş tarihi'), tarihler,
                           index=len(tarihler) - 1, key="gs_t2")
         p2 = st.number_input(i18n.m('Bitiş fiyatı'), min_value=0.0,
