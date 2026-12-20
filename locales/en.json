@@ -509,7 +509,7 @@
   "İcra yöntemi": "Execution method",
   "Büyük emri dilimlemek piyasa etkisini azaltır; yalnızca PLAN üretilir.": "Slicing a large order reduces market impact; only the PLAN is produced.",
   "Doğrulama nedenleri": "Reasons for verification",
-  "Taraf": "party",
+  "Taraf": "Side",
   "Tutar (₺)": "Amount (₺)",
   "Emir gövdesi GEÇERLİ — borsa filtreleri ve bakiye uygun. Yine de gönderim yapılmadı (kapı ayrı, NO-GO).": "Order body VALID — exchange filters and balance are appropriate. Still no submission (door separate, NO-GO).",
   "Emir gövdesi şu an GÖNDERİLEMEZ — nedenler aşağıda.": "The order body CANNOT be sent at this time — reasons below.",

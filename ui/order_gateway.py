@@ -831,10 +831,17 @@ def _defterli_gonder(payload: dict[str, Any], *, path: str,
                    {"symbol": str(sym), "reason": str(sonuc.get("reason") or ""),
                     "source": str(strategy)})
         elif sonuc.get("duplicate"):
-            _audit("duplicate_intent",
-                   {"symbol": str(sym), "state": str(sonuc.get("state") or ""),
-                    "client_order_id": str(sonuc.get("client_order_id") or ""),
-                    "source": str(strategy)})
+            if sonuc.get("reason_code") == "client_order_id_cakismasi":
+                _audit("client_order_id_cakismasi",
+                       {"symbol": str(sym),
+                        "state": str(sonuc.get("state") or ""),
+                        "client_order_id": str(sonuc.get("client_order_id") or ""),
+                        "source": str(strategy)})
+            else:
+                _audit("duplicate_intent",
+                       {"symbol": str(sym), "state": str(sonuc.get("state") or ""),
+                        "client_order_id": str(sonuc.get("client_order_id") or ""),
+                        "source": str(strategy)})
         elif sonuc.get("unknown"):
             _audit("unknown_result",
                    {"symbol": str(sym),

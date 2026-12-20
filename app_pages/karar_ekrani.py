@@ -39,7 +39,12 @@ st.subheader(i18n.m("Karar"))
 st.write(i18n.m("Pozisyon sayısı:"), len(positions) if isinstance(positions, dict) else "—")
 if isinstance(positions, dict) and positions:
     for sym, pos in positions.items():
-        st.write(f"- {sym}: giriş {pos.get('entry', '—')}, strateji {pos.get('strategy', '—')}")
+        giris = pos.get("entry", "—")
+        try:
+            giris = f"{float(giris):.6g}"
+        except (TypeError, ValueError):
+            giris = giris if giris not in (None, "") else "—"
+        st.write(f"- {sym}: giriş {giris}, strateji {pos.get('strategy', '—')}")
 else:
     st.write(i18n.m("Açık pozisyon yok → BEKLE"))
 

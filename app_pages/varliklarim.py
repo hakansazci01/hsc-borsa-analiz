@@ -44,7 +44,10 @@ def _canli_varliklar() -> None:
               help="Dolum defterindeki alım/satım eşleştirmesi")
     c6.metric("Ödenen komisyon", f"₺{_o['odenen_komisyon_try']:,.2f}",
               help=f"maker %{_o['maker']*100:.3f} · taker %{_o['taker']*100:.3f}")
-    c7.metric("Son güncelleme", _s["zaman"], help=_o["komisyon_kaynagi"])
+    _zaman = str(_s.get("zaman") or "")
+    _saat = _zaman.split()[-1] if " " in _zaman else _zaman
+    c7.metric("Son güncelleme", _saat,
+              help=f"{_zaman} · {_o['komisyon_kaynagi']}")
 
     st.subheader(i18n.m('Açık varlıklar — alınmış ↔ şu an'), divider="gray")
     if _s["varliklar"]:

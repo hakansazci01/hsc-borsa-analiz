@@ -41,6 +41,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import time
 from datetime import datetime
 from pathlib import Path
@@ -135,11 +136,18 @@ def client_order_id(key: str) -> str:
     return str(key)[:32]
 
 
+CID_DESENI = re.compile(r"^[A-Za-z0-9_-]{1,32}$")
+
+
+def gecerli_client_order_id(cid: Any) -> bool:
+    return bool(CID_DESENI.fullmatch(str(cid or "")))
+
+
 def rezerve(key: str, *, symbol: Any = "", side: Any = "", qty: Any = None,
             price: Any = None, strategy: Any = "", path: str | Path | None = None,
             ttl_s: float = 90.0, simdi: float | None = None,
-            venue: str = "") -> dict[str, Any]:
-    """Niyeti deftere al. Aynı anahtar varsa YENİ EMİR YOK (duplicate)."""
+            venue: str = "", cid: str | None = None) -> dict[str, Any]:
+    """Niyeti deftere al. Aynı anahtar veya aynı client order id varsa YENİ EMİR YOK."""
     an = float(simdi if simdi is not None else time.time())
     mevcut = durum(key, path)
     if mevcut is not None:
@@ -147,34 +155,49 @@ def rezerve(key: str, *, symbol: Any = "", side: Any = "", qty: Any = None,
         deneme = int(mevcut.get("attempt", 1) or 1)
         yas = an - float(mevcut.get("ts", an) or an)
         hak = bool(mevcut.get("resend_hakki"))
+        eski_cid = str(mevcut.get("client_order_id") or client_order_id(key))
         if eski in YENIDEN_DENENEBILIR and (hak or yas >= ttl_s):
-            # Tek yeniden gönderim hakkı (aynı client order id).
+            # Tek yeniden gönderim hakkı (AYNI client order id).
             yaz = _yaz({"key": key, "state": "gonderiliyor", "ts": an,
                         "at": _damga(), "attempt": deneme + 1,
                         "resend": True, "symbol": str(symbol) or mevcut.get("symbol"),
                         "side": str(side) or mevcut.get("side"), "qty": qty,
-                        "client_order_id": str(mevcut.get("client_order_id")
-                                               or client_order_id(key)),
+                        "client_order_id": eski_cid,
                         "venue": str(venue) or str(mevcut.get("venue") or "")}, path)
             if not yaz["ok"]:
                 return {"ok": False, "duplicate": False, "state": None,
-                        "reason": yaz["reason"]}
+                        "reason": yaz["reason"], "client_order_id": eski_cid}
             return {"ok": True, "duplicate": False, "state": "gonderiliyor",
+                    "client_order_id": eski_cid, "kalan": mevcut.get("kalan", qty),
                     "attempt": deneme + 1, "reason": "yeniden_gonderim"}
         return {"ok": True, "duplicate": True, "state": eski,
-                "client_order_id": str(mevcut.get("client_order_id") or ""),
+                "client_order_id": eski_cid,
                 "kalan": mevcut.get("kalan", qty),
                 "reason": f"duplicate_intent:{eski}"}
-    cid = client_order_id(key)
+    istenen = str(cid or "").strip()
+    if istenen and not gecerli_client_order_id(istenen):
+        return {"ok": False, "duplicate": False, "state": None,
+                "reason": "gecersiz_client_order_id", "client_order_id": istenen}
+    yeni_cid = istenen or client_order_id(key)
+    # Aynı client order id başka bir niyet için kullanılamaz (çakışma).
+    for diger_key, kayit in durumlar(path).items():
+        if str(diger_key) == str(key):
+            continue
+        if str(kayit.get("client_order_id") or "") == yeni_cid:
+            return {"ok": True, "duplicate": True,
+                    "state": str(kayit.get("state")),
+                    "client_order_id": yeni_cid,
+                    "kalan": kayit.get("kalan", qty),
+                    "reason": f"client_order_id_cakismasi:{diger_key}"}
     yaz = _yaz({"key": key, "state": "gonderiliyor", "ts": an, "at": _damga(),
                 "attempt": 1, "symbol": str(symbol), "side": str(side),
                 "qty": qty, "price": price, "strategy": str(strategy),
-                "client_order_id": cid, "venue": str(venue)}, path)
+                "client_order_id": yeni_cid, "venue": str(venue)}, path)
     if not yaz["ok"]:
         return {"ok": False, "duplicate": False, "state": None,
-                "reason": yaz["reason"]}
+                "reason": yaz["reason"], "client_order_id": yeni_cid}
     return {"ok": True, "duplicate": False, "state": "gonderiliyor",
-            "client_order_id": cid, "attempt": 1, "reason": ""}
+            "client_order_id": yeni_cid, "attempt": 1, "reason": ""}
 
 
 def guncelle(key: str, state: str, *, path: str | Path | None = None,
@@ -243,28 +266,49 @@ def siniflandir(ok: bool, sonuc: Any) -> str:
 def gonder(*, payload: Mapping[str, Any], sym: str, taraf: str, qty: Any,
            price: Any, strategy: str, request_fn: Callable[..., Any],
            path: str, bar_time: Any = None, defter_path: str | Path | None = None,
-           ttl_s: float = 90.0) -> tuple[bool, Any]:
+           ttl_s: float = 90.0, client_order_id: str | None = None) -> tuple[bool, Any]:
     """TEK gönderim noktası: defter → borsa → durum. Retry YOK.
+
+    İstemci emir kimliği tek doğruluktur: çağıranın verdiği kimlik
+    (``client_order_id`` ya da gövdedeki ``newClientOrderId``/``orderLinkId``)
+    deftere yazılır, borsaya aynen gider ve yeniden denemede DEĞİŞMEZ.
+    Aynı kimlik başka niyet için kullanılamaz (çakışma → ağa çıkılmaz).
 
     Dönüş biçimi ``(ok, sonuc)`` — çağıranların mevcut sözleşmesi korunur;
     sözlük yanıtlara ``client_order_id``/``duplicate``/``unknown`` eklenir.
     """
     anahtar = niyet_anahtari(sym, taraf, qty, price, strategy,
                              zaman_bucket(bar_time))
-    cid = client_order_id(anahtar)
+    istenen = str(client_order_id or "").strip()
+    if not istenen and isinstance(payload, Mapping):
+        istenen = str(payload.get("newClientOrderId")
+                      or payload.get("orderLinkId")
+                      or payload.get("client_order_id") or "").strip()
     _p = str(path or "").lower()
     _bybit_yolu = "bybit" in _p or "/v5/order" in _p
     venue = "bybit" if _bybit_yolu else "binance_tr"
     rez = rezerve(anahtar, symbol=sym, side=taraf, qty=qty, price=price,
-                  strategy=strategy, path=defter_path, ttl_s=ttl_s, venue=venue)
+                  strategy=strategy, path=defter_path, ttl_s=ttl_s, venue=venue,
+                  cid=istenen or None)
+    cid = str(rez.get("client_order_id") or istenen or client_order_id(anahtar))
     if not rez.get("ok"):
+        reason = str(rez.get("reason") or "")
+        if reason == "gecersiz_client_order_id":
+            return False, {"code": -1, "msg": "gecersiz_client_order_id",
+                           "reason_code": "gecersiz_client_order_id",
+                           "sent": False, "reason": reason,
+                           "intent_key": anahtar, "client_order_id": cid}
         # FAIL-CLOSED: defter yazılamıyorsa emir çıkmaz.
         return False, {"code": -1, "msg": "idempotency_defteri_yazilamadi",
-                       "sent": False, "reason": str(rez.get("reason")),
+                       "sent": False, "reason": reason,
                        "intent_key": anahtar, "client_order_id": cid}
     if rez.get("duplicate"):
-        return False, {"code": -1, "msg": "duplicate_intent", "sent": False,
-                       "duplicate": True, "state": rez.get("state"),
+        neden = str(rez.get("reason") or "")
+        cakisma = neden.startswith("client_order_id_cakismasi")
+        kod = "client_order_id_cakismasi" if cakisma else "duplicate_intent"
+        return False, {"code": -1, "msg": kod, "reason_code": kod,
+                       "sent": False, "duplicate": True,
+                       "state": rez.get("state"), "reason": neden,
                        "intent_key": anahtar, "client_order_id": cid,
                        "kalan": rez.get("kalan")}
 
@@ -276,7 +320,7 @@ def gonder(*, payload: Mapping[str, Any], sym: str, taraf: str, qty: Any,
     yuk = dict(payload)
     if _bybit_yolu:
         yuk["orderLinkId"] = cid
-    elif "newClientOrderId" not in yuk:
+    else:
         yuk["newClientOrderId"] = cid
 
     try:
@@ -393,13 +437,34 @@ def mutabakat(sorgu: Callable[[str, str], Mapping[str, Any]], *,
 
 
 def ozet(path: str | Path | None = None) -> dict[str, Any]:
-    """Defter özeti — panel/denetim için (sayı üretmez, defteri okur)."""
+    """Defter özeti — panel/denetim için (sayı üretmez, defteri okur).
+
+    Idempotentlik kanıtı: niyet sayısı, client order id tekilliği, yeniden
+    gönderim sayısı ve durum dağılımı. Sır/anahtar değeri içermez.
+    """
     son = durumlar(path)
     sayim = {d: 0 for d in DURUMLAR}
+    cid_sayim: dict[str, int] = {}
+    yeniden = 0
+    denemeler = 0
     for kayit in son.values():
         d = str(kayit.get("state"))
         if d in sayim:
             sayim[d] += 1
+        cid = str(kayit.get("client_order_id") or "")
+        if cid:
+            cid_sayim[cid] = cid_sayim.get(cid, 0) + 1
+        try:
+            deneme = int(kayit.get("attempt", 1) or 1)
+        except (TypeError, ValueError):
+            deneme = 1
+        denemeler += deneme
+        if deneme > 1:
+            yeniden += 1
+    cakisan = sum(1 for n in cid_sayim.values() if n > 1)
     return {"ok": True, "niyet": len(son), "durumlar": sayim,
             "bilinmiyor": [k for k, v in son.items()
-                           if str(v.get("state")) == "bilinmiyor"]}
+                           if str(v.get("state")) == "bilinmiyor"],
+            "client_order_id_tekil": len(cid_sayim),
+            "client_order_id_cakismasi": cakisan,
+            "yeniden_gonderim": yeniden, "denemeler": denemeler}

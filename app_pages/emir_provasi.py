@@ -46,10 +46,19 @@ else:
     st.warning(i18n.m('Emir gövdesi şu an GÖNDERİLEMEZ — nedenler aşağıda.'),
                icon=":material/warning:")
 
+def _kisa_sayi(v) -> str:
+    try:
+        s = f"{float(v):.8f}".rstrip("0").rstrip(".")
+        return s or "0"
+    except (TypeError, ValueError):
+        return "—" if v in (None, "") else str(v)
+
+
 m1, m2, m3, m4 = st.columns(4)
-m1.metric("Canlı fiyat", sonuc.get("price") or "—")
-m2.metric("Emir fiyatı / tick", f"{sonuc.get('price_tick')} / {sonuc.get('tick')}")
-m3.metric("Miktar", sonuc.get("quantity") or "—")
+m1.metric("Canlı fiyat", _kisa_sayi(sonuc.get("price")))
+m2.metric("Emir fiyatı / tick",
+          f"{_kisa_sayi(sonuc.get('price_tick'))} / {_kisa_sayi(sonuc.get('tick'))}")
+m3.metric("Miktar", _kisa_sayi(sonuc.get("quantity")))
 m4.metric("Gerçek notional", f"₺{sonuc.get('actual_notional_try', 0):,.2f}")
 if post_only:
     st.caption(i18n.m('Maker fiyatı: {p0} · emir tipi {p1} (post-only)', p0=sonuc.get('maker_price'), p1=sonuc.get('order_type')))
