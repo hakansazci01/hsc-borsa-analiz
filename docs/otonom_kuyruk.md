@@ -464,3 +464,11 @@ Final doğrulama (2026-12-17 01:36):
 - **API:** `/health` 200; `/digest`, `/portfolio` 200; `/mobile_auth/login` yanlış 401, doğru token; `/mobile_auth/logout` 200; `/mobile/onaylar` token yok 401 / yetkisiz rol 403 / özellik kapalı 403; onayla paper dolumu (`real_sent=false`), reddet iptal. Uzaktan token yok 401. Ayrı `/mobile/paper/*` uçları yok; mevcut mobil onay akışı kullanıldı.
 - **AWS:** `ubuntu@13.60.38.51:22` SSH bağlantısı zaman aşımına uğradı (erişim yok); salt okunur kontrol yapılamadı, kod senkronu/servis yeniden başlatma yok, Azure'a dokunulmadı.
 - **Kurallar:** gerçek kod/veri; `allow_real_orders: false`; KILL_SWITCH/HALT oluşturulmadı; `keys/admin_master.key` ve `users/aktif_parametreler.json` dokunulmadı; push/AWS/Azure yok; ilgisiz kirli dosyalar commit dışı.
+
+## İş 5: son doğrulama belgesi (2026-12-21)
+
+- **Belge:** `docs/SON_DOGRULAMA_2026_12_18.md` — HEAD `95fb930`, dal `p0-edge-gate`; amaç/kapsam, sürüm-ortam, test kanıtı, İş 3 10 madde tablosu, İş 4 4 panel açığı, güvenlik, canlı kanıt, doğrulanamayanlar, karar bekleyenler ve sonuç bölümleri gerçek komut çıktılarıyla yazıldı.
+- **Test kanıtı (önceki tur, yeniden koşulmadı):** Tam pytest `3046 passed, 5 skipped, 0 failed` (1507.57 sn, bitiş 2026-12-21 04:18:10 +0300, `FULL_EXIT=0`); flutter test `124 passed, 1 skipped`; `flutter build apk --debug` `BUILD_EXIT=0` (`app-debug.apk`, 2026-12-21 03:55).
+- **Güvenlik:** `config.yaml:201 allow_real_orders: false`; `config.yaml:144 live: false`, `:146 dry_run: true`, `:145 armed: false`, `:178 fast_maker_enabled: false`; `users/KILL_SWITCH`, `HALT`, `HALT_STATE`, `STOP`, `TR_SCALPER_STOP`, `aktif_parametreler.json` yok; `keys/admin_master.key` git dışı; izlenen dosyalarda gerçek sır deseni yok (tek desen eşleşmesi `tests/test_sir_tara.py:39` sahte test örneği).
+- **Canlı:** HEAD süreçleriyle `/health` 200 `version=95fb930` = HEAD, `paper_only=true`, `live_allowed=false`; backend PID 12184, panel PID 11720, koruma PID 29900; panel sayfaları `/`, `/ana_panel`, `/karar_ekrani`, `/kar_merkezi`, `/ayarlar` hepsi 200; koruma turu `8001 → 8002` (21,0 sn).
+- **Doğrulanamayan:** AWS SSH zaman aşımı (salt okunur kontrol yapılamadı, senkron/restart yok); Azure kapsam dışı; EXE imzalama yapılmadı; gerçek para modu kapalı. Bu turda kod değişikliği, tam pytest veya flutter test koşusu yok; push yok.
