@@ -6,10 +6,17 @@ QR ve tek kullanımlık durum rozeti. Gerçek emir YOK, NO-GO korunur.
 """
 from __future__ import annotations
 
+import json
+import os
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 import streamlit as st
 from ui import i18n  # i18n kapsama
+from ui import auth
 
 SMS_STEPS = (
     "1) Aşağıdaki SMS metnini telefonunuza gönderin (veya 'SMS uygulamasında aç')",
@@ -39,11 +46,84 @@ def phone_of(sms_uri: str) -> str:
         return ""
 
 
-def render(prefix: str = "entry") -> None:
+def _state_path() -> Path:
+    return Path(auth.USERS_DIR) / "mobile_install_state.json"
+
+
+def _load_state() -> dict[str, Any]:
+    try:
+        data = json.loads(_state_path().read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_state(rows: dict[str, Any]) -> None:
+    path = _state_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp",
+                               dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(rows, fh, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def _update_state(user: str, **fields: Any) -> None:
+    ad = str(user or "misafir").strip().lower() or "misafir"
+    rows = _load_state()
+    rec = rows.get(ad) if isinstance(rows.get(ad), dict) else {}
+    rec.update(fields)
+    rec["at"] = time.time()
+    rows[ad] = rec
+    _save_state(rows)
+
+
+def main_visible(user: str) -> bool:
+    """Ana ekran kurulum paneli: kişi başına ilk açılışta bir kez görünür."""
+    ad = str(user or "misafir").strip().lower() or "misafir"
+    key = f"hsc_install_main_visible_{ad}"
+    if key not in st.session_state:
+        rec = _load_state().get(ad)
+        rec = rec if isinstance(rec, dict) else {}
+        gorunur = not rec.get("dismissed") and not rec.get("seen")
+        st.session_state[key] = gorunur
+        if gorunur:
+            _update_state(ad, seen=True)
+    return bool(st.session_state.get(key))
+
+
+def dismiss_main(user: str) -> None:
+    """Kurulum panelini kapatır; sonraki açılışlarda gösterilmez."""
+    ad = str(user or "misafir").strip().lower() or "misafir"
+    _update_state(ad, dismissed=True)
+    st.session_state[f"hsc_install_main_visible_{ad}"] = False
+
+
+def render(prefix: str = "entry", user: str | None = None,
+           dismissible: bool = False) -> None:
     from ui import action_feedback as af
     from ui import clipboard as clip
     from ui import install_bridge as ib
     from ui import qr_display as qr
+
+    if prefix == "main_entry" and user is None:
+        user = st.session_state.get("user")
+        if not user or not main_visible(user):
+            return
+        dismissible = True
+
+    if dismissible and user is not None:
+        if st.button(i18n.m("Kurulum panelini kapat"),
+                     key=f"{prefix}_dismiss", use_container_width=True):
+            dismiss_main(user)
+            st.rerun()
 
     with st.container(border=True):
         if st.session_state.pop(f"{prefix}_reset_notice", False):
@@ -70,9 +150,11 @@ def render(prefix: str = "entry") -> None:
                 img = qr.qr_for_link(dogrudan["url"])
                 if img:
                     st.image(img, width=120)
-            st.caption(f"Dosya: {dogrudan['filename']} · "
-                       f"{dogrudan['size'] / 1048576:.1f} MB · "
-                       f"SHA256 {str(dogrudan['sha256'])[:12]}…")
+            st.caption(i18n.m(
+                "Dosya: {p0} · {p1} MB · SHA256 {p2}…",
+                p0=dogrudan['filename'],
+                p1=f"{dogrudan['size'] / 1048576:.1f}",
+                p2=str(dogrudan['sha256'])[:12]))
             st.markdown("---")
 
         st.header(i18n.m("Telefona kurulum · 4 adımda"), divider="gray")  # ::DEV101 h2

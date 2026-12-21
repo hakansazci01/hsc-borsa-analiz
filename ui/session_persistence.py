@@ -110,6 +110,8 @@ def restore(cookies: Any = None, state: Any = None) -> bool:
                         state["user"] = user
                         if rec.get("guest"):
                             state["guest_read_only"] = True
+                        else:
+                            state.pop("guest_read_only", None) if hasattr(state, "pop") else state.__dict__.pop("guest_read_only", None)
                     except Exception:
                         return False
                     return True
@@ -139,6 +141,21 @@ def clear(cookies: Any = None) -> None:
     if key in rows:
         rows.pop(key, None)
         _save(rows)
+
+
+def oturum_bilgisi(user: Any, guest: bool = False) -> dict[str, str]:
+    """Giriş satırı için kullanıcı adı, rol ve 4 dilli etiket (misafir ayrı)."""
+    from ui import admin_panel, i18n
+
+    ad = str(user or "").strip()
+    rol = "misafir" if (guest or ad == "misafir") else admin_panel.role_of(ad)
+    rol_etiket = i18n.m({"admin": "Yönetici", "user": "Kullanıcı",
+                         "misafir": "Misafir"}.get(rol, "Kullanıcı"))
+    metin = i18n.m(
+        "**{p0}** olarak giriş yapıldı · Rol: {p1} · Teknik analiz, "
+        "geriye dönük test ve akıllı sinyal yorumlaması. "
+        "Yatırım tavsiyesi değildir.", p0=ad, p1=rol_etiket)
+    return {"user": ad, "role": rol, "role_label": rol_etiket, "text": metin}
 
 
 def snapshot() -> dict[str, Any]:

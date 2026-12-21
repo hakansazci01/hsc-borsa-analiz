@@ -171,6 +171,7 @@ def _logout() -> None:
         pass
     _session.clear()
     st.session_state.user = None
+    st.session_state.guest_read_only = False
     st.session_state.settings_owner = None
     st.session_state.pop("settings", None)
     st.session_state.pop("bot_messages", None)
@@ -230,6 +231,7 @@ def _render_auth() -> None:
                                     icon=":material/error:")
                         else:
                             st.session_state.user = ad
+                            st.session_state.guest_read_only = False
                             _session.persist(st.session_state.user)
                             st.rerun()
                     except ValueError as exc:
@@ -443,11 +445,11 @@ st.logo("assets/logo.png", size="small", icon_image="assets/logo.png")
 if _is_main_page():
     # ::DEV85 — başlık, açıklama ve kurulum paneli YALNIZCA ana sayfada.
     st.title(i18n.m("HSC borsa analiz"), icon=":material/show_chart:")
-    st.caption(
-        f"**{user}** olarak giriş yapıldı · Teknik analiz, geriye dönük test ve akıllı sinyal yorumlaması. "
-        "Yatırım tavsiyesi değildir."
-    )
-    mobile_install_panel.render("main_entry")  # ::DEV72 giriş sonrası ana ekran
+    st.caption(_session.oturum_bilgisi(
+        user, guest=bool(st.session_state.get("guest_read_only")))["text"])
+    # ::DEV72 — giriş sonrası mobil kurulum paneli kişi başına yalnızca bir kez
+    # gösterilir; kapatılabilir ve sonraki açılışta gelmez (kapı render içinde).
+    mobile_install_panel.render("main_entry")
 render_sidebar_ticker()
 guide_ui.render_global_guide()
 if not _is_main_page():

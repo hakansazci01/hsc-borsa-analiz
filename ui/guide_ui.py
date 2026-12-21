@@ -76,10 +76,10 @@ def tip(
 ) -> None:
     """Küçük bir yardım popup'ı açar; tıklayınca açılır, tekrar tıklayınca kapanır."""
     with st.popover(label, icon=icon, help=title, key=f"hscg_tip_{key}"):
-        st.html(f'<div class="hscg-tip-title">{title}</div>')
+        st.html(f'<div class="hscg-tip-title">{i18n.m(title)}</div>')
         for i, line in enumerate(lines, start=1):
-            st.markdown(f"{i}. {line}")
-        st.caption("Kapatmak için düğmeye tekrar tıklayın.")
+            st.markdown(f"{i}. {i18n.m(line)}")
+        st.caption(i18n.m("Kapatmak için düğmeye tekrar tıklayın."))
 
 
 def flash(message: str, key: str = "hscg_flash") -> None:
@@ -100,13 +100,15 @@ def tour(
     idx = max(0, min(idx, len(steps) - 1))
 
     title, body = steps[idx]
+    title = i18n.m(title)
+    body = i18n.m(body)
     dots = "".join(
         f'<span class="hscg-dot {"on" if i == idx else ""}"></span>'
         for i in range(len(steps))
     )
     st.html(
         f'<div class="hscg-tour">'
-        f'<div class="hscg-tour-head">Adım {idx + 1} / {len(steps)} · {title}</div>'
+        f'<div class="hscg-tour-head">{i18n.m("Adım {p0} / {p1} · {p2}", p0=idx + 1, p1=len(steps), p2=title)}</div>'
         f'<div class="hscg-tour-body">{body}</div>'
         f'<div style="margin-top:12px">{dots}</div>'
         f"</div>"
@@ -114,7 +116,7 @@ def tour(
 
     c1, c2, c3 = st.columns([1, 1, 1.4], gap="small")
     with c1:
-        if st.button("← Geri", key=f"{key}_prev", disabled=idx == 0, width='stretch'):
+        if st.button(i18n.m("← Geri"), key=f"{key}_prev", disabled=idx == 0, width='stretch'):
             st.session_state[state_key] = idx - 1
             st.rerun()
     with c2:
@@ -193,7 +195,7 @@ def guide_steps() -> list[tuple[str, str]]:
             "arka planda açılır. Ayrıca her 5 dakikada bir bekçi süreci bunları ve arayüzü "
             "kontrol eder; düşen parça kendiliğinden yeniden başlar. <b>BOT DURUMU</b> "
             "sayfasında dört sürecin yanında <b>ÇALIŞIYOR</b> yazısını, son tur zamanını "
-            "ve watchdog/scheduler durumunu görün. Bu durum siz uygulamayı kapatınca "
+            "ve bekçi/zamanlayıcı durumunu görün. Bu durum siz uygulamayı kapatınca "
             "değil, bilgisayar açık olduğu sürece devam eder."),
         ),
         (
@@ -243,4 +245,4 @@ def render_global_guide() -> None:
             key="global_userinfo",
             label=i18n.m("Kullanıcı bilgileri"),
         )
-        guide_button(guide_steps(), label="Rehber", key="global_guide")
+        guide_button(guide_steps(), label=i18n.m("Rehber"), key="global_guide")
