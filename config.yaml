@@ -79,7 +79,8 @@ risk:
   journal_costs: true            # Performans defterinde maliyetleri dus (komisyon + spread + kayma)
   stop_loss_pct: 0.05            # %%5 zarar kesme
   take_profit_pct: 0.10          # %%10 kar al
-  trailing_stop_pct: 0.03        # %%3 kayan stop (istegsiz bagli)
+  trailing_stop_pct: 0.0         # 2026-12-23: KAPALI (0). Sandbox + paper defteri: izleyen stop
+                                # tek basina net zararin kaynagi (-362/95 islem). ATR stop + zaman kalir.
   entry_order_type: limit        # P0-71: limit (post-only maker; varsayilan) | market (taker)
   entry_limit_timeout_sec: 30    # P0-71: limit emir dolmazsa bekleme suresi (sn)
   entry_limit_fallback: cancel   # P0-71: limit dolmazsa cancel (islem yok) | market (cevir)
@@ -173,7 +174,8 @@ trading:
   initial_capital_try: 506.33  # grid türetimi için referans (küçük sermaye)
   min_order_try: 5.0           # Binance TR minimum emir
   min_edge_pct: 0.6            # P0-37 maliyet esigi: beklenen kazanc en az maliyet kadar olmali
-  trailing_stop_atr_mult: 1.0  # P0-39 izleyen stop ATR carpani (eski 2.0 -> 1.0, daha dar)
+  trailing_stop_atr_mult: 4.0  # P0-39 izleyen stop ATR carpani (1.0 -> 4.0, 2026-12-23):
+                              # sandbox'ta her dilimde ATR4 > ATR1/2/3%; 0 gecersiz (1.0'a duser)
   approval_phrase: "CANLI-EMIR-ONAYLIYORUM"
   fast_maker_enabled: false     # Hizli maker alternatifi CALLER eklendi; varsayilan KAPALI (acmak Hakan karari)
 
