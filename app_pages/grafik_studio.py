@@ -9,6 +9,8 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from ui import auth
+from ui import chart_alarm as ca
 from ui import chart_drawings as cd
 from ui import i18n
 
@@ -82,6 +84,23 @@ with st.expander(i18n.m('Çizim araçları'), expanded=True):
                 st.session_state["gs_seviyeler"] = cd.seviye_sil(
                     st.session_state["gs_seviyeler"], indeks)
                 st.rerun()
+            # Çizilen seviyeyi mevcut alarm defterine bağla (emir YOK).
+            if st.button(i18n.m('Seçilene alarm kur'),
+                         icon=":material/notifications_active:"):
+                sonuc = ca.alarm_kur(
+                    auth.current_user(), sembol,
+                    st.session_state["gs_seviyeler"][indeks]["fiyat"], son_fiyat)
+                if sonuc["ok"]:
+                    anahtar = ('Alarm kuruldu: {p0} üstü {p1}'
+                               if sonuc["yon"] == "above"
+                               else 'Alarm kuruldu: {p0} altı {p1}')
+                    st.success(i18n.m(
+                        anahtar, p0=sonuc["sembol"],
+                        p1=f"{sonuc['seviye']:,.2f}"))
+                elif sonuc["kod"] == "giris_gerekli":
+                    st.warning(i18n.m('Alarm için giriş gerekli.'))
+                else:
+                    st.warning(i18n.m('Geçersiz fiyat.'))
     with b:
         st.markdown(i18n.m('**Fibonacci**'))
         fb1 = st.number_input(i18n.m('Başlangıç'), min_value=0.0,

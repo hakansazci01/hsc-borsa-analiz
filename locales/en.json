@@ -2862,5 +2862,9 @@
   "**Kayıt ol:** Üstteki Kayıt ol sekmesinde kullanıcı adı (3-32 karakter) ve şifre (en az 10 karakter) yazın.": "**Register:** On the Register tab above, enter a user name (3-32 characters) and a password (at least 10 characters).",
   "**Giriş yap:** Sonraki açılışlarda Giriş yap sekmesinden aynı kullanıcı adı ve şifreyi kullanın.": "**Sign in:** On later visits use the Sign in tab with the same user name and password.",
   "**Şifre öner:** Güçlü şifre üretmek için Kayıt ol sekmesindeki düğmeye basın.": "**Suggest password:** Press the button on the Register tab to generate a strong password.",
-  "**Verileriniz:** Ayarlar, kurgusal portföy ve sinyal geçmişi bu kullanıcıya özel saklanır; şifre düz metin tutulmaz.": "**Your data:** Settings, simulated portfolio and signal history are stored for this user; the password is never kept in plain text."
+  "**Verileriniz:** Ayarlar, kurgusal portföy ve sinyal geçmişi bu kullanıcıya özel saklanır; şifre düz metin tutulmaz.": "**Your data:** Settings, simulated portfolio and signal history are stored for this user; the password is never kept in plain text.",
+  "Seçilene alarm kur": "Set alert for selected level",
+  "Alarm için giriş gerekli.": "Sign in required to set alerts.",
+  "Alarm kuruldu: {p0} üstü {p1}": "Alert set: {p0} above {p1}",
+  "Alarm kuruldu: {p0} altı {p1}": "Alert set: {p0} below {p1}"
 }
