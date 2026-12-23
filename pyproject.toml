@@ -44,6 +44,8 @@ dependencies = [
     "websockets>=12.0",
     "pydantic>=2.7.0",
     "pydantic-settings>=2.3.0",
+    "passlib>=1.7",
+    "argon2-cffi>=21.3.0",
 ]
 
 [project.license]

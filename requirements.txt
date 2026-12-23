@@ -33,3 +33,7 @@ cryptography>=42.0
 # Uluslararasi: locale'e duyarli para/tarih bicimi + saat dilimi verisi (Windows)
 babel>=2.14
 tzdata>=2024.1; platform_system == "Windows"
+
+# Kimlik dogrulama (argon2 parola ozeti) - sunucu dagitiminda eksikti (2026-12-23).
+passlib>=1.7
+argon2-cffi>=21.3.0

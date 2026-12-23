@@ -15,6 +15,10 @@ anyio==4.16.0
     #   starlette
     #   streamlit
     #   watchfiles
+argon2-cffi==25.1.0
+    # via hsc-borsa-analiz (pyproject.toml)
+argon2-cffi-bindings==26.2.0
+    # via argon2-cffi
 attrs==26.1.0
     # via
     #   jsonschema
@@ -32,7 +36,10 @@ certifi==2026.10.23
     #   httpx
     #   requests
 cffi==2.1.1
-    # via curl-cffi
+    # via
+    #   argon2-cffi-bindings
+    #   cryptography
+    #   curl-cffi
 charset-normalizer==3.5.2
     # via requests
 click==8.5.1
@@ -118,6 +125,8 @@ pandas==3.1.1
     #   borsapy
     #   streamlit
     #   yfinance
+passlib==1.9.6
+    # via hsc-borsa-analiz (pyproject.toml)
 peewee==4.5.3
     # via yfinance
 pillow==13.0.0
