@@ -42,3 +42,21 @@ Daha eski not: `docs/RAKIP_OZELLIK_KARSILASTIRMA.md`.
 | Paper trading hesapları | 3Commas | Orta | `backend/app/services/paper_engine.py` mevcut |
 
 Hiçbir madde uygulanmadı; yalnız bu belge commit edilir.
+
+## Durum güncellemesi (2026-12-23) — kod tarafında doğrulandı
+
+| İşlev | Durum | Kanıt |
+|---|---|---|
+| Çoklu borsa konektörü | VAR | `borsa_bot/exchanges/` (binance_global, binance_tr, bist_araci_kurum, bybit, okx, kraken, dex) |
+| Paper trading hesapları | VAR | `backend/app/services/paper_engine.py` |
+| TradingView webhook | VAR | `ui/webhook_receiver.py` (yalnız sinyal kaydı, emir yok) |
+| Mobil push | VAR | `ui/fcm_push.py` |
+| Kopya işlem | KÂĞIT | `ui/copy_trading.py` (simülasyon; gerçek kopya kapsam dışı) |
+| İleri emir türleri | VAR | OCO/bracket (`ui/order_gateway.py`), post-only (`ui/entry_orders.py`), TWAP/iceberg planı (`ui/execution_algo.py`) |
+| Portföy risk | VAR | `ui/correlation_guard.py`, portföy risk sınırı, `check_gate.py` |
+| Çizim → fiyat alarmı | EKLENDİ (bugün) | `ui/chart_alarm.py` + `app_pages/grafik_studio.py`; izleme defterine yazar, emir YOK |
+| 7/24 bulut barındırma | KISMİ | Docker yığını çalışıyor; uzak AWS sunucusu bu oturumda erişilemiyor (22/443 kapalı) |
+| Native mobil | VAR | `app/` Flutter (Windows + Android) |
+
+Kalan gerçek boşluklar: mağaza dağıtımı/release imzası, uzak sunucuya dağıtım ve
+gerçek para yetkisi (kanıt eşikleri geçmeden açılmaz).
