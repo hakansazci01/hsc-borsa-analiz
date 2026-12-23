@@ -19,7 +19,9 @@ SCRIPTS: dict[str, pathlib.Path] = {
     "maker": ROOT / "scripts" / "maker_icra.py",
     "dca": ROOT / "scripts" / "dca_varyant.py",
     "bootstrap": ROOT / "scripts" / "rsi2_bootstrap.py",
+    "bist": ROOT / "scripts" / "bist_gece_tarama.py",
 }
+BIST_REPORT = ROOT / "users" / "bist_research.json"
 REPORT = ROOT / "users" / "strategy_research.json"
 MAKER_REPORT = ROOT / "users" / "maker_execution.json"
 VARIANT_REPORT = ROOT / "users" / "strategy_variants.json"
@@ -103,5 +105,7 @@ def run_nightly() -> dict[str, Any]:
             for sym, s in (_oku(BOOTSTRAP_REPORT).get("sonuclar") or {}).items()
             if isinstance(s, dict) and "n" in s
         },
+        # BIST yalnız bu gece taramasına dahil edildiyse okunur (testlerde sızma yok).
+        "bist": _oku(BIST_REPORT) if "bist" in SCRIPTS else {},
         "tarih": data.get("tarih"),
     }

@@ -292,6 +292,17 @@ def run_forever(check_every: int = 30) -> None:
                         f"({_alfa.get('symbol')} {_alfa.get('strategy')}) "
                         "— yalnızca öneri, uygulanmadı · NO-GO"
                     )
+                    _bist = _sr.get("bist") or {}
+                    if _bist.get("ok"):
+                        _bal = _bist.get("en_iyi_al") or {}
+                        _tab = _bist.get("taban_oos_10bar") or {}
+                        ops._log(
+                            f"gece BIST taraması: {_bist.get('evren')} hisse, "
+                            f"en iyi AL {_bal.get('ad', '?')} "
+                            f"ort %{float(_bal.get('ort') or 0):.2f} "
+                            f"(taban %{float(_tab.get('ort') or 0):.2f}) "
+                            "— yalnızca öneri, uygulanmadı · NO-GO"
+                        )
                     _done("strateji_tarama", p2)
                 except Exception as exc:
                     ops._log(f"zamanlı görev hatası (strateji tarama): {type(exc).__name__}: {str(exc)[:120]}")
