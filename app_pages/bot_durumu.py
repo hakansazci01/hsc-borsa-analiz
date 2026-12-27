@@ -68,7 +68,15 @@ def _proc_alive(pattern: str) -> tuple[bool, int | None, str]:
     return False, None, "—"
 
 
-@st.fragment(run_every="1s")
+@st.cache_data(ttl=300, show_spinner=False)
+def _canli_gate(symbol: str, mode: str) -> dict:
+    """Canlı 20-CHECK gate — ağır çağrı (~14 sn); 5 dk önbellek paneli kilitler."""
+    from ui import check_gate
+
+    return check_gate.run(symbol, price=tr_scalper.price(symbol), mode=mode)
+
+
+@st.fragment(run_every="5s")
 def _panel():
     # ::DEV — tek bakışta otonom gerçek emir durumu (en üstte).
     from ui import otonom_durum as _od
@@ -444,10 +452,19 @@ def _panel():
         try:
             from ui import quick_profit
 
-            _bt = quick_profit.backtest(30)
-            st.metric(i18n.m('30 GÜN BACKTEST (SÜREKLİ KÜÇÜK KAR)'),
-                      i18n.m('{p0} işlem · {p1} kârlı · {p2:+.2f}%', p0=_bt['islem'], p1=_bt['karli'], p2=_bt['toplam_kar_pct']),
-                      help=i18n.m('hedef %{p0:.1f} · komisyon çift yön %0.2 · slippage %{p1:.1f}', p0=quick_profit.TAKE_PCT * 100, p1=quick_profit.SLIPPAGE * 100))
+            # Ağır 30 günlük backtest (30 coin × ~2.700 mum) sayfa açılışını
+            # kilitler; yalnızca istek üzerine hesaplanır (sonuç oturumda kalır).
+            if st.button(i18n.m('30 GÜN BACKTEST ÇALIŞTIR'),
+                         icon=":material/play_arrow:", key="run_bt30"):
+                with st.spinner(i18n.m('30 günlük backtest hesaplanıyor…')):
+                    st.session_state["bt30_result"] = quick_profit.backtest(30)
+            _bt = st.session_state.get("bt30_result")
+            if _bt:
+                st.metric(i18n.m('30 GÜN BACKTEST (SÜREKLİ KÜÇÜK KAR)'),
+                          i18n.m('{p0} işlem · {p1} kârlı · {p2:+.2f}%', p0=_bt['islem'], p1=_bt['karli'], p2=_bt['toplam_kar_pct']),
+                          help=i18n.m('hedef %{p0:.1f} · komisyon çift yön %0.2 · slippage %{p1:.1f}', p0=quick_profit.TAKE_PCT * 100, p1=quick_profit.SLIPPAGE * 100))
+            else:
+                st.caption(i18n.m('30 günlük backtest isteğe bağlı — yukarıdaki düğmeye basınca hesaplanır (sayfa açılışını bekletmez).'))
             _watch = _qp.dynamic_watchlist()
             st.caption(i18n.m('**Dinamik Top-10:** {p0} · Son güncelleme: {p1}', p0=', '.join(_watch), p1=time.strftime('%H:%M')))
             st.caption(i18n.m("**Akıllı Sepet — 30 coin taranıyor (8 Güvenli + 12 Hacimli + 10 Fırsatçı)** · Dinamik Top-10 bugün bu coin'lere öncelik veriyor · aynı anda max 5 pozisyon (skora göre %5-7)"))
@@ -793,12 +810,9 @@ def _panel():
     # 20-CHECK GATE — canlı veriyle senkron (eski kayıt kullanılmaz)
     st.divider()
     st.subheader(i18n.m('20-CHECK GATE — son emir kontrolleri'), divider="gray")
-    from ui import check_gate
-
-    # CANLI gate — kayıtlı/eski veri KULLANILMAZ
+    # CANLI gate — kayıtlı/eski veri KULLANILMAZ (15 sn önbellek)
     try:
-        gate_live = check_gate.run("BTC_TRY", price=tr_scalper.price("BTC_TRY"),
-                                   mode=_auto_mode)
+        gate_live = _canli_gate("BTC_TRY", str(_auto_mode))
         fixed = gate_live["results"]
         gpass, gtotal = int(gate_live["passed"]), int(gate_live["total"])
         summary = gate_live["summary"]

@@ -34,7 +34,7 @@ HELP_TEXT = (
 @st.cache_data(ttl="60s", max_entries=40, show_spinner=False)
 def scan_all(condition: str, limit: int = 80,
              universe_limit: int | None = None,
-             timeout_sec: float = 180.0) -> tuple[dict[str, Any], ...]:
+             timeout_sec: float = 45.0) -> tuple[dict[str, Any], ...]:
     import concurrent.futures
 
     import borsapy as bp

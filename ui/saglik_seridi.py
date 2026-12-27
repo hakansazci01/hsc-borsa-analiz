@@ -8,6 +8,7 @@ sır dosyası okunmaz.
 from __future__ import annotations
 
 import json
+import os
 import socket
 import time
 import urllib.request
@@ -17,7 +18,10 @@ from typing import Any, Callable
 ROOT = Path(__file__).resolve().parent.parent
 KORUMA = ROOT / "users" / "koruma_surucusu.json"
 AUTOSTART = ROOT / "users" / "autostart.log"
-HEALTH_URL = "http://127.0.0.1:8010/health"
+# Docker/uzak kurulumda API başka servis adındadır (ör. http://api:8010).
+# Varsayılan yerel kurulum aynen korunur.
+API_BASE = os.environ.get("HSC_API_URL", "http://127.0.0.1:8010").rstrip("/")
+HEALTH_URL = API_BASE + "/health"
 PANEL_PORT = 8501
 
 

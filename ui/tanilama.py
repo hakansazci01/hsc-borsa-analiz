@@ -123,7 +123,8 @@ def sistem_bilgisi() -> dict[str, Any]:
         sure = None
     health: dict[str, Any] = {}
     try:
-        with urllib.request.urlopen("http://127.0.0.1:8010/health",
+        _api = os.environ.get("HSC_API_URL", "http://127.0.0.1:8010").rstrip("/")
+        with urllib.request.urlopen(_api + "/health",
                                     timeout=1.5) as r:
             d = json.loads(r.read().decode("utf-8"))
             if isinstance(d, dict):

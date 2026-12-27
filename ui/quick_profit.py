@@ -180,19 +180,23 @@ def confidence_pct(score: float) -> float:
 @st.cache_data(ttl=3600, show_spinner=False)
 def dynamic_watchlist() -> tuple[str, ...]:
     """30 coin içinden her saat: 24h hacim + 1h mutlak değişim + düşük RSI ile Top-10."""
+    import concurrent.futures
+
     from ui import quant_lab
 
-    ranked = []
-    for s in SYMBOLS:
+    def _one(s: str) -> tuple[float, str] | None:
         df = quant_lab.fetch(s, "1h", 25)
         if df is None or len(df) < 25:
-            continue
+            return None
         c = df["Close"]
         vol24 = float(df["Volume"].tail(24).sum())
         change1h = abs(float(c.iloc[-1]) - float(c.iloc[-2])) / float(c.iloc[-2]) * 100
         rsi = float(quant_lab.rsi(c, 14).iloc[-1])
         score = vol24 / 1e6 + change1h * 10 + max(0.0, 25 - rsi)
-        ranked.append((score, s))
+        return (score, s)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as havuz:
+        ranked = [r for r in havuz.map(_one, SYMBOLS) if r is not None]
     ranked.sort(reverse=True)
     out = tuple(s for _, s in ranked[:10])
     return out if len(out) >= 5 else SYMBOLS[:10]
@@ -300,11 +304,12 @@ def volatility_position(atr_pct: float) -> tuple[float, str]:
 @st.cache_data(ttl=60, show_spinner=False)
 def scan(symbols: list[str] | tuple[str, ...]) -> list[dict[str, Any]]:
     """8 coin'e 0-100 puan — en yüksek seçilir, en düşük asla alınmaz (60 sn cache)."""
-    rows: list[dict[str, Any]] = []
-    for s in symbols:
+    import concurrent.futures
+
+    def _one(s: str) -> dict[str, Any] | None:
         ind = indicators(s)
         if not ind:
-            continue
+            return None
         rp = rsi_points(ind["rsi"])
         dp = drop_points(ind["drop_pct"])
         vp = 20.0 if ind["vol_ratio"] > 1.0 else 0.0
@@ -315,7 +320,7 @@ def scan(symbols: list[str] | tuple[str, ...]) -> list[dict[str, Any]]:
         score = min(100.0, round(rp + dp + vp + bp + mp + wp + ep, 1))
         pos_pct, vol_reason = volatility_position(ind["atr_pct"])
         tier, tier_pct = tier_of(s)
-        rows.append({
+        return {
             "symbol": s, "score": score, "kademe": tier, "tier_pct": tier_pct,
             "rsi_puan": round(rp, 1), "dusur_puan": round(dp, 1),
             "hacim_puan": vp, "bb_puan": bp,
@@ -326,7 +331,10 @@ def scan(symbols: list[str] | tuple[str, ...]) -> list[dict[str, Any]]:
             "pozisyon_pct": pos_pct, "vol_not": vol_reason,
             "price": ind["price"], "lower": round(ind["lower"], 2),
             "low1h": ind["low1h"],
-        })
+        }
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as havuz:
+        rows = [r for r in havuz.map(_one, symbols) if r is not None]
     rows.sort(key=lambda r: (r["score"], r["vol_oran"]), reverse=True)
     return rows
 
@@ -1035,15 +1043,18 @@ def cycle() -> list[str]:
 @st.cache_data(ttl=3600, show_spinner=False)
 def backtest(days: int = 30, symbols: list[str] | tuple[str, ...] | None = None) -> dict[str, Any]:
     """Geçmiş 30 gün, 1s mumlar — slippage %0.5 + çift yön komisyon %0.2 dahil."""
+    import concurrent.futures
+
     from ui import quant_lab
     from ui import tr_scalper as t
 
     syms = list(symbols) if symbols else list(t.SYMBOLS)
-    trades: list[dict[str, Any]] = []
-    for sym in syms:
+
+    def _sim(sym: str) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
         df = quant_lab.fetch(sym, "1h", days * 24 + 40)
         if df is None or len(df) < BB_PERIOD + 10:
-            continue
+            return out
         c, h, low = df["Close"], df["High"], df["Low"]
         rsi = quant_lab.rsi(c, 14)
         mid = c.rolling(BB_PERIOD).mean()
@@ -1068,8 +1079,8 @@ def backtest(days: int = 30, symbols: list[str] | tuple[str, ...] | None = None)
             gain = (px - pos["entry"]) / pos["entry"]
             if gain >= TAKE_PCT or r > RSI_SELL:
                 ret = (px * (1 - SLIPPAGE) - pos["entry"]) / pos["entry"] - 2 * FEE
-                trades.append({"symbol": sym, "ret": round(ret * 100, 3), "bar": i,
-                               "ladders": pos["ladders"]})
+                out.append({"symbol": sym, "ret": round(ret * 100, 3), "bar": i,
+                            "ladders": pos["ladders"]})
                 pos = None
                 continue
             # Bölüm 4: config'de martingale=false iken ladder/DCA ek alımı YOK.
@@ -1081,6 +1092,10 @@ def backtest(days: int = 30, symbols: list[str] | tuple[str, ...] | None = None)
                 pos["entry"] = e / pos["units"]
                 pos["ladders"] += 1
                 pos["last"] = px
+        return out
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as havuz:
+        trades = [x for part in havuz.map(_sim, syms) for x in part]
     wins = [x for x in trades if x["ret"] > 0]
     total = round(sum(x["ret"] for x in trades), 2)
     worst = round(min([x["ret"] for x in trades] or [0]), 2)

@@ -181,10 +181,12 @@ with st.container(border=True):
         _tgt2 = st.text_input(i18n.m('Hedef cihaz'), value="mobil", key="dc_target")
         if st.form_submit_button(i18n.m('Komutu gönder (emir YOK)')):
             try:
+                import os as _os
                 import urllib.request as _u
+                _api_base = _os.environ.get("HSC_API_URL", "http://127.0.0.1:8010").rstrip("/")
                 _body = json.dumps({"action": _act, "target": _tgt2,
                                     "from_device": "windows"}).encode("utf-8")
-                _req = _u.Request("http://127.0.0.1:8010/device/command",
+                _req = _u.Request(_api_base + "/device/command",
                     data=_body, headers={"Content-Type": "application/json"})
                 with _u.urlopen(_req, timeout=5) as _resp:
                     _j = json.loads(_resp.read().decode("utf-8"))
