@@ -97,7 +97,7 @@ try:
                 y=_alt.Y("dsr:Q", title="DSR"),
                 tooltip=["aralik", "dsr"],
             ).properties(height=180),
-            use_container_width=True,
+            width="stretch",
         )
         st.caption(str(_oz.get("yorum", "")))
 except Exception:

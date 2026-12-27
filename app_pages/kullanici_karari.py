@@ -61,7 +61,7 @@ st.dataframe([
      i18n.m("Gerçek emir"): "KAPALI", i18n.m("Açıklama"): i18n.m("Kaynak salt okunur; bu sistemde emir yolu yok.")},
     {i18n.m("Varlık"): i18n.m("Dünya hisseleri"), i18n.m("Analiz"): i18n.m("VAR (salt okunur)"),
      i18n.m("Gerçek emir"): "KAPALI", i18n.m("Açıklama"): i18n.m("Fiyat/piyasa bağlamı için; emir gönderilmez.")},
-], use_container_width=True, hide_index=True)
+], width="stretch", hide_index=True)
 st.caption(i18n.m('İncelediğiniz herhangi bir materyalin bilgisini kullanarak seçim yapabilirsiniz; gerçek emir yalnızca bağlantısı olan varlıkta ve sizin onayınızla iletilir. **NO-GO** varsayılandır.'))
 
 st.subheader(i18n.m('1) Şu anki gerçek durum'), divider="gray")

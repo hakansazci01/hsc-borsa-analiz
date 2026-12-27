@@ -47,7 +47,7 @@ if st.button(i18n.m('CANLI FİYATLARI TARA'), icon=":material/search:", key="arb
         st.warning(str(r.get("reason", i18n.m("taranamadı"))))
     else:
         st.metric(i18n.m('Okunan borsa'), r["quotes"])
-        st.dataframe(r["rows"], use_container_width=True, hide_index=True)
+        st.dataframe(r["rows"], width="stretch", hide_index=True)
         var = [x for x in r["rows"] if x["sinyal"] == "VAR"]
         if var:
             st.warning(i18n.m('Fiyat farkı var ama eş zamanlı transfer/likidite altyapısı olmadan gerçek arbitraj yapılamaz. **NO-GO**'), icon=":material/warning:")

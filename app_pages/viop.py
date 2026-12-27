@@ -59,7 +59,7 @@ arama = c2.text_input(i18n.m('Ara (kod veya sözleşme adı)'), "")
 
 f = vv.filtre(df, None if kategori == i18n.m('Tümü') else kategori, arama)
 st.caption(i18n.m('{p0} sözleşme listeleniyor.', p0=len(f)))
-st.dataframe(f, use_container_width=True, height=320)
+st.dataframe(f, width="stretch", height=320)
 
 if secim_kod == "Opsiyon":
     _oz = vv.opsiyon_ozet(df)
@@ -76,11 +76,11 @@ if secim_kod == "Opsiyon":
 if not f.empty:
     st.subheader(i18n.m('En hacimli sözleşmeler'))
     ust = vv.en_hacimli(f, 10)
-    st.dataframe(ust, use_container_width=True)
+    st.dataframe(ust, width="stretch")
     if "code" in ust.columns and "volume_qty" in ust.columns:
         grafik = alt.Chart(ust).mark_bar(color="#26a69a").encode(
             x=alt.X("code:N", sort="-y", title=None),
             y=alt.Y("volume_qty:Q", title=i18n.m('Hacim (kontrat)')),
             tooltip=["code", "contract", "price", "volume_qty"],
         ).properties(height=260)
-        st.altair_chart(grafik, use_container_width=True)
+        st.altair_chart(grafik, width="stretch")

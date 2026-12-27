@@ -25,14 +25,28 @@ from ui import panel_gerceklik as _pg
 
 _net_deger = _pg.net_pct()
 _net_metin = "—" if _net_deger is None else f"{_net_deger:.3f}%"
-st.caption(i18n.m(_pg.hesap_turu()))
+_hesap_turu = _pg.hesap_turu()
+st.caption(i18n.m(_hesap_turu))
 if _net_deger is None:
     st.caption(i18n.m("Başlangıç kaydı yok — net hesaplanamıyor."))
 _yas, _bayat = _pg.bayat_mi()
 if _bayat and _yas is not None:
     st.warning(i18n.m("Veri bayat: {yas:.0f} sn önce güncellendi (eşik aşıldı).", yas=_yas),
                icon=":material/warning:")
-st.error(i18n.m("### DURAKLAT · Net: {net} · CANLI KAPALI", net=_net_metin), icon=":material/lock:")
+# Durum bandı: sabit kırmızı hata yerine gerçek emir kapısı durumuna göre gösterilir.
+try:
+    from ui import order_gate as _og_panel
+
+    _gate_d = _og_panel.status()
+except Exception:
+    _gate_d = {"live_allowed": False, "message": "kapı durumu okunamadı (fail-closed)"}
+if _gate_d.get("live_allowed") is True:
+    st.success(i18n.m("CANLI HESAP · Net: {net} · gerçek emir yetkisi açık", net=_net_metin),
+               icon=":material/verified:")
+else:
+    st.warning(i18n.m("Net: {net} · CANLI KAPALI · {neden}", net=_net_metin,
+                      neden=str(_gate_d.get("message") or "gerçek emir kapısı kapalı")[:160]),
+               icon=":material/lock:")
 
 # 8f — panik/kill durumunda kırmızı uyarı bandı (dosya asla silinmez).
 try:
@@ -106,7 +120,7 @@ else:
         i18n.m("Yaş (sn)"): r.get("yas_sn"),
         i18n.m("Durum"): r.get("durum"),
         i18n.m("Emir ID"): r.get("order_id"),
-    } for r in _limit_rows], use_container_width=True, hide_index=True)
+    } for r in _limit_rows], width="stretch", hide_index=True)
 # P0-51 — OCO/yerel koruma görünürlüğü (salt okunur; süreç çökerse koruma yok).
 try:
     from ui import oco as _oco
@@ -141,7 +155,7 @@ _grafik = _eq.grafik_olustur(_bas)
 if _grafik is None:
     st.caption(i18n.m("Grafik için kapanmış işlem kaydı yok."))
 else:
-    st.altair_chart(_grafik, use_container_width=True)
+    st.altair_chart(_grafik, width="stretch")
     _seri = _eq.seri(_eq.sat_islemleri(), _bas)
     if _seri:
         st.caption(i18n.m("İlk: {a:.2f}% · Son: {b:.2f}% ({n} kapanış)",
@@ -158,7 +172,7 @@ else:
                 x=_alt.X("zaman:T", title="Zaman"),
                 y=_alt.Y("bakiye:Q", title="Bakiye (TL)"),
             ).properties(title="Bakiye (TL)")
-            st.altair_chart(_tl_chart, use_container_width=True)
+            st.altair_chart(_tl_chart, width="stretch")
         except Exception:
             pass
 from ui import maliyet_esigi as _me
@@ -168,7 +182,7 @@ _gruplar = _eq.reason_gruplari()
 if _gruplar:
     import pandas as _gpd
     _gdf = _gpd.DataFrame(_gruplar)
-    st.dataframe(_gdf, use_container_width=True, hide_index=True)
+    st.dataframe(_gdf, width="stretch", hide_index=True)
 from ui import cikis_fiyati as _cf
 # eski kayıt notu
 import json as _j
@@ -211,7 +225,7 @@ else:
     with _mc2:
         st.dataframe([{i18n.m("Neden"): k, i18n.m("Sayı"): v}
                       for k, v in sorted(_me_ozet["dagilim"].items())],
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
 
 # 5 — OTOMATİK YEDEK + KASA DURUMU (parola yoksa kasa yedek dışı uyarısı).
 from ui import yedek_otomasyonu as _yo_panel  # noqa: E402
@@ -342,7 +356,7 @@ try:
             from ui import alert_text
 
             st.dataframe(alert_text.table(_watch["alerts"][-20:]),
-                         use_container_width=True, hide_index=True)
+                         width="stretch", hide_index=True)
         else:
             st.caption(i18n.m("Henüz alarm yok — paper-only, NO-GO korunur."))
 
@@ -385,7 +399,7 @@ try:
             from ui import alert_text
 
             st.caption(i18n.m("Alarm geçmişi (tetiklenenler · NO-GO)"))
-            st.dataframe(alert_text.table(_hist), use_container_width=True,
+            st.dataframe(alert_text.table(_hist), width="stretch",
                          hide_index=True)
             st.download_button(i18n.m("Alarm geçmişini CSV indir"),
                                data=wa.to_csv(_user),

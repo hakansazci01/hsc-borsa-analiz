@@ -121,7 +121,7 @@ def render(prefix: str = "entry", user: str | None = None,
 
     if dismissible and user is not None:
         if st.button(i18n.m("Kurulum panelini kapat"),
-                     key=f"{prefix}_dismiss", use_container_width=True):
+                     key=f"{prefix}_dismiss", width="stretch"):
             dismiss_main(user)
             st.rerun()
 
@@ -141,7 +141,7 @@ def render(prefix: str = "entry", user: str | None = None,
             with dcol:
                 if st.button(i18n.m("Süresiz bağlantıyı kopyala"),
                              key=f"{prefix}_direct_copy",
-                             use_container_width=True):
+                             width="stretch"):
                     st.session_state[f"{prefix}_direct_copied"] = clip.copy_text(
                         dogrudan["url"])
                 if st.session_state.get(f"{prefix}_direct_copied") is True:
@@ -202,7 +202,7 @@ def render(prefix: str = "entry", user: str | None = None,
                 # ::DEV76 — gerçek kopyala düğmesi (kutudaki ikona güvenilmez).
                 if st.button(i18n.m("Bağlantıyı kopyala"),
                              key=f"{prefix}_install_copy",
-                             use_container_width=True):
+                             width="stretch"):
                     st.session_state[f"{prefix}_copied"] = clip.copy_text(r["url"])
                 copied = st.session_state.get(f"{prefix}_copied")
                 if copied is True:
@@ -212,7 +212,7 @@ def render(prefix: str = "entry", user: str | None = None,
                 if copied is not None:
                     af.render("install.copy", copied is True)
                 if st.link_button(i18n.m("SMS uygulamasında aç"), r["sms_uri"],
-                                  use_container_width=True):
+                                  width="stretch"):
                     st.session_state[f"{prefix}_sms_opened"] = True
                 if st.session_state.get(f"{prefix}_sms_opened"):
                     af.render("install.sms", True)

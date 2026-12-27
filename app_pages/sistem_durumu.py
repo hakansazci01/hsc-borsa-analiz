@@ -121,7 +121,7 @@ for ad, _modul in MODULLER:
 satirlar.append({"Bileşen": "Kurgusal motor turu",
                  "Durum": "CANLI ✅" if motor_canli else "BEKLİYOR ❌",
                  "PID": "—", "Başlangıç": f"{int(tur_yasi)} sn önce"})
-st.dataframe(satirlar, use_container_width=True, hide_index=True)
+st.dataframe(satirlar, width="stretch", hide_index=True)
 
 try:
     _kayit_sayisi = len([x for x in
@@ -168,7 +168,7 @@ st.dataframe(
      for k, v in (dict(MENU) | {
          i18n.m("SİSTEM DURUMU"): i18n.m("Bu sayfayı açar: çalışma, test ve bilinmeyenler.")
      }).items()],
-    use_container_width=True, hide_index=True)
+    width="stretch", hide_index=True)
 
 st.subheader(i18n.m('5) Son kurgusal işlemler ve kapı'), divider="gray")
 try:
@@ -181,7 +181,7 @@ try:
           i18n.m("İşlem"): r.get("side", "—"),
           i18n.m("Olasılık"): r.get("probability", "—"),
           i18n.m("Net %"): r.get("net_pct", "—")} for r in son],
-        use_container_width=True, hide_index=True)
+        width="stretch", hide_index=True)
 except (OSError, ValueError):
     st.caption(i18n.m('Kurgusal işlem defteri henüz yok.'))
 if _mod_snapshot["mode"] == "PAPER":
@@ -316,7 +316,7 @@ try:
         if _ag.get("uyari"):
             st.warning(_ag["uyari"], icon=":material/warning:")
         if _ag["dinlenenler"]:
-            st.dataframe(_ag["dinlenenler"], use_container_width=True, hide_index=True)
+            st.dataframe(_ag["dinlenenler"], width="stretch", hide_index=True)
         else:
             st.caption(i18n.m("Dinlenen soket yok."))
 except Exception as _ag_exc:
@@ -329,7 +329,7 @@ from ui import otomatik_baslatma as _obd  # noqa: E402
 st.subheader(i18n.m("Otomatik başlatma denetimi"))
 try:
     _ob = _obd.denetle()
-    st.dataframe(_ob["kayitlar"], use_container_width=True, hide_index=True)
+    st.dataframe(_ob["kayitlar"], width="stretch", hide_index=True)
     st.caption(i18n.m("Açık kayıt: {p0} · ölçülemeyen: {p1} · sistem değiştirilmedi",
                       p0=_ob["acik_sayisi"], p1=_ob["olculemeyen_sayisi"]))
     if _ob.get("uyari"):
@@ -342,7 +342,7 @@ except Exception as _ob_exc:
 from ui import emir_kurallari as _ekr  # noqa: E402
 
 st.subheader(i18n.m("Sembol kuralları"))
-st.dataframe(_ekr.kural_tablosu(), use_container_width=True, hide_index=True)
+st.dataframe(_ekr.kural_tablosu(), width="stretch", hide_index=True)
 
 
 # B.5 — Kağıt emir yönetimi kartı (açık emirler, kısmi dolum, onaylı iptal).
@@ -358,7 +358,7 @@ try:
     _kc4.metric(i18n.m("Toplam"), _ke_o["toplam"])
     _ke_acik = _ke_card.acik_emirler()
     if _ke_acik:
-        st.dataframe(_ke_acik, use_container_width=True, hide_index=True)
+        st.dataframe(_ke_acik, width="stretch", hide_index=True)
     else:
         st.caption(i18n.m("Açık kağıt emir yok."))
 except Exception as _ke_exc:

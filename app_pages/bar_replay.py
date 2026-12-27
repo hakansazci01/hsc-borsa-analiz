@@ -103,7 +103,7 @@ def _ciz(konum: int) -> None:
     st.dataframe(p.tail(6)[[i18n.m("Open"), i18n.m("High"), i18n.m("Low"), i18n.m("Close"), i18n.m("Volume")]]
                  if i18n.m("Volume") in p.columns
                  else p.tail(6)[[i18n.m("Open"), i18n.m("High"), i18n.m("Low"), i18n.m("Close")]],
-                 use_container_width=True)
+                 width="stretch")
 
 
 @st.fragment(run_every="1s")

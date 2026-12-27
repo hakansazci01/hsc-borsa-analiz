@@ -27,7 +27,7 @@ hes = ky.hesaplar()
 st.caption(i18n.m('Şifre algoritması: **{p0}** · kayıtlı hesap: **{p1}**', p0=hes['algoritma'], p1=hes['hesap_sayisi']))
 st.info(i18n.m("Şifreler **asla düz metin saklanmaz**; tuzlu PBKDF2 hash'i geri çözülemez. Bu yüzden mevcut şifrenizi 'görmek' mümkün değil — güvenlik gereği. Aşağıdan **yeni şifre belirleyebilirsiniz**."))
 if hes["hesaplar"]:
-    st.dataframe(hes["hesaplar"], use_container_width=True, hide_index=True)
+    st.dataframe(hes["hesaplar"], width="stretch", hide_index=True)
 else:
     st.caption(i18n.m('Kayıtlı kullanıcı yok.'))
 

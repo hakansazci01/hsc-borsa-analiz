@@ -60,7 +60,7 @@ if piyasa == i18n.m("BIST hisse"):
         y.metric(i18n.m('Okunan'), bsonuc["okunan"])
         z.metric(i18n.m('Hata'), len(bsonuc["hatalar"]))
         if bsonuc["adaylar"]:
-            st.dataframe(bsonuc["adaylar"], use_container_width=True,
+            st.dataframe(bsonuc["adaylar"], width="stretch",
                          hide_index=True)
             from ui import watch_alerts as _wa
 
@@ -100,7 +100,7 @@ if piyasa == i18n.m("BIST hisse"):
 
                     st.caption(i18n.m('Bekleyen/son alarmlar:'))
                     st.dataframe(alert_text.table(_watch["alerts"][-10:]),
-                                 use_container_width=True, hide_index=True)
+                                 width="stretch", hide_index=True)
         if bsonuc["hatalar"]:
             st.caption(i18n.m('Okunamayanlar: {p0}',
                               p0=", ".join(f"{k} ({v})" for k, v in
@@ -138,21 +138,21 @@ else:
             i18n.m("Oynaklık %"): r["oynaklik_pct"],
             i18n.m("Likidite $"): r["likidite_usd"],
             i18n.m("Düşük hacim"): r["dusuk_hacim"],
-        } for r in uygun[:10]], use_container_width=True, hide_index=True)
+        } for r in uygun[:10]], width="stretch", hide_index=True)
         st.caption(i18n.m('Diğer uygun adaylar (11–40):'))
         st.dataframe([{
             i18n.m("Coin"): r["sembol"], i18n.m("Alınabilirlik"): r["alinabilirlik"],
             i18n.m("Olasılık %"): r["olasilik_pct"], i18n.m("Fiyat"): r["fiyat"],
             i18n.m("24s %"): r["degisim24"], i18n.m("Likidite $"): r["likidite_usd"],
             i18n.m("Düşük hacim"): r["dusuk_hacim"],
-        } for r in uygun[10:40]], use_container_width=True, hide_index=True)
+        } for r in uygun[10:40]], width="stretch", hide_index=True)
         alt = sonuc["dusuk_hacimli"]
         st.subheader(i18n.m('Popüler olmayan / düşük hacimli adaylar'), divider="gray")
         if alt:
             st.dataframe([{
                 i18n.m("Coin"): r["sembol"], i18n.m("Olasılık %"): r["olasilik_pct"],
                 i18n.m("Likidite $"): r["likidite_usd"], i18n.m("Oynaklık %"): r["oynaklik_pct"],
-            } for r in alt[:40]], use_container_width=True, hide_index=True)
+            } for r in alt[:40]], width="stretch", hide_index=True)
             st.warning(i18n.m('Düşük hacimli coinlerde spread ve kayma yüksek olabilir; liste bulgudur, alım önerisi değildir. **NO-GO**'),
                        icon=":material/warning:")
         else:

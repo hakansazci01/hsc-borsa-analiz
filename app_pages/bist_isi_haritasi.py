@@ -89,7 +89,7 @@ metin_kat = (
     )
 )
 
-st.altair_chart(grafik + metin_kat, use_container_width=True)
+st.altair_chart(grafik + metin_kat, width="stretch")
 
 a, b, c = st.columns(3)
 a.metric(i18n.m('Okunan'), len(df))

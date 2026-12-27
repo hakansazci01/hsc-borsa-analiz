@@ -40,7 +40,7 @@ if satirlar:
             "Seviye": r["level"],
             "Gerekçe": r["reason"],
         })
-    st.dataframe(tablo, use_container_width=True, hide_index=True)
+    st.dataframe(tablo, width="stretch", hide_index=True)
 else:
     st.info(i18n.m('Henüz kapanan kurgusal işlem yok; yaptırım kararı üretilemedi.'))
 

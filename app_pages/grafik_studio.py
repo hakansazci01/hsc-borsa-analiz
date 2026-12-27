@@ -174,4 +174,4 @@ if len(st.session_state["gs_trend"]) == 2:
         color="#00b0ff", strokeWidth=2).encode(x="Tarih:T", y="fiyat:Q"))
 
 grafik = alt.layer(*katmanlar).properties(height=420).interactive()
-st.altair_chart(grafik, use_container_width=True)
+st.altair_chart(grafik, width="stretch")

@@ -32,14 +32,14 @@ if b.get("satirlar"):
     st.dataframe([{
         i18n.m("Varlık"): r["varlik"], i18n.m("Serbest"): r["serbest"], i18n.m("Kilitli"): r["kilitli"],
         i18n.m("Birim fiyat (₺)"): r["birim_try"], i18n.m("Değer (₺)"): r["deger_try"],
-    } for r in b["satirlar"]], use_container_width=True, hide_index=True)
+    } for r in b["satirlar"]], width="stretch", hide_index=True)
 else:
     st.warning(i18n.m('Hesaptan varlık okunamadı.'), icon=":material/warning:")
 
 st.subheader(i18n.m('2) Parçalı rotasyon planı'), divider="gray")
 if p.get("ran"):
     st.caption(i18n.m('Toplam ₺{p0:,.2f} · parça başına ₺{p1:,.2f} · varsayılan tur maliyeti %{p2:.1f}', p0=p['toplam_try'], p1=p['parca_try'], p2=float(p['cost_pct'])))
-    st.dataframe(p["hedefler"], use_container_width=True, hide_index=True)
+    st.dataframe(p["hedefler"], width="stretch", hide_index=True)
     st.caption(i18n.m('Her hedef için maliyet ve gerekli minimum fiyat hareketi gösterildi. Bu hareket sağlanmazsa geçiş zarar eder.'))
 else:
     st.info(str(p.get("reason", i18n.m("Plan üretilemedi"))))

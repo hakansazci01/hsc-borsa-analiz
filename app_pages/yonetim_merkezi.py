@@ -27,7 +27,7 @@ with tabs[0]:
     st.header(i18n.m('Tüm kullanıcılar'), divider="gray")
     d = ag.kullanicilar()
     st.caption(i18n.m('Toplam **{p0}** hesap · kasadaki **{p1}** şifre · algoritma {p2}', p0=len(d['kullanicilar']), p1=d['kasa']['vaultlu_hesap'], p2=d['kullanicilar'][0]['algoritma'] if d['kullanicilar'] else '—'))
-    st.dataframe(d["kullanicilar"], use_container_width=True, hide_index=True)
+    st.dataframe(d["kullanicilar"], width="stretch", hide_index=True)
 
 with tabs[1]:
     st.header(i18n.m('Yönetici şifre kasası'), divider="gray")
@@ -67,6 +67,6 @@ with tabs[2]:
 
 with tabs[3]:
     st.header(i18n.m('Yetki matrisi'), divider="gray")
-    st.dataframe(ag.yetki_matrisi()["roller"], use_container_width=True,
+    st.dataframe(ag.yetki_matrisi()["roller"], width="stretch",
                  hide_index=True)
     st.caption(i18n.m('Gerçek emir yetkisi yalnızca kullanıcı onayındadır; yönetici görünümü bile otomatik GO vermez · NO-GO.'))

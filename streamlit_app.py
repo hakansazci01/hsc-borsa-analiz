@@ -66,7 +66,7 @@ if _MOBILE:
     with _menu_col:
         if st.button("☰" if not st.session_state.get("mobile_menu_open") else "✕",
                      key="mobile_menu_toggle", help=i18n.m("Menüyü aç / kapat"),
-                     use_container_width=True):
+                     width="stretch"):
             st.session_state.mobile_menu_open = not st.session_state.get(
                 "mobile_menu_open", False)
             st.rerun()
@@ -90,7 +90,7 @@ if _MOBILE:
             st.rerun()
     with _c_col:
         if st.button(i18n.m("Kontrast: AÇIK") if _contrast else i18n.m("Kontrast: KAPALI"),
-                     key="mobile_contrast_toggle", use_container_width=True):
+                     key="mobile_contrast_toggle", width="stretch"):
             st.session_state.mobile_contrast = not _contrast
             st.rerun()
     if st.query_params.get("device") != "mobil":
@@ -103,7 +103,7 @@ if not _MOBILE:
     with _menu_col:
         if st.button("☰" if not st.session_state.get("mobile_menu_open") else "✕",
                      key="mobile_menu_toggle_narrow", help=i18n.m("Menüyü aç / kapat"),
-                     use_container_width=True):
+                     width="stretch"):
             st.session_state.mobile_menu_open = not st.session_state.get(
                 "mobile_menu_open", False)
             st.rerun()
@@ -461,7 +461,7 @@ if not _is_main_page():
 with st.sidebar:
     if st.session_state.get("mobile_menu_open"):
         if st.button(i18n.m("✕ Menüyü kapat"), key="mobile_menu_close",
-                     use_container_width=True):
+                     width="stretch"):
             st.session_state.mobile_menu_open = False
             st.rerun()
     st.caption(f"Oturum: **{user}**")

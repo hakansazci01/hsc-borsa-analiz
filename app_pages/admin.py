@@ -23,7 +23,7 @@ c2.metric(i18n.m("Kayıtlı eylem"), s["totals"]["actions"])
 c3.metric(i18n.m("Yönetici"), s["totals"]["admins"])
 
 with st.expander(i18n.m('Kullanıcılar ve roller'), expanded=True):
-    st.dataframe(s["users"], use_container_width=True, hide_index=True)
+    st.dataframe(s["users"], width="stretch", hide_index=True)
 
 with st.expander(i18n.m('Yetki matrisi')):
     for role, items in s["permissions"].items():
@@ -35,7 +35,7 @@ with st.expander(i18n.m('Son kullanıcı eylemleri')):
     if s["actions"]:
         rows = [{k: r.get(k) for k in ("at", "user", "action", "target", "detail")}
                 for r in s["actions"]]
-        st.dataframe(rows, use_container_width=True, hide_index=True)
+        st.dataframe(rows, width="stretch", hide_index=True)
     else:
         st.caption(i18n.m('Henüz kayıtlı kullanıcı eylemi yok.'))
 
@@ -45,7 +45,7 @@ with st.expander(i18n.m('Dağıtım öncesi kontrol listesi')):
 
         d = _dc.snapshot()
         st.caption(i18n.m('Hazır: **{p0}** · {p1}/{p2} kontrol geçti. Bu liste tam doğrulamanın yerine geçmez: `tests\\dogrula.py` ayrıca koşulmalı.', p0='EVET' if d['ready'] else 'HAYIR', p1=d['passed'], p2=d['total']))
-        st.dataframe(d["checks"], use_container_width=True, hide_index=True)
+        st.dataframe(d["checks"], width="stretch", hide_index=True)
     except Exception as exc:
         st.caption(i18n.m('Kontrol listesi okunamadı: {p0} · NO-GO', p0=type(exc).__name__))
 
@@ -58,7 +58,7 @@ with st.expander(i18n.m('Güvenlik kilidi alarm/log kuralları')):
         for key, rule in g["rules"].items():
             st.markdown(i18n.m('- **{p0}**: {p1} → {p2}', p0=key, p1=rule['trigger'], p2=rule['action']))
         if g["events"]:
-            st.dataframe(g["events"], use_container_width=True, hide_index=True)
+            st.dataframe(g["events"], width="stretch", hide_index=True)
         else:
             st.caption(i18n.m('Henüz kilit olayı kaydedilmedi.'))
     except Exception as exc:

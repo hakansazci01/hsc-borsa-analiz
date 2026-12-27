@@ -123,12 +123,12 @@ with st.expander(i18n.m('Gerçek emir fişi'), expanded=False):
         i18n.m('Tahmini tutar (TL)'):
             (miktar * islem_fiyat) if yon == i18n.m('AL (kâğıt aç)') else "-",
     }])
-    st.dataframe(fis, hide_index=True, use_container_width=True)
+    st.dataframe(fis, hide_index=True, width="stretch")
 
 if st.session_state.get("alsat_onay"):
     st.subheader(i18n.m('Açık kâğıt pozisyonlar'), divider="gray")
     mevcut = paper.load_positions(kullanici)
     if mevcut:
-        st.dataframe(mevcut, use_container_width=True, hide_index=True)
+        st.dataframe(mevcut, width="stretch", hide_index=True)
     else:
         st.caption(i18n.m('Açık pozisyon yok.'))

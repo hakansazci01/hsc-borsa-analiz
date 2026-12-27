@@ -27,10 +27,9 @@ c4.metric(i18n.m("Kill-switch"), i18n.m("AÇIK 🛑") if kz["kill_switch"] else 
 st.subheader(i18n.m('72 saatlik inceleme raporu'), divider="gray")
 if st.button(i18n.m('72 SAATLİK RAPORU OLUŞTUR'), icon=":material/assessment:",
              key="ad_rapor"):
-    r = ad.rapor_72s(kullanici)
-    st.session_state["ad_rapor"] = r
-if st.session_state.get("ad_rapor"):
-    r = st.session_state["ad_rapor"]
+    st.session_state["ad_rapor_sonuc"] = ad.rapor_72s(kullanici)
+if st.session_state.get("ad_rapor_sonuc"):
+    r = st.session_state["ad_rapor_sonuc"]
     st.json({k: v for k, v in r.items() if k != "olusturma"})
     st.caption(i18n.m("Oluşturulma: ") + time.strftime(
         i18n.m("%d.%m.%Y %H:%M:%S"), time.localtime(r["olusturma"])))

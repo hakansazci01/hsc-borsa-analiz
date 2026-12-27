@@ -66,7 +66,7 @@ st.caption(i18n.m('Katalog: **{p0} coin** · fiyat 60 saniyede bir yenilenir (1 
 sembol = k1.selectbox(i18n.m("Coin"), _katalog, key="kk_sembol")
 
 with st.popover(i18n.m('Bu coinin gerçek verisi'), icon=":material/insights:",
-                use_container_width=True):
+                width="stretch"):
     if st.button(i18n.m('GERÇEK VERİYİ GETİR'), key=f"kk_veri_{sembol}",
                  icon=":material/refresh:"):
         st.session_state["kk_veri"] = {
@@ -163,7 +163,7 @@ if gecmis:
         i18n.m("Olasılık"): g.get("probability"),
         i18n.m("Öngörü"): g.get("forecast"),
         i18n.m("Gerçek emir"): str(g.get("order_sent")),
-    } for g in gecmis[-20:]], use_container_width=True, hide_index=True)
+    } for g in gecmis[-20:]], width="stretch", hide_index=True)
 else:
     st.caption(i18n.m('Henüz tetiklenen sinyal yok.'))
 
