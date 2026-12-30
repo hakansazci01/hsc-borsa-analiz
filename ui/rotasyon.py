@@ -174,6 +174,18 @@ def sync_holdings(user: str) -> int:
         px = _fiyat(symbol)
         if qty <= 0 or px <= 0 or qty * px < 10.0:
             continue  # borsa asgari emir tutarı altındaki toz
+        # ::DEV — STEP ALTI TOZ: miktar adımın altındaysa borsa emri reddeder
+        # (ör. BTC 9.94e-06 < step 1e-05 → satılamaz). toz_temizle siler,
+        # burası geri ekleyince her turda ekle/sil döngüsü + bayat entry
+        # oluşuyordu. Satılamayan varlık takip/tavana alınmaz.
+        try:
+            from ui import tr_scalper as _ts_toz
+
+            _adim = float(_ts_toz._filters(symbol).get("step") or 0)
+            if _adim > 0 and qty < _adim:
+                continue
+        except Exception:
+            pass
         if symbol in takip and float(takip[symbol].get("qty", 0)) > 0:
             continue  # zaten izleniyor
         maliyet = _ortalama_maliyet(symbol) or px

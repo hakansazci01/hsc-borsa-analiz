@@ -97,11 +97,35 @@ def test_sync_holdings_bnb_try_dahil_edilmez(monkeypatch, tmp_path):
         ]}}))
     monkeypatch.setattr(rz, "_fiyat", lambda s: 100.0 if s == "SOL_TRY" else 50.0)
     monkeypatch.setattr(rz, "_ortalama_maliyet", lambda s: 0.0)
+    # ::DEV — step filtresi ağ çağırmasın (izolasyon).
+    monkeypatch.setattr(
+        "ui.tr_scalper._filters", lambda s: {"step": 0.01, "min_notional": 10.0})
     n = rz.sync_holdings("u")
     assert n == 2
     pos = ke.real_positions()
     assert "SOL_TRY" in pos and "XRP_TRY" in pos
     assert "BNB_TRY" not in pos and "TRY_TRY" not in pos
+
+
+def test_sync_holdings_step_alti_tozu_eklemez(monkeypatch, tmp_path):
+    """::DEV — miktar adımın altındaysa (satılamaz toz) rotasyon takibine
+    eklenmez; aksi halde toz_temizle ile her turda ekle/sil döngüsü oluşur."""
+    monkeypatch.setattr(ke, "REAL_POS_FILE", tmp_path / "pos.json")
+    monkeypatch.setattr(rz._bt, "_request", lambda *a, **k: (True, {
+        "code": 0, "data": {"accountAssets": [
+            {"asset": "BTC", "free": "0.00000994"},
+            {"asset": "SOL", "free": "0.20"},
+        ]}}))
+    monkeypatch.setattr(rz, "_fiyat", lambda s: 2525701.0 if s == "BTC_TRY" else 100.0)
+    monkeypatch.setattr(rz, "_ortalama_maliyet", lambda s: 0.0)
+    monkeypatch.setattr(
+        "ui.tr_scalper._filters",
+        lambda s: {"step": 1e-05 if s == "BTC_TRY" else 0.001})
+    n = rz.sync_holdings("u")
+    pos = ke.real_positions()
+    assert n == 1
+    assert "BTC_TRY" not in pos      # 9.94e-06 < step 1e-05 → toz, eklenmez
+    assert "SOL_TRY" in pos
 
 
 def test_motor_baglantisi():
