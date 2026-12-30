@@ -1,4 +1,4 @@
-﻿altair==6.3.0
+altair==6.3.0
 altgraph==0.17.5
 annotated-doc==0.0.6
 annotated-types==0.8.0
@@ -43,7 +43,7 @@ onnxruntime==1.32.0
 openai==3.54.0
 openpyxl==3.1.5
 packaging==26.3
-pandas==3.1.1
+pandas==3.1.2
 peewee==4.5.3
 pefile==2024.8.26
 pillow==13.0.0
