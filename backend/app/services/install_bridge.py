@@ -250,6 +250,10 @@ class MobileAuthService:
                 {"hash": token_hash, "now": datetime.now(timezone.utc)},
             )
             row = result.fetchone()
+            # ::DEV — sqlite/aiosqlite: açık cursor iken commit yapılırsa
+            # "cannot commit transaction - SQL statements in progress" (500)
+            # hatası oluşur; satırı okur okumaz cursor'ı kapat.
+            result.close()
 
             if not row:
                 return False
@@ -279,6 +283,7 @@ class MobileAuthService:
                 {"user": username},
             )
             row = result.fetchone()
+            result.close()  # ::DEV — cursor kapanmadan commit SQLITE hatası verir
             if row:
                 auth = MobileAuthToken(**dict(row._mapping))
                 auth.failed_attempts += 1

@@ -1617,7 +1617,12 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
   }
 
   Future<void> _bootstrap() async {
-    if (autoSetup && wsHost != '127.0.0.1') {
+    // ::DEV — hazır APK gömülü adresi YALNIZCA ilk kurulumda yazar.
+    // Kullanıcı Ayarlar'dan tünel/Tailscale adresi seçmişse güncellemede
+    // üzerine yazılmaz (eskiden her açılışta LAN IP'sine geri dönüyordu).
+    final _mevcutHost = await HostConfig.load()
+        .timeout(const Duration(seconds: 2), onTimeout: () => null);
+    if (autoSetup && wsHost != '127.0.0.1' && _mevcutHost == null) {
       try {
         await HostConfig.save('$wsHost:8010');
         await Onboarding.complete();
