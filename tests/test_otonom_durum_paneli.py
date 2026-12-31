@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from ui import otonom_durum as od
+from ui import order_gate
 
 
 def _fake(monkeypatch, *, onay=True, arm=True, kill=False, yetki=False):
@@ -151,6 +152,11 @@ def test_gercek_pozisyon_satisi_ve_temizligi(monkeypatch, tmp_path):
     monkeypatch.setattr(ke, "REAL_POS_FILE", tmp_path / "pos.json")
     monkeypatch.setattr(ke, "_write", lambda row: row)
     monkeypatch.setattr(ke.order_gate, "trip_reason", lambda: "")
+    # P0 — tek-emir onayı da genel canlı-emir kilidini aşamaz; bu testin
+    # odağı pozisyon satışı olduğundan kilit açık varsayılır (kilit kapalıyken
+    # reddedilme ayrı testte: test_kapi_kapaliyken_arm_ve_place_reddedilir).
+    monkeypatch.setattr(order_gate, "allow_real_orders", lambda: True)
+    monkeypatch.setattr(ke.order_gate, "allow_real_orders", lambda: True)
     satilan = {}
     monkeypatch.setattr(ts, "sell", lambda s, q, r, **kw: (
         satilan.update({"s": s, "q": q, "r": r})
@@ -198,6 +204,15 @@ def test_kullanici_onayli_emir_p0_kapisindan_gecer(monkeypatch, tmp_path):
     monkeypatch.setattr(ke, "_auto_yolu", lambda u: yol)
 
     monkeypatch.setattr(order_gate, "insan_kilidi", lambda: True)
+    # P0 — arm_user_order artık genel canlı-emir kilidini de sorar; bu testin
+    # odağı P0 kapısı olduğundan kilit açık varsayılır. status().paper_only
+    # allow_real_orders'a bağlı; arm_auto'nun "zaten açık" reddine düşmemek
+    # için status'un paper_only=True kalan görünümü korunur.
+    monkeypatch.setattr(order_gate, "allow_real_orders", lambda: True)
+    _gercek_status = order_gate.status
+    monkeypatch.setattr(
+        order_gate, "status",
+        lambda: {**_gercek_status(), "paper_only": True})
     arm = ke.arm_auto("misafir", max_total_try=300.0, max_orders=1,
                       sure_saat=1.0, ack=True, phrase="")
     assert arm["ok"] is True

@@ -9,11 +9,23 @@ ATR = 2.0
 
 
 def test_yeni_kural_configten_okur():
-    # config default 1.0
+    # config trailing_stop_atr_mult (2026-12-23'te 4.0 yapildi) okunur.
+    # Carpan büyükse izleyen stop genis (dusuk) olur; taban (maliyet dahil
+    # basabas) her zaman alt sinirdir.
+    import yaml
+
+    cfg = yaml.safe_load(open("config.yaml", encoding="utf-8").read())
+    mult = float((cfg.get("trading") or {}).get("trailing_stop_atr_mult", 1.0))
     s = om.pozisyon_stopu(ENTRY, PEAK, PEAK, ATR)
+    s_cfg = om.pozisyon_stopu(ENTRY, PEAK, PEAK, ATR, atr_mult=mult)
+    assert s == s_cfg
+    # 2.0 kurali (eski) daha dar (yuksek) stop verir; config carpani 1.0'dan
+    # buyukse yeni stop tabana yakin olur.
     s_old = om.pozisyon_stopu(ENTRY, PEAK, PEAK, ATR, atr_mult=2.0)
-    # yeni daha dar (yuksek veya esit stop seviyesi)
-    assert s >= s_old - 1e-9
+    if mult >= 2.0:
+        assert s <= s_old + 1e-9
+    else:
+        assert s >= s_old - 1e-9
 
 
 def test_eski_davranisla_fark():

@@ -76,11 +76,22 @@ def test_kademeli_stop_ve_alti_saat_ufku():
     # P0-57: +1R başabaş tabanı artık maliyet dahil (%0,6) => 100.6.
     assert m.pozisyon_stopu(entry, 102.0, 103.0, 2.0) == pytest.approx(100.6)
     trail = m.pozisyon_stopu(entry, 110.0, 105.0, 2.0)
-    # P0-39: izleyen stop carpani config'ten gelir (varsayilan 1.0 ATR).
-    # Eski sabit 2.0 ATR kurali atr_mult=2.0 ile hala secilebilir.
-    assert abs(trail - 107.8) < 1e-9                  # tepe - 1 ATR
+    # P0-39: izleyen stop carpani config'ten gelir (config.yaml trading
+    # trailing_stop_atr_mult; 2026-12-23'te 4.0 yapildi).
+    from borsa_bot.config import Config
+    cfg_mult = float(Config().get("trading", "trailing_stop_atr_mult", default=1.0))
+    # +2R kar kilidi (kar_odakli_strateji.kar_kilidi): px >= entry+2R ise
+    # stop en az 1R'ye (103.0) kilitlenir; degilse trailing (tepe - mult*ATR).
+    from ui import kar_odakli_strateji as _kos
+    kilit = _kos.kar_kilidi(entry, 110.0, 105.0, 2.0)
+    beklenen = max(100.6, kilit if kilit > 0 else 0.0,
+                   110.0 * (1.0 - cfg_mult * 2.0 / 100.0))
+    assert abs(trail - beklenen) < 1e-9
+    # eski 1.0 ATR kurali atr_mult=1.0 ile hala secilebilir.
+    assert abs(m.pozisyon_stopu(entry, 110.0, 105.0, 2.0, atr_mult=1.0)
+               - 107.8) < 1e-9                        # tepe - 1 ATR
     assert abs(m.pozisyon_stopu(entry, 110.0, 105.0, 2.0, atr_mult=2.0)
-               - 105.6) < 1e-9                        # eski kural: tepe - 2 ATR
+               - 105.6) < 1e-9                        # tepe - 2 ATR
     assert m.pozisyon_stopu(0, 100, 100, 2.0) == 0.0  # fail-closed
     assert m.load_config().get("max_hold_sec", 21600) == 21600
 
@@ -727,11 +738,24 @@ def test_stop_tabani_maliyet_dahil_basabas_inemez():
                             cost_pct=0.012) == pytest.approx(101.2)
 
 
-def _stop_tick_kur(monkeypatch, tmp_path, son_fiyat):
+def _stop_tick_kur(monkeypatch, tmp_path, son_fiyat, atr_pct=2.0):
     _isolate(monkeypatch, tmp_path)
     monkeypatch.setattr(order_gate, "status",
                         lambda: {"paper_only": True, "live_allowed": False,
                                  "verdict": "NO-GO"})
+    # ::DEV — churn freni izolasyonu: bugünün gerçek defterindeki kayıplar
+    # teste sızmasın (yoksa yeni sembol alımları atlanır, defter boş kalır).
+    monkeypatch.setattr(m, "gunluk_gerceklesten_net", lambda: (0.0, 0))
+    # ::DEV — BAKİYE SENKRONİZASYONU İZOLASYONU: tick başında bakiye_sync_cagirt
+    # gerçek borsa cevabına bakar; TESTUSDT borsada olmadığı için "borsada 0"
+    # sanılıp kurgusal pozisyon silinirdi (satış döngüsüne hiç girilmezdi).
+    # Bu test kurgusal bir pozisyonu sınar; borsa yoklaması nötrlenir.
+    from ui import tr_scalper as _tsx
+    from ui import kullanici_emir as _kex
+
+    monkeypatch.setattr(_kex, "bakiye_sync", lambda: {})
+    monkeypatch.setattr(_kex, "bakiye_sync_cagirt", lambda: [])
+    monkeypatch.setattr(_kex, "toz_temizle", lambda: [])
     m.save_config(True, "Yükselişte tut", "Atak")
     st = m._load_state()
     st["positions"] = {"TESTUSDT": {"entry": 100.0, "last": 110.0, "peak": 110.0,
@@ -739,13 +763,13 @@ def _stop_tick_kur(monkeypatch, tmp_path, son_fiyat):
     m._atomic(m.STATE, json.dumps(st, ensure_ascii=False, indent=2))
     seri = {s: _prices() for s in ("BTCUSDT", "ETHUSDT", "SOLUSDT")}
     seri["TESTUSDT"] = [100.0] * 149 + [son_fiyat]
-    monkeypatch.setattr(m.ts, "atr_pct", lambda s: [2.0] * len(s))
+    monkeypatch.setattr(m.ts, "atr_pct", lambda s: [atr_pct] * len(s))
     probs = {s: np.full(150, 0.8) for s in seri}
     monkeypatch.setattr(m.op, "probabilities", lambda *_a, **_k: probs)
     from ui import statistiksel_edge as se
 
     monkeypatch.setattr(se, "analiz", lambda s: {
-        "izin": False, "tur": "yok", "neden": "test", "atr_pct": 2.0})
+        "izin": False, "tur": "yok", "neden": "test", "atr_pct": atr_pct})
     return m.tick(fetch=lambda: seri)
 
 
@@ -756,15 +780,23 @@ def _sat_satirlari():
 
 
 def test_stop_tetiklendi_fiyat_giris_ustunde_sat_kapanir(monkeypatch, tmp_path):
-    """P0-57 — stop tetiklendi ve fiyat girişin üstünde (105 > 100) => SAT kapanır."""
-    sonuc = _stop_tick_kur(monkeypatch, tmp_path, 105.0)
+    """P0-57 — stop tetiklendi ve fiyat girişin üstünde => SAT kapanır.
+
+    Senaryo: entry=100, peak=110, ATR %1, fiyat 102.5 → 1R=1.5,
+    trailing stop = max(taban, 110*(1-4*0.01)) = 105.6. Fiyat 102.5 <= 105.6
+    (stop tetiklendi) VE 102.5 > 100 (girişin üstünde, kârdayız; kısmi kâr
+    eşiği %5'in altında) → motor izleyen_atr_stop ile TÜM pozisyonu kapatır.
+    """
+    ince = _stop_tick_kur(monkeypatch, tmp_path, 102.5, atr_pct=1.0)
+    assert m.LEDGER.exists(), ("DEFTER YOK: %r | state=%r" % (
+        ince, json.loads(m.STATE.read_text(encoding="utf-8"))))
     sat = [r for r in _sat_satirlari()
            if r.get("side") == "SAT" and r.get("symbol") == "TESTUSDT"]
-    assert sat, sonuc
+    assert sat, ince
     assert sat[-1]["reason"] == "izleyen_stop"
     assert sat[-1]["gross_pct"] > 0          # kârdayken stop çalıştı
     assert "TESTUSDT" not in m._load_state()["positions"]
-    assert any(a.startswith("SAT TESTUSDT") for a in sonuc["actions"])
+    assert any(a.startswith("SAT TESTUSDT") for a in ince["actions"])
 
 
 def test_stop_tetiklendi_fiyat_giris_altinda_eskisi_gibi_kapanir(monkeypatch, tmp_path):

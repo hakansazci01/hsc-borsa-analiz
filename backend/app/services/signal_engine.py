@@ -224,17 +224,12 @@ class BaseStrategy(ABC):
 class TrendFollowStrategy(BaseStrategy):
     """Trend following with EMA crossover + RSI filter."""
 
-    def evaluate(self, df: pd.DataFrame) -> SignalType:
-        if len(df) < max(self.params.params.get("slow_ema", 26), self.params.params.get("rsi_period", 14)) + 10:
-            return SignalType.HOLD
-
+    def _enrich(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Gösterge sütunlarını aynı df üzerine ekler; evaluate ve
+        calculate_strength aynı gösterge-enjekte çerçeveyi kullanır."""
         fast_ema = self.params.params.get("fast_ema", 12)
         slow_ema = self.params.params.get("slow_ema", 26)
         rsi_period = self.params.params.get("rsi_period", 14)
-        rsi_oversold = self.params.params.get("rsi_oversold", 30)
-        rsi_overbought = self.params.params.get("rsi_overbought", 70)
-
-        df = df.copy()
         if TA_AVAILABLE:
             df["ema_fast"] = EMAIndicator(df["close"], window=fast_ema).ema_indicator()
             df["ema_slow"] = EMAIndicator(df["close"], window=slow_ema).ema_indicator()
@@ -243,7 +238,15 @@ class TrendFollowStrategy(BaseStrategy):
             df["ema_fast"] = ema_indicator(df["close"], fast_ema)
             df["ema_slow"] = ema_indicator(df["close"], slow_ema)
             df["rsi"] = rsi_indicator(df["close"], rsi_period)
+        return df
 
+    def evaluate(self, df: pd.DataFrame) -> SignalType:
+        if len(df) < max(self.params.params.get("slow_ema", 26), self.params.params.get("rsi_period", 14)) + 10:
+            return SignalType.HOLD
+
+        rsi_oversold = self.params.params.get("rsi_oversold", 30)
+        rsi_overbought = self.params.params.get("rsi_overbought", 70)
+        df = self._enrich(df)
         current = df.iloc[-1]
         prev = df.iloc[-2]
 
@@ -262,6 +265,7 @@ class TrendFollowStrategy(BaseStrategy):
     def calculate_strength(self, df: pd.DataFrame, signal: SignalType) -> float:
         if signal == SignalType.HOLD:
             return 0.0
+        df = self._enrich(df)
         current = df.iloc[-1]
         rsi = current.get("rsi", 50)
         ema_diff = abs(current.get("ema_fast", 0) - current.get("ema_slow", 0))
@@ -275,15 +279,10 @@ class TrendFollowStrategy(BaseStrategy):
 class MeanReversionStrategy(BaseStrategy):
     """Mean reversion with Bollinger Bands."""
 
-    def evaluate(self, df: pd.DataFrame) -> SignalType:
-        if len(df) < self.params.params.get("bb_period", 20) + 10:
-            return SignalType.HOLD
-
+    def _enrich(self, df: pd.DataFrame) -> pd.DataFrame:
         bb_period = self.params.params.get("bb_period", 20)
         bb_std = self.params.params.get("bb_std", 2.0)
         rsi_period = self.params.params.get("rsi_period", 14)
-
-        df = df.copy()
         if TA_AVAILABLE:
             bb = BollingerBands(df["close"], window=bb_period, window_dev=bb_std)
             df["bb_upper"] = bb.bollinger_hband()
@@ -296,7 +295,12 @@ class MeanReversionStrategy(BaseStrategy):
             df["bb_lower"] = lower
             df["bb_mid"] = mid
             df["rsi"] = rsi_indicator(df["close"], rsi_period)
+        return df
 
+    def evaluate(self, df: pd.DataFrame) -> SignalType:
+        if len(df) < self.params.params.get("bb_period", 20) + 10:
+            return SignalType.HOLD
+        df = self._enrich(df)
         current = df.iloc[-1]
 
         # Price below lower band + RSI oversold -> BUY
@@ -312,6 +316,7 @@ class MeanReversionStrategy(BaseStrategy):
     def calculate_strength(self, df: pd.DataFrame, signal: SignalType) -> float:
         if signal == SignalType.HOLD:
             return 0.0
+        df = self._enrich(df)
         current = df.iloc[-1]
         bb_width = current.get("bb_upper", 0) - current.get("bb_lower", 0)
         if bb_width == 0:
@@ -330,26 +335,27 @@ class MeanReversionStrategy(BaseStrategy):
 class BreakoutStrategy(BaseStrategy):
     """Breakout with volume confirmation."""
 
+    def _enrich(self, df: pd.DataFrame) -> pd.DataFrame:
+        lookback = self.params.params.get("lookback", 20)
+        df["high_max"] = df["high"].rolling(lookback).max()
+        df["low_min"] = df["low"].rolling(lookback).min()
+        df["avg_volume"] = df["volume"].rolling(lookback).mean()
+        return df
+
     def evaluate(self, df: pd.DataFrame) -> SignalType:
         if len(df) < self.params.params.get("lookback", 20) + 5:
             return SignalType.HOLD
 
-        lookback = self.params.params.get("lookback", 20)
         volume_mult = self.params.params.get("volume_mult", 1.5)
-
-        df = df.copy()
-        df["high_max"] = df["high"].rolling(lookback).max()
-        df["low_min"] = df["low"].rolling(lookback).min()
-        df["avg_volume"] = df["volume"].rolling(lookback).mean()
-
+        df = self._enrich(df)
         current = df.iloc[-1]
         prev = df.iloc[-2]
 
-        # Upward breakout
+        # Upward breakout: current close > previous candle's rolling high_max
         if current["close"] > prev["high_max"] and current["volume"] > current["avg_volume"] * volume_mult:
             return SignalType.BUY
 
-        # Downward breakout
+        # Downward breakout: current close < previous candle's rolling low_min
         if current["close"] < prev["low_min"] and current["volume"] > current["avg_volume"] * volume_mult:
             return SignalType.SELL
 
@@ -358,15 +364,19 @@ class BreakoutStrategy(BaseStrategy):
     def calculate_strength(self, df: pd.DataFrame, signal: SignalType) -> float:
         if signal == SignalType.HOLD:
             return 0.0
+        df = self._enrich(df)
         current = df.iloc[-1]
+        prev = df.iloc[-2]
         volume_ratio = current["volume"] / current["avg_volume"] if current["avg_volume"] > 0 else 1
         volume_strength = min(volume_ratio / 3, 1.0)
         price_strength = 0.5
         if signal == SignalType.BUY:
-            high_max = current["high_max"]
+            # evaluate() ile aynı referans: önceki mumun rolling high_max'i
+            high_max = prev["high_max"]
             price_strength = min((current["close"] - high_max) / high_max * 100, 1.0) if high_max > 0 else 0.5
         else:
-            low_min = current["low_min"]
+            # evaluate() ile aynı referans: önceki mumun rolling low_min'i
+            low_min = prev["low_min"]
             price_strength = min((low_min - current["close"]) / low_min * 100, 1.0) if low_min > 0 else 0.5
         return (volume_strength + price_strength) / 2
 

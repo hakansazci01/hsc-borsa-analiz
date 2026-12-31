@@ -4,7 +4,7 @@ Kaynak: `backend/app/main.py` dekoratörleri (otomatik çıkarım). Yalnız ger�
 Kimlik: uzak erişimde token zorunlu; yerel ağda serbest (main.py ara katmanı).
 Gerçek emir uçları yok; `live_allowed` daima `false`.
 
-Toplam uç: 143
+Toplam uç: 144
 
 | Yöntem | Yol | Fonksiyon | Giriş alanları | Başarılı yanıt alanları | Hata kodları | Açıklama |
 |---|---|---|---|---|---|---|
@@ -143,6 +143,7 @@ Toplam uç: 143
 | GET | `/triggers` | `triggers_list` | — | `analiz`, `kurallar`, `ok` | — | Kullanıcı tetikleyici kuralları (bildir/duraklat; emir yok). |
 | POST | `/triggers` | `triggers_add` | `govde` | — | — | — |
 | DELETE | `/triggers/{kural_id}` | `triggers_delete` | `kural_id` | — | — | — |
+| POST | `/tv/webhook` | `tv_webhook` | `request` | — | — | TradingView Webhook Endpoint. |
 | GET | `/varliklar` | `get_varliklar` | — | `ok` | — | — |
 | GET | `/watchlist` | `watchlist_snapshot` | `token` | `live_allowed`, `ok`, `verdict` | — | — |
 | POST | `/watchlist/alert` | `watchlist_add_alert` | `data` | `live_allowed`, `message`, `ok`, `reason`, `verdict` | — | — |

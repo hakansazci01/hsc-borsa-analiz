@@ -12,7 +12,7 @@ istekler `X-HSC-Token` ister. Aşağıdaki `herkese açık` liste tek istisnadı
 | WS: uzaktan token | 2 |
 | herkese açık | 4 |
 | mobil: X-HSC-Token + rol | 4 |
-| uzaktan token (yerel ağ serbest) | 137 |
+| uzaktan token (yerel ağ serbest) | 138 |
 
 | Metot | Yol | Yetki |
 |---|---|---|
@@ -155,6 +155,7 @@ istekler `X-HSC-Token` ister. Aşağıdaki `herkese açık` liste tek istisnadı
 | GET | `/triggers` | uzaktan token (yerel ağ serbest) |
 | POST | `/triggers` | uzaktan token (yerel ağ serbest) |
 | DELETE | `/triggers/{kural_id}` | uzaktan token (yerel ağ serbest) |
+| POST | `/tv/webhook` | uzaktan token (yerel ağ serbest) |
 | GET | `/varliklar` | uzaktan token (yerel ağ serbest) |
 | GET | `/watchlist` | uzaktan token (yerel ağ serbest) |
 | POST | `/watchlist/alert` | uzaktan token (yerel ağ serbest) |
@@ -164,5 +165,5 @@ istekler `X-HSC-Token` ister. Aşağıdaki `herkese açık` liste tek istisnadı
 | WS | `/ws` | WS: uzaktan token |
 | WS | `/ws/seq` | WS: uzaktan token |
 
-Toplam: **147** uç.
+Toplam: **148** uç.
 Gerçek emir yetkisi bu listeden BAĞIMSIZ olarak `ui/order_gate.py` kapısındadır; hiçbir uç `allow_real_orders` açamaz.

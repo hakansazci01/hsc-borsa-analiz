@@ -529,7 +529,14 @@ def bakiye_sync() -> dict[str, float]:
     if not ok or not isinstance(data, dict):
         return {}
 
-    assets = data.get("data", {}).get("accountAssets", []) or []
+    # ::DEV — VERİ BÜTÜNLÜĞÜ: eksik/bozuk zarf (accountAssets anahtarı yok)
+    # "0 varlık" sanılıp hiçbir şey yazılmaz; fail-closed boş döner.
+    _icerik = data.get("data")
+    if not isinstance(_icerik, dict) or "accountAssets" not in _icerik:
+        return {}
+    assets = _icerik.get("accountAssets") or []
+    if not isinstance(assets, list):
+        return {}
     ledger = _real_pos()
     eklenen: dict[str, float] = {}
 
@@ -610,7 +617,18 @@ def bakiye_sync_cagirt() -> list[str]:
     if not ok or not isinstance(data, dict):
         return []
 
-    assets = data.get("data", {}).get("accountAssets", []) or []
+    # ::DEV — VERİ BÜTÜNLÜĞÜ (fail-closed): borsa yanıtı BOŞ/BOZUK zarf
+    # (ör. {"code":0,"data":{}} — zaman aşımı, kısmi yanıt, taklit) ise
+    # tüm ledger'i silme. Gerçekte "hiç varlık yok" cevabı accountAssets
+    # anahtarını taşır (TRY dahil). Anahtar yoksa dokunmuyoruz; canlıda bir
+    # API aksaklığı pozisyonları havadan silemez.
+    _icerik = data.get("data")
+    if not isinstance(_icerik, dict) or "accountAssets" not in _icerik:
+        return []
+    assets = _icerik.get("accountAssets") or []
+    if not isinstance(assets, list):
+        return []
+
     borsadaki: dict[str, float] = {}
     for a in assets:
         asset = str(a.get("asset") or "").upper()

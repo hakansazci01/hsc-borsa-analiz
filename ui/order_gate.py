@@ -111,6 +111,11 @@ def arm_user_order(*, symbol: str, side: str, qty: float,
         return False, f"Kullanıcı emir limiti aşıldı (≤ {USER_ORDER_MAX_TRY:.0f} ₺)"
     if trip_reason():
         return False, "Kill-switch / HALT aktif"
+    # P0 — tek-emir onayı da genel canlı-emir kilidini AŞAMAZ: config + ENV
+    # (ya da insan eylemiyle arm edilmiş otonom yetki) kapalıyken token
+    # oluşturulamaz. Böylece tüm yazma yolları aynı merkezi kapıya bağlıdır.
+    if not allow_real_orders():
+        return False, BLOCK_MESSAGE
     edge_ok = edge_status()["go"]
     if side == "BUY" and not edge_ok:
         if not override_reason:
@@ -432,6 +437,12 @@ def guard(method: str, path: str,
     trip = trip_reason()
     if trip:
         return False, f"GERÇEK PARA EMİRİ ENGELLENDİ ({trip}) — elle kaldırılmalı"
+    # P0 — GENEL CANLI-EMİR KİLİDİ HER YOLDAN ÖNCE: config + ENV (veya insan
+    # eylemiyle arm edilmiş otonom yetki) kapalıyken kullanıcı onay token'ı
+    # dahil hiçbir yazma geçemez. Onay token'ı bu kilidin yerini tutmaz.
+    if not allow_real_orders():
+        clear_user_order()
+        return False, BLOCK_MESSAGE
     # KULLANICI ONAYLI TEK EMIR: HMAC'li token zorunlu; süre, alan eşleşmesi
     # ve tek kullanımlık nonce doğrulanır. Edge politikası token'da taşınır.
     if _USER_ORDER is not None:
@@ -475,8 +486,6 @@ def guard(method: str, path: str,
             _USER_ORDER["used"] = True
             return True, "KULLANICI ONAYLI TEK EMIR (HMAC'li)"
         clear_user_order()
-    if not allow_real_orders():
-        return False, BLOCK_MESSAGE
     # İki kilit açık olsa BİLE maliyet sonrası edge kanıtı şart.
     edge_ok, edge_why = edge_gate()
     if not edge_ok:

@@ -32,7 +32,8 @@ def test_eksik_ceviri_turkceye_duser(tmp_path, monkeypatch):
     })
     assert i18n.cevir("a", dil_="en") == "A-EN"
     assert i18n.cevir("b", dil_="en") == "B-TR"   # Türkçeye düşer
-    assert i18n.cevir("yok", dil_="en") == "yok"  # anahtarın kendisi
+    assert i18n.cevir("tamamen_olmayan_anahtar_xyz", dil_="en") == \
+        "tamamen_olmayan_anahtar_xyz"  # anahtarın kendisi
 
 
 def test_yerlesik_sozluk_uzerine_birlesir(tmp_path, monkeypatch):

@@ -67,11 +67,14 @@ def test_mevcut_stop_akisi_degismez():
     entry = 100.0
     assert m.pozisyon_stopu(entry, 100.0, 100.0, 2.0) == 97.0
     assert m.pozisyon_stopu(entry, 102.0, 103.0, 2.0) == pytest.approx(100.6)
-    assert m.pozisyon_stopu(entry, 110.0, 105.0, 2.0) == pytest.approx(107.8)
+    # zigzag: config.yaml trailing_stop_atr_mult (2026-12-23'te 4.0) — kural
+    # degerini acikca vererek test config'e bagimli olmaktan cikarilir.
+    assert m.pozisyon_stopu(entry, 110.0, 105.0, 2.0, atr_mult=1.0) \
+        == pytest.approx(107.8)
     # Zarar kapısı stop fonksiyonunu değiştirmez.
-    once = m.pozisyon_stopu(entry, 110.0, 105.0, 2.0)
+    once = m.pozisyon_stopu(entry, 110.0, 105.0, 2.0, atr_mult=1.0)
     m.azami_zarar_kontrolu(entry, cikis_fiyati=95.0)
-    assert m.pozisyon_stopu(entry, 110.0, 105.0, 2.0) == once
+    assert m.pozisyon_stopu(entry, 110.0, 105.0, 2.0, atr_mult=1.0) == once
 
 
 def test_config_esigi_ve_eksik_esik_fail_closed(monkeypatch):
