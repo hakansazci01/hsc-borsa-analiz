@@ -62,10 +62,17 @@ class MobileAuthStore {
   }
 
   static Future<void> save(String token, {String? dir}) async {
-    final f = _file(dir: dir);
-    await f.parent.create(recursive: true);
-    await f.writeAsString(token);
+    // ::DEV — token'i önce belleğe yaz: dosyaya yazma (izin/disk) başarısız
+    // olsa bile WS/HTTP token'sız kalmasın (aksi halde giriş sonrası
+    // WebSocket 403 "YENİDEN_DENENİYOR" döngüsüne giriyordu).
     HscToken.value = token;
+    try {
+      final f = _file(dir: dir);
+      await f.parent.create(recursive: true);
+      await f.writeAsString(token);
+    } catch (_) {
+      // dosya kalıcılığı başarısız — bellek token'i yine de geçerli
+    }
   }
 
   static Future<void> clear({String? dir}) async {

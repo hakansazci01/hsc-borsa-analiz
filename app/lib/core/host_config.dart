@@ -124,9 +124,9 @@ class HostConfig {
   static Future<void> saveUi(String input) async {
     final s = input.trim();
     if (s.isEmpty) {
-      try {
-        if (_uiFile.existsSync()) await _uiFile.delete();
-      } catch (_) {}
+      // Kullanıcı UI alanını boş bıraktı: MEVCUT kaydı SİLME. Aksi halde
+      // sadece API adresini güncelleyen kullanıcının panel (tünel) kaydı
+      // silinir ve FullUi LAN'a (http://PC:8501) düşer -> boş ekran.
       return;
     }
     final cfg = parse(s);

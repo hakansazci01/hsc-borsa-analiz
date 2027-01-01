@@ -1211,6 +1211,21 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
 
   Future<void> _openFullUi(String token) async {
     if (!mounted) return;
+    // ::DEV — token ile giriş yapıldıktan sonra WebSocket istemcisi hâlâ eski
+    // (token'sız) bağlantı/backoff durumunda kalabiliyordu → "YENİDEN_DENENİYOR"
+    // hatası (403 not upgraded). Token artık HscToken.value'da; hemen yeniden
+    // bağlanmayı tetikle. (HscToken değeri _initClients'ta set edilen
+    // tokenProvider üzerinden bir sonraki connect'te okunur.)
+    try {
+      final c = _client;
+      if (c != null) {
+        c.retryNow();
+      } else {
+        client.retryNow();
+      }
+    } catch (_) {
+      // istemci henüz yoksa _initClients sonrası normal bağlanır
+    }
     await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => FullUiScreen(host: _host, token: token)));
   }
@@ -1441,8 +1456,15 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
 
   Future<void> _showConnectionDialog() async {
     final controller = TextEditingController(text: _host);
+    // ::DEV — Panel (WebView) adresi: tunnel modunda API tünelinden AYRIDIR
+    // (cf tunnel 8010 ve 8501 için farklı URL). Boşsa LAN varsayılanı (PC:8501).
+    final uiController = TextEditingController();
+    try {
+      final mevcutUi = await HostConfig.loadUi();
+      if (mevcutUi != null) uiController.text = mevcutUi.authority;
+    } catch (_) {}
     var testing = false;
-    var message = 'Yalnızca PC IP ve port girilir. Gerçek emir gönderilmez.';
+    var message = 'PC IP/port veya https://tünel. Panel adresi boşsa LAN: PC:8501';
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -1454,16 +1476,25 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                        'Telefon ile bilgisayar aynı Wi-Fi\'de olmalı. '
-                        'Bilgisayarın LAN IP adresini girin (örn. 192.168.1.42:8010). '
-                        'Başka veri girilmez; analiz bilgisayarda yapılır.',
+                        'Aynı Wi-Fi: bilgisayarın LAN IP adresi (192.168.1.42:8010). '
+                        'Hücresel/tünel: https://... trycloudflare.com adresleri '
+                        '(API ve panel tüneli genelde farklıdır).',
                         style: TextStyle(fontSize: 13)),
                     const SizedBox(height: 12),
                     TextField(
                         controller: controller,
                         decoration: const InputDecoration(
-                            labelText: 'PC IP:port',
+                            labelText: 'PC IP:port veya API tüneli',
                             hintText: '192.168.1.42:8010',
+                            border: OutlineInputBorder()),
+                        keyboardType: TextInputType.url),
+                    const SizedBox(height: 8),
+                    TextField(
+                        controller: uiController,
+                        decoration: const InputDecoration(
+                            labelText: 'Panel (WebView) adresi (isteğe bağlı)',
+                            hintText: 'https://....trycloudflare.com',
+                            helperText: 'Boşsa LAN: http://PC:8501',
                             border: OutlineInputBorder()),
                         keyboardType: TextInputType.url),
                     const SizedBox(height: 8),
@@ -1503,6 +1534,8 @@ class _TerminalScreenState extends ConsumerState<TerminalScreen>
                         }
                         try {
                           await HostConfig.save(controller.text)
+                              .timeout(const Duration(seconds: 5));
+                          await HostConfig.saveUi(uiController.text)
                               .timeout(const Duration(seconds: 5));
                         } catch (e) {
                           setS(() => message = 'Kaydedilemedi: $e');
